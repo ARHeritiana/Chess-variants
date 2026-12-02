@@ -63,6 +63,15 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 **Done when:** Swiping vertically on the chart scrolls the page as it does on neighboring content, without accidental zoom or gesture capture.
 
+## Two-device play — follow-ups (added 2026-12-02)
+
+The local-network mode (README, "Two devices") is tested in a browser (two tabs) and on a desktop JVM (the TCP link), **not yet on two real phones**. Still to do:
+- **Verify on hardware**: two Android phones on home Wi-Fi, on a phone hotspot, and on a network with client isolation (guest Wi-Fi, where discovery and connections are blocked: the app can only report the failure). Check discovery, typing the address, reconnecting after Wi-Fi drops and after the host app is killed and reopened.
+- **Takebacks** (request / accept) and a short **chat or emoji** channel.
+- **Play over the internet**: needs a relay or matchmaking server (or WebRTC with a signalling server); the protocol in `lan.js` can stay as it is, only the transport changes.
+- **Bluetooth** transport for places without Wi-Fi (needs runtime Bluetooth permissions on Android 12+).
+- **Authentication**: a short pairing code shown on the host, so another device on the same network cannot take the guest's place.
+
 ## Regression checklist
 
 - Start a Classical game, open review, close review, start a Cylinder game against the built-in engine, and play multiple turns.

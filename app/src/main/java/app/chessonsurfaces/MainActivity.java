@@ -8,6 +8,9 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Vibrator;
 import android.view.View;
@@ -23,13 +26,21 @@ import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.util.ArrayDeque;
 
 /** Hosts the game (assets/www) in a WebView served from a private https origin. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView wv;
     private SharedPreferences sp;
-    private boolean menuOpen, fullscreen, keepAwake = true;
+    private boolean menuOpen, fullscreen, keepAwake = true, destroyed;
+    private LanLink lan;
+    private NsdManager nsd;
+    private NsdManager.RegistrationListener nsdReg;
+    private NsdManager.DiscoveryListener nsdFind;
+    private final ArrayDeque<NsdServiceInfo> resolveQ = new ArrayDeque<NsdServiceInfo>();
+    private boolean resolving;
+    private static final String NSD_TYPE = "_cvchess._tcp.";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -100,7 +111,109 @@ public class MainActivity extends Activity {
         super.onConfigurationChanged(c);
         wv.evaluateJavascript("window.__sysMode&&__sysMode()", null);
     }
-    @Override protected void onDestroy() { wv.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        destroyed = true;
+        nsdStopHost(); nsdStopFind();
+        if (lan != null) lan.shutdown();
+        wv.destroy(); super.onDestroy();
+    }
+
+    /* ───────── play against another device on the same network (see LanLink and www/js/lan.js) ───────── */
+    /** Passes a network event to the page: window.__lan(type, data). */
+    private void toPage(final String type, final String data) {
+        runOnUiThread(new Runnable() { public void run() {
+            if (destroyed) return;
+            wv.evaluateJavascript("window.__lan&&__lan(" + LanLink.q(type) + "," + LanLink.q(data) + ")", null);
+        }});
+    }
+
+    private synchronized LanLink lan() {
+        if (lan == null) lan = new LanLink(new LanLink.Listener() {
+            @Override public void onEvent(String type, String data) {
+                if ("listening".equals(type)) {
+                    int p = LanLink.PORT;
+                    try { p = new org.json.JSONObject(data).getInt("port"); } catch (Exception ignored) {}
+                    nsdHost(p);
+                }
+                toPage(type, data);
+            }
+        });
+        return lan;
+    }
+
+    private NsdManager nsd() {
+        if (nsd == null) nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        return nsd;
+    }
+
+    /** Announces the hosted game so that "Join" on the other device lists it without typing an address. */
+    private void nsdHost(final int port) {
+        runOnUiThread(new Runnable() { public void run() {
+            nsdStopHost();
+            NsdManager m = nsd();
+            if (m == null) return;
+            NsdServiceInfo si = new NsdServiceInfo();
+            si.setServiceName("Chess Variants " + Build.MODEL);
+            si.setServiceType(NSD_TYPE);
+            si.setPort(port);
+            nsdReg = new NsdManager.RegistrationListener() {
+                public void onRegistrationFailed(NsdServiceInfo s, int e) {}
+                public void onUnregistrationFailed(NsdServiceInfo s, int e) {}
+                public void onServiceRegistered(NsdServiceInfo s) {}
+                public void onServiceUnregistered(NsdServiceInfo s) {}
+            };
+            try { m.registerService(si, NsdManager.PROTOCOL_DNS_SD, nsdReg); } catch (Exception e) { nsdReg = null; }
+        }});
+    }
+
+    private void nsdStopHost() {
+        if (nsdReg != null && nsd != null) try { nsd.unregisterService(nsdReg); } catch (Exception ignored) {}
+        nsdReg = null;
+    }
+
+    private void nsdFind() {
+        nsdStopFind();
+        NsdManager m = nsd();
+        if (m == null) { toPage("error", "{\"why\":\"Network discovery is not available: type the host's address.\"}"); return; }
+        nsdFind = new NsdManager.DiscoveryListener() {
+            public void onStartDiscoveryFailed(String t, int e) { toPage("error", "{\"why\":\"Could not search the network: type the host's address.\"}"); }
+            public void onStopDiscoveryFailed(String t, int e) {}
+            public void onDiscoveryStarted(String t) {}
+            public void onDiscoveryStopped(String t) {}
+            public void onServiceFound(NsdServiceInfo s) { resolve(s); }
+            public void onServiceLost(NsdServiceInfo s) { toPage("lost", "{\"id\":" + LanLink.q(s.getServiceName()) + "}"); }
+        };
+        try { m.discoverServices(NSD_TYPE, NsdManager.PROTOCOL_DNS_SD, nsdFind); } catch (Exception e) { nsdFind = null; }
+    }
+
+    private void nsdStopFind() {
+        if (nsdFind != null && nsd != null) try { nsd.stopServiceDiscovery(nsdFind); } catch (Exception ignored) {}
+        nsdFind = null;
+        synchronized (resolveQ) { resolveQ.clear(); }
+    }
+
+    /** NsdManager resolves one service at a time, so found services wait in a queue. */
+    private void resolve(NsdServiceInfo s) {
+        synchronized (resolveQ) {
+            if (s != null) resolveQ.add(s);
+            if (resolving || resolveQ.isEmpty() || nsd == null) return;
+            resolving = true;
+            s = resolveQ.poll();
+        }
+        try {
+            nsd.resolveService(s, new NsdManager.ResolveListener() {
+                public void onResolveFailed(NsdServiceInfo si, int e) { done(); }
+                public void onServiceResolved(NsdServiceInfo si) {
+                    if (nsdFind != null && si.getHost() != null)
+                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess Variants ", ""))
+                            + ",\"host\":" + LanLink.q(si.getHost().getHostAddress()) + ",\"port\":" + si.getPort() + "}");
+                    done();
+                }
+                private void done() { synchronized (resolveQ) { resolving = false; } resolve(null); }
+            });
+        } catch (Exception e) { synchronized (resolveQ) { resolving = false; } }
+    }
+
 
     @Override public void onBackPressed() {
         wv.evaluateJavascript("window.__back?__back():false", new ValueCallback<String>() {
@@ -148,5 +261,25 @@ public class MainActivity extends Activity {
             }});
         }
         @JavascriptInterface public void menuState(boolean open) { menuOpen = open; }
+        @JavascriptInterface public String lanName() { return Build.MODEL == null ? "Android" : Build.MODEL; }
+        @JavascriptInterface public void lanHost() {
+            runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } });
+            lan().host();
+        }
+        @JavascriptInterface public void lanFind() {
+            lan().leave();
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdFind(); } });
+        }
+        @JavascriptInterface public void lanStopFind() { runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } }); }
+        @JavascriptInterface public void lanJoin(String host, int port) {
+            if (host == null || host.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); } });
+            lan().join(host.trim(), port);
+        }
+        @JavascriptInterface public void lanSend(String line) { if (line != null && lan != null) lan.send(line); }
+        @JavascriptInterface public void lanLeave() {
+            if (lan != null) lan.leave();
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdStopFind(); } });
+        }
     }
 }

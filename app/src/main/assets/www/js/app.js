@@ -24,30 +24,32 @@ function step(x,y,dx,dy){
  if(ny<0||ny>7)return null;
  return [nx,ny,f];
 }
-const MAIAS=['m1100','m1500','m1900'],SFIDS=['s1500','s2000','s2500','s3190'],BIDS=['b1','b3','b10','b30'],LAST={m:'m1500',s:'s2000',b:'b3'},
+const MAIAS=['m1100','m1500','m1900'],SFIDS=['s1500','s2000','s2500','s3190'],BIDS=['b1','b3','b10','b30'],LAST={m:'m1500',s:'s2000',b:'b3',n:'n'},
  oid=()=>slv?'s'+slv:mlv?'m'+mlv:'b'+blv,
  setOpp=o=>{mlv=slv=0;if(o[0]==='m')mlv=+o.slice(1);else if(o[0]==='s')slv=+o.slice(1);else blv=BIDS.includes(o)?+o.slice(1):3},
- engOf=o=>o==='h'?'h':o[0]==='m'?'m':o[0]==='s'?'s':'b';
+ engOf=o=>o==='h'?'h':o==='n'?'n':o[0]==='m'?'m':o[0]==='s'?'s':'b';
 const tcl=(m,i)=>(m%1?m:m|0)+' | '+i,TCS=[[0,0,'No clock'],[5,0,'5 | 0']];
+/* net: null, or the network game played against another device {gid,role,peer,host,port} (see lan.js) */
+let net=null;
 let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='',startPly=0,autoQ=false,coords=true,archived=false,hintBusy=false;
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
-function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||(typeof RV!=='undefined'&&RV.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
+function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||(typeof RV!=='undefined'&&RV.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
 function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
 window.__resume=()=>{tk=Date.now()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tk=Date.now()});
 function undo(){
- if(busy||!snaps.length)return;
+ if(busy||!snaps.length||net)return;
  let sn;do{sn=snaps.pop()}while(vsAI&&snaps.length&&sn.s.t!==(hw?'w':'b'));
  ANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
  over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');maybeAI();
 }
 function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
 function resText(){return typeof RV!=='undefined'&&RV.on&&RV.saved?RV.saved.txt:document.getElementById('st').textContent}
-function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
+function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=net?(net.peer||'Other device'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
  let o=H('Event','Chess Variants')+H('Site','?')+H('Date',d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'))+H('White',vsAI?(hw?'You':ai):'White')+H('Black',vsAI?(hw?ai:'You'):'Black')+H('Result',res);
  if(startFen)o+=H('SetUp','1')+H('FEN',startFen);if(mode!=='flat')o+=H('Variant',MODES[mode].name);if(TCS[tc][0])o+=H('TimeControl',TCS[tc][0]*60+(TCS[tc][1]?'+'+TCS[tc][1]:''));
  let m='';for(let i=0;i<sans.length;i++){const pl=i+startPly;m+=(pl%2?(i?'':((pl>>1)+1)+'... '):((pl>>1)+1)+'. ')+sans[i]+' '}return o+'\n'+m+res}
@@ -55,8 +57,8 @@ let sM=mode,sO=vsAI?oid():'h',sS=side,sT=tc,sMin=TCS[1][0],sInc=TCS[1][1],hapt=t
 try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos_tab')||'set';
  const j=JSON.parse(localStorage.getItem('cos_new')||'null');
  if(j){if(MODES[j.m])sM=j.m;if(/^[123]$/.test(j.o))j.o='b3';/* the old easy/medium/hard levels became a thinking time */
-  if(['h'].concat(BIDS,MAIAS,SFIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;
-  if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';mode=sM;vsAI=sO!=='h';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
+  if(['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;
+  if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
 function swr(b,l,v,on){b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,'Show valid moves',showHints?'On':'Off',showHints)}
 function updSnd(){swr(sb,'Sound effects',snd?'On':'Off',snd)}
@@ -82,8 +84,8 @@ const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
  SIDES=[['w','Play White'],['b','Play Black'],['r','Random side']];
 function pendNote(){
  const el=document.getElementById('pend'),go=document.getElementById('ng');if(!el||!go)return;
- const now_=(vsAI?OPS.find(o=>o[0]===oid())[1].split(':')[0]:'Two players')+' · '+MODES[mode].name+' · '+(tc?TCS[1][2]:'No clock');
- const diff=String(sO)!==(vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]));
+ const now_=(net?'Other device':vsAI?OPS.find(o=>o[0]===oid())[1].split(':')[0]:'Two players')+' · '+MODES[mode].name+' · '+(tc?TCS[1][2]:'No clock');
+ const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]));
  el.hidden=!diff;el.textContent='Playing now: '+now_+'. Your new choices only apply when you start a new game.';
  go.textContent=diff?'Start new game with these settings':'Start game';go.classList.toggle('attn',diff);
 }
@@ -94,12 +96,14 @@ function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
  const eg=engOf(sO);if(eg!=='h')LAST[eg]=sO;
  for(const [k,n] of LV){const e=$('o_'+k);e.classList.toggle('on',k===sO);e.style.display=eg!=='h'&&engOf(k)===eg?'':'none';if(k===sO)$('ocap').textContent=n}
  if(eg==='h')$('ocap').textContent='Two players on this device';
- for(const e of['h','m','s','b']){const b=$('e_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'||e==='s')&&sM!=='flat'?'none':''}
- $('tm2').style.display=$('lvbox').style.display=eg==='h'?'none':'';$('lvlb').textContent=eg==='b'?'Thinking time':'Level';
- $('mcap').textContent=sM!=='flat'?(eg==='h'?'':'The built-in engine plays this surface. The longer it may think, the stronger it plays.'):eg==='m'?'Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.':eg==='s'?'Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.':eg==='b'?'The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.':'';
+ if(eg==='n')$('ocap').textContent='Play against another phone on the same Wi-Fi or hotspot';
+ for(const e of['h','n','m','s','b']){const b=$('e_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'||e==='s')&&sM!=='flat'?'none':''}
+ $('tm2').style.display=$('lvbox').style.display=eg==='h'||eg==='n'?'none':'';$('lvlb').textContent=eg==='b'?'Thinking time':'Level';
+ $('mcap').textContent=eg==='n'?'':sM!=='flat'?(eg==='h'?'':'The built-in engine plays this surface. The longer it may think, the stronger it plays.'):eg==='m'?'Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.':eg==='s'?'Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.':eg==='b'?'The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.':'';
  for(const [k,n] of SIDES){$('c_'+k).classList.toggle('on',k===sS);if(k===sS)$('scap').textContent=n}
  $('sc').style.display=sO!=='h'?'block':'none';
  $('sinfo').textContent=MODES[sM].info;
+ if(typeof lanUI==='function')lanUI();
  document.querySelectorAll('.pre').forEach(b=>{const m=+b.dataset.m;b.classList.toggle('on',m===0?!sT:!!sT&&m===sMin&&+b.dataset.i===sInc)});
  const a=$('tmin'),c=$('tinc');if(document.activeElement!==a)a.value=sMin;if(document.activeElement!==c)c.value=sInc;$('tcs').classList.toggle('dim',!sT);
 }
@@ -231,6 +235,7 @@ function parseFEN(f){
  return{s:{b,t,c,ep,hm},ply:(fm-1)*2+(t==='b'?1:0)};
 }
 function newGame(f0){
+ if(net&&typeof lanDrop==='function')lanDrop();net=null;
  if(mode!=='flat'&&(mlv||slv)){mlv=slv=0}
  if(mlv)Maia.load(mlv).catch(()=>{});
  if(slv)SF.init().catch(()=>{});
@@ -252,7 +257,7 @@ function newGame(f0){
 function saveGame(){
  try{
   if(over||!mlog.length){localStorage.removeItem('cos_game');return}
-  localStorage.setItem('cos_game',JSON.stringify({f:startFen,m:mode,o:vsAI?oid():'h',hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog,k:clk,ks:snaps.map(z=>z.k)}));
+  localStorage.setItem('cos_game',JSON.stringify({f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog,k:clk,ks:snaps.map(z=>z.k)}));
  }catch(e){}
 }
 /* Replays moves [{fx,fy,tx,ty,pr}] from the current (freshly set up) position without sounds or clocks. false if one is illegal. */
@@ -276,12 +281,14 @@ function loadGame(){
  let j;
  try{j=JSON.parse(localStorage.getItem('cos_game')||'null')}catch(e){return false}
  if(j&&/^[123]$/.test(j.o))j.o='b3';
- if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h'].concat(BIDS,MAIAS,SFIDS).includes(j.o))return false;
+ if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))return false;
+ if(j.o==='n'&&!(j.nt&&typeof j.nt.gid==='string'&&['host','guest'].includes(j.nt.role)))return false;
  if(j.m!=='flat'&&'ms'.includes(j.o[0]))return false;
  mode=j.m;vsAI=j.o!=='h';if(vsAI)setOpp(j.o);side=['w','b','r'].includes(j.s)?j.s:'w';tc=j.t?1:0;
  if(j.n>0&&j.i>=0)TCS[1]=[j.n,j.i,tcl(j.n,j.i)];
  newGame(j.f&&parseFEN(j.f)?j.f:undefined);hw=!!j.hw;
- if(!replayMoves(j.mv)){newGame();return false}
+ if(j.o==='n')net={gid:j.nt.gid.slice(0,40),role:j.nt.role,peer:String(j.nt.peer||'').replace(/[^\w .\-'()+]/g,'').slice(0,32),host:String(j.nt.host||'').slice(0,64),port:j.nt.port|0};
+ if(!replayMoves(j.mv)){net=null;newGame();return false}
  if(Array.isArray(j.ks)&&j.ks.length===snaps.length)snaps.forEach((z,i)=>{if(Array.isArray(j.ks[i]))z.k=j.ks[i]});
  if(Array.isArray(j.k)&&j.k.length===2&&j.k.every(Number.isFinite))clk=j.k;
  tk=Date.now();sel=null;ANIM=null;FXL=[];
@@ -313,6 +320,7 @@ function doMove(m){
  const kd=sn.includes('=')?'promo':m.k==='c'?'castle':q?'cap':'move',ck=check(s,s.t==='w');
  status();const dl=animDelay(),fm=mate,fo=over;if(fm)mT0=now()+dl;draw();
  setTimeout(()=>{if(fm)sfx('mate');else if(fo)sfx('draw');else{sfx(kd);if(ck)setTimeout(()=>sfx('check'),140)}},dl*.85);
+ if(net&&typeof lanMoved==='function')lanMoved(mv);
  maybeAI()}
 function hidePromo(){document.getElementById('pk').style.display='none'}
 function placePromo(){
@@ -370,13 +378,13 @@ function claimReason(){return (hist[posKey()]||0)>=3?'threefold repetition':s.hm
 function updBtns(){
  const r=claimReason(),cl=document.getElementById('cl'),ag=document.getElementById('ag');
  cl.disabled=over||!r;cl.textContent=r?'Claim draw ('+r+')':'Claim draw';
- ag.disabled=over;ag.textContent='Draw by agreement';delete ag.dataset.c;
- document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;
+ ag.disabled=over;ag.textContent=net?'Offer a draw':'Draw by agreement';document.getElementById('ht').disabled=!!net;delete ag.dataset.c;
+ document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;
  const rs=document.getElementById('res');if(rs){rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
  if(over&&!archived&&sans.length){archived=true;if(typeof archiveGame==='function')archiveGame()}
  if(typeof rvSync==='function')rvSync();
 }
-function end(t){over=true;sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
+function end(t,peer){over=true;if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
 let gameH=new Map(),seed=88172645;
 function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0}
 const ZK=Array.from({length:768},()=>[rnd(),rnd()]),ZS=[rnd(),rnd()],ZC=[rnd(),rnd(),rnd(),rnd()],ZE=Array.from({length:64},()=>[rnd(),rnd()]);
@@ -389,7 +397,9 @@ function hashOf(t){
  return (a>>>0)+(b>>>11)*4294967296;
 }
 const aiT=()=>vsAI&&s.t!==(hw?'w':'b');
-function maybeAI(){if(!over&&aiT()){busy=true;document.getElementById('st').textContent='Computer is thinking…';setTimeout(aiMove,30+animDelay())}}
+function maybeAI(){
+ if(net){if(!over&&aiT()){const e=document.getElementById('st');if(!/waiting/.test(e.textContent))e.textContent+=' \u00B7 waiting for '+(net.peer||'the other device')}return}
+ if(!over&&aiT()){busy=true;document.getElementById('st').textContent='Computer is thinking…';setTimeout(aiMove,30+animDelay())}}
 function maiaMove(){
  const s0=s,st=document.getElementById('st'),el=mlv;busy=true;st.textContent='Maia '+el+' is thinking\u2026';
  const h=[...snaps.map(z=>z.s),s].slice(-8);
@@ -420,7 +430,7 @@ function sfMove(){
 }
 function aiMove(){
  busy=false;
- if(!aiT()||over||pend)return;
+ if(!aiT()||over||pend||net)return;
  if(mlv&&mode==='flat')return maiaMove();
  if(slv&&mode==='flat')return sfMove();
  engMove();
@@ -467,8 +477,8 @@ function renderList(){
   const g=caps.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
   document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span>'+g.map(q=>'<img class="cp" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
  };
- const hb=flipped();
- strip(hb?'bs2':'ts2',false,vsAI?(hw?'Black · Computer':'Black · You'):'Black');strip(hb?'ts2':'bs2',true,vsAI?(hw?'White · You':'White · Computer'):'White');updClk();
+ const hb=flipped(),op=net?(net.peer||'Opponent'):'Computer';
+ strip(hb?'bs2':'ts2',false,vsAI?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,vsAI?(hw?'White · You':'White · '+op):'White');updClk();
 }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function edge(ax,ay,bx,by,col,n){
@@ -754,7 +764,7 @@ document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(c)v
 
 /* ───────── hint: ask an engine for a good move and draw it as an arrow ───────── */
 async function giveHint(){
- if(over||busy||pend||aiT()||viewI>=0||hintBusy)return;
+ if(net||over||busy||pend||aiT()||viewI>=0||hintBusy)return;
  hintBusy=true;const s0=s,b=document.getElementById('ht');if(b)b.classList.add('wait');
  let u=null;
  if(mode==='flat'){try{await SF.init();const r=await SF.search(SF.toFen(s,sans.length+startPly),{movetime:700});u=SF.fromUci(r.best)}catch(e){u=null}}
@@ -774,21 +784,21 @@ function drawHint(){if(HINT&&!(typeof RV!=='undefined'&&RV.on))arrowAt(HINT,TH.p
 document.getElementById('ht').onclick=giveHint;
 
 /* ───────── result card: rematch / review / new game ───────── */
-document.getElementById('rm').onclick=()=>{if(vsAI)side=hw?'b':'w';newGame();sfx('start')};
+document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame();sfx('start')};
 document.getElementById('rn').onclick=()=>openMenu('new');
 const tm=document.getElementById('tm');
 for(const k in MODES){const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+MODES[k].name+'</span>';b.onclick=()=>{sM=k;stg()};tm.appendChild(b)}
 document.getElementById('ng').onclick=newGame;
 document.getElementById('cl').onclick=()=>{const r=claimReason();if(r&&!over)end('Draw by '+r+' (claimed)')};
-document.getElementById('ag').onclick=e=>{const ag=e.currentTarget;if(ag.dataset.c)end('Draw by agreement');else{ag.dataset.c=1;ag.textContent='Both agree? Click again'}};
+document.getElementById('ag').onclick=e=>{if(net){lanDrawOffer();closeMenu();return}const ag=e.currentTarget;if(ag.dataset.c)end('Draw by agreement');else{ag.dataset.c=1;ag.textContent='Both agree? Click again'}};
 const LV=[['b1','Built-in · thinks up to 1 s per move'],['b3','Built-in · thinks up to 3 s per move'],['b10','Built-in · thinks up to 10 s per move'],['b30','Built-in · thinks up to 30 s per move'],['m1100','Maia 1100 · plays like a club beginner'],['m1500','Maia 1500 · plays like a club player'],['m1900','Maia 1900 · plays like a strong club player'],['s1500','Stockfish · limited to about 1500 Elo'],['s2000','Stockfish · limited to about 2000 Elo'],['s2500','Stockfish · limited to about 2500 Elo'],['s3190','Stockfish · full strength']],OPS=[['h','Two players']].concat(LV);
-Object.assign(ICO,{hist:sv_('<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>'),imp:sv_('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>')});
+Object.assign(ICO,{hist:sv_('<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>'),imp:sv_('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),dev:sv_('<rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/><path d="M5.5 16.5h2M16.5 16.5h2"/><path d="M10.5 10h3" stroke-dasharray="1 1.4"/>')});
 for(const k of MAIAS)ICO[k]='<span class="mt">'+k.slice(1)+'</span><span class="ms">Maia</span>';
 const CPU2=ICO[2];
 for(const k of BIDS)ICO[k]='<span class="mt">'+k.slice(1)+' s</span><span class="ms">per move</span>';
 for(const k of SFIDS)ICO[k]='<span class="mt">'+(k==='s3190'?'Max':k.slice(1))+'</span><span class="ms">'+(k==='s3190'?'Stockfish':'Elo')+'</span>';
 for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=ICO[k];b.onclick=()=>{sO=k;stg()};document.getElementById('tm2').appendChild(b)}
-for(const [e,h,n] of[['h',ICO.h+'<span class="ms">friend</span>','Two players'],['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=e==='h'?'h':LAST[e];stg()};document.getElementById('to').appendChild(b)}
+for(const [e,h,n] of[['h',ICO.h+'<span class="ms">friend</span>','Two players'],['n',ICO.dev+'<span class="ms">2 devices</span>','Another device on this network'],['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=e==='h'?'h':LAST[e];stg()};document.getElementById('to').appendChild(b)}
 for(const [k,n] of SIDES){const b=document.createElement('button');b.id='c_'+k;b.className='ib';b.title=n;b.setAttribute('aria-label',n);b.innerHTML='<span class="disc '+(k==='b'?'k':k)+'"></span>';b.onclick=()=>{sS=k;stg()};document.getElementById('tc').appendChild(b)}
 const mn=document.getElementById('mn'),mu=document.getElementById('menu'),hb=document.getElementById('hint');
 mn.onclick=()=>openMenu(mn.classList.contains('alert')?'game':lastTab);
@@ -818,7 +828,7 @@ pb.onclick=()=>{flipP=!flipP;sv('cos_fp',flipP);updFP();draw()};
 fsb.onclick=async()=>{if(NA){nfs=!nfs;try{NA.setFullscreen(nfs)}catch(e){}updFS();closeMenu();return}try{if(inFS())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else await(FSE.requestFullscreen||FSE.webkitRequestFullscreen).call(FSE);closeMenu()}catch(e){fsb.textContent='Fullscreen: Blocked here'}};
 document.addEventListener('fullscreenchange',()=>{updFS();wl()});document.addEventListener('webkitfullscreenchange',updFS);
 wb.onclick=()=>{keep=!keep;sv('cos_wake',keep);wl()};
-document.getElementById('ng').onclick=()=>{mode=sM;vsAI=sO!=='h';if(vsAI)setOpp(sO);side=sS;TCS[1]=[sMin,sInc,tcl(sMin,sInc)];tc=sT;try{localStorage.setItem('cos_tc2',tc);localStorage.setItem('cos_tcv',JSON.stringify([sMin,sInc]))}catch(e){}newGame();sfx('start');closeMenu()};
+document.getElementById('ng').onclick=()=>{if(sO==='n'){if(typeof lanStart==='function')lanStart();return}if(typeof LAN!=='undefined'&&LAN.role)lanDrop();mode=sM;vsAI=sO!=='h';if(vsAI)setOpp(sO);side=sS;TCS[1]=[sMin,sInc,tcl(sMin,sInc)];tc=sT;try{localStorage.setItem('cos_tc2',tc);localStorage.setItem('cos_tcv',JSON.stringify([sMin,sInc]))}catch(e){}newGame();sfx('start');closeMenu()};
 document.addEventListener('visibilitychange',wl);
 document.addEventListener('pointerdown',()=>{ac();wl()});
 const ubt=document.getElementById('ub'),rsb=document.getElementById('rs'),fmb=document.getElementById('fm'),lab=(b,t)=>b.querySelector('span').textContent=t;

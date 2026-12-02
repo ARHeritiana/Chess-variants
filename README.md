@@ -1,7 +1,7 @@
 # Chess Variants (Android)
 
 WebView app: the game lives in `app/src/main/assets/www/` (index.html, css/, js/, fonts/).
-Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button.
+Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, and the network link for two-device play (`LanLink.java`).
 
 - **Themes** (`js/theme.js` data, `css/themes.css` variants): four, and each is a whole design language, not a palette: colours, typefaces, menu style (bottom sheet, side drawer, drop-down, full-screen), buttons, tabs, toolbar, motion, sounds **and the piece set**.
   | Theme | Look | Pieces | Menu |
@@ -19,7 +19,16 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - The APK is signed with a self-generated key (`release.keystore`, created on first build, **not** in the repository). Run `KS_PASS=<password> ./build.sh`, and keep the keystore and password safe to install future updates over the same app.
 - Releases: the `Release APK` workflow (Actions tab > Run workflow) builds, signs and publishes a GitHub Release. It reads the keystore from the repository secrets `KEYSTORE_BASE64` (`base64 -w0 release.keystore`) and `KS_PASS`.
 - Settings, the game in progress and saved games are stored in the WebView's localStorage (`cos_*` keys).
-- Tests: `node tools/app-tests/replay.js` (save/restore, FEN start, undo) and the engine suites below. To try the UI in a desktop browser, serve `app/src/main/assets/www` with any static server (for example `python3 -m http.server -d app/src/main/assets/www`).
+- Tests: `node tools/app-tests/replay.js` (save/restore, FEN start, undo), the two-device tests below, and the engine suites. To try the UI in a desktop browser, serve `app/src/main/assets/www` with any static server (for example `python3 -m http.server -d app/src/main/assets/www`).
+
+## Two devices (same Wi-Fi or hotspot)
+Play > Opponent > **2 devices**. Both phones need the app and the same network: the same Wi-Fi, or one phone's hotspot with the other joined to it (no internet needed). One taps **Host a game**, the other **Join a game**: hosted games on the network are listed (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows. The host chooses the surface, side and clock and taps Start; Rematch, draw offers, resignation and flags reach the other device.
+- `MainActivity` + `LanLink.java`: a plain TCP link (port 47323, or any free port if taken), newline-delimited JSON, a ping every 4 s and a 15 s read timeout to notice a dropped link. Needs the INTERNET permission (no runtime prompt).
+- `www/js/lan.js`: the protocol (documented at the top of the file) and the UI. Each device checks every incoming move against its own rules; the host's game is the reference when they disagree. A dropped guest reconnects by itself, and an unfinished network game is saved like any other (`cos_game`), so it resumes after the app is killed.
+- Clocks: each device runs both clocks; a move carries the mover's remaining time, so the network delay is never charged to either player. A player whose own clock reaches zero loses at once; the other side waits 3 s for a last move before calling the flag.
+- Undo and Hint are off in network games. The link is not encrypted or authenticated: it is meant for a trusted local network.
+- In a desktop browser a BroadcastChannel between two tabs stands in for the network, so the feature can be tried without phones.
+- Tests: `node tools/app-tests/lan-e2e.js [screenshot dir]` (two tabs play a game: moves, draw offer, resync, resign, rematch, restore after restart; needs Playwright) and `tools/lan-tests/run.sh` (the Java link over localhost: connect, messages, timeouts, leave, reconnect).
 
 ## Maia opponent (Classical surface only)
 - `www/js/maia.js` runs [Maia](https://maiachess.com) (lc0-format nets, 6 blocks x 64 filters, SE) in plain JS: no native code, no network. It plays by sampling the policy head over the legal moves (temperature 1, top-95% nucleus), so it makes human-like mistakes. No search.
@@ -37,7 +46,7 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - `www/js/review.js` holds all review logic and drives the same move browser as normal play (`viewTo`); `maia/*.bin` also contain Maia's value head (regenerate with `tools/convert.py`).
 
 ## Menu
-Four tabs: **Play** (surface, opponent, level, side, time control), **Game** (review, draw, copy PGN/FEN), **Library** (saved games, import) and **Settings** (appearance, board, sound, screen). Maia and Stockfish only play standard chess, so they are not offered at all on Cylinder and Bounce, where the built-in engine is the opponent. On Classical you pick Maia, Stockfish or the built-in engine and then the level (for the built-in engine: how long it may think).
+Four tabs: **Play** (surface, opponent, level, side, time control; host or join a two-device game), **Game** (review, draw, copy PGN/FEN), **Library** (saved games, import) and **Settings** (appearance, board, sound, screen). Maia and Stockfish only play standard chess, so they are not offered at all on Cylinder and Bounce, where the built-in engine is the opponent. On Classical you pick Maia, Stockfish or the built-in engine and then the level (for the built-in engine: how long it may think).
 
 ## Threads
 Nothing heavy runs on the UI thread: Stockfish (`js/sf.js`), the built-in engine (`js/engine-worker.js`, used through `Eng.searchAsync`) and Maia (`js/maia-worker.js`, used through `js/maia-proxy.js`) each run in a Web Worker, so the board, animations and Back button stay responsive while the computer thinks. If a worker cannot start the same code runs on the UI thread. If Stockfish crashes or stops answering, its worker is replaced and the search retried once; starting a new game cancels any search in progress.

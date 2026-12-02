@@ -44,11 +44,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
         run: |
           mv ChessVariants.apk "ChessVariants-$VERSION_NAME.apk"
           sha=$(sha256sum "ChessVariants-$VERSION_NAME.apk" | cut -d' ' -f1)
           gh release create "v$VERSION_NAME" "ChessVariants-$VERSION_NAME.apk" --target "$GITHUB_SHA" \
-            --title "v$VERSION_NAME" --notes "Chess on Surfaces $VERSION_NAME (versionCode ${{ inputs.version_code }}). Min Android 5.0 (API 21).
+            --title "v$VERSION_NAME" --notes "Chess on Surfaces $VERSION_NAME (versionCode $VERSION_CODE). Min Android 5.0 (API 21).
 
           SHA-256: $sha
 
