@@ -10,8 +10,8 @@
 # is created on the first build and is NOT in the repository: keep it and its password to update an installed app.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION_CODE=${VERSION_CODE:-3}; VERSION_NAME=${VERSION_NAME:-2.0}
-OUT=build; rm -rf $OUT; mkdir -p $OUT/classes
+VERSION_CODE=${VERSION_CODE:-4}; VERSION_NAME=${VERSION_NAME:-2.1}
+OUT=build; rm -rf $OUT; mkdir -p $OUT/classes $OUT/stubs
 
 if [ -n "${ANDROID_HOME:-}" ] && ls "$ANDROID_HOME"/build-tools/*/aapt >/dev/null 2>&1; then
   BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
@@ -26,7 +26,9 @@ else
   dex() { dalvik-exchange --dex --min-sdk-version=21 --output=$OUT/classes.dex $OUT/classes; }
 fi
 
-javac --release 8 -nowarn -classpath "$JAR" -d $OUT/classes $(find app/src/main/java -name '*.java')
+# compile-only stubs for newer APIs (app/src/stubs/README.md): on the classpath before android.jar, never packaged
+javac --release 8 -nowarn -classpath "$JAR" -d $OUT/stubs $(find app/src/stubs -name '*.java')
+javac --release 8 -nowarn -classpath "$OUT/stubs:$JAR" -d $OUT/classes $(find app/src/main/java -name '*.java')
 dex
 "$AAPT" package -f -M app/src/main/AndroidManifest.xml -S app/src/main/res -A app/src/main/assets \
   -I "$JAR" --min-sdk-version 21 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -F $OUT/unsigned.apk

@@ -4,12 +4,16 @@
 #   KEYSTORE_BASE64  base64 of your release keystore   (base64 -w0 release.keystore)
 #   KS_PASS          the keystore password (also used as the key password; alias must be "cos")
 # Run it from the Actions tab (Run workflow) with the version name and code.
+# Besides the APK, each release carries update.json and small delta files (tools/apkdelta.py) for the in-app updater:
+# a phone running one of the last three releases downloads only what changed. The app reads update.json from the
+# latest release, so keep the asset names as they are.
 name: Release APK
 on:
   workflow_dispatch:
     inputs:
-      version_name: { description: "Version name (tag will be v<name>)", required: true, default: "2.0" }
-      version_code: { description: "Android versionCode (must increase each release)", required: true, default: "3" }
+      version_name: { description: "Version name (tag will be v<name>)", required: true, default: "2.1" }
+      version_code: { description: "Android versionCode (must increase each release)", required: true, default: "4" }
+      notes: { description: "What changed (shown in the app's update banner)", required: false, default: "" }
 permissions:
   contents: write
 jobs:
@@ -40,16 +44,32 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: ./build.sh
+      - name: Update files (deltas from recent releases, update.json)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          mkdir -p dist prev
+          mv ChessVariants.apk "dist/ChessVariants-$VERSION_NAME.apk"
+          for tag in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=3" --jq '.[].tag_name'); do
+            gh release download "$tag" --pattern '*.apk' --dir "prev/$tag" || echo "no APK in $tag"
+          done
+          python3 tools/apkdelta.py release --apk "dist/ChessVariants-$VERSION_NAME.apk" --prev prev --repo "$GITHUB_REPOSITORY" \
+            --tag "v$VERSION_NAME" --code "$VERSION_CODE" --name "$VERSION_NAME" --notes "$NOTES" --out dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
+          NOTES: ${{ inputs.notes }}
         run: |
-          mv ChessVariants.apk "ChessVariants-$VERSION_NAME.apk"
-          sha=$(sha256sum "ChessVariants-$VERSION_NAME.apk" | cut -d' ' -f1)
-          gh release create "v$VERSION_NAME" "ChessVariants-$VERSION_NAME.apk" --target "$GITHUB_SHA" \
+          sha=$(sha256sum "dist/ChessVariants-$VERSION_NAME.apk" | cut -d' ' -f1)
+          gh release create "v$VERSION_NAME" dist/* --target "$GITHUB_SHA" \
             --title "v$VERSION_NAME" --notes "Chess on Surfaces $VERSION_NAME (versionCode $VERSION_CODE). Min Android 5.0 (API 21).
+
+          $NOTES
 
           SHA-256: $sha
 

@@ -1,8 +1,10 @@
 /* Chess Variants — play against another device on the same Wi-Fi network or phone hotspot.
    One device hosts (it picks the surface, sides and clock), the other joins. Both run the full rules: each move is checked
    on the receiving side, and the host's game is the reference when they disagree (for example after a reconnection).
-   Transport: the Android app (LanLink.java: TCP, plus network service discovery so that Join lists hosted games).
-   In a plain browser a BroadcastChannel between two tabs of the same origin stands in for the network (development, tests).
+   Transports: the Android app (LanLink.java: TCP, plus network service discovery so that Join lists hosted games);
+   the web guest, a phone without the app that opened http://host:47323/ in its browser (the host serves these files and
+   a WebSocket at /ws; see the QR codes in lanQR); and, in a plain browser, a BroadcastChannel between two tabs of the
+   same origin that stands in for the network (development, tests).
    Loaded after app.js and shares its globals; app.js calls lanMoved, lanEnd, lanFlag, lanQuit and lanUI.
    Messages (one JSON object per line, field t):
      hi {v,name,gid,n}           sent by both sides on connecting
@@ -14,9 +16,12 @@
      again? / again! / again-no  rematch request / accepted / declined
      bye {}                      the other player left */
 const LAN_V=1;
-const LAN={role:null,st:'idle',found:new Map(),addrs:[],port:0,peer:'',target:null,err:'',retryT:0,tries:0,flag0:0,want:false,joinBusy:false};
+const LAN={hs:{st:'off'},qrKey:'',role:null,st:'idle',found:new Map(),addrs:[],port:0,peer:'',target:null,err:'',retryT:0,tries:0,flag0:0,want:false,joinBusy:false};
 const lanEsc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lanClean=t=>String(t==null?'':t).replace(/[^\w .\-'()+]/g,'').trim().slice(0,32);
+/* this page was served by a hosting phone to a browser: play as its guest over a WebSocket */
+const LAN_WEB=!NA&&typeof WebSocket!=='undefined'&&location.protocol==='http:'&&(/[?&]g=1(&|$)/.test(location.search)||location.port==='47323');
+function lanWebName(){const u=navigator.userAgent||'';return(/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':'Browser')+' (browser)'}
 
 /* ───────── transport ───────── */
 const LanT=(()=>{
@@ -24,6 +29,18 @@ const LanT=(()=>{
   native:true,host:()=>NA.lanHost(),find:()=>NA.lanFind(),stopFind:()=>NA.lanStopFind(),join:(h,p)=>NA.lanJoin(String(h),p|0),
   send:t=>NA.lanSend(t),leave:()=>NA.lanLeave(),name:()=>{try{return NA.lanName()}catch(e){return 'Android'}}
  };
+ if(LAN_WEB){
+  let ws=null,pt=0;
+  const T={native:false,web:true,host(){},find(){},stopFind(){},
+   join(){T.leave();const w=new WebSocket('ws://'+location.host+'/ws');let opened=false;ws=w;
+    w.onopen=()=>{if(ws!==w)return;opened=true;clearInterval(pt);pt=setInterval(()=>{if(w.readyState===1)w.send('{"t":"_p"}')},4000);lanEvt('connected',{})};
+    w.onmessage=e=>{if(ws===w)lanEvt('msg',String(e.data))};
+    w.onclose=()=>{if(ws!==w)return;ws=null;clearInterval(pt);if(opened)lanEvt('disconnected',{});else lanEvt('error',{why:'Could not reach the host phone.'})}},
+   send(t){if(ws&&ws.readyState===1)ws.send(t)},
+   leave(){clearInterval(pt);if(ws){const w=ws;ws=null;try{w.close()}catch(e){}}},
+   name:lanWebName};
+  return T;
+ }
  if(typeof BroadcastChannel==='undefined')return null;
  /* development stand-in: two tabs of the same site talk over a BroadcastChannel */
  const me=Math.random().toString(36).slice(2,8),nm='Browser '+me.slice(0,4);let bc=null,role=null,peer=null,want=null,jt=0;
@@ -57,23 +74,25 @@ window.__lan=(t,d)=>{if(t!=='msg'&&typeof d==='string'){try{d=JSON.parse(d)}catc
 function lanEvt(t,d){
  d=d||{};
  if(t==='listening'){LAN.st='hosting';LAN.addrs=Array.isArray(d.addrs)?d.addrs.map(String).slice(0,4):[];LAN.port=d.port|0;LAN.err=''}
+ else if(t==='hotspot'){LAN.hs={st:String(d.st||'off'),ssid:String(d.ssid||''),pass:String(d.pass||''),addr:String(d.addr||''),why:String(d.why||'')};if(Array.isArray(d.addrs))LAN.addrs=d.addrs.map(String).slice(0,4)}
  else if(t==='found'){if(LAN.role==='join')LAN.found.set(String(d.id||d.name),{name:lanClean(d.name)||'Game',host:String(d.host),port:d.port|0})}
  else if(t==='lost')LAN.found.delete(String(d.id));
  else if(t==='connected'){
   LAN.st='connected';LAN.err='';LAN.tries=0;clearTimeout(LAN.retryT);LAN.joinBusy=false;
   if(LAN.role==='join'&&LanT)LanT.stopFind();
   lanSend({t:'hi',v:LAN_V,name:LanT.name(),gid:net?net.gid:'',n:mlog.length});
-  if(net)lanBar(null);
+  if(net)lanBar(null);else if(LanT.web)lanBar('Connected. Waiting for the other phone to start the game\u2026');
  }
  else if(t==='disconnected'){
   if(!LAN.role)return;
   LAN.st=LAN.role==='host'?'hosting':'lost';LAN.want=false;
-  if(net&&!over)lanBar('Connection lost'+(LAN.role==='host'?' — waiting for the other device to come back…':' — reconnecting…'),['Leave game',lanQuit]);
+  if(net&&!over)lanBar('Connection lost'+(LAN.role==='host'?' \u2014 waiting for the other device to come back\u2026':' \u2014 reconnecting\u2026'),['Leave game',lanQuit]);
+  else if(LanT.web)lanBar('Lost the connection to the other phone \u2014 reconnecting\u2026');
   if(LAN.role==='join')lanRetry();
  }
  else if(t==='error'){
   LAN.joinBusy=false;
-  if(LAN.role==='join'&&net&&LAN.target){LAN.st='lost';lanRetry()}
+  if(LAN.role==='join'&&LAN.target&&(net||LanT.web)){LAN.st='lost';lanRetry()}
   else{LAN.err=String(d.why||'Network error').slice(0,160);if(LAN.role==='join')LAN.st='finding';else if(LAN.role==='host'&&LAN.st!=='connected')LAN.st='idle'}
  }
  else if(t==='msg'){let o;try{o=JSON.parse(d)}catch(e){return}if(o&&typeof o==='object')lanMsg(o)}
@@ -83,7 +102,7 @@ function lanEvt(t,d){
 function lanRetry(){
  clearTimeout(LAN.retryT);
  if(LAN.role!=='join'||!LAN.target||!LanT)return;
- if(!net||over){if(LAN.st==='lost'){LAN.st='finding';LanT.find()}return}
+ if(!LanT.web&&(!net||over)){if(LAN.st==='lost'){LAN.st='finding';LanT.find()}return}
  LAN.retryT=setTimeout(()=>{if(LAN.st==='lost'&&LAN.role==='join'){LAN.tries++;LanT.join(LAN.target.host,LAN.target.port)}},Math.min(10000,1500+LAN.tries*1000));
 }
 
@@ -211,12 +230,13 @@ function lanQuit(){
 }
 /* tell the other device we are gone and close the link (the board is left alone) */
 function lanDrop(){lanSend({t:'bye'});lanLeave();lanBar(null)}
-function lanLeave(){clearTimeout(LAN.retryT);if(LanT)LanT.leave();LAN.role=null;LAN.st='idle';LAN.found.clear();LAN.target=null;LAN.joinBusy=false;LAN.want=false}
+function lanLeave(){clearTimeout(LAN.retryT);if(LAN.hs.st==='on'||LAN.hs.st==='starting')lanHotspot(false);if(LanT)LanT.leave();LAN.role=null;LAN.st='idle';LAN.found.clear();LAN.target=null;LAN.joinBusy=false;LAN.want=false}
 function lanRole(r){
  if(!LanT)return;
  if(LAN.role===r){lanUI();return}
  if(net)lanQuit();else lanLeave();
  LAN.role=r;LAN.err='';LAN.peer='';
+ if(LanT.web){if(r!=='join'){LAN.role=null;return}LAN.target={host:location.host,port:0};LAN.st='connecting';LanT.join();lanUI();return}
  if(r==='host'){LAN.st='starting';LanT.host()}else{LAN.st='finding';LanT.find()}
  lanUI();
 }
@@ -249,11 +269,13 @@ function lanUI(){
  $('lan_h').classList.toggle('on',R==='host');$('lan_j').classList.toggle('on',R==='join');
  const pr=LAN.peer?lanEsc(LAN.peer):'the other device',addr=LAN.addrs.length?LAN.addrs.join(' or ')+(LAN.port&&LAN.port!==47323?':'+LAN.port:''):'';
  let h='';
- if(!R)h='Both devices need this app and the same Wi-Fi network, or one phone\'s hotspot. One device hosts and chooses the settings; the other joins.';
- else if(R==='host')h=cn?'Connected to <b>'+pr+'</b>. Choose the surface, side and clock, then start the game.':st==='hosting'?'Waiting for the other device to join…'+(LanT.native?'<br>On it: Play › Other device › Join. If this game is not listed there, type '+(addr?'<b>'+lanEsc(addr)+'</b>':'this phone\'s Wi-Fi address')+'.':''):'Starting…';
+ if(!R)h=LanT.web?'You are playing in the browser. Tap Join a game to connect to the phone that showed you this page.':'One device hosts and chooses the settings; the other joins, with this app or, if it does not have the app, with its web browser. Both need the same Wi-Fi, or the host can create one.';
+ else if(R==='host')h=cn?'Connected to <b>'+pr+'</b>. Choose the surface, side and clock, then start the game.':st==='hosting'?'Waiting for the other phone\u2026'+(LanT.native?'<br><b>With the app:</b> Play \u203a 2 devices \u203a Join a game'+(addr?' (or type <b>'+lanEsc(addr)+'</b>)':'')+'.':''):'Starting\u2026';
  else h=cn?'Connected to <b>'+pr+'</b>. The host chooses the surface, side and clock and starts the game.':st==='connecting'?'Connecting…':st==='lost'?'Connection lost — reconnecting…':'Looking for games on this network…';
  if(LAN.err)h+='<br><span class="bad">'+lanEsc(LAN.err)+'</span>';
  $('lanst').innerHTML=h;
+ $('lan_h').parentNode.hidden=!!LanT.web;
+ lanQR(R==='host'&&!cn&&st==='hosting'&&LanT.native);
  const fl=$('lanfound'),showJ=R==='join'&&!cn;fl.innerHTML='';fl.hidden=!showJ||!LAN.found.size;
  if(showJ)for(const [,g] of LAN.found){const b=document.createElement('button');b.innerHTML='<span>'+lanEsc(g.name)+'</span><b class="sw on">Join</b>';b.disabled=LAN.joinBusy;b.onclick=()=>lanJoin(g.host,g.port);fl.appendChild(b)}
  $('lanman').hidden=!showJ||!LanT.native;$('lango').disabled=LAN.joinBusy;
@@ -263,12 +285,36 @@ function lanUI(){
  ng.textContent=R==='host'?(cn?(net&&!over?'Start a new game on both devices':'Start game on both devices'):'Waiting for the other device'):R==='join'?(cn?'The host starts the game':'Join a game first'):'Host or join first';
  ng.classList.remove('attn');
 }
+/* host: QR codes for a phone without the app: join this network (when we created one), then open the game's address */
+function lanHotspot(on){if(NA&&typeof NA.lanHotspot==='function')try{NA.lanHotspot(!!on)}catch(e){}if(!on)LAN.hs={st:'off'}}
+function lanWifiQR(ssid,pass){const e=t=>String(t).replace(/([\\;,:"])/g,'\\$1');return'WIFI:T:WPA;S:'+e(ssid)+';P:'+e(pass)+';;'}
+function lanQR(show){
+ const box=document.getElementById('lanqr');if(!box)return;
+ box.hidden=!show;if(!show){LAN.qrKey='';return}
+ const H=LAN.hs,on=H.st==='on',ip=(on&&H.addr)||LAN.addrs[0]||'',url=ip?'http://'+ip+(LAN.port&&LAN.port!==80?':'+LAN.port:'')+'/':'';
+ const key=[H.st,H.ssid,H.pass,H.why,url].join('|');if(key===LAN.qrKey)return;LAN.qrKey=key;
+ const fig=(svg,cap)=>'<figure>'+svg+'<figcaption>'+cap+'</figcaption></figure>';
+ let h='<div class="lb">Other phone without the app?</div>';
+ if(on&&H.ssid)h+='<div class="qrs">'+fig(QR.svg(lanWifiQR(H.ssid,H.pass),168),'<b>1.</b> Scan with its camera to join the Wi-Fi <b>'+lanEsc(H.ssid)+'</b>'+(H.pass?'<br>password <code>'+lanEsc(H.pass)+'</code>':''))+
+  (url?fig(QR.svg(url,168),'<b>2.</b> Then scan this, or open <b>'+lanEsc(url)+'</b> in its browser'):fig('','<b>2.</b> Waiting for this phone\'s address on the new network\u2026'))+'</div>';
+ else if(url)h+='<div class="qrs">'+fig(QR.svg(url,168),'On the same Wi-Fi: scan with its camera, or open <b>'+lanEsc(url)+'</b> in its browser.')+'</div>';
+ else h+='<div class="cap">Connect this phone to Wi-Fi, or create a network for the other phone:</div>';
+ const msg=H.st==='starting'?'Creating the network\u2026':H.st==='permission'?'Allow the permission Android asks for.':H.st==='error'?'<span class="bad">'+lanEsc(H.why)+'</span>':on?'This phone may leave its own Wi-Fi while the network is on; no internet is needed to play.':'Not on the same Wi-Fi? This phone can create a network that the other phone joins by scanning a code.';
+ h+='<div class="cap">'+msg+'</div><div class="list"><button id="lanhs">'+(on||H.st==='starting'?'Turn off the network':'Create a Wi-Fi network for it')+'</button></div>';
+ box.innerHTML=h;
+ document.getElementById('lanhs').onclick=()=>{const want=!(on||H.st==='starting');lanHotspot(want);if(!want){LAN.qrKey='';lanUI()}};
+}
 {
  const $=i=>document.getElementById(i);
  $('lan_h').onclick=()=>lanRole('host');$('lan_j').onclick=()=>lanRole('join');
  $('lanx').onclick=()=>{if(net)lanQuit();else lanLeave();lanUI()};
  $('lango').onclick=()=>lanJoin($('lanip').value,0);
  $('lanip').addEventListener('keydown',e=>{if(e.key==='Enter')lanJoin($('lanip').value,0)});
+ if(LAN_WEB&&LanT){/* opened from the host's address or QR code: join it straight away */
+  if(!net){vsAI=false;newGame()}/* an empty board until the host starts the game */
+  sO='n';LAN.peer=net&&net.peer||'';LAN.role='join';LAN.target={host:location.host,port:0};LAN.st='connecting';LanT.join();
+  lanBar('Connecting to the other phone\u2026');
+ }else
  /* a network game restored after the app was closed: get back in touch with the other device */
  if(net&&LanT&&!over){
   LAN.peer=net.peer||'';

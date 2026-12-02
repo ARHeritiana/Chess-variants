@@ -315,7 +315,7 @@ body.rvm .vbadge{display:none}
   #ts2{grid-column:2;grid-row:2}#st{grid-column:2;grid-row:3;justify-self:start;margin:2px 0 6px}
   #bs2{grid-column:2;grid-row:4}.res{grid-column:2;grid-row:5}
   .tb{grid-column:2;grid-row:6;position:static}
-  .mv{grid-column:2;grid-row:7}.rv{grid-column:2;grid-row:8}.lanbar{grid-column:2;grid-row:9;width:100%}
+  .mv{grid-column:2;grid-row:7}.rv{grid-column:2;grid-row:8}.lanbar{grid-column:2;grid-row:9;width:100%}#updbar{grid-row:10}
   .strip,.res,.tb,.mv,.rv{width:100%}
   html[data-tb=bar] .tb{width:100%;max-width:none;margin:8px 0;border-width:var(--bw);border-radius:calc(var(--r)*.9)}
 }
@@ -324,7 +324,7 @@ body.rvm .vbadge{display:none}
   .tb button{min-height:56px}
 }
 /* play on two devices (lan.js) */
-#lanbox[hidden],#lanfound[hidden],#lanman[hidden],#lanx[hidden],.lanbar[hidden],.lanbar button[hidden]{display:none}
+#lanqr[hidden],#updsec[hidden],#lanbox [hidden],#lanbox[hidden],#lanfound[hidden],#lanman[hidden],#lanx[hidden],.lanbar[hidden],.lanbar button[hidden]{display:none}
 #lanbox .ib{min-height:46px;font-weight:600}
 #lanst{min-height:0;line-height:1.4}#lanst .bad{color:#c0392b}
 #lanman{flex-wrap:nowrap}
@@ -334,3 +334,9 @@ body.rvm .vbadge{display:none}
 .lanbar span{flex:1 1 180px}
 .lanbar button{min-height:38px;padding:6px 14px}
 .go:disabled{opacity:1;filter:saturate(.2) brightness(.92);animation:none}
+#lanqr .qrs{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:4px 0 8px}
+#lanqr figure{margin:0;flex:1 1 180px;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;line-height:1.35}
+#lanqr svg{width:min(168px,60vw);height:auto;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+#lanqr code{font:600 14px var(--fm);user-select:all;-webkit-user-select:all}
+#lanqr .cap{text-align:left;margin:4px 0 8px}#lanqr .bad{color:#c0392b}
+#updmsg{text-align:left;white-space:pre-line;margin-top:6px}

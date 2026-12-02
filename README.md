@@ -1,7 +1,7 @@
 # Chess Variants (Android)
 
 WebView app: the game lives in `app/src/main/assets/www/` (index.html, css/, js/, fonts/).
-Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, and the network link for two-device play (`LanLink.java`).
+Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, the network link and local hotspot for two-device play (`LanLink.java`), and in-app updates (`Updater.java`, `ApkDelta.java`, `UpdateReceiver.java`).
 
 - **Themes** (`js/theme.js` data, `css/themes.css` variants): four, and each is a whole design language, not a palette: colours, typefaces, menu style (bottom sheet, side drawer, drop-down, full-screen), buttons, tabs, toolbar, motion, sounds **and the piece set**.
   | Theme | Look | Pieces | Menu |
@@ -22,13 +22,26 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - Tests: `node tools/app-tests/replay.js` (save/restore, FEN start, undo), the two-device tests below, and the engine suites. To try the UI in a desktop browser, serve `app/src/main/assets/www` with any static server (for example `python3 -m http.server -d app/src/main/assets/www`).
 
 ## Two devices (same Wi-Fi or hotspot)
-Play > Opponent > **2 devices**. Both phones need the app and the same network: the same Wi-Fi, or one phone's hotspot with the other joined to it (no internet needed). One taps **Host a game**, the other **Join a game**: hosted games on the network are listed (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows. The host chooses the surface, side and clock and taps Start; Rematch, draw offers, resignation and flags reach the other device.
-- `MainActivity` + `LanLink.java`: a plain TCP link (port 47323, or any free port if taken), newline-delimited JSON, a ping every 4 s and a 15 s read timeout to notice a dropped link. Needs the INTERNET permission (no runtime prompt).
-- `www/js/lan.js`: the protocol (documented at the top of the file) and the UI. Each device checks every incoming move against its own rules; the host's game is the reference when they disagree. A dropped guest reconnects by itself, and an unfinished network game is saved like any other (`cos_game`), so it resumes after the app is killed.
-- Clocks: each device runs both clocks; a move carries the mover's remaining time, so the network delay is never charged to either player. A player whose own clock reaches zero loses at once; the other side waits 3 s for a last move before calling the flag.
-- Undo and Hint are off in network games. The link is not encrypted or authenticated: it is meant for a trusted local network.
-- In a desktop browser a BroadcastChannel between two tabs stands in for the network, so the feature can be tried without phones.
-- Tests: `node tools/app-tests/lan-e2e.js [screenshot dir]` (two tabs play a game: moves, draw offer, resync, resign, rematch, restore after restart; needs Playwright) and `tools/lan-tests/run.sh` (the Java link over localhost: connect, messages, timeouts, leave, reconnect).
+Play > Opponent > **2 devices**. One phone taps **Host a game** and chooses the surface, side and clock; the other joins:
+- **With the app**: Join a game lists the games hosted on the network (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows.
+- **Without the app**: the host shows a QR code with its address (`http://<address>:47323/`). Any phone's camera or browser opens it (iPhone included) and plays in the browser: the host serves the game's own files and a WebSocket, so the guest installs nothing.
+- **No shared Wi-Fi?** *Create a Wi-Fi network for it* (Android 8+) starts a local-only hotspot and shows a second QR code that joins it (the standard `WIFI:` code that phone cameras understand) plus its name and password. No internet is needed. Android asks once for the permission this needs (Nearby devices on Android 13+, Location before that); some phones also need Location turned on, and the host may leave its own Wi-Fi while the network is up.
+
+Rematch, draw offers, resignation and flags reach the other device; Undo and Hint are off in these games.
+- `LanLink.java`: one port (47323, or any free port if taken) for both kinds of guest, told apart by the first byte: another app speaks newline-delimited JSON over TCP; a browser gets the files from `www/` (no path outside it) and a WebSocket at `/ws` carrying the same messages. A ping every 4 s and a 15 s read timeout notice dropped links. The newest player connection replaces the previous one.
+- `MainActivity`: the bridge (`NativeApp.lan*`), service discovery, and the local-only hotspot. `app/src/stubs/` holds compile-only stand-ins for the Android 8+/11+ hotspot API, because `build.sh` compiles against API 23 (see its README).
+- `www/js/lan.js`: the protocol (documented at the top of the file), the transports (app, web guest, a two-tab BroadcastChannel for desktop testing) and the UI; `www/js/qr.js`: a small QR encoder (no network needed). Each device checks every incoming move with its own rules; the host's game is the reference when they disagree. A dropped guest reconnects by itself (a browser guest that reloads the page is put back into the game), and an unfinished network game is saved like any other (`cos_game`).
+- Clocks: a move carries the mover's remaining time, so the network delay is never charged to either player. A player whose own clock reaches zero loses at once; the other side waits 3 s for a last move before calling the flag.
+- The link is neither encrypted nor authenticated: it is meant for a trusted local network.
+- Tests: `node tools/app-tests/lan-e2e.js` (two app tabs: moves, draw offer, resync, resign, rematch, restore after restart), `node tools/app-tests/web-guest-e2e.js` (the real Java host on the JVM serving a browser guest: QR codes, redirect, WebSocket play, reload and resync, resignation; plus the updater screens), `tools/lan-tests/run.sh` (the Java link: TCP and WebSocket, files, path traversal, timeouts, reconnects). Both `.js` tests take a screenshot folder as an optional argument and need Playwright.
+
+## Updates
+Settings > Updates shows the version and **Check for updates**; with *Check automatically* on (default) the app looks once a day and shows a banner when a newer version is published. **Update** downloads it and hands it to Android's installer, which asks the user to confirm (the first time, Android also asks to allow installing from this app).
+- Source: the latest GitHub release of `ARHeritiana/Chess-variants` (`Updater.REPO`), file `update.json` (`https://github.com/<repo>/releases/latest/download/update.json`). No account or token is used.
+- **Only what changed is downloaded**: each release carries deltas from the APKs of the previous three releases (`tools/apkdelta.py`, rsync-style matching; unchanged files keep their compressed bytes, so 2.0 to 2.1 is about 90 KB instead of 5.8 MB). The app looks for the delta made from the exact APK it is running (by SHA-256), rebuilds the new APK from it (`ApkDelta.java`), and checks the result against the SHA-256 in `update.json`; if anything does not match it downloads the full APK instead, which is checked the same way. Android installs the result only if it is signed with the same key as the installed app.
+- Releasing: Actions > *Release APK* with a higher version code (and optional notes for the banner). The workflow builds, makes the deltas and `update.json`, and publishes them with the APK. Releases signed with a one-off key (no `KEYSTORE_BASE64` secret) cannot update installed copies.
+- Version 2.0 has no updater: install 2.1 by hand once; later versions arrive in the app.
+- Tests: `tools/update-tests/run.sh [OLD.apk NEW.apk]` (deltas made by the Python tool, applied by the app's Java code, compared byte for byte).
 
 ## Maia opponent (Classical surface only)
 - `www/js/maia.js` runs [Maia](https://maiachess.com) (lc0-format nets, 6 blocks x 64 filters, SE) in plain JS: no native code, no network. It plays by sampling the policy head over the legal moves (temperature 1, top-95% nucleus), so it makes human-like mistakes. No search.
@@ -46,7 +59,7 @@ Play > Opponent > **2 devices**. Both phones need the app and the same network: 
 - `www/js/review.js` holds all review logic and drives the same move browser as normal play (`viewTo`); `maia/*.bin` also contain Maia's value head (regenerate with `tools/convert.py`).
 
 ## Menu
-Four tabs: **Play** (surface, opponent, level, side, time control; host or join a two-device game), **Game** (review, draw, copy PGN/FEN), **Library** (saved games, import) and **Settings** (appearance, board, sound, screen). Maia and Stockfish only play standard chess, so they are not offered at all on Cylinder and Bounce, where the built-in engine is the opponent. On Classical you pick Maia, Stockfish or the built-in engine and then the level (for the built-in engine: how long it may think).
+Four tabs: **Play** (surface, opponent, level, side, time control; host or join a two-device game), **Game** (review, draw, copy PGN/FEN), **Library** (saved games, import) and **Settings** (appearance, board, sound, screen, updates). Maia and Stockfish only play standard chess, so they are not offered at all on Cylinder and Bounce, where the built-in engine is the opponent. On Classical you pick Maia, Stockfish or the built-in engine and then the level (for the built-in engine: how long it may think).
 
 ## Threads
 Nothing heavy runs on the UI thread: Stockfish (`js/sf.js`), the built-in engine (`js/engine-worker.js`, used through `Eng.searchAsync`) and Maia (`js/maia-worker.js`, used through `js/maia-proxy.js`) each run in a Web Worker, so the board, animations and Back button stay responsive while the computer thinks. If a worker cannot start the same code runs on the UI thread. If Stockfish crashes or stops answering, its worker is replaced and the search retried once; starting a new game cancels any search in progress.

@@ -1,8 +1,12 @@
 package app.chessonsurfaces;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
@@ -13,20 +17,30 @@ import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.Charset;
+import java.security.MessageDigest;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * One TCP link between two copies of the app on the same network (Wi-Fi or a phone hotspot).
- * The host listens, the guest connects; both then exchange newline-delimited JSON messages that the game (lan.js) reads.
- * Plain java.net only, so it can be tested on a desktop JVM. Events go to {@link Listener}:
- * listening {"port":p,"addrs":[...]}, connected {}, disconnected {}, error {"why":...}, msg (the raw line).
+ * The link between two players on the same network (Wi-Fi or a phone hotspot). The game (lan.js) reads and writes
+ * one JSON message per line; this class only moves the lines. Plain java.net, so it can be tested on a desktop JVM.
+ *
+ * The host listens on one port that answers two kinds of client, told apart by the first byte they send:
+ * - another copy of the app ("{": newline-delimited JSON over TCP), the guest side of which is {@link #join};
+ * - a web browser ("GET"): the host serves the game's own files (www/) and a WebSocket at /ws, so a phone without
+ *   the app can play by opening http://address:port/ (see lan.js, "web guest").
+ * The newest player connection replaces the previous one. Events go to {@link Listener}: listening {"port","addrs"},
+ * connected {"web":bool}, disconnected {}, error {"why"}, msg (the raw line).
  */
 final class LanLink {
     interface Listener { void onEvent(String type, String data); }
+    /** Where the web guest's files come from: the APK's assets on Android, a folder in tests. Paths start with "www/". */
+    interface Files { InputStream open(String path) throws IOException; }
+    private interface Peer { void write(String line) throws IOException; void close(); }
 
     static final int PORT = 47323;
     private static final String PING = "{\"t\":\"_p\"}";
@@ -34,20 +48,21 @@ final class LanLink {
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
     private final Listener out;
+    private final Files files;
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
     private final ScheduledExecutorService pinger = Executors.newSingleThreadScheduledExecutor();
     private ServerSocket server;
-    private Socket sock;
-    private Writer w;
+    private Peer peer;
     private int session; // bumped by host/join/leave: an accept or connect from an older call is dropped
-    private int conn;    // bumped by every new connection and by leave: events from older sockets are dropped
+    private int conn;    // bumped by every new player connection and by leave: events from older ones are dropped
 
-    LanLink(Listener l) {
+    LanLink(Listener l, Files f) {
         out = l;
+        files = f;
         pinger.scheduleWithFixedDelay(new Runnable() { public void run() { send(PING); } }, 4, 4, TimeUnit.SECONDS);
     }
 
-    /** Listens on {@link #PORT} (or any free port) and accepts guests; a new guest replaces the previous connection. */
+    /** Listens on {@link #PORT} (or any free port) for app guests and browsers. */
     synchronized void host() {
         leave();
         final int g = session;
@@ -62,12 +77,9 @@ final class LanLink {
         out.onEvent("listening", "{\"port\":" + ss.getLocalPort() + ",\"addrs\":" + addrs() + "}");
         new Thread(new Runnable() { public void run() {
             while (true) {
-                Socket c;
+                final Socket c;
                 try { c = ss.accept(); } catch (IOException e) { return; } // server closed
-                synchronized (LanLink.this) {
-                    if (g != session) { closeQuietly(c); return; }
-                    attach(c);
-                }
+                new Thread(new Runnable() { public void run() { welcome(c, g); } }, "lan-client").start();
             }
         }}, "lan-accept").start();
     }
@@ -85,7 +97,29 @@ final class LanLink {
         return ss;
     }
 
-    /** Connects to a host; reports connected or error. */
+    /** A new client on the host: an app guest, a browser fetching a file, or a browser opening the game's WebSocket. */
+    private void welcome(Socket c, int g) {
+        try {
+            c.setTcpNoDelay(true);
+            c.setSoTimeout(15000);
+            BufferedInputStream in = new BufferedInputStream(c.getInputStream());
+            in.mark(1);
+            int b = in.read();
+            in.reset();
+            if (b == '{') {
+                synchronized (this) {
+                    if (g != session) { closeQuietly(c); return; }
+                    attachRaw(c, in);
+                }
+            } else if (b == 'G' || b == 'H') {
+                http(c, in, g);
+            } else closeQuietly(c);
+        } catch (IOException e) {
+            closeQuietly(c);
+        }
+    }
+
+    /** Connects to a host as an app guest; reports connected or error. */
     synchronized void join(final String host, final int port) {
         leave();
         final int g = session;
@@ -93,6 +127,8 @@ final class LanLink {
             Socket c = new Socket();
             try {
                 c.connect(new InetSocketAddress(host, port > 0 ? port : PORT), 8000);
+                c.setTcpNoDelay(true);
+                c.setSoTimeout(15000);
             } catch (Exception e) {
                 closeQuietly(c);
                 synchronized (LanLink.this) {
@@ -102,65 +138,199 @@ final class LanLink {
             }
             synchronized (LanLink.this) {
                 if (g != session) { closeQuietly(c); return; }
-                attach(c);
+                try { attachRaw(c, new BufferedInputStream(c.getInputStream())); } catch (IOException e) { closeQuietly(c); }
             }
         }}, "lan-join").start();
     }
 
-    private void attach(final Socket c) {
-        final Socket old = sock;
-        if (old != null) writer.execute(new Runnable() { public void run() { closeQuietly(old); } });
-        try {
-            c.setTcpNoDelay(true);
-            c.setKeepAlive(true);
-            c.setSoTimeout(15000); // the other side pings every 4 s: silence means the link is gone
-            w = new BufferedWriter(new OutputStreamWriter(c.getOutputStream(), UTF8));
-        } catch (IOException e) {
-            closeQuietly(c);
-            sock = null; w = null;
-            return;
-        }
-        sock = c;
-        final int g = ++conn;
-        out.onEvent("connected", "{}");
-        new Thread(new Runnable() { public void run() { read(c, g); }}, "lan-read").start();
-    }
+    /* ───────── player connections ───────── */
 
-    private void read(Socket c, int g) {
-        try {
-            Reader r = new InputStreamReader(c.getInputStream(), UTF8);
-            StringBuilder b = new StringBuilder();
-            char[] buf = new char[4096];
-            int n;
-            while ((n = r.read(buf)) >= 0) {
-                for (int i = 0; i < n; i++) {
-                    char ch = buf[i];
-                    if (ch == '\n') {
-                        String line = b.toString().trim();
-                        b.setLength(0);
-                        if (line.length() == 0 || PING.equals(line)) continue;
-                        synchronized (this) { if (g != conn) return; out.onEvent("msg", line); }
-                    } else if (b.length() < MAX_LINE) b.append(ch);
-                    else throw new IOException("message too long");
+    private void attach(final Peer p, boolean web, final Runnable[] reader) {
+        final Peer old = peer;
+        if (old != null) writer.execute(new Runnable() { public void run() { old.close(); } });
+        peer = p;
+        final int g = ++conn;
+        out.onEvent("connected", "{\"web\":" + web + "}");
+        new Thread(new Runnable() { public void run() {
+            try { reader[0].run(); }
+            finally {
+                p.close();
+                synchronized (LanLink.this) {
+                    if (g == conn && peer == p) { peer = null; out.onEvent("disconnected", "{}"); }
                 }
             }
-        } catch (IOException ignored) {
+        }}, "lan-read").start();
+    }
+
+    private synchronized boolean deliver(int g, String line) {
+        if (g != conn) return false;
+        if (line.length() > 0 && !PING.equals(line)) out.onEvent("msg", line);
+        return true;
+    }
+
+    /** App guest or host side of a TCP link: lines of JSON. */
+    private void attachRaw(final Socket c, final InputStream in) throws IOException {
+        final Writer w = new BufferedWriter(new OutputStreamWriter(c.getOutputStream(), UTF8));
+        Peer p = new Peer() {
+            public void write(String line) throws IOException { w.write(line.replace('\n', ' ')); w.write('\n'); w.flush(); }
+            public void close() { closeQuietly(c); }
+        };
+        final int g = conn + 1;
+        attach(p, false, new Runnable[]{ new Runnable() { public void run() {
+            try {
+                Reader r = new InputStreamReader(in, UTF8);
+                StringBuilder b = new StringBuilder();
+                char[] buf = new char[4096];
+                int n;
+                while ((n = r.read(buf)) >= 0) {
+                    for (int i = 0; i < n; i++) {
+                        char ch = buf[i];
+                        if (ch == '\n') {
+                            String line = b.toString().trim();
+                            b.setLength(0);
+                            if (!deliver(g, line)) return;
+                        } else if (b.length() < MAX_LINE) b.append(ch);
+                        else return; // message too long
+                    }
+                }
+            } catch (IOException ignored) {}
+        }}});
+    }
+
+    /* ───────── the web guest: files and WebSocket ───────── */
+
+    private void http(Socket c, InputStream in, int g) throws IOException {
+        String head = readHead(in);
+        if (head == null) { closeQuietly(c); return; }
+        String[] lines = head.split("\r\n");
+        String[] rl = lines[0].split(" ");
+        if (rl.length < 2) { closeQuietly(c); return; }
+        String method = rl[0], path = rl[1];
+        int qm = path.indexOf('?');
+        if (qm >= 0) path = path.substring(0, qm);
+        String key = null, upgrade = null;
+        for (int i = 1; i < lines.length; i++) {
+            int k = lines[i].indexOf(':');
+            if (k <= 0) continue;
+            String name = lines[i].substring(0, k).trim().toLowerCase(Locale.ROOT), v = lines[i].substring(k + 1).trim();
+            if (name.equals("sec-websocket-key")) key = v;
+            else if (name.equals("upgrade")) upgrade = v;
+        }
+        OutputStream os = c.getOutputStream();
+        if (path.equals("/ws") && key != null && "websocket".equalsIgnoreCase(upgrade)) {
+            String accept;
+            try { accept = base64(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(UTF8))); }
+            catch (Exception e) { closeQuietly(c); return; }
+            os.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n").getBytes(UTF8));
+            os.flush();
+            synchronized (this) {
+                if (g != session) { closeQuietly(c); return; }
+                attachWs(c, in, os);
+            }
+            return;
+        }
+        try {
+            if (!method.equals("GET") && !method.equals("HEAD")) { respond(os, "405 Method Not Allowed", "text/plain", null, null); return; }
+            if (path.equals("/") || path.equals("/index.html") || path.equals("/www/") || path.equals("/www")) {
+                respond(os, "302 Found", "text/plain", "Location: /www/index.html?g=1\r\n", null); return;
+            }
+            if (!path.startsWith("/www/") || path.contains("..") || path.contains("//") || path.contains("\\") || path.contains("%")) {
+                respond(os, "404 Not Found", "text/plain", null, null); return;
+            }
+            InputStream f;
+            try { f = files.open(path.substring(1)); } catch (IOException e) { respond(os, "404 Not Found", "text/plain", null, null); return; }
+            respond(os, "200 OK", mime(path), null, method.equals("HEAD") ? null : f);
+            f.close();
         } finally {
             closeQuietly(c);
-            synchronized (this) {
-                if (g == conn && sock == c) { sock = null; w = null; out.onEvent("disconnected", "{}"); }
-            }
         }
     }
 
-    /** Queues one message (a line of JSON without newlines). Dropped when not connected. */
+    private static void respond(OutputStream os, String status, String type, String extra, InputStream body) throws IOException {
+        os.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n"
+            + (extra == null ? "" : extra) + "\r\n").getBytes(UTF8));
+        if (body != null) { byte[] b = new byte[16384]; int n; while ((n = body.read(b)) > 0) os.write(b, 0, n); }
+        os.flush();
+    }
+
+    /** The request line and headers, up to the blank line (null if malformed or larger than 16 KB). */
+    private static String readHead(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        int last4 = 0;
+        while (b.size() < 16384) {
+            int ch = in.read();
+            if (ch < 0) return null;
+            b.write(ch);
+            last4 = (last4 << 8) | ch;
+            if (last4 == 0x0d0a0d0a) return new String(b.toByteArray(), 0, b.size() - 4, UTF8);
+        }
+        return null;
+    }
+
+    private void attachWs(final Socket c, final InputStream in, final OutputStream os) {
+        Peer p = new Peer() {
+            public void write(String line) throws IOException { frame(os, 0x1, line.getBytes(UTF8)); }
+            public void close() { try { frame(os, 0x8, new byte[0]); } catch (IOException ignored) {} closeQuietly(c); }
+        };
+        final int g = conn + 1;
+        attach(p, true, new Runnable[]{ new Runnable() { public void run() {
+            try {
+                ByteArrayOutputStream msg = new ByteArrayOutputStream();
+                while (true) {
+                    int b0 = in.read(), b1 = in.read();
+                    if (b0 < 0 || b1 < 0) return;
+                    int op = b0 & 0x0f;
+                    long len = b1 & 0x7f;
+                    if (len == 126) len = (read1(in) << 8) | read1(in);
+                    else if (len == 127) { len = 0; for (int i = 0; i < 8; i++) len = (len << 8) | read1(in); }
+                    if ((b1 & 0x80) == 0 || len < 0 || len > MAX_LINE || msg.size() + len > MAX_LINE) return; // clients must mask
+                    byte[] mask = new byte[4], data = new byte[(int) len];
+                    readFully(in, mask);
+                    readFully(in, data);
+                    for (int i = 0; i < data.length; i++) data[i] ^= mask[i & 3];
+                    if (op == 0x8) return;
+                    if (op == 0x9) { synchronized (os) { frame(os, 0xA, data); } continue; }
+                    if (op == 0xA) continue;
+                    if (op != 0x1 && op != 0x0) return;
+                    msg.write(data);
+                    if ((b0 & 0x80) != 0) {
+                        String line = new String(msg.toByteArray(), UTF8).trim();
+                        msg.reset();
+                        if (!deliver(g, line)) return;
+                    }
+                }
+            } catch (IOException ignored) {}
+        }}});
+    }
+
+    private static int read1(InputStream in) throws IOException { int b = in.read(); if (b < 0) throw new IOException("eof"); return b; }
+    private static void readFully(InputStream in, byte[] b) throws IOException {
+        int o = 0;
+        while (o < b.length) { int n = in.read(b, o, b.length - o); if (n < 0) throw new IOException("eof"); o += n; }
+    }
+    /** One unmasked server-to-client WebSocket frame. */
+    private static void frame(OutputStream os, int op, byte[] data) throws IOException {
+        synchronized (os) {
+            ByteArrayOutputStream f = new ByteArrayOutputStream(data.length + 10);
+            f.write(0x80 | op);
+            if (data.length < 126) f.write(data.length);
+            else if (data.length < 65536) { f.write(126); f.write(data.length >> 8); f.write(data.length & 0xff); }
+            else { f.write(127); for (int i = 7; i >= 0; i--) f.write(i >= 4 ? 0 : (data.length >>> (8 * i)) & 0xff); }
+            f.write(data, 0, data.length);
+            os.write(f.toByteArray());
+            os.flush();
+        }
+    }
+
+    /* ───────── sending, leaving ───────── */
+
+    /** Queues one message (a line of JSON without newlines). Dropped when no one is connected. */
     void send(final String line) {
-        final Writer ww; final Socket s;
-        synchronized (this) { ww = w; s = sock; } // the connection current now: a leave() right after still sends this first
-        if (ww == null) return;
+        final Peer p;
+        synchronized (this) { p = peer; } // the connection current now: a leave() right after still sends this first
+        if (p == null) return;
         writer.execute(new Runnable() { public void run() {
-            try { ww.write(line.replace('\n', ' ')); ww.write('\n'); ww.flush(); }
-            catch (IOException e) { closeQuietly(s); } // the reader notices and reports "disconnected"
+            try { p.write(line); } catch (IOException e) { p.close(); } // the reader notices and reports "disconnected"
         }});
     }
 
@@ -169,12 +339,9 @@ final class LanLink {
         session++;
         conn++;
         if (server != null) { try { server.close(); } catch (IOException ignored) {} server = null; }
-        final Socket s = sock;
-        sock = null; w = null;
-        if (s != null) writer.execute(new Runnable() { public void run() {
-            try { s.shutdownOutput(); } catch (IOException ignored) {}
-            closeQuietly(s);
-        }});
+        final Peer p = peer;
+        peer = null;
+        if (p != null) writer.execute(new Runnable() { public void run() { p.close(); } });
     }
 
     void shutdown() {
@@ -185,20 +352,42 @@ final class LanLink {
 
     private static void closeQuietly(Socket s) { if (s != null) try { s.close(); } catch (IOException ignored) {} }
 
+    /* ───────── helpers ───────── */
+
+    static String mime(String path) {
+        return path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8"
+            : path.endsWith(".js") ? "application/javascript; charset=utf-8" : path.endsWith(".wasm") ? "application/wasm"
+            : path.endsWith(".woff2") ? "font/woff2" : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".png") ? "image/png"
+            : path.endsWith(".json") ? "application/json" : path.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/octet-stream";
+    }
+
     /** This device's IPv4 addresses on local networks, as a JSON array (what the other player can type in). */
     static String addrs() {
         StringBuilder b = new StringBuilder("[");
+        for (String a : addrList()) { if (b.length() > 1) b.append(','); b.append(q(a)); }
+        return b.append(']').toString();
+    }
+
+    static java.util.List<String> addrList() {
+        java.util.List<String> r = new java.util.ArrayList<String>();
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback()) continue;
-                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
-                    if (!(a instanceof Inet4Address) || !a.isSiteLocalAddress()) continue;
-                    if (b.length() > 1) b.append(',');
-                    b.append(q(a.getHostAddress()));
-                }
+                for (InetAddress a : Collections.list(ni.getInetAddresses()))
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) r.add(a.getHostAddress());
             }
         } catch (Exception ignored) {}
-        return b.append(']').toString();
+        return r;
+    }
+
+    private static final char[] B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".toCharArray();
+    static String base64(byte[] d) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < d.length; i += 3) {
+            int n = (d[i] & 0xff) << 16 | (i + 1 < d.length ? (d[i + 1] & 0xff) << 8 : 0) | (i + 2 < d.length ? d[i + 2] & 0xff : 0);
+            b.append(B64[n >> 18 & 63]).append(B64[n >> 12 & 63]).append(i + 1 < d.length ? B64[n >> 6 & 63] : '=').append(i + 2 < d.length ? B64[n & 63] : '=');
+        }
+        return b.toString();
     }
 
     /** A JSON / JavaScript string literal that is safe to paste into script source: everything outside printable ASCII is escaped. */
