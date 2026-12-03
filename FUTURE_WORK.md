@@ -63,6 +63,16 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 **Done when:** Swiping vertically on the chart scrolls the page as it does on neighboring content, without accidental zoom or gesture capture.
 
+## Two-device play and updates — follow-ups (2026-12-02)
+
+Tested in browsers (two app tabs; a browser guest against the real Java host on a desktop JVM), with JVM tests of the TCP/WebSocket link and of the update deltas, and with a full APK build. **Not yet tried on real phones.** Still to do:
+- **Verify on hardware**: two Android phones on home Wi-Fi; a phone without the app (Android and iPhone) scanning the address QR code; *Create a Wi-Fi network* on Android 8, 10, 12 and 14 (permissions, Location, the Wi-Fi QR code scanned by the other phone's camera, the host's address on the new network); networks with client isolation (guest Wi-Fi), where only the error message can help.
+- **First real update**: publish 2.1 with the workflow (with the repository key), install it by hand, then publish 2.2 and update from the app (delta path), and once from an older copy (full APK path). Check the "Install unknown apps" round trip and the installer's confirmation on Android 8 and 14.
+- **Takebacks** (request / accept) and a short **chat or emoji** channel.
+- **Play over the internet**: needs a relay or matchmaking server (or WebRTC with a signalling server); the protocol in `lan.js` can stay, only the transport changes.
+- **Authentication**: a short pairing code shown on the host, so another device on the same network cannot take the guest's place.
+- The web guest uses plain `http://` on the local network, so browser features that need a secure page (wake lock, clipboard API) are unavailable there; the app falls back where it can.
+
 ## Regression checklist
 
 - Start a Classical game, open review, close review, start a Cylinder game against the built-in engine, and play multiple turns.

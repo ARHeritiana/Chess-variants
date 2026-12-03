@@ -16,7 +16,7 @@ const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
 function mate1(P,L){for(const m of L){const Q=apply(P,m);if(!legal(Q).length&&check(Q,Q.t==='w'))return true}return false}
 
 /* can a review be started right now? (any game with moves, as long as the computer is not mid-move) */
-function rvAllowed(){return !RV.on&&sans.length>0&&!busy&&!(aiT()&&!over)}
+function rvAllowed(){return !RV.on&&sans.length>0&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function rvSync(){
  $r('rvb').hidden=!(over&&sans.length>0&&!RV.on);
  $r('rvg').disabled=!rvAllowed();

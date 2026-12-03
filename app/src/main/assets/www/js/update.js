@@ -1,0 +1,60 @@
+/* Chess Variants — in-app updates (Updater.java does the work). Settings > Updates, and a banner when one is found.
+   Checks once a day when "Check automatically" is on. The download is a delta against the installed app when the
+   release has one, otherwise the whole APK; Android's installer asks the user to confirm. Only in the Android app. */
+const UPD={st:'idle',info:null,auto:true,pct:-1,msg:'',manual:false,ver:{name:'?',code:0}};
+function updSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function updRender(){
+ const c=document.getElementById('updc'),a=document.getElementById('upda'),m=document.getElementById('updmsg');if(!c)return;
+ const I=UPD.info,st=UPD.st;
+ const [l,v]=st==='checking'?['Checking for updates…','']:st==='available'?['Update to '+I.name,updSize(I.size)]
+  :st==='downloading'?[UPD.pct<0?'Preparing the update…':'Downloading…',UPD.pct<0?'':UPD.pct+'%']:st==='ready'||st==='needperm'?['Install version '+I.name,'']
+  :st==='installing'?['Installing…','']:['Check for updates','v'+UPD.ver.name];
+ swr(c,l,v,st==='available'||st==='ready'||st==='needperm');c.disabled=st==='checking'||st==='downloading'||st==='installing';
+ swr(a,'Check automatically',UPD.auto?'On':'Off',UPD.auto);
+ let t=UPD.msg;
+ if(I&&(st==='available'||st==='ready'))t=(t?t+' ':'')+(I.delta?'Only the changes are downloaded ('+updSize(I.size)+' instead of '+updSize(I.full)+').':'')+(I.notes?'\n'+I.notes:'');
+ m.textContent=t;
+}
+function updBar(t,a,b){
+ const el=document.getElementById('updbar');if(!el)return;el.hidden=!t;if(!t)return;
+ el.querySelector('span').textContent=t;
+ for(const [id,x] of[['updb1',a],['updb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
+}
+function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck()}
+function updGo(){
+ if(!NA)return;updBar(null);
+ if(UPD.st==='available'){UPD.st='downloading';UPD.pct=-1;UPD.msg='';updRender();NA.updDownload()}
+ else if(UPD.st==='ready'||UPD.st==='needperm'){UPD.msg='';NA.updInstall()}
+}
+window.__upd=(t,d)=>{
+ try{d=JSON.parse(d)}catch(e){d={}}
+ if(t==='checking')UPD.st='checking';
+ else if(t==='none'){UPD.st='idle';UPD.info=null;UPD.msg=UPD.manual?'You have the latest version.':''}
+ else if(t==='available'){
+  UPD.st='available';UPD.info=d;UPD.msg='';
+  let skip=0;try{skip=+localStorage.getItem('cos_updskip')||0}catch(e){}
+  if(UPD.manual||skip!==d.code)updBar('Version '+d.name+' is available ('+updSize(d.size)+')',['Update',updGo],['Later',()=>{try{localStorage.setItem('cos_updskip',d.code)}catch(e){}updBar(null)}]);
+ }
+ else if(t==='progress'){UPD.st='downloading';if(d.total)UPD.pct=Math.floor(d.done*100/d.total);else if(d.phase==='apply'){UPD.pct=-1}else if(d.phase==='fallback'){UPD.pct=0;UPD.msg='The small update did not fit this copy of the app: downloading the whole app instead.'}}
+ else if(t==='ready'){UPD.st='ready';UPD.msg='';NA.updInstall()}
+ else if(t==='needperm'){UPD.st='needperm';UPD.msg='Allow “Install unknown apps” for Chess Variants, then come back here.'}
+ else if(t==='installing'){UPD.st='installing';UPD.msg='Confirm the installation. The app closes while it updates; open it again afterwards.';setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
+ else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?'Update cancelled. Tap Install to try again.':String(d.why||'')}
+ else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?'Update failed: '+String(d.why||''):''}
+ updRender();
+};
+/* back from the "Install unknown apps" settings page */
+window.__updResume=()=>{if(UPD.st==='needperm')NA.updInstall()};
+{
+ const ok=!!NA&&typeof NA.updCheck==='function',sec=document.getElementById('updsec');
+ if(sec)sec.hidden=!ok;
+ if(ok){
+  try{UPD.ver=JSON.parse(NA.appVersion())}catch(e){}
+  try{UPD.auto=localStorage.getItem('cos_updauto')!=='0'}catch(e){}
+  document.getElementById('updc').onclick=()=>{if(UPD.st==='available'||UPD.st==='ready'||UPD.st==='needperm')updGo();else updCheck(true)};
+  document.getElementById('upda').onclick=()=>{UPD.auto=!UPD.auto;sv('cos_updauto',UPD.auto);updRender()};
+  updRender();
+  let last=0;try{last=+localStorage.getItem('cos_updlast')||0}catch(e){}
+  if(UPD.auto&&Date.now()-last>20*3600e3)setTimeout(()=>updCheck(false),4000);
+ }
+}
