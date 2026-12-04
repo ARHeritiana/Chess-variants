@@ -1,0 +1,26 @@
+# Tests and builds every pull request, with a throwaway key (the release key is only used by release.yml).
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Tests
+        run: |
+          tools/update-tests/run.sh
+          tools/lan-tests/run.sh
+          node tools/app-tests/replay.js
+      - name: Build with a throwaway key
+        env:
+          NEW_KEY: 1
+          KS_PASS: throwaway
+          KS_FILE: ${{ runner.temp }}/ci.keystore
+        run: ./build.sh

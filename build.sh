@@ -7,7 +7,7 @@
 #   sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
 #
 # Signing: set KS_PASS to the keystore password (or KS_PASS_FILE to a file holding it). The key (release.keystore, or KS_FILE)
-# is created on the first build and is NOT in the repository: keep it and its password to update an installed app.
+# is NOT in the repository (NEW_KEY=1 creates a throwaway one): keep it and its password to update an installed app.
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION_CODE=${VERSION_CODE:-4}; VERSION_NAME=${VERSION_NAME:-2.1}
@@ -39,7 +39,11 @@ if [ -z "${KS_PASS:-}" ] && [ -n "${KS_PASS_FILE:-}" ]; then KS_PASS=$(cat "$KS_
 : "${KS_PASS:?set KS_PASS (or KS_PASS_FILE) to the keystore password}"
 export KS_PASS
 KS=${KS_FILE:-release.keystore}
-[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass:env KS_PASS -keypass:env KS_PASS \
-  -alias cos -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Chess on Surfaces"
+# A new key cannot update installed copies, so one is only created on request (forks, CI checks).
+if [ ! -f "$KS" ]; then
+  [ "${NEW_KEY:-}" = 1 ] || { echo "no keystore at $KS: point KS_FILE at the release key, or set NEW_KEY=1 for a throwaway one" >&2; exit 1; }
+  keytool -genkeypair -keystore "$KS" -storepass:env KS_PASS -keypass:env KS_PASS \
+    -alias cos -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Chess on Surfaces"
+fi
 "$APKSIGNER" sign --ks "$KS" --ks-pass env:KS_PASS --key-pass env:KS_PASS --out ChessVariants.apk $OUT/aligned.apk
 "$APKSIGNER" verify ChessVariants.apk && echo "Built ChessVariants.apk ($VERSION_NAME, code $VERSION_CODE)"

@@ -1,9 +1,10 @@
 # Builds the APK, signs it with the key stored in repository secrets, and publishes a GitHub Release.
-# Without these secrets the run still works, but signs with a one-off key.
-# One-time setup (Settings > Secrets and variables > Actions):
-#   KEYSTORE_BASE64  base64 of your release keystore   (base64 -w0 release.keystore)
+# Secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64  base64 of the release keystore   (base64 -w0 release.keystore)
 #   KS_PASS          the keystore password (also used as the key password; alias must be "cos")
-# Run it from the Actions tab (Run workflow) with the version name and code.
+# The run fails without them, or if the APK is not signed by the certificate in signing.sha256: an APK signed with
+# any other key cannot update installed copies.
+# Run it from the Actions tab (Run workflow) on main with the version name and code.
 # Besides the APK, each release carries update.json and small delta files (tools/apkdelta.py) for the in-app updater:
 # a phone running one of the last three releases downloads only what changed. The app reads update.json from the
 # latest release, so keep the asset names as they are.
@@ -16,34 +17,55 @@ on:
       notes: { description: "What changed (shown in the app's update banner)", required: false, default: "" }
 permissions:
   contents: write
+concurrency:
+  group: release
 jobs:
   release:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Android build tools
-        run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
-      - name: Prepare signing key
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Check the branch, version and secrets
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          SECRET_PASS: ${{ secrets.KS_PASS }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_PASS" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "KS_PASS=$SECRET_PASS" >> "$GITHUB_ENV"
-            echo "KEY_KIND=your repository key" >> "$GITHUB_ENV"
-          else
-            # No secrets set: build.sh generates a one-off key (discarded after the run).
-            pass=$(openssl rand -hex 16); echo "::add-mask::$pass"
-            echo "KS_PASS=$pass" >> "$GITHUB_ENV"
-            echo "KEY_KIND=ONE-OFF key (not persisted): it cannot update installs signed with another key. Add KEYSTORE_BASE64 and KS_PASS secrets for stable releases." >> "$GITHUB_ENV"
-          fi
-      - name: Build and sign
-        env:
-          KS_FILE: ${{ runner.temp }}/release.keystore
+          GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
-        run: ./build.sh
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          fail() { echo "::error::$*"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "releases are built from main only"
+          [ -n "$KEYSTORE_BASE64" ] && [ -n "$KS_PASS" ] || fail "KEYSTORE_BASE64 and KS_PASS secrets are required"
+          [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+)*$ ]] || fail "bad version name"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || fail "bad version code"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if grep -qx "v$VERSION_NAME" <<< "$tags"; then fail "v$VERSION_NAME is already released"; fi
+          if [ -n "$tags" ]; then
+            last=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/update.json" | jq .versionCode)
+            [ "$VERSION_CODE" -gt "$last" ] || fail "version code must be above $last"
+          fi
+      - name: Tests
+        run: |
+          tools/update-tests/run.sh
+          tools/lan-tests/run.sh
+          node tools/app-tests/replay.js
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          export KS_FILE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$KS_FILE"' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > "$KS_FILE")
+          ./build.sh
+      - name: Check the signing certificate
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          got=$("$apksigner" verify --print-certs ChessVariants.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ "$got" = "$(cat signing.sha256)" ] || { echo "::error::signed with $got, expected $(cat signing.sha256)"; exit 1; }
       - name: Update files (deltas from recent releases, update.json)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,4 +95,4 @@ jobs:
 
           SHA-256: $sha
 
-          Signed with: $KEY_KIND"
+          Signer certificate SHA-256: $(cat signing.sha256)"
