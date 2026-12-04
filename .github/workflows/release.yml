@@ -64,7 +64,10 @@ jobs:
       - name: Check the signing certificate
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          got=$("$apksigner" verify --print-certs ChessVariants.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          out=$("$apksigner" verify --print-certs ChessVariants.apk)
+          echo "$out"
+          # newer apksigner versions label the signer differently, so match on the digest line only
+          got=$(grep -E 'certificate SHA-256 digest:' <<< "$out" | grep -v 'Source Stamp' | grep -oE '[0-9a-f]{64}' | sort -u)
           [ "$got" = "$(cat signing.sha256)" ] || { echo "::error::signed with $got, expected $(cat signing.sha256)"; exit 1; }
       - name: Update files (deltas from recent releases, update.json)
         env:
