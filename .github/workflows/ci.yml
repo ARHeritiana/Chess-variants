@@ -24,3 +24,7 @@ jobs:
           KS_PASS: throwaway
           KS_FILE: ${{ runner.temp }}/ci.keystore
         run: ./build.sh
+      - name: Show how the runner's apksigner reports certificates
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "$apksigner"; "$apksigner" verify --print-certs ChessVariants.apk
