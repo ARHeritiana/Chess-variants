@@ -6,3 +6,4 @@ release.keystore
 build/
 *.apk.idsig
 engine-rs/target/
+*.apk
