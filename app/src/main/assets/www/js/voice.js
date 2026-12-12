@@ -1,9 +1,13 @@
-/* Spoken commentary (Settings > Voice): Kokoro, a natural voice that runs on the phone after a one-time download, or
-   the phone's own speech engine. It speaks the review's comment on each move, and in games against the computer the
-   computer's moves, checks and the result. Nothing is sent anywhere: Kokoro runs in js/voice/kokoro-worker.js on files
-   the app downloaded (VoiceStore.java), the phone voice is Android's TextToSpeech. */
+/* Spoken commentary (Settings > Voice). Off by default: nothing is spoken until a voice is chosen.
+   - Kokoro: short remarks recorded once with Kokoro-82M (tools/voice/render.py) and shipped as clips in voice/<voice>/
+     (Opus, about 0.7 MB per voice). No model runs on the phone, so a remark starts at once and works offline.
+     A move is spoken by joining clips: "knight takes" + "f7" + "check".
+   - Phone: the same remarks read by the phone's own speech engine (Android Text-to-speech).
+   In Game review it comments on the moves; in games against the computer it says the computer's moves and the
+   computer chats a little (a gift, a good move, a capture, the result). Every remark has several wordings, used in
+   turn, so the same sentence does not come back again and again. Loaded after app.js and review.js. */
 const PIECE_WORDS={K:'King',Q:'Queen',R:'Rook',B:'Bishop',N:'Knight'};
-/* "Nxg4+" -> "Knight takes g4, check" */
+/* "Nxg4+" -> "Knight takes g4, check" (the phone voice) */
 function sanWords(s){
  s=String(s||'').replace(/[!?]+$/,'');
  const ck=/#$/.test(s)?', checkmate':/\+$/.test(s)?', check':'';s=s.replace(/[+#]$/,'');
@@ -21,165 +25,252 @@ const Voice=(()=>{
  const NB=window.NativeApp,
   get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},
   put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
- const NAMES=[['af_heart','Heart (American)'],['af_bella','Bella (American)'],['am_michael','Michael (American)'],['bf_emma','Emma (British)'],['bm_george','George (British)']];
+ const NAMES=Object.entries(VBANK.voices),
+  RATES=[['0.85','Slower'],['1','Normal'],['1.15','Faster'],['1.3','Fastest']],
+  VOLS=[['0.45','Low'],['0.75','Medium'],['1','Full']],
+  LEVELS=[['0','Key moments'],['1','Normal'],['2','Chatty']];
+ const pick1=(list,v,d)=>list.some(x=>x[0]===v)?v:d;
  const V={
-  mode:get('cos_voice','off'),        // off | kokoro | phone
-  name:get('cos_vname','af_heart'),
+  mode:pick1([['off'],['kokoro'],['phone']],get('cos_voice','off'),'off'),
+  name:pick1(NAMES,get('cos_vname','af_heart'),'af_heart'),
   rev:get('cos_vrev','1')!=='0',      // speak in game review
   game:get('cos_vgame','1')!=='0',    // speak in games against the computer
-  st:{installed:false,busy:false,bytes:0,about:115*1048576},
-  dl:null,err:'',kokoro:'',           // download progress, last error, Kokoro worker state ('' | loading | ready | failed)
-  phone:null                          // the phone voice: null not tried, true works, false missing
+  rate:pick1(RATES,get('cos_vrate','1'),'1'),
+  vol:pick1(VOLS,get('cos_vvol','1'),'1'),
+  lv:pick1(LEVELS,get('cos_vlv','1'),'1'),
+  err:'',phone:null                   // the phone voice: null not tried, true works, false missing
  };
- if(!NAMES.some(n=>n[0]===V.name))V.name='af_heart';
- if(V.mode==='kokoro'&&!NB)V.mode='phone';
- const hasPhone=()=>!!NB||typeof speechSynthesis!=='undefined';
- function state(){if(!NB)return;try{Object.assign(V.st,JSON.parse(NB.voiceState()))}catch(e){}}
- state();
+ const hasPhone=()=>!!(NB&&NB.ttsSpeakAt)||typeof speechSynthesis!=='undefined';
+ const lv=()=>+V.lv,rate=()=>+V.rate,vol=()=>+V.vol;
  let ui=()=>{};
 
- /* ── Kokoro: one worker, sentences made one at a time, the newest request first ── */
- let wk=null,wbusy=false,seq=0;
- const cache=new Map(),want=[],waiting=new Map(); // cache: key -> {pcm,rate}; want: keys to make; waiting: key -> true
- const key=t=>V.name+'|'+t;
- // Spoken squares: "g4" alone can come out as a word, so letters are spelled.
- const LET={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'gee',h:'aitch'};
- const kText=t=>t.replace(/\b([a-h])([1-8])\b/g,(_,f,r)=>LET[f]+' '+r);
- function worker(){
-  if(wk||!V.st.installed)return wk;
-  try{wk=new Worker('js/voice/kokoro-worker.js',{type:'module'})}catch(e){V.kokoro='failed';V.err='This phone cannot run the Kokoro voice.';ui();return null}
-  V.kokoro='loading';ui();
-  wk.onmessage=ev=>{
-   const m=ev.data||{};
-   if(m.t==='ready'){V.kokoro='ready';V.err='';ui();return}
-   if(m.t==='audio'){wbusy=false;waiting.delete(m.id);cache.set(m.id,{pcm:m.pcm,rate:m.rate});
-    while(cache.size>60)cache.delete(cache.keys().next().value);
-    pump();if(cur&&!playing)playNext();return}
-   if(m.t==='error'){
-    if(m.id){wbusy=false;waiting.delete(m.id)}
-    if(V.kokoro!=='ready'){V.kokoro='failed';V.err='The Kokoro voice could not start: '+m.why;wk.terminate();wk=null;want.length=0;waiting.clear();wbusy=false;stop();ui()}
-    else pump();
-   }
-  };
-  wk.onerror=e=>{V.kokoro='failed';V.err='The Kokoro voice could not start.';try{wk.terminate()}catch(_){}wk=null;want.length=0;waiting.clear();wbusy=false;ui()};
-  wk.postMessage({t:'load'});
-  return wk;
+ /* ── what to say: a remark is a list of parts {ids: clips, t: the same words as text} ── */
+ const bags={};
+ /* one wording of a remark: every wording is used once before any comes back, never the same one twice in a row */
+ function line(cat){
+  const L=VBANK.lines[cat]||[],n=L.length;if(!n)return null;
+  let b=bags[cat];
+  if(!b||!b.q.length){const q=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
+   if(b&&n>1&&q[0]===b.last)q.push(q.shift());b=bags[cat]={q,last:b?b.last:-1}}
+  const i=b.q.shift();b.last=i;return{ids:[cat+'-'+i],t:L[i]};
  }
- function need(k,first){
-  if(cache.has(k))return;
-  const i=want.indexOf(k);if(i>=0)want.splice(i,1);
-  if(first)want.unshift(k);else want.push(k);
-  if(want.length>8)want.length=8; // old prefetches are dropped
-  pump();
+ /* a move in SAN: "Nxf7+" -> knight takes, f7, check; "e4" -> e4; "O-O" -> castles kingside; "e8=Q" -> e8, promoting to a queen */
+ function move(sn){
+  sn=String(sn||'').replace(/[!?]+$/,'');if(!sn)return null;const ids=[];
+  if(/^O-O-O/.test(sn))ids.push('fx-ooo');else if(/^O-O/.test(sn))ids.push('fx-oo');
+  else{const r=/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?/.exec(sn);if(!r)return null;
+   const p=r[1]||'P',x=!!r[4];if(p!=='P'||x)ids.push('mv-'+p+(x?'x':'t'));ids.push('sq-'+r[5]);if(r[6])ids.push('fx-e'+r[6].toLowerCase())}
+  if(/#$/.test(sn))ids.push('fx-mate');else if(/\+$/.test(sn))ids.push('fx-check');
+  return{ids,t:sanWords(sn)+'.'};
  }
- function pump(){
-  const w=worker();if(!w||wbusy)return;
-  while(want.length){const k=want.shift();if(cache.has(k)||waiting.has(k))continue;
-   wbusy=true;waiting.set(k,true);w.postMessage({t:'say',id:k,text:kText(k.slice(k.indexOf('|')+1)),voice:V.name});return}
- }
- const parts=t=>String(t).split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
 
- /* ── playing ── */
- let cur=null,playing=null;
- function playNext(){
-  if(!cur)return;
-  if(cur.i>=cur.q.length){cur=null;return}
-  const k=cur.q[cur.i],a=cache.get(k);
-  if(!a){need(k,true);return}       // plays when it is ready
-  const c=typeof ac==='function'?ac():null;if(!c){cur=null;return}
-  cur.i++;
-  const b=c.createBuffer(1,a.pcm.length,a.rate);b.getChannelData(0).set(a.pcm);
-  const src=c.createBufferSource();src.buffer=b;src.connect(c.destination);
-  playing=src;src.onended=()=>{if(playing===src){playing=null;playNext()}};
-  src.start();
+ /* ── playing: an <audio> element per clip (speed without a pitch change), or Web Audio if this WebView cannot ── */
+ const P={tok:0,prio:0,tm:0,cur:null,next:null,wa:false,el:new Map(),buf:new Map(),until:0};
+ const url=id=>'voice/'+V.name+'/'+id+'.ogg';
+ function el(id){
+  const u=url(id);let a=P.el.get(u);
+  if(!a){a=new Audio();a.preload='auto';a.src=u;P.el.set(u,a);if(P.el.size>60)P.el.delete(P.el.keys().next().value)}
+  return a;
  }
+ function buf(id){
+  const u=url(id);let p=P.buf.get(u);
+  if(!p){const c=typeof ac==='function'&&ac();if(!c)return Promise.reject(new Error('no audio'));
+   p=fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no)));
+   P.buf.set(u,p);p.catch(()=>P.buf.delete(u));if(P.buf.size>60)P.buf.delete(P.buf.keys().next().value)}
+  return p;
+ }
+ const busy=()=>!!P.tm||!!(P.cur&&P.cur.playing)||V.mode==='phone'&&now()<P.until;
  function stop(){
-  cur=null;if(playing){const p=playing;playing=null;try{p.stop()}catch(e){}}
+  P.tok++;P.prio=0;P.next=null;P.until=0;if(P.tm){clearTimeout(P.tm);P.tm=0}
+  const c=P.cur;P.cur=null;if(c){c.playing=false;try{if(c.el)c.el.pause();if(c.src)c.src.stop()}catch(e){}}
   if(NB&&NB.ttsStop)NB.ttsStop();else if(typeof speechSynthesis!=='undefined')try{speechSynthesis.cancel()}catch(e){}
  }
- function say(t){
-  t=String(t||'').trim();if(!t||V.mode==='off')return;
-  stop();
-  if(V.mode==='phone'){
-   if(NB&&NB.ttsSpeak)NB.ttsSpeak(t);
-   else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u)}catch(e){}}
+ /* say a remark. Something less important than what is being said is dropped (with queue: said right after it);
+    anything else replaces it. Returns whether it will be said. */
+ function say(parts,prio,delay,queue){
+  parts=(parts||[]).filter(Boolean);if(V.mode==='off'||!parts.length)return false;
+  prio=prio||1;
+  if(busy()){if(queue&&!P.next){P.next={parts,prio};return true}if(prio<P.prio)return false}
+  const keep=P.next;stop();P.next=keep;
+  const tok=P.tok;P.prio=prio;
+  if(V.mode==='kokoro'){const ids=parts.flatMap(p=>p.ids);if(P.wa)ids.forEach(i=>buf(i).catch(()=>{}));else ids.forEach(el);/* load while the move sound plays */
+   P.tm=setTimeout(()=>{P.tm=0;play(ids,0,tok)},Math.max(0,delay||0))}
+  else P.tm=setTimeout(()=>{P.tm=0;speak(parts.map(p=>p.t).join(' '),tok)},Math.max(0,delay||0));
+  return true;
+ }
+ function done(tok){if(tok!==P.tok)return;P.cur=null;P.prio=0;const n=P.next;P.next=null;if(n)say(n.parts,n.prio,150)}
+ function play(ids,i,tok){
+  if(tok!==P.tok)return;
+  if(i>=ids.length)return done(tok);
+  const next=()=>play(ids,i+1,tok);
+  if(P.wa){
+   buf(ids[i]).then(b=>{
+    if(tok!==P.tok)return;const c=ac(),s=c.createBufferSource(),g=c.createGain();
+    s.buffer=b;s.playbackRate.value=rate();g.gain.value=vol();s.connect(g);g.connect(c.destination);
+    P.cur={src:s,playing:true};s.onended=()=>{if(P.cur&&P.cur.src===s)P.cur.playing=false;next()};s.start();
+   },next);
    return;
   }
-  if(!V.st.installed||V.kokoro==='failed')return;
-  const q=parts(t).map(key);
-  cur={q,i:0};
-  q.forEach((k,i)=>need(k,true));
-  // need() puts each at the front, so put them back in order: first sentence first
-  for(let i=q.length-1;i>=0;i--){const j=want.indexOf(q[i]);if(j>=0){want.splice(j,1);want.unshift(q[i])}}
-  playNext();
+  const a=el(ids[i]);let fin=false;
+  const end=ok=>{if(fin)return;fin=true;a.onended=a.onerror=null;if(P.cur&&P.cur.el===a)P.cur.playing=false;
+   if(!ok&&i===0&&tok===P.tok&&!P.wa){P.wa=true;play(ids,0,tok);return}/* the element cannot play here: Web Audio from now on */
+   next()};
+  try{a.currentTime=0}catch(e){}
+  a.volume=vol();a.defaultPlaybackRate=a.playbackRate=rate();a.preservesPitch=a.webkitPreservesPitch=a.mozPreservesPitch=true;
+  a.onended=()=>end(true);a.onerror=()=>end(false);
+  P.cur={el:a,playing:true};
+  const pr=a.play();if(pr&&pr.catch)pr.catch(()=>end(false));
  }
- function prefetch(t){if(V.mode==='kokoro'&&V.st.installed&&V.kokoro!=='failed'&&t)parts(t).forEach(x=>need(key(x),false))}
+ /* the phone voice cannot tell when it has finished: a remark is taken to last about 0.4 s a word */
+ function speak(t,tok){
+  if(tok!==P.tok)return;
+  const ms=t.split(/\s+/).length*400/rate()+300;P.until=now()+ms;setTimeout(()=>{if(tok===P.tok)done(tok)},ms);
+  if(NB&&NB.ttsSpeakAt)NB.ttsSpeakAt(t,rate(),vol());
+  else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=rate();u.volume=vol();speechSynthesis.speak(u)}catch(e){}}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')stop()});
  function active(kind){
   if(V.mode==='off')return false;
   if(kind==='review'&&!V.rev||kind==='game'&&!V.game)return false;
-  if(V.mode==='kokoro')return V.st.installed&&V.kokoro!=='failed';
-  return V.phone!==false&&hasPhone();
+  return V.mode==='kokoro'||V.phone!==false&&hasPhone();
  }
 
- /* ── events from the app (VoiceStore and the phone voice) ── */
+ /* ── Game review: one remark for each position shown (review.js) ──
+    o: {key, kind:'sum'|'pos'|'move', nk: mistakes and blunders (sum), c: 0 best .. 5 blunder, -1 while the engine thinks,
+        sn: the move, alt: the engine's better move, mated: lets the other side force mate, missed: missed a forced mate,
+        first: first move of the game, tryStart: first move of the user's own line, end: 'mate'|'draw'|'end'|''} */
+ let rvKey=null;
+ function review(o){
+  if(!o||o.key===rvKey)return;
+  if(o.kind==='move'&&o.c<0){stop();return}/* still evaluating: speak once the verdict is there */
+  const prev=rvKey;rvKey=o.key;stop();
+  if(!active('review'))return;
+  const L=lv(),out=[];
+  if(o.kind==='sum'){if(L>=1)out.push(line(o.nk===0?'rv_clean':o.nk<=3?'rv_few':'rv_wild'));return say(out,2,250)}
+  if(o.kind==='move'){
+   const c=o.c,big=c>=4||o.mated||o.missed;
+   if(o.first&&L>=1&&(!prev||/^sum/.test(prev)))out.push(line('rv_start'));
+   if(o.tryStart&&L>=1)out.push(line('rv_try'));
+   const talk=big||L>=2||L>=1&&(c===3||c===0&&Math.random()<.6);
+   if(talk){
+    if(L>=2||L>=1&&big)out.push(move(o.sn));
+    out.push(line(['rv_best','rv_excellent','rv_good','rv_inacc','rv_mistake','rv_blunder'][c]));
+    if(o.mated)out.push(line('rv_allowmate'));else if(o.missed)out.push(line('rv_missmate'));
+    if(c>=3&&o.alt&&(c>=4||L>=1))out.push(line('rv_better'),move(o.alt));
+   }
+  }
+  if(o.end==='mate')out.push(line('rv_mate'));else if(o.end==='draw'&&L>=1)out.push(line('rv_draw'));
+  if(o.end&&L>=1)out.push(line('rv_end'));
+  const an=typeof VANIM!=='undefined'&&VANIM&&VANIM.t0!=null?Math.max(0,VANIM.t0+VANIM.md-now()):0;
+  say(out,3,an+180);
+ }
+ function reviewClose(){rvKey=null;stop()}
+
+ /* ── games against the computer: the computer's moves, and a little chat ── */
+ let touched=false;document.addEventListener('pointerdown',()=>{touched=true},{capture:true,once:true});
+ let G={prevW:null,pend:null,ahead:false,behind:false,ended:false,lastTalk:-9};
+ const inGame=()=>typeof vsAI!=='undefined'&&vsAI&&!net&&active('game')&&!(typeof RV!=='undefined'&&RV.on);
+ function gameStart(){
+  stop();G={prevW:null,pend:null,ahead:false,behind:false,ended:false,lastTalk:-9};
+  if(inGame()&&lv()>=1&&!over&&touched)say([line('b_start')],2,450);/* not when the app opens */
+ }
+ function gameUndo(){stop();G.prevW=null;G.pend=null;G.ended=false}
+ /* the computer's search result just before it moves: how much did the user's last move change its view?
+    r: {cp, mate} for the computer. Stockfish below full strength plays weaker moves on purpose and its score drops for
+    reasons of its own, so only a full-strength engine says "nice move". */
+ function botEval(r,strong){
+  if(!r||(r.cp==null&&r.mate==null)||typeof SF==='undefined')return;
+  const w=SF.winPct(r),p=G.prevW;G.prevW=w;G.pend=null;
+  if(p!=null&&p>8&&p<92){const d=w-p;
+   if(d>=20)G.pend={cat:'b_gift',prio:3};
+   else if(d>=10)G.pend={cat:'b_slip',prio:2,lv:1};
+   else if(d<=-15&&strong)G.pend={cat:'b_nice',prio:2,lv:1};
+  }
+  if(!G.pend&&sans.length>16){
+   if(w>85&&!G.ahead){G.ahead=true;G.pend={cat:'b_ahead',prio:1,lv:1}}
+   else if(w<15&&!G.behind){G.behind=true;G.pend={cat:'b_behind',prio:1,lv:1}}
+  }
+ }
+ const VAL={p:1,n:3,b:3,r:5,q:9};
+ /* after every move of a game (doMove). bot: the computer moved; q: what it took; kind: move|cap|castle|promo;
+    ck: check; sn: the move; dl: ms until the piece lands */
+ function gameMove(bot,q,kind,ck,sn,dl){
+  if(!inGame())return;
+  const L=lv(),ply=sans.length,wait=(dl||0)+320,out=[];
+  if(bot)out.push(move(sn));
+  if(over){/* checkmate or a draw on the board: the side to move is the one mated */
+   const r=endLine(mate?(s.t==='w'?'Black':'White')+' wins':'Draw');if(r)out.push(r);
+   say(out,4,wait);return;
+  }
+  const quiet=ply-G.lastTalk<3,chance=p=>Math.random()<p*[.4,1,1.8][L];
+  let pk=null;
+  if(bot){
+   const pd=G.pend;G.pend=null;
+   if(pd&&pd.prio>=3)pk=pd;
+   else if(kind==='promo')pk={cat:'b_promo',prio:2,lv:1};
+   else if(pd&&L>=(pd.lv||0)&&!quiet)pk=pd;
+   else if(ck&&L>=1&&chance(.35))pk={cat:'b_check',prio:1};
+   else if(q&&VAL[q.toLowerCase()]>=3&&L>=1&&chance(.4))pk={cat:'b_take',prio:1};
+   else if(kind==='castle'&&L>=2&&chance(.5))pk={cat:'b_castle',prio:1};
+  }else{
+   if(ck&&L>=1&&chance(.3))pk={cat:'b_checked',prio:1};
+   else if(q&&VAL[q.toLowerCase()]>=3&&L>=1&&chance(.35))pk={cat:'b_lost',prio:1};
+  }
+  if(pk&&(pk.lv||0)<=L&&(!quiet||pk.prio>=3)){out.push(line(pk.cat));G.lastTalk=ply}
+  if(out.length)say(out,bot?2:pk?pk.prio:1,wait,bot);/* the computer's move waits for a remark still being said */
+ }
+ function endLine(t){
+  if(G.ended)return null;G.ended=true;
+  t=String(t||'');const you=hw?'w':'b',res=/White wins/.test(t)?'w':/Black wins/.test(t)?'b':'d';
+  return line(/resign/i.test(t)&&res!==you?'b_resign':res==='d'?'b_draw':res===you?'b_lose':'b_win');
+ }
+ /* the end of a game that was not decided on the board (resignation, time, agreed draw) */
+ function gameEnd(t){if(inGame()){const r=endLine(t);if(r)say([r],4,(typeof animDelay==='function'?animDelay():0)+400)}}
+
+ /* ── events from the app (the phone voice) ── */
  window.__voice=(type,data)=>{
   let d={};try{d=JSON.parse(data||'{}')}catch(e){}
-  if(type==='dl'){V.dl=d;V.st.busy=true}
-  else if(type==='ready'){V.dl=null;V.err='';V.st.busy=false;V.st.installed=true;V.st.bytes=d.bytes||0;if(V.mode==='off'||V.mode==='kokoro'){V.mode='kokoro';put('cos_voice','kokoro')}}
-  else if(type==='error'){V.dl=null;V.st.busy=false;V.err=d.why==='cancelled'?'':'The download stopped: '+d.why}
-  else if(type==='deleted'){V.dl=null;V.st.installed=false;V.st.busy=false;V.st.bytes=0;if(wk){wk.terminate();wk=null}V.kokoro='';cache.clear();want.length=0;waiting.clear();wbusy=false;if(V.mode==='kokoro'){V.mode='off';put('cos_voice','off')}}
-  else if(type==='phone'){V.phone=!!d.ok;if(!d.ok)V.err='This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings.'}
+  if(type==='phone'){V.phone=!!d.ok;V.err=d.ok?'':'This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.'}
   ui();
  };
-
+ const set=(k,key,v)=>{V[k]=v;put(key,typeof v==='boolean'?(v?'1':'0'):v)};
  return{
-  V,NAMES,active,say,prefetch,stop,hasPhone,
-  native:!!NB,
+  V,NAMES,RATES,VOLS,LEVELS,active,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,
   onChange(f){ui=f},
-  setMode(m){V.mode=m;put('cos_voice',m);V.err='';stop();if(m==='kokoro'&&V.st.installed)worker();ui()},
-  setName(n){V.name=n;put('cos_vname',n);stop();ui()},
-  setRev(on){V.rev=on;put('cos_vrev',on?'1':'0');if(!on)stop();ui()},
-  setGame(on){V.game=on;put('cos_vgame',on?'1':'0');if(!on)stop();ui()},
-  download(){if(!NB)return;V.err='';V.st.busy=true;V.dl={done:0,total:V.st.about};NB.voiceDownload();ui()},
-  cancel(){if(NB)NB.voiceCancel()},
-  remove(){if(NB){stop();NB.voiceDelete()}},
-  sample(){const m=V.mode;if(m==='off')return;say('Knight takes e5. A fine move. The engine preferred Bishop to b5, check.')}
+  setMode(m){set('mode','cos_voice',m);V.err='';stop();ui()},
+  setName(n){set('name','cos_vname',n);P.el.clear();P.buf.clear();stop();ui()},
+  setRev(on){set('rev','cos_vrev',on);if(!on)stop();ui()},
+  setGame(on){set('game','cos_vgame',on);if(!on)stop();ui()},
+  setRate(v){set('rate','cos_vrate',v);ui()},
+  setVol(v){set('vol','cos_vvol',v);ui()},
+  setLevel(v){set('lv','cos_vlv',v);ui()},
+  sample(){if(V.mode!=='off'){stop();say([line('sample')],5,60)}},
+  _line:line,_move:move,_busy:busy
  };
 })();
 /* Settings > Voice */
 {
- const $v=id=>document.getElementById(id),mb=x=>Math.max(1,Math.round(x/1048576))+' MB';
- const vv=$v('vov');
- if(vv&&typeof segSet==='function'){
-  for(const [id,n] of Voice.NAMES){const b=document.createElement('button');b.dataset.v=id;b.textContent=n.split(' ')[0];b.title=n;b.setAttribute('aria-label',n);vv.appendChild(b)}
-  let delT=0;
+ const $v=id=>document.getElementById(id);
+ if($v('vo')&&typeof segSet==='function'){
+  const fill=(id,list)=>{const g=$v(id);for(const [v,n] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=n.split(' (')[0];b.title=n;b.setAttribute('aria-label',n);g.appendChild(b)}};
+  fill('vov',Voice.NAMES);fill('volv',Voice.LEVELS);fill('vor',Voice.RATES);fill('vovo',Voice.VOLS);
   const render=()=>{
-   const V=Voice.V,st=V.st,dl=V.dl,d=$v('vod'),bar=$v('vobar');
-   segSet('vo',V.mode,v=>v==='kokoro'&&!Voice.native||v==='phone'&&!Voice.hasPhone());
-   $v('vok').hidden=V.mode!=='kokoro';$v('voo').hidden=V.mode==='off';
-   segSet('vov',V.name);
-   bar.hidden=!dl;if(dl)bar.firstChild.style.width=Math.min(100,dl.done/Math.max(1,dl.total)*100).toFixed(1)+'%';
-   if(st.busy)swr(d,'Cancel the download',dl?Math.min(99,Math.floor(dl.done/Math.max(1,dl.total)*100))+'%':'…',false);
-   else if(st.installed)swr(d,delT?'Tap again to delete':'Delete the Kokoro voice',mb(st.bytes),false);
-   else swr(d,'Download the Kokoro voice','about '+mb(st.about),true);
-   d.classList.toggle('danger',!!delT);
-   const msg=V.err||(V.mode==='kokoro'?(st.busy?'Downloading. You can keep playing; the voice is ready when this reaches 100%.'
-     :!st.installed?'A natural English voice that runs on this phone. It needs a one-time download, then works without internet.'
-     :V.kokoro==='loading'?'Getting the voice ready. The first comment can take a few seconds.':'')
+   const V=Voice.V,on=V.mode!=='off';
+   segSet('vo',V.mode,v=>v==='phone'&&!Voice.hasPhone());
+   $v('vok').hidden=V.mode!=='kokoro';$v('voa').hidden=!on;$v('voo').hidden=!on;
+   segSet('vov',V.name);segSet('volv',V.lv);segSet('vor',V.rate);segSet('vovo',V.vol);
+   $v('vomsg').textContent=V.err||(V.mode==='kokoro'?'Recorded with Kokoro, a natural English voice. Built in and works offline.'
     :V.mode==='phone'?'Uses this phone’s own speech engine (Android settings, Text-to-speech).':'');
-   $v('vomsg').textContent=msg;
    swr($v('voe'),'Speak in game review',V.rev?'On':'Off',V.rev);
    swr($v('vog'),'Speak in games against the computer',V.game?'On':'Off',V.game);
-   const vt=$v('vot');vt.innerHTML='<span>Hear a sample</span><b class="sw">▶</b>';vt.disabled=V.mode==='kokoro'&&(!st.installed||V.kokoro==='failed');
+   $v('vot').innerHTML='<span>Hear a sample</span><b class="sw">▶</b>';
   };
   Voice.onChange(render);
-  segOn('vo',v=>Voice.setMode(v));
-  segOn('vov',v=>{Voice.setName(v);if(Voice.V.mode==='kokoro'&&Voice.V.st.installed)Voice.sample()});
-  $v('vod').onclick=()=>{const st=Voice.V.st;
-   if(st.busy)Voice.cancel();
-   else if(st.installed){if(delT){clearTimeout(delT);delT=0;Voice.remove()}else{delT=setTimeout(()=>{delT=0;render()},3000)}}
-   else Voice.download();
-   render()};
+  segOn('vo',v=>{const was=Voice.V.mode;Voice.setMode(v);if(v!=='off'&&v!==was)Voice.sample()});
+  segOn('vov',v=>{Voice.setName(v);Voice.sample()});
+  segOn('volv',v=>Voice.setLevel(v));
+  segOn('vor',v=>{Voice.setRate(v);Voice.sample()});
+  segOn('vovo',v=>{Voice.setVol(v);Voice.sample()});
   $v('voe').onclick=()=>Voice.setRev(!Voice.V.rev);
   $v('vog').onclick=()=>Voice.setGame(!Voice.V.game);
   $v('vot').onclick=()=>Voice.sample();
