@@ -3,15 +3,15 @@
 WebView app: the game lives in `app/src/main/assets/www/` (index.html, css/, js/, fonts/).
 Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, the network link and local hotspot for two-device play (`LanLink.java`), and in-app updates (`Updater.java`, `ApkDelta.java`, `UpdateReceiver.java`).
 
-- **Themes** (`js/theme.js` data, `css/themes.css` variants): four, and each is a whole design language, not a palette: colours, typefaces, menu style (bottom sheet, side drawer, drop-down, full-screen), buttons, tabs, toolbar, motion, sounds **and the piece set**.
+- **Themes** (`js/theme.js` data, `css/themes.css` variants): four, and each is a whole design language, not a palette: colours, typefaces, menu style (side drawer, drop-down, full-screen; each opens from the side of the menu button, top right), buttons, tabs, toolbar, motion, sounds **and the piece set**.
   | Theme | Look | Pieces | Menu |
   |---|---|---|---|
-  | Classic | clean cards, green accent, follows the system light/dark setting | flat outlined (cburnett) | bottom sheet |
+  | Classic | clean cards, green accent, follows the system light/dark setting | flat outlined (cburnett) | side drawer |
   | Heritage | paper, serif type, wooden board with grain | carved ivory and ebony (shaded cburnett) | side drawer |
   | Modern | hairlines, mono labels, orange accent, follows system light/dark | rounded geometric silhouettes | drop-down |
   | Neon | dark grid, glowing edges, scan-line beam | angular neon outlines | full screen |
 - **Pieces** (`js/pieces.js`, `js/pieces-classic.js`): SVG sets drawn to the canvas from cached images. `tools/gen_pieces.py` regenerates the classic artwork from python-chess (cburnett, see `NOTICE`). The round and angular sets are drawn in `pieces.js`. A theme picks its set with `pc.set`.
-- **Playing**: tap-tap or drag-and-drop (a touch drag lifts the piece above the finger), legal-move hints, last-move and check highlights, promotion picker (or auto-queen), take back, resign, draw by agreement/claim, hints (Stockfish on Classical, the built-in engine elsewhere), board coordinates, flip board, captured pieces and material count, clocks with increment.
+- **Playing**: tap-tap or drag-and-drop (a touch drag lifts the piece above the finger), legal-move hints, last-move and check highlights, promotion picker (or auto-queen), take back, resign, draw by agreement/claim, hints (Stockfish on Classical, the built-in engine elsewhere), board coordinates, flip board (toolbar, Settings > Board view, the review, or the F key; any surface), captured pieces and material count, clocks with increment.
 - **Browsing**: the move list is tappable; ⏮ ◀ ▶ ⏭ (or the arrow keys, Home/End) step through the game while it is still being played.
 - **After a game**: result card with Rematch (colours swap), Review and New game. Finished games are archived (last 40, `cos_hist`) under Game > Saved games, and reopen into the browser/review.
 - **Import**: Game > Import takes a PGN (comments, variations and NAGs are skipped; coordinate moves work too; a `[Variant]` tag selects the surface) or a FEN to play from a position. A game in progress survives the app being closed or killed (`cos_game`).

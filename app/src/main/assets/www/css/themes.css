@@ -88,7 +88,7 @@ html[data-theme=heritage] .amb{
 html[data-theme=classic] canvas{box-shadow:var(--sh)}
 /* Heritage: paper rules, italic voice, wooden board edge */
 html[data-theme=heritage] :is(#st,.strip,.ml,.res){border-style:solid;border-color:color-mix(in srgb,var(--fg) 45%,transparent)}
-html[data-theme=heritage] #st{font-style:italic;letter-spacing:.02em;font-size:16px}
+html[data-theme=heritage] #st{font-style:italic;letter-spacing:.02em;font-size:15px}
 html[data-theme=heritage] canvas{box-shadow:0 0 0 3px #6b4a2b,0 0 0 4px #3a2a20,0 14px 28px rgba(60,35,10,.3)}
 html[data-theme=heritage] .lb{font-style:italic;text-transform:none;letter-spacing:.02em;font-size:14px}
 html[data-theme=heritage] .vbadge,html[data-theme=heritage] .ml .pl.cur{border-radius:3px}
@@ -98,7 +98,7 @@ html[data-theme=modern] :is(canvas,.strip,.ml,.res){box-shadow:none}
 html[data-theme=modern] .clk,html[data-theme=modern] .ml{font-family:var(--fm)}
 /* Neon: glowing edges, chamfered status */
 html[data-theme=neon] canvas{box-shadow:0 0 0 1px var(--accent),0 0 28px var(--glow)}
-html[data-theme=neon] #st{clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);border-radius:0;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);letter-spacing:.14em;text-transform:uppercase;padding:6px 26px}
+html[data-theme=neon] #st{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border-radius:0;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-size:13px;padding:4px 18px}
 html[data-theme=neon] #st.mate{color:#fff;background:#ff2d95}
 html[data-theme=neon] :is(.strip,.ml,details.dd,#menu,.res){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 html[data-theme=neon] #menu{background:linear-gradient(color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/40px 100%,var(--card)}
