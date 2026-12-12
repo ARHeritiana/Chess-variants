@@ -64,6 +64,7 @@ function updHint(){swr(hb,'Show valid moves',showHints?'On':'Off',showHints)}
 function updSnd(){swr(sb,'Sound effects',snd?'On':'Off',snd)}
 function updHap(){const ok=!!navigator.vibrate||!!NA;swr(document.getElementById('hap'),'Haptic feedback',!ok?'N/A':hapt?'On':'Off',ok&&hapt)}
 function updFlip(){swr(fb,'Flip board each turn',vsAI?'2 players':flipT?'On':'Off',flipT&&!vsAI)}
+function updVw(){const b=document.getElementById('vw');if(b)swr(b,'Board view',flipped()?'Black side':'White side',mf)}
 function updFP(){swr(pb,'Flip pieces each turn',vsAI?'2 players':flipP?'On':'Off',flipP&&!vsAI)}
 function updFS(){swr(fsb,'Fullscreen',!fsOK?'N/A':inFS()?'On':'Off',inFS())}
 function updWake(){swr(wb,'Keep screen awake',!keep?'Off':wakeErr?'N/A':'On',keep&&!wakeErr)}
@@ -116,7 +117,7 @@ function tab(t){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  moveInd();if(document.getElementById('menu').classList.contains('open'))stagCur();
 }
-function openMenu(t){stg();tab(t);document.getElementById('menu').classList.add('open');document.getElementById('sbg').classList.add('show');document.getElementById('mn').setAttribute('aria-expanded','true');stagCur();if(NA)try{NA.menuState(true)}catch(e){}}
+function openMenu(t){stg();tab(t);updVw();document.getElementById('menu').classList.add('open');document.getElementById('sbg').classList.add('show');document.getElementById('mn').setAttribute('aria-expanded','true');stagCur();if(NA)try{NA.menuState(true)}catch(e){}}
 function adv(x,y,dx,dy){
  if(mode!=='bs'&&mode!=='ba'){const r=step(x,y,dx,dy);return r&&[r[0],r[1],dx,dy]}
  let nx=x+dx,ny=y+dy;
@@ -380,7 +381,7 @@ function updBtns(){
  cl.disabled=over||!r;cl.textContent=r?'Claim draw ('+r+')':'Claim draw';
  ag.disabled=over;ag.textContent=net?'Offer a draw':'Draw by agreement';document.getElementById('ht').disabled=!!net;delete ag.dataset.c;
  document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;
- const rs=document.getElementById('res');if(rs){rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
+ document.body.classList.toggle('ovr',over);const rs=document.getElementById('res');if(rs){rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
  if(over&&!archived&&sans.length){archived=true;if(typeof archiveGame==='function')archiveGame()}
  if(typeof rvSync==='function')rvSync();
 }
@@ -832,7 +833,9 @@ document.getElementById('ng').onclick=()=>{if(sO==='n'){if(typeof lanStart==='fu
 document.addEventListener('visibilitychange',wl);
 document.addEventListener('pointerdown',()=>{ac();wl()});
 const ubt=document.getElementById('ub'),rsb=document.getElementById('rs'),fmb=document.getElementById('fm'),lab=(b,t)=>b.querySelector('span').textContent=t;
-ubt.onclick=undo;fmb.onclick=()=>{mf=!mf;draw();renderList()};
+/* turn the board around (the Flip button, Settings > Board view, the review's Flip board, key F); works on every surface */
+function flipView(){mf=!mf;draw();renderList();updVw()}
+ubt.onclick=undo;fmb.onclick=flipView;document.getElementById('vw').onclick=flipView;
 rsb.onclick=()=>{if(over)return;if(!rsb.dataset.c){rsb.dataset.c=1;lab(rsb,'Sure?');setTimeout(()=>{delete rsb.dataset.c;lab(rsb,'Resign')},2500);return}delete rsb.dataset.c;lab(rsb,'Resign');const w=vsAI?hw:s.t==='w';end((w?'White':'Black')+' resigns \u2014 '+(w?'Black':'White')+' wins')};
 for(const [m,i] of[[0,0],[1,0],[3,2],[5,0],[10,0],[15,10]]){const b=document.createElement('button');b.className='pre';b.dataset.m=m;b.dataset.i=i;b.textContent=m?tcl(m,i):'\u221E';b.setAttribute('aria-label',m?m+' minutes plus '+i+' seconds':'No clock');b.onclick=()=>{if(m)sT=1,sMin=m,sInc=i;else sT=0;stg()};document.getElementById('tpre').appendChild(b)}
 document.getElementById('tcs').innerHTML='<div class="step"><span>Minutes</span><div><button data-f="m" data-d="-1" aria-label="Less minutes">\u2212</button><input id="tmin" type="number" inputmode="decimal" min="0.5" max="180" step="0.5"><button data-f="m" data-d="1" aria-label="More minutes">+</button></div></div><div class="step"><span>Increment (sec)</span><div><button data-f="i" data-d="-1" aria-label="Less increment">\u2212</button><input id="tinc" type="number" inputmode="numeric" min="0" max="60" step="1"><button data-f="i" data-d="1" aria-label="More increment">+</button></div></div>';
@@ -874,7 +877,7 @@ updSnd();updFlip();updFP();updFS();updWake();wl();
 document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget)cancelPromo()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(typeof RV!=='undefined'&&RV.on){/* review open: arrows step through the game, the game shortcuts stay off */
-  if(k==='escape')closeReview();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);
+  if(k==='escape')closeReview();else if(k==='f')flipView();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);
   return}
  if(k==='escape'){cancelPromo();closeMenu()}else if(k==='z'||k==='u')undo();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);else if(k==='h')giveHint();else if(k==='f')fmb.click();else if(k==='n')openMenu('new');else if(k==='m')openMenu('set')});
 addEventListener('resize',placePromo);addEventListener('resize',fitCanvas);addEventListener('orientationchange',()=>setTimeout(fitCanvas,150));

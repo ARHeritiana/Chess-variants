@@ -56,7 +56,7 @@ async function rvStart(){
  rvButtons();RV.key=key;
  let d=RV.cache[key]||rvSaved(key,eg);
  if(d){RV.cache[key]=d;RV.data=d;return rvShow()}
- RV.data=null;RV.arrow=null;$r('rvR').hidden=true;$r('rvP').hidden=false;$r('rvBar').style.width='0';$r('rvPt').textContent='Starting '+NAMES[eg]+'…';
+ RV.data=null;RV.arrow=null;rvStage('sum');$r('rvR').hidden=true;$r('rvP').hidden=false;$r('rvBar').style.width='0';$r('rvPt').textContent='Starting '+NAMES[eg]+'…';
  try{d=await rvAnalyse(eg,tok)}catch(e){
   if(tok!==RV.tok)return;
   $r('rvPt').textContent=NAMES[eg]+' could not run here'+(eg==='sf'?'. Try Maia instead.':'.');$r('rvBar').style.width='0';return;
@@ -122,7 +122,7 @@ function rvEv(i){
 /* stage 'sum': accuracy, graph, counts, key moments.  stage 'walk': step through the game with feedback and arrows. */
 function rvStage(st){
  RV.stage=st;
- $r('rvSumBox').hidden=st!=='sum';$r('rvWalk').hidden=st!=='walk';
+ $r('rvSumBox').hidden=st!=='sum';$r('rvWalk').hidden=st!=='walk';$r('rv').classList.toggle('walk',st==='walk');
 }
 function rvShow(){
  const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
@@ -138,7 +138,7 @@ function rvShow(){
 }
 function rvGraph(){for(const id of['rvG','rvG2'])rvGraph1($r(id))}
 function rvGraph1(cv){
- const w=cv.clientWidth||300,h=64,dpr=window.devicePixelRatio||1,d=RV.data,n=RV.POS.length;if(!d||!w)return;
+ const w=cv.clientWidth||300,h=cv.clientHeight||64,dpr=window.devicePixelRatio||1,d=RV.data,n=RV.POS.length;if(!d||!w)return;
  cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const X=i=>n>1?i/(n-1)*w:0,Y=v=>h-v/100*h;
  g.fillStyle='#3a3a38';g.fillRect(0,0,w,h);
@@ -235,6 +235,7 @@ function rvJump(dir){
  $r('rvC').innerHTML='<div class="rl">No mistakes or blunders found.</div>';
 }
 $r('rvb').onclick=openReview;$r('rvg').onclick=openReview;$r('rvX').onclick=closeReview;
+document.querySelectorAll('.rvflip').forEach(b=>b.onclick=flipView);document.querySelectorAll('.rvclose').forEach(b=>b.onclick=closeReview);
 $r('rvM').onclick=()=>rvJump(1);$r('rvPM').onclick=()=>rvJump(-1);
 $r('rvGo').onclick=()=>{rvStage('walk');viewTo(1)};
 $r('rvBack').onclick=()=>{rvStage('sum');viewTo(0)};

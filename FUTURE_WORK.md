@@ -24,6 +24,8 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 **Investigate:** Inspect canvas backing-store dimensions vs CSS dimensions, device-pixel ratio, viewport scaling, chart bounds/normalization, and redraw timing after the review panel is shown or resized. Check initial render as well as subsequent moves, theme changes, and orientation changes.
 
+**Cause found (2026-12-12):** the walk-through graph (`#rvG2`) had no fixed CSS height, so the general `canvas` rule (`aspect-ratio:1`) made it square and the 64-pixel drawing was stretched. Both graphs now have a fixed height and are drawn at their real size. Still to confirm on a phone.
+
 **Done when:** The complete evaluation trace renders at a sensible scale and proportion immediately upon opening the review, without stretched or clipped regions; resizing and switching reviews preserve correct geometry.
 
 ### P1 — Horizontal overflow / unstable mobile viewport
