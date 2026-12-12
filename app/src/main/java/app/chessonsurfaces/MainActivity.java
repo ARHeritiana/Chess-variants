@@ -18,6 +18,7 @@ import android.net.wifi.WifiManager;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -30,6 +31,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -48,6 +51,10 @@ public class MainActivity extends Activity {
     private boolean resolving;
     private static final String NSD_TYPE = "_cvchess._tcp.";
     private Updater updater;
+    private VoiceStore voice;
+    private TextToSpeech tts;
+    private int ttsState; // 0 not started, 1 starting, 2 ready, -1 not available
+    private String ttsPending;
     private static MainActivity current; // for UpdateReceiver
     private WifiManager.LocalOnlyHotspotReservation hotspot;
     private boolean hotspotAskedLocation;
@@ -87,6 +94,13 @@ public class MainActivity extends Activity {
         if (!HOST.equals(host) || path == null || !path.startsWith("/www/"))
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
         try {
+            if (path.startsWith("/www/kokoro/")) { // the downloaded voice (VoiceStore), never the internet
+                File f = voice().file(path.substring("/www/kokoro/".length()));
+                if (f == null) throw new java.io.FileNotFoundException(path);
+                String mime = LanLink.mime(path);
+                int semi = mime.indexOf(';');
+                return new WebResourceResponse(semi < 0 ? mime : mime.substring(0, semi), "UTF-8", new FileInputStream(f));
+            }
             InputStream in = getAssets().open(path.substring(1));
             String mime = LanLink.mime(path);
             int semi = mime.indexOf(';');
@@ -126,6 +140,8 @@ public class MainActivity extends Activity {
         destroyed = true;
         if (current == this) current = null;
         hotspotStop();
+        if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {}
+        if (voice != null) voice.cancel();
         nsdStopHost(); nsdStopFind();
         if (lan != null) lan.shutdown();
         wv.destroy(); super.onDestroy();
@@ -153,6 +169,37 @@ public class MainActivity extends Activity {
     static void updateStatus(final int st, final String msg) {
         final MainActivity a = current;
         if (a != null) a.runOnUiThread(new Runnable() { public void run() { a.updater().status(st, msg); } });
+    }
+
+    /* ───────── the voice (Settings > Voice; www/js/voice.js) ───────── */
+    private synchronized VoiceStore voice() {
+        if (voice == null) voice = new VoiceStore(this, new VoiceStore.Out() {
+            @Override public void on(String type, String json) { call("__voice", type, json); }
+        });
+        return voice;
+    }
+
+    /** The phone's own speech engine, started the first time it is used. Runs on the UI thread. */
+    private void ttsSay(String text) {
+        if (ttsState == -1) { call("__voice", "phone", "{\"ok\":false}"); return; }
+        if (ttsState == 2) { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "cv"); return; }
+        ttsPending = text;
+        if (ttsState == 1) return;
+        ttsState = 1;
+        try {
+            tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int st) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (destroyed) return;
+                        if (st != TextToSpeech.SUCCESS) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); return; }
+                        ttsState = 2;
+                        try { int r = tts.setLanguage(java.util.Locale.UK); if (r < 0) tts.setLanguage(java.util.Locale.US); } catch (Exception ignored) {}
+                        call("__voice", "phone", "{\"ok\":true}");
+                        if (ttsPending != null) { tts.speak(ttsPending, TextToSpeech.QUEUE_FLUSH, null, "cv"); ttsPending = null; }
+                    }});
+                }
+            });
+        } catch (Exception e) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); }
     }
 
     /* ───────── a Wi-Fi network for a guest without the app (local-only hotspot, Android 8+) ───────── */
@@ -389,6 +436,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void updCheck() { updater().check(); }
         @JavascriptInterface public void updDownload() { updater().download(); }
         @JavascriptInterface public void updInstall() { runOnUiThread(new Runnable() { public void run() { updater().install(); } }); }
+        @JavascriptInterface public String voiceState() { return voice().state(); }
+        @JavascriptInterface public void voiceDownload() { voice().download(); }
+        @JavascriptInterface public void voiceCancel() { voice().cancel(); }
+        @JavascriptInterface public void voiceDelete() { voice().delete(); }
+        @JavascriptInterface public void ttsSpeak(final String text) {
+            if (text == null) return;
+            final String t = text.length() > 600 ? text.substring(0, 600) : text;
+            runOnUiThread(new Runnable() { public void run() { if (!destroyed) ttsSay(t); } });
+        }
+        @JavascriptInterface public void ttsStop() {
+            runOnUiThread(new Runnable() { public void run() { ttsPending = null; if (tts != null && ttsState == 2) tts.stop(); } });
+        }
         @JavascriptInterface public void lanLeave() {
             if (lan != null) lan.leave();
             runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdStopFind(); } });
