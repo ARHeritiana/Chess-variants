@@ -30,6 +30,7 @@ function openReview(){
  RV.saved={txt:st.textContent,cls:st.className};
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
+ if(typeof Voice!=='undefined')Voice.reviewClose();
  RV.on=true;RV.i=0;RV.data=null;RV.arrow=RV.arrow2=null;RV.stage='sum';RV.x=null;RV.sel=null;RV.cur=null;sel=null;HINT=null;
  document.body.classList.add('rvm');$r('rv').hidden=false;rvSync();
  rvStart();
@@ -37,7 +38,7 @@ function openReview(){
 function closeReview(){
  if(!RV.on)return;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
- RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;rvSaid={k:'',t:''};if(typeof Voice!=='undefined')Voice.stop();document.body.classList.remove('rvm');$r('rv').hidden=true;
+ RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
  const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
 }
@@ -195,18 +196,17 @@ function rvLine(P,ply,uci){
    real: a move of the game (Maia's "% of players" is known for it); otherwise a move of the user's own line. */
 function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
  const eg=rvEngine(),num=((pl>>1)+1)+(pl%2?'… ':'. ');
- let h='',arrow=null,arrow2=null,c=-1,say='';
+ let h='',arrow=null,arrow2=null,c=-1;
  if(!e1||!e0){
   h='<div class="rh"><div><b>'+num+sn+'</b><br><span class="dim">'+(P.t==='w'?'White':'Black')+' · evaluating…</span></div>'+rvChip(null,Q)+'</div>';
-  return{h,arrow,arrow2,c,say};
+  return{h,arrow,arrow2,c};
  }
- const sw=x=>typeof sanWords==='function'?sanWords(x):x;say=sw(sn)+'.';
  const g=rvGrade(P,e0,e1,mv),ex=e0.ex||{},bm=e0.best;c=g.c;
  const lossT=g.l>=1?' <span class="dim">(−'+g.l.toFixed(0)+'% win chance)</span>':'';
  h='<div class="rh"><span class="bdg" style="background:'+CLS[c][1]+'">'+CLS[c][3]+'</span><div><b>'+num+sn+'</b> · <b style="color:'+CLS[c][1]+'">'+CLS[c][0]+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?'White':'Black')+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
-  if(real){h+='<div class="rl">'+Math.round(ex.pp*100)+'% of Maia '+RV.ml+' players would play '+sn.replace(/[+#]$/,'')+'.</div>';say+=' '+Math.round(ex.pp*100)+' percent of players would play it.'}
-  if(bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">The most likely move was <b>'+b+'</b> ('+Math.round((ex.bp||0)*100)+'%).</div>';say+=' Most players would choose '+sw(b)+'.';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
+  if(real){h+='<div class="rl">'+Math.round(ex.pp*100)+'% of Maia '+RV.ml+' players would play '+sn.replace(/[+#]$/,'')+'.</div>'}
+  if(bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">The most likely move was <b>'+b+'</b> ('+Math.round((ex.bp||0)*100)+'%).</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
  }else{
   const alt=bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
   h+='<div class="rl">'+[
@@ -216,14 +216,13 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
    'An inaccuracy. <b>'+alt+'</b> was better.',
    'A mistake. <b>'+alt+'</b> was better.',
    'A blunder. <b>'+alt+'</b> was best.'][c]+'</div>';
-  const aw=alt?sw(alt):'';
-  say+=' '+['The best move.',aw?'Excellent, almost as good as '+aw+'.':'Excellent.',aw?'A fine move. The engine preferred '+aw+'.':'A fine move.',
-   'An inaccuracy. '+aw+' was better.','A mistake. '+aw+' was better.','A blunder. '+aw+' was best.'][c];
   if(alt){arrow=[bm.fx,bm.fy,bm.tx,bm.ty];if(c>=3)arrow2=[mv.fx,mv.fy,mv.tx,mv.ty]}
-  if(c>=3&&g.matedA){h+='<div class="rl"><b>This lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>';say+=' This lets '+(P.t==='w'?'Black':'White')+' force mate.'}
-  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')){h+='<div class="rl"><b>This missed a forced mate.</b></div>';say+=' This missed a forced mate.'}
+  if(c>=3&&g.matedA){h+='<div class="rl"><b>This lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>'}
+  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')){h+='<div class="rl"><b>This missed a forced mate.</b></div>'}
  }
- return{h,arrow,arrow2,c,say};
+ /* for the voice: the engine's better move (Maia's most likely move is not a better one) */
+ const better=eg!=='mj'&&bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
+ return{h,arrow,arrow2,c,alt:better,mated:c>=3&&!!g.matedA,missed:c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')};
 }
 /* what the engine expects next from position Q (e = its evaluation) */
 function rvNext(Q,pl,e,lead){
@@ -240,12 +239,13 @@ function rvView(){
  st.className='';rvBackBtn();
  if(RV.stage==='sum'&&i>0)rvStage('walk');
  RV.cur={ev:d.ev[i],mv:j>=0?RV.MV[j]:null,c:j>=0?d.cls[j]:-1};
- if(RV.stage==='sum'){st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();return}
- let h='',arrow=null,arrow2=null;RV.say='';
+ if(RV.stage==='sum'){st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
+ let h='',arrow=null,arrow2=null,vo={key:'g|'+RV.gid+RV.key+'|'+i,kind:'pos'};
  if(j>=0){
   const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true);
   st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+sans[j];
-  h=r.h;arrow=r.arrow;arrow2=r.arrow2;RV.say=r.say;
+  h=r.h;arrow=r.arrow;arrow2=r.arrow2;
+  vo={key:vo.key,kind:'move',c:r.c,sn:sans[j],alt:r.alt,mated:r.mated,missed:r.missed,first:j===0,end:i===n-1?(d.ex[i].term?(/\u00BD/.test(d.ex[i].term)?'draw':'mate'):'end'):''};
   if(rvEngine()!=='mj'){
    const ex=d.ex[j],ln=r.c>0&&ex.pv&&ex.pv.length>1?rvLine(RV.POS[j],pl,ex.pv):'';
    if(ln)h+='<div class="rl dim pv">Best line: '+ln+'</div>';
@@ -255,22 +255,16 @@ function rvView(){
   st.textContent='Start position';
   h='<div class="rh"><div><b>Start position</b><br><span class="dim">Use the arrows above to step through the game.</span></div>'+rvChip(rvE(0),RV.POS[0])+'</div>'+TRY;
  }
- if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+'End of the game. <button class="lnk" id="rvEnd">Back to the summary</button></div>';if(RV.say)RV.say+=' End of the game.'}
+ if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+'End of the game. <button class="lnk" id="rvEnd">Back to the summary</button></div>'}
  else if(j>=0&&i<3)h+=TRY;
  rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;
  const be=$r('rvEnd');if(be)be.onclick=()=>{rvStage('sum');viewTo(0)};
- rvGraph();rvSay(RV.say,'g'+i);
- if(i+1<n&&typeof Voice!=='undefined'&&Voice.active('review'))Voice.prefetch(rvMoveCard(RV.POS[i],RV.POS[i+1],i+startPly,sans[i],RV.MV[i],rvE(i),rvE(i+1),true).say);
+ rvGraph();rvVoice(vo);
 }
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}
-/* the voice reads the card's verdict once per position (a later evaluation of the same position can complete it) */
-let rvSaid={k:'',t:''};
-function rvSay(t,k){
- if(typeof Voice==='undefined')return;
- if(k!==rvSaid.k){Voice.stop();rvSaid={k,t:''}}
- if(t&&t!==rvSaid.t&&Voice.active('review')){rvSaid.t=t;Voice.say(t)}
-}
+/* the voice's remark on the position shown (voice.js); said once per position, once the engine's verdict is there */
+function rvVoice(o){if(typeof Voice!=='undefined')Voice.review(o)}
 /* ───────── "what if": the user's own line, started by playing a move on the board during the review ─────────
    RV.x = {b: game position it starts from, P: positions (P[0] is the game's), M / S / Q: moves, their SAN and what they took,
            E: evaluations (E[0] from the review), k: position shown}. The game itself is never changed. */
@@ -341,13 +335,13 @@ function rvXShow(){
  const X=RV.x;if(!X||!RV.on)return;
  const k=X.k,st=$r('st'),pl0=X.b+startPly;RV.i=X.b;rvBackBtn();
  const head='<div class="rl xh">Your line from '+(X.b?((pl0-1>>1)+1)+((pl0-1)%2?'… ':'. ')+sans[X.b-1]:'the start')+'. The game is not changed: <b>Resume game</b> takes you back to it.</div>';
- let h,arrow=null,arrow2=null;RV.say='';
+ let h,arrow=null,arrow2=null,vo={key:'x|'+RV.xt+'|'+X.b+'|'+k+'|'+(k?X.S[k-1]:''),kind:'pos'};
  if(k===0){
   h='<div class="rh"><div><b>Start of your line</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
   RV.cur={ev:X.E[0]&&X.E[0].ev,mv:null,c:-1};st.textContent='Your line';
  }else{
   const j=k-1,pl=pl0+j,r=rvMoveCard(X.P[j],X.P[k],pl,X.S[j],X.M[j],X.E[j],X.E[k],false);
-  h=r.h;arrow=r.arrow;arrow2=r.arrow2;RV.say=r.say;
+  h=r.h;arrow=r.arrow;arrow2=r.arrow2;vo={key:vo.key,kind:'move',c:r.c,sn:X.S[j],alt:r.alt,mated:r.mated,missed:r.missed,tryStart:k===1};
   if(r.c>=0&&rvEngine()!=='mj'&&r.c>0){const e0=X.E[j];if(e0&&e0.ex&&e0.ex.pv&&e0.ex.pv.length>1)h+='<div class="rl dim pv">Best line: '+rvLine(X.P[j],pl,e0.ex.pv)+'</div>'}
   RV.cur={ev:X.E[k]?X.E[k].ev:null,mv:X.M[j],c:r.c};st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+X.S[j];
  }
@@ -355,7 +349,7 @@ function rvXShow(){
  if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · end of your line.</div>';
  else if(k===X.M.length)h+=rvNext(Qk,pl0+k,ek,'Engine expects')||'';
  rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;
- rvGraph();rvSay(RV.say,'x'+RV.xt+'.'+k+'.'+(k?X.S[k-1]:''));
+ rvGraph();rvVoice(vo);
 }
 /* evaluate the line's positions one at a time (the one on the board first) with the review's engine and settings */
 async function rvXEval(){
