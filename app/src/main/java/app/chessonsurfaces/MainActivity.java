@@ -62,6 +62,9 @@ public class MainActivity extends Activity {
         current = this;
         sp = getSharedPreferences("cos", MODE_PRIVATE);
         keepAwake = sp.getBoolean("keep", true);
+        new Thread(new Runnable() { public void run() { // 2.3 could download a 115 MB Kokoro model; the voice is now built in
+            delTree(new java.io.File(getFilesDir(), "kokoro")); delTree(new java.io.File(getFilesDir(), "kokoro.part"));
+        } }).start();
         int bg = sp.getInt("bg", 0xFF17181A);
         getWindow().setBackgroundDrawable(new ColorDrawable(bg));
         wv = new WebView(this);
@@ -160,6 +163,11 @@ public class MainActivity extends Activity {
         if (a != null) a.runOnUiThread(new Runnable() { public void run() { a.updater().status(st, msg); } });
     }
 
+    private static void delTree(java.io.File f) {
+        java.io.File[] l = f.listFiles();
+        if (l != null) for (java.io.File x : l) delTree(x);
+        f.delete();
+    }
     /* ───────── the phone voice (Settings > Voice > Phone; www/js/voice.js). The Kokoro voice is recorded clips in assets. ───────── */
     private float ttsRate = 1f, ttsVol = 1f;
     private void ttsGo(String text) {
