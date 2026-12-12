@@ -31,6 +31,8 @@
 <div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div><div id="tcs"></div>
 <div class="pend" id="pend" hidden></div>
 <button class="go" id="ng">Start game</button>
+<div id="pzSec"><div class="lb">Puzzles</div>
+<div class="list"><button id="pzOpen">Puzzles</button><button id="pzMineGo">My mistakes</button></div><div class="cap" id="pzWhy"></div></div>
 </div>
 <div class="pane" id="p_game" hidden>
 <div class="lb">This game</div>
@@ -96,6 +98,12 @@
 <div class="sg" id="rvEng"></div>
 <div class="sg" id="rvLv"></div>
 </div>
+<div class="rv pz" id="pz" hidden>
+<div class="rvc" id="pzC" aria-live="polite"></div>
+<div class="pzl" id="pzL" hidden></div>
+<div class="rvn" id="pzA"><button id="pzHint">Hint</button><button id="pzRetry">Retry</button><button id="pzSol">Solution</button><button id="pzNext" class="main">Next &#9654;</button></div>
+<div class="rvn rvn3"><button id="pzSet">Change set</button><button id="pzFlip" aria-label="Flip board">Flip board</button><button id="pzX" aria-label="Close puzzles">Close</button></div>
+</div>
 <script src="js/pieces-classic.js"></script>
 <script src="js/pieces.js"></script>
 <script src="js/theme.js"></script>
@@ -109,6 +117,7 @@
 <script src="js/games.js"></script>
 <script src="js/review.js"></script>
 <script src="js/voice.js"></script>
+<script src="js/puzzles.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/lan.js"></script>
 <script src="js/update.js"></script>
