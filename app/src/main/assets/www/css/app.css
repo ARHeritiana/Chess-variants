@@ -368,3 +368,5 @@ body.rvm .vbadge{display:none}
 #lanqr code{font:600 14px var(--fm);user-select:all;-webkit-user-select:all}
 #lanqr .cap{text-align:left;margin:4px 0 8px}#lanqr .bad{color:#c0392b}
 #updmsg{text-align:left;white-space:pre-line;margin-top:6px}
+/* Settings > Voice: the options under the switch only show while voice is on; the caption keeps no empty gap when off */
+#vcl button[hidden]{display:none}.vcap:empty{display:none}

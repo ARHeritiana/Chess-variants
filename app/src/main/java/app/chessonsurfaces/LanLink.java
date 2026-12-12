@@ -358,7 +358,7 @@ final class LanLink {
         return path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8"
             : path.endsWith(".js") ? "application/javascript; charset=utf-8" : path.endsWith(".wasm") ? "application/wasm"
             : path.endsWith(".woff2") ? "font/woff2" : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".png") ? "image/png"
-            : path.endsWith(".json") ? "application/json" : path.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/octet-stream";
+            : path.endsWith(".ogg") ? "audio/ogg" : path.endsWith(".json") ? "application/json" : path.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/octet-stream";
     }
 
     /** This device's IPv4 addresses on local networks, as a JSON array (what the other player can type in). */

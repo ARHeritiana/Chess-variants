@@ -30,6 +30,7 @@ function openReview(){
  RV.saved={txt:st.textContent,cls:st.className};
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
+ if(typeof vcRvClose==='function')vcRvClose();
  RV.on=true;RV.i=0;RV.data=null;RV.arrow=RV.arrow2=null;RV.stage='sum';RV.x=null;RV.sel=null;RV.cur=null;sel=null;HINT=null;
  document.body.classList.add('rvm');$r('rv').hidden=false;rvSync();
  rvStart();
@@ -37,6 +38,7 @@ function openReview(){
 function closeReview(){
  if(!RV.on)return;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
+ if(typeof vcRvClose==='function')vcRvClose();
  RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;document.body.classList.remove('rvm');$r('rv').hidden=true;
  const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
@@ -218,7 +220,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
   if(c>=3&&g.matedA)h+='<div class="rl"><b>This lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>';
   if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b'))h+='<div class="rl"><b>This missed a forced mate.</b></div>';
  }
- return{h,arrow,arrow2,c};
+ return{h,arrow,arrow2,c,alt:bm&&!sameMv(bm,mv)?rvSan(P,bm):'',mated:c>=3&&!!g.matedA,missed:c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')};
 }
 /* what the engine expects next from position Q (e = its evaluation) */
 function rvNext(Q,pl,e,lead){
@@ -235,19 +237,20 @@ function rvView(){
  st.className='';rvBackBtn();
  if(RV.stage==='sum'&&i>0)rvStage('walk');
  RV.cur={ev:d.ev[i],mv:j>=0?RV.MV[j]:null,c:j>=0?d.cls[j]:-1};
- if(RV.stage==='sum'){st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();return}
+ if(RV.stage==='sum'){st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();if(typeof vcRv==='function')vcRv({key:'sum'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
  let h='',arrow=null,arrow2=null;
  if(j>=0){
   const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true);
   st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+sans[j];
   h=r.h;arrow=r.arrow;arrow2=r.arrow2;
+  if(typeof vcRv==='function'){const t=i===n-1?(d.ex[i].term?(/\u00BD/.test(d.ex[i].term)?'draw':'mate'):'end'):'';vcRv({key:'g'+RV.gid+RV.key+':'+i,kind:'move',c:r.c,alt:r.alt,mated:r.mated,missed:r.missed,first:j===0,end:t})}
   if(rvEngine()!=='mj'){
    const ex=d.ex[j],ln=r.c>0&&ex.pv&&ex.pv.length>1?rvLine(RV.POS[j],pl,ex.pv):'';
    if(ln)h+='<div class="rl dim">Best line: '+ln+'</div>';
    else if(r.c===0)h+=rvNext(RV.POS[i],i+startPly,rvE(i),'Then');
   }
  }else{
-  st.textContent='Start position';
+  st.textContent='Start position';if(typeof vcRv==='function')vcRv({key:'g'+RV.gid+RV.key+':0',kind:'pos'});
   h='<div class="rh"><div><b>Start position</b><br><span class="dim">Press Next to see each move.</span></div>'+rvChip(rvE(0),RV.POS[0])+'</div>'+TRY;
  }
  if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+'End of the game. <button class="lnk" id="rvEnd">Back to the summary</button></div>'}
@@ -324,12 +327,13 @@ function rvXShow(){
  let h,arrow=null,arrow2=null;
  if(k===0){
   h='<div class="rh"><div><b>Start of your line</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
-  RV.cur={ev:X.E[0]&&X.E[0].ev,mv:null,c:-1};st.textContent='Your line';
+  RV.cur={ev:X.E[0]&&X.E[0].ev,mv:null,c:-1};st.textContent='Your line';if(typeof vcRv==='function')vcRv({key:'x'+RV.xt+':'+X.b+':',kind:'pos'});
  }else{
   const j=k-1,pl=pl0+j,r=rvMoveCard(X.P[j],X.P[k],pl,X.S[j],X.M[j],X.E[j],X.E[k],false);
   h=r.h;arrow=r.arrow;arrow2=r.arrow2;
   if(r.c>=0&&rvEngine()!=='mj'&&r.c>0){const e0=X.E[j];if(e0&&e0.ex&&e0.ex.pv&&e0.ex.pv.length>1)h+='<div class="rl dim">Best line: '+rvLine(X.P[j],pl,e0.ex.pv)+'</div>'}
-  RV.cur={ev:X.E[k]?X.E[k].ev:null,mv:X.M[j],c:r.c};st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+X.S[j];
+  RV.cur={ev:X.E[k]?X.E[k].ev:null,mv:X.M[j],c:r.c};
+  if(typeof vcRv==='function'){const ek=X.E[k],t=ek&&ek.ex&&ek.ex.term?(/\u00BD/.test(ek.ex.term)?'draw':'mate'):'';vcRv({key:'x'+RV.xt+':'+X.b+':'+X.S.slice(0,k).join(' '),kind:'move',c:r.c,alt:r.alt,mated:r.mated,missed:r.missed,tryStart:k===1,end:t})}st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+X.S[j];
  }
  const Qk=X.P[k],ek=X.E[k];
  if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · end of your line.</div>';
