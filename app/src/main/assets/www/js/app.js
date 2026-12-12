@@ -336,10 +336,10 @@ function cancelPromo(){
  if(!pend)return;
  hidePromo();pend=null;document.getElementById('st').textContent=prevSt;draw();
 }
-function askPromo(m){
+function askPromo(m,P0,cb){
  pend=m;sel=null;
  const st=document.getElementById('st'),pk=document.getElementById('pk'),pl=document.getElementById('pkp'),
-  w=s.b[m.fy*8+m.fx]<'a',cell=Math.round(cv.getBoundingClientRect().width/S*C*.92);
+  w=(P0||s).b[m.fy*8+m.fx]<'a',cell=Math.round(cv.getBoundingClientRect().width/S*C*.92);
  prevSt=st.textContent;st.textContent='Choose a promotion piece';
  pl.innerHTML='';
  for(const [z,n] of[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']]){
@@ -347,7 +347,7 @@ function askPromo(m){
   b.title=n;b.setAttribute('aria-label',n);b.style.width=b.style.height=cell+'px';
   g.src=Pieces.url(w?z.toUpperCase():z);g.alt=n;g.draggable=false;
   b.style.background=w?'var(--ds)':'var(--ls)';b.appendChild(g);
-  b.onclick=e=>{e.stopPropagation();hidePromo();const mm={...pend,pr:z};pend=null;doMove(mm)};
+  b.onclick=e=>{e.stopPropagation();hidePromo();const mm={...pend,pr:z};pend=null;if(cb)cb(mm);else doMove(mm)};
   pl.appendChild(b);
  }
  pk.style.display='block';placePromo();draw();
@@ -465,18 +465,21 @@ function san(t,m,ms){
 }
 function renderList(){
  const ml=document.getElementById('ml'),V={p:1,n:3,b:3,r:5,q:9};let h='';
- const shown=viewI<0?sans.length:viewI;
- for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b>';
+ const shown=viewI<0?sans.length:viewI,xl=typeof rvListHTML==='function'?rvListHTML():null;
+ if(xl!=null)h=xl;else for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b>';
   const rc=typeof RV!=='undefined'&&RV.on&&RV.data&&RV.data.cls[i]!=null?' k'+RV.data.cls[i]:'';
   h+='<span class="pl'+rc+(i+1===shown?' cur':'')+'" data-p="'+(i+1)+'">'+sans[i]+'</span>'}
- if(over){const t=resText();h+='<b class="rz">'+(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'\u00BD-\u00BD')+'</b>'}
+ if(over&&xl==null){const t=resText();h+='<b class="rz">'+(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'\u00BD-\u00BD')+'</b>'}
  ml.innerHTML=h||'<span class="mt">Moves will appear here.</span>';
  const c=ml.querySelector('.pl.cur');ml.scrollLeft=c?c.offsetLeft-ml.clientWidth/2+c.offsetWidth/2:sans.length?ml.scrollWidth:0;
  syncView();
- let bal=0;for(const p of s.b)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
+ /* captures and material of the position on the board: while browsing or reviewing, only what was taken up to that move */
+ const xs=typeof rvStrip==='function'?rvStrip():null,vs=viewI>=0&&viewI<snaps.length?snaps[viewI]:null,
+  cb=xs?xs.b:vs?vs.s.b:s.b,cc=xs?xs.caps:vs?caps.slice(0,vs.c):caps;
+ let bal=0;for(const p of cb)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
  const strip=(id,white,name)=>{
-  const g=caps.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
-  document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span>'+g.map(q=>'<img class="cp" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  const g=cc.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
+  document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
  };
  const hb=flipped(),op=net?(net.peer||'Opponent'):'Computer';
  strip(hb?'bs2':'ts2',false,vsAI?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,vsAI?(hw?'White · You':'White · '+op):'White');updClk();
@@ -622,6 +625,11 @@ function drawFx(t){
  }
 }
 function draw(){
+ const xv=typeof rvBoard==='function'?rvBoard():null;/* Game review shows its own position: a game move, or a line the user is trying */
+ if(xv){
+  const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM;
+  s=xv.s;last=xv.last;sel=xv.sel;moves=xv.moves;mate=xv.mate;HINT=null;ANIM=xv.anim;
+  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;mate=t0;HINT=h0;ANIM=a0}return}
  if(viewI<0||viewI>=snaps.length){
   if(!VANIM||VANIM.p!==sans.length||ANIM){draw0();return}
   ANIM=VANIM;try{draw0()}finally{ANIM=null}return}
@@ -733,21 +741,27 @@ function sqAt(e){
  return{x,y,cx,cy};
 }
 function canPlay(){return !over&&!pend&&!busy&&!aiT()&&viewI<0&&!(typeof RV!=='undefined'&&RV.on)}
+/* in Game review the board takes moves too: they start a "what if" line on the position shown (review.js) */
+const rvIn=()=>typeof RV!=='undefined'&&RV.on&&!!RV.data&&typeof rvTry==='function';
+const inSel=()=>rvIn()?RV.sel:sel,setSel=v=>{if(rvIn())RV.sel=v;else sel=v};
+const inMoves=()=>rvIn()?rvMoves():moves,inPos=()=>rvIn()?rvPos():s;
+const inPlay=m=>{if(rvIn())rvTry(m);else playMove(m)};
 function playMove(m){
  HINT=null;const p=s.b[m.fy*8+m.fx];
  if((p==='P'&&m.ty===0)||(p==='p'&&m.ty===7)){if(autoQ)doMove({...m,pr:'q'});else askPromo(m)}else doMove(m);
 }
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
- if(over){if(mate){bn=!bn;draw()}return}
- if(e.button>0||!canPlay())return;
+ const R=rvIn();
+ if(over&&!R){if(mate){bn=!bn;draw()}return}
+ if(e.button>0||!(R?!pend:canPlay()))return;
  const q=sqAt(e);if(!q)return;
- HINT=null;
- if(sel){const m=moves.find(m=>m.fx===sel[0]&&m.fy===sel[1]&&m.tx===q.x&&m.ty===q.y);if(m){playMove(m);return}}
- if(moves.some(m=>m.fx===q.x&&m.fy===q.y)){
-  drag.wasSel=!!sel&&sel[0]===q.x&&sel[1]===q.y;sel=[q.x,q.y];drag.p=s.b[q.y*8+q.x];drag.dn={x:e.clientX,y:e.clientY,id:e.pointerId};drag.touch=e.pointerType!=='mouse';drag.cx=q.cx;drag.cy=q.cy;
+ HINT=null;const sl=inSel(),ms=inMoves();
+ if(sl){const m=ms.find(m=>m.fx===sl[0]&&m.fy===sl[1]&&m.tx===q.x&&m.ty===q.y);if(m){setSel(null);inPlay(m);return}}
+ if(ms.some(m=>m.fx===q.x&&m.fy===q.y)){
+  drag.wasSel=!!sl&&sl[0]===q.x&&sl[1]===q.y;setSel([q.x,q.y]);drag.p=inPos().b[q.y*8+q.x];drag.dn={x:e.clientX,y:e.clientY,id:e.pointerId};drag.touch=e.pointerType!=='mouse';drag.cx=q.cx;drag.cy=q.cy;
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
- }else{sel=null}
+ }else{setSel(null)}
  draw();
 });
 cv.addEventListener('pointermove',e=>{
@@ -758,12 +772,12 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
  if(!drag.dn||e.pointerId!==drag.dn.id)return;
- const was=drag.on,from=sel,q=sqAt(e);dragEnd();
+ const was=drag.on,from=inSel(),q=sqAt(e);dragEnd();
  if(was&&from){
-  const m=q&&moves.find(m=>m.fx===from[0]&&m.fy===from[1]&&m.tx===q.x&&m.ty===q.y);
-  if(m){dropped=true;playMove(m);dropped=false;return}
-  if(!(q&&q.x===from[0]&&q.y===from[1]))sel=null;
- }else if(drag.wasSel&&from&&q&&q.x===from[0]&&q.y===from[1])sel=null;
+  const m=q&&inMoves().find(m=>m.fx===from[0]&&m.fy===from[1]&&m.tx===q.x&&m.ty===q.y);
+  if(m){setSel(null);dropped=true;try{inPlay(m)}finally{dropped=false}return}
+  if(!(q&&q.x===from[0]&&q.y===from[1]))setSel(null);
+ }else if(drag.wasSel&&from&&q&&q.x===from[0]&&q.y===from[1])setSel(null);
  draw();
 });
 cv.addEventListener('pointercancel',()=>{if(drag.dn){dragEnd();draw()}});
@@ -777,7 +791,7 @@ function syncView(){
 }
 function viewTo(p){
  if(pend)cancelPromo();
- const n=sans.length,p0=curView();p=Math.max(0,Math.min(n,p));viewAnim(p0,p);viewI=p>=n?-1:p;sel=null;HINT=null;dragEnd();
+ const n=sans.length,p0=curView(),inX=typeof rvXOff==='function'&&rvXOff();p=Math.max(0,Math.min(n,p));if(inX)VANIM=null;else viewAnim(p0,p);viewI=p>=n?-1:p;sel=null;HINT=null;dragEnd();
  if(typeof rvView==='function')rvView();/* sets the review arrow and eval bar before the board is drawn */
  draw();renderList();
 }
@@ -787,7 +801,7 @@ document.getElementById('vp').onclick=()=>viewTo(curView()-1);
 document.getElementById('vn').onclick=()=>viewTo(curView()+1);
 document.getElementById('vl').onclick=()=>viewTo(sans.length);
 document.getElementById('vb').onclick=()=>viewTo(sans.length);
-document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(c)viewTo(+c.dataset.p)};
+document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(!c)return;if(c.dataset.x!=null&&typeof rvXTo==='function')rvXTo(+c.dataset.x);else viewTo(+c.dataset.p)};
 
 /* ───────── hint: ask an engine for a good move and draw it as an arrow ───────── */
 async function giveHint(){
@@ -896,14 +910,14 @@ function updMnu(){swr(document.getElementById('mst'),'Menu style',MP[menuPref],m
 document.getElementById('mst').onclick=()=>{const k=Object.keys(MP);menuPref=k[(k.indexOf(menuPref)+1)%k.length];try{localStorage.setItem('cos_menu',menuPref)}catch(e){}
  const R=document.documentElement;R.classList.add('nt');themeCore(theme);updMnu();requestAnimationFrame(()=>requestAnimationFrame(()=>R.classList.remove('nt')))};
 document.getElementById('mx').onclick=closeMenu;
-window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(typeof RV!=='undefined'&&RV.on){closeReview();return true}if(pend){cancelPromo();return true}return false};
+window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();
 document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget)cancelPromo()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(typeof RV!=='undefined'&&RV.on){/* review open: arrows step through the game, the game shortcuts stay off */
-  if(k==='escape')closeReview();else if(k==='f')flipView();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);
+  if(k==='escape'){if(pend)cancelPromo();else if(!rvXBack())closeReview()}else if(k==='f')flipView();else if(k==='arrowleft')rvStep(-1);else if(k==='arrowright')rvStep(1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);
   return}
  if(k==='escape'){cancelPromo();closeMenu()}else if(k==='z'||k==='u')undo();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);else if(k==='h')giveHint();else if(k==='f')fmb.click();else if(k==='n')openMenu('new');else if(k==='m')openMenu('set')});
 addEventListener('resize',placePromo);addEventListener('resize',fitCanvas);addEventListener('orientationchange',()=>setTimeout(fitCanvas,150));
