@@ -46,11 +46,25 @@
 <div class="row"><button id="impGo">Load</button><button id="impPaste">Paste</button></div><div class="cap" id="impMsg"></div>
 </div>
 <div class="pane" id="p_set" hidden>
-<div class="lb">Appearance</div><div class="opts grid" id="thg"></div><div class="list"><button id="mst"></button></div>
-<div class="lb">Board</div><div class="list"><button id="hint"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div>
-<div class="lb">Sound &amp; feedback</div><div class="list"><button id="snd"></button><button id="hap"></button><button id="anm"></button></div>
-<div class="lb">Screen</div><div class="list"><button id="fs"></button><button id="wake"></button></div>
-<div id="updsec" hidden><div class="lb">Updates</div><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div></div>
+<details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
+<details class="dd sec" data-k="board"><summary>Board</summary><div class="sb list"><button id="hint"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div></details>
+<details class="dd sec" data-k="moves"><summary>Piece movement</summary><div class="sb">
+<div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
+<div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>
+<div class="cap scap" id="mvc"></div></div></details>
+<details class="dd sec" data-k="sound"><summary>Sound &amp; feedback</summary><div class="sb list"><button id="snd"></button><button id="hap"></button></div></details>
+<details class="dd sec" data-k="voice"><summary>Voice</summary><div class="sb">
+<div class="srow"><span id="voL">Commentary voice</span><div class="sg" id="vo" role="group" aria-labelledby="voL"><button data-v="off">Off</button><button data-v="kokoro">Kokoro</button><button data-v="phone">Phone</button></div></div>
+<div id="vok" hidden>
+<div class="srow"><span id="vovL">Speaker</span><div class="sg wrap" id="vov" role="group" aria-labelledby="vovL"></div></div>
+<div class="vbar" id="vobar" hidden><i></i></div>
+<div class="list"><button id="vod"></button></div>
+</div>
+<div class="cap scap" id="vomsg"></div>
+<div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
+</div></details>
+<details class="dd sec" data-k="screen"><summary>Screen</summary><div class="sb list"><button id="fs"></button><button id="wake"></button></div></details>
+<details class="dd sec" data-k="upd" id="updsec" hidden><summary>Updates</summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div></div></details>
 </div>
 </div>
 <div class="lanbar" id="lanbar" role="alert" hidden><span></span><button id="lanb1" hidden></button><button id="lanb2" hidden></button></div>
@@ -74,9 +88,8 @@
 </div>
 <div id="rvWalk" hidden>
 <div class="rvc" id="rvC"></div>
-<div class="rvn"><button id="rvPM" aria-label="Previous mistake">&#9664; Mistake</button><button id="rvPrev">&#9664; Previous</button><button id="rvNext" class="main">Next &#9654;</button><button id="rvM" aria-label="Next mistake">Mistake &#9654;</button></div>
 <canvas id="rvG2" height="64" aria-label="Evaluation graph"></canvas>
-<div class="rvn rvn3"><button id="rvBack">Summary</button><button class="rvflip" aria-label="Flip board">Flip board</button><button class="rvclose" aria-label="Close review">Close</button></div>
+<div class="rvn rvn5"><button id="rvBack">Summary</button><button id="rvPM" class="ic" aria-label="Previous mistake" title="Previous mistake"><span aria-hidden="true">&#9664;</span><b class="q">?</b></button><button id="rvM" class="ic" aria-label="Next mistake" title="Next mistake"><b class="q">?</b><span aria-hidden="true">&#9654;</span></button><button class="rvflip ic" aria-label="Flip board" title="Flip board"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg></button><button class="rvclose ic" aria-label="Close review" title="Close review">&#10005;</button></div>
 </div>
 </div>
 <div class="lb">Analysed by</div>
@@ -95,6 +108,7 @@
 <script src="js/app.js"></script>
 <script src="js/games.js"></script>
 <script src="js/review.js"></script>
+<script src="js/voice.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/lan.js"></script>
 <script src="js/update.js"></script>

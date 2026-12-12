@@ -35,9 +35,10 @@ html[data-sheet=top] #menu{left:50%;top:0;width:min(100vw,600px);max-height:88dv
 html[data-sheet=top] #menu.open{transform:translate(-50%,0);visibility:visible;transition:transform var(--dur) var(--sheet-ease)}
 html[data-sheet=top] .grab{order:9;margin:12px auto 6px}
 
+/* the full-screen panel opens out of the button that was pressed (theme.js sheetFor sets --mox/--moy) */
 html[data-sheet=full] #menu{inset:0;border:0;border-radius:0;padding:calc(58px + env(safe-area-inset-top,0px)) 18px 26px;
-  clip-path:inset(0 0 100% 0);transition:clip-path var(--dur) var(--sheet-ease),visibility 0s linear var(--dur)}
-html[data-sheet=full] #menu.open{clip-path:inset(0);visibility:visible;transition:clip-path var(--dur) var(--sheet-ease)}
+  clip-path:circle(0 at var(--mox,100%) var(--moy,0px));transition:clip-path var(--dur) var(--sheet-ease),visibility 0s linear var(--dur)}
+html[data-sheet=full] #menu.open{clip-path:circle(150vmax at var(--mox,100%) var(--moy,0px));visibility:visible;transition:clip-path var(--dur) var(--sheet-ease)}
 
 html[data-sheet=bottom] .mx{display:none}
 html:not([data-sheet=bottom]):not([data-sheet=top]) .grab{display:none}

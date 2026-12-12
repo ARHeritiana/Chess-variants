@@ -11,3 +11,8 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
   tri-licensed GPLv2+ / BSD / GFDL. The Modern and Neon piece sets in www/js/pieces.js are original to this project.
 - Fonts (www/fonts/): Google Fonts / Fontsource families, mostly under the SIL Open Font License 1.1.
   Keep each font's licence text with it if you redistribute them separately.
+- Kokoro voice (Settings > Voice), scripts in www/js/voice/: kokoro-js 1.2.1 (github.com/hexgrad/kokoro-js, Apache-2.0),
+  Transformers.js 3.8.1 with ONNX Runtime Web (github.com/huggingface/transformers.js, Apache-2.0; onnxruntime is MIT) and
+  phonemizer (github.com/xenova/phonemizer, Apache-2.0, which embeds eSpeak NG, GPL-3). Licence texts are next to the files.
+  The Kokoro-82M model (huggingface.co/hexgrad/Kokoro-82M, Apache-2.0; ONNX export by onnx-community) and its voices are not
+  shipped in the APK: the app downloads them only when the user asks, from huggingface.co and cdn.jsdelivr.net.

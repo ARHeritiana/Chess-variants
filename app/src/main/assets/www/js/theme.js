@@ -77,21 +77,44 @@ function palOf(t,dark){
 }
 const SHN={bottom:'slide-up sheet',modal:'pop-up card',drawer:'side drawer',drawerL:'index drawer',top:'drop-down panel',full:'full-screen takeover'};
 const MVN={glide:'gliding',arc:'hopping',spring:'springy',snap:'snappy',float:'floating'};
-const descr=t=>t.f.d+' · '+SHN[t.v.sheet]+' · '+MVN[t.m.move]+' pieces';
+const descr=t=>t.f.d+' · '+SHN[t.v.sheet]+' · '+MVN[t.m.move==='arc'?'glide':t.m.move]+' pieces'; // the hop is now a choice in Settings > Piece movement
 const FB="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const stackU=t=>"'"+t.f.u+"',"+FB, stackD=t=>"'"+t.f.d+"',"+(t.f.serif?'Georgia,serif':FB);
+
+/* ───────── the menu panel: the theme picks its kind, the button that opens it picks the edge ───────── */
+let SHEET={base:'drawer',r:12,msh:''};
+const sheetRadius=(SH,r)=>({bottom:(r*1.6)+'px '+(r*1.6)+'px 0 0',top:'0 0 '+(r*1.6)+'px '+(r*1.6)+'px',modal:(r*1.4)+'px',
+    drawer:(r*1.4)+'px 0 0 '+(r*1.4)+'px',drawerL:'0 '+(r*1.4)+'px '+(r*1.4)+'px 0',full:'0'}[SH]),
+  sheetShadow=SH=>SH==='bottom'?'0 -10px 40px rgba(0,0,0,.28)':'0 20px 60px rgba(0,0,0,.35)';
+/* Where the menu comes from for a button: a sheet slides from the screen edge nearest the button (top or bottom),
+   a drawer from the side the button is on, the full-screen panel opens out from the button. No button (keyboard):
+   the theme's own choice. Returns the sheet kind and sets the CSS that goes with it. */
+function sheetFor(el){
+  const R=document.documentElement,b=SHEET.base;let SH=b;
+  const rc=el&&el.getBoundingClientRect&&el.getBoundingClientRect(),cx=rc?rc.left+rc.width/2:0,cy=rc?rc.top+rc.height/2:0;
+  if(rc&&rc.width){
+    const low=cy>innerHeight/2,right=cx>innerWidth/2;
+    if(b==='bottom'||b==='top')SH=low?'bottom':'top';
+    else if(b==='drawer'||b==='drawerL')SH=right?'drawer':'drawerL';
+  }
+  const st=R.style;
+  st.setProperty('--rsh',sheetRadius(SH,SHEET.r));st.setProperty('--msh',SHEET.msh||sheetShadow(SH));
+  st.setProperty('--mox',rc&&rc.width?Math.round(cx)+'px':'50%');st.setProperty('--moy',rc&&rc.width?Math.round(cy)+'px':'0px');
+  R.dataset.sheet=SH;SHEET.src=el||null;
+  return SH;
+}
 
 /* ───────── apply a theme: variables + data-attributes + canvas palette ───────── */
 function themeCore(id){
   const t=THEMES.find(x=>x.id===id)||THEMES[0],dark=t.c?!!t.dk:sysDark(),P=palOf(t,dark);
   const R=document.documentElement,st=R.style,v=t.v,m=t.m,sp=t.s,f=t.f;
   theme=t.id;
-  const SH=menuPref==='theme'?v.sheet:menuPref,r=sp.r,sheetR={bottom:(r*1.6)+'px '+(r*1.6)+'px 0 0',top:'0 0 '+(r*1.6)+'px '+(r*1.6)+'px',modal:(r*1.4)+'px',
-    drawer:(r*1.4)+'px 0 0 '+(r*1.4)+'px',drawerL:'0 '+(r*1.4)+'px '+(r*1.4)+'px 0',full:'0'}[SH];
+  const SH=menuPref==='theme'?v.sheet:menuPref,r=sp.r,sheetR=sheetRadius(SH,r);
+  SHEET={base:SH,r,msh:sp.msh||''};
   const V={'--bg':P.bg,'--fg':P.fg,'--muted':P.muted,'--card':P.card,'--line':P.line,'--accent':P.ac,'--onacc':P.onacc,'--acc2':P.acc2,
     '--b':P.b,'--ls':P.ls,'--ds':P.ds,'--hl':P.hlc,'--accrgb':P.accrgb,'--glow':P.glow,'--pkbg':P.pkbg,
         '--r':r+'px','--rb':sp.rb+'px','--rs':sp.rs+'px','--rsh':sheetR,'--bw':sp.bw+'px','--sh':sp.sh,
-    '--msh':sp.msh||(SH==='bottom'?'0 -10px 40px rgba(0,0,0,.28)':'0 20px 60px rgba(0,0,0,.35)'),
+    '--msh':sp.msh||sheetShadow(SH),
     '--neu':P.dk?'6px 6px 14px rgba(0,0,0,.45),-5px -5px 12px rgba(255,255,255,.04)':'7px 7px 16px rgba(165,118,106,.2),-7px -7px 16px rgba(255,255,255,.85)',
     '--neui':P.dk?'inset 4px 4px 9px rgba(0,0,0,.45),inset -4px -4px 9px rgba(255,255,255,.04)':'inset 4px 4px 9px rgba(165,118,106,.22),inset -4px -4px 9px rgba(255,255,255,.85)',
     '--fu':stackU(t),'--fd':stackD(t),'--fm':"'"+f.m+"',ui-monospace,Menlo,monospace",'--fdw':f.dw,'--fw':f.uw||400,
@@ -101,6 +124,7 @@ function themeCore(id){
   for(const k in V)st.setProperty(k,V[k]);
   if(v.bbd)st.setProperty('--bbd',v.bbd);else st.removeProperty('--bbd');
   Object.assign(R.dataset,{theme:t.id,mode:P.dk?'dark':'light',btn:v.btn,sheet:SH,tabs:v.tabs,tb:v.tb,fx:animOn?'on':'off'});
+  {const M=document.getElementById('menu');if(M&&M.classList.contains('open'))sheetFor(SHEET.src)} // an open menu stays on its edge
   document.body.style.fontWeight=f.uw||400;
   const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=P.bg;
   TH=Object.assign({},t,{pal:P,dark:P.dk,fu:stackU(t),fd:stackD(t),pc:P.dk&&t.pcD?t.pcD:t.pc});BGC=null;

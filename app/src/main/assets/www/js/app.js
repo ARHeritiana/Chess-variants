@@ -117,7 +117,10 @@ function tab(t){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  moveInd();if(document.getElementById('menu').classList.contains('open'))stagCur();
 }
-function openMenu(t){stg();tab(t);updVw();document.getElementById('menu').classList.add('open');document.getElementById('sbg').classList.add('show');document.getElementById('mn').setAttribute('aria-expanded','true');stagCur();if(NA)try{NA.menuState(true)}catch(e){}}
+function openMenu(t,src){stg();tab(t);updVw();const M=document.getElementById('menu');
+ if(!M.classList.contains('open')&&typeof sheetFor==='function'){const R=document.documentElement,was=R.dataset.sheet;sheetFor(src);
+  if(R.dataset.sheet!==was){R.classList.add('nt');void M.offsetWidth;R.classList.remove('nt');void M.offsetWidth}}
+ M.classList.add('open');document.getElementById('sbg').classList.add('show');document.getElementById('mn').setAttribute('aria-expanded','true');stagCur();if(NA)try{NA.menuState(true)}catch(e){}}
 function adv(x,y,dx,dy){
  if(mode!=='bs'&&mode!=='ba'){const r=step(x,y,dx,dy);return r&&[r[0],r[1],dx,dy]}
  let nx=x+dx,ny=y+dy;
@@ -322,7 +325,16 @@ function doMove(m){
  status();const dl=animDelay(),fm=mate,fo=over;if(fm)mT0=now()+dl;draw();
  setTimeout(()=>{if(fm)sfx('mate');else if(fo)sfx('draw');else{sfx(kd);if(ck)setTimeout(()=>sfx('check'),140)}},dl*.85);
  if(net&&typeof lanMoved==='function')lanMoved(mv);
+ if(vsAI&&!net&&typeof Voice!=='undefined'&&Voice.active('game')){/* say the computer's move, and the result when the game ends */
+  const byAI=mv!==(hw?'w':'b'),t=(byAI?sanWords(sans[sans.length-1])+'. ':'')+(fo?overWords():'');
+  if(t)setTimeout(()=>{if(!(typeof RV!=='undefined'&&RV.on))Voice.say(t)},dl*.85)}
  maybeAI()}
+/* the result in words for the voice: "Checkmate. You win." */
+function overWords(){
+ const t=document.getElementById('st').textContent,you=hw?'White':'Black';
+ if(/^Checkmate/.test(t))return 'Checkmate. '+(t.includes(you+' wins')?'You win.':'The computer wins.');
+ return t.replace(/\s*\u2014\s*/,'. ')+'.';
+}
 function hidePromo(){document.getElementById('pk').style.display='none'}
 function placePromo(){
  if(!pend)return;
@@ -330,7 +342,9 @@ function placePromo(){
   dx=FLP?7-pend.tx:pend.tx,dy=FLP?7-pend.ty:pend.ty,
   cx=(P+(dx+.5)*C)*k,top=(P+dy*C)*k;
  const left=Math.max(2,Math.min(r.width-pl.offsetWidth-2,cx-pl.offsetWidth/2));
- pl.style.left=left+'px';pl.style.top=(top-pl.offsetHeight-2)+'px';
+ pl.style.left=left+'px';
+ /* above the square, or below it when that would leave the board (promotion on the top edge) */
+ pl.style.top=(top-pl.offsetHeight-2>=-4?top-pl.offsetHeight-2:top+C*k+2)+'px';
 }
 function cancelPromo(){
  if(!pend)return;
@@ -385,7 +399,7 @@ function updBtns(){
  if(over&&!archived&&sans.length){archived=true;if(typeof archiveGame==='function')archiveGame()}
  if(typeof rvSync==='function')rvSync();
 }
-function end(t,peer){over=true;if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
+function end(t,peer){if(vsAI&&!net&&!peer&&typeof Voice!=='undefined'&&Voice.active('game'))Voice.say(t.replace(/\s*\u2014\s*/,'. ')+'.');over=true;if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
 let gameH=new Map(),seed=88172645;
 function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0}
 const ZK=Array.from({length:768},()=>[rnd(),rnd()]),ZS=[rnd(),rnd()],ZC=[rnd(),rnd(),rnd(),rnd()],ZE=Array.from({length:64},()=>[rnd(),rnd()]);
@@ -510,38 +524,47 @@ const EASE={
 function kick(){if(!raf)raf=requestAnimationFrame(frame)}
 function frame(){
  raf=0;const t=now();
- if(ANIM&&!ANIM.landed&&t>=ANIM.t0+ANIM.md){ANIM.landed=true;landFx(ANIM)}
+ if(ANIM&&!ANIM.landed&&t>=ANIM.t0+ANIM.md){ANIM.landed=true;if(animOn)landFx(ANIM)}
  if(ANIM&&t>=ANIM.t0+ANIM.dur)ANIM=null;
  if(VANIM&&t>=VANIM.t0+VANIM.dur)VANIM=null;
  FXL=FXL.filter(f=>t<f.t0+f.dur);
  draw();
 }
 function needLoop(){
- if(!animOn||!TH)return false;
- return !!(ANIM||VANIM||FXL.length||(TH.m.pulse&&((sel&&sel.length)||(KI>=0&&!over)))||(mate&&bn&&now()-mT0<600));
+ if(!TH)return false;if(ANIM||VANIM)return true;if(!animOn)return false;
+ return !!(FXL.length||(TH.m.pulse&&((sel&&sel.length)||(KI>=0&&!over)))||(mate&&bn&&now()-mT0<600));
 }
 function animDelay(){return ANIM?Math.max(0,ANIM.t0+ANIM.md-now()):0}/* until the piece lands (the settle runs on) */
-/* A move animation: the piece travels for md ms with the theme's easing, then settles: it runs on a little past its
-   square, sways and comes back to rest (SETTLE ms). A piece dropped by drag only settles. */
-const SETTLE=230;
+/* How pieces move is the player's choice (Settings > Piece movement), like lichess's None / Fast / Normal / Slow and
+   chess.com's animation styles: speed (off, fast, normal, slow) and style:
+   straight  the piece glides to its square and stops (default);
+   settle    it runs on a little past its square, sways and comes back to rest (SETTLE ms);
+   jump      it hops along an arc and lands with a small squash.
+   A piece dropped by drag does not travel (only 'settle' still settles it). The theme still picks the easing curve and extras like trails. */
+const SETTLE=230,MSPEEDS={off:0,fast:140,normal:250,slow:450},MSTYLES=['straight','settle','jump'];
+let mvSpd='normal',mvSty='straight';
+try{const a=localStorage.getItem('cos_mspd'),b=localStorage.getItem('cos_msty');
+ mvSpd=a in MSPEEDS?a:(localStorage.getItem('cos_anim')==='0'||matchMedia('(prefers-reduced-motion:reduce)').matches?'off':'normal');
+ if(MSTYLES.includes(b))mvSty=b}catch(e){}
+const pieceAnim=()=>mvSpd!=='off'&&!!TH;
 function mkAnim(m,p,q,cp,o){
  o=o||{};
  const it=[{p,fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}];
  if(m.k==='c'){const k=m.tx===6;it.push({p:p<'a'?'R':'r',fx:k?7:0,fy:m.ty,tx:k?5:3,ty:m.ty})}
  if(o.back)for(const x of it)[x.fx,x.fy,x.tx,x.ty]=[x.tx,x.ty,x.fx,x.fy];
- const md=o.drop?1:TH.m.mdur,wob=!o.back;
- return {t0:now(),md,dur:md+(wob?SETTLE:0),wob,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv:TH.m.move,drop:!!o.drop};
+ const md=o.drop?1:MSPEEDS[mvSpd]||1,wob=mvSty==='settle'&&!o.back&&mvSpd!=='off',mv=mvSty==='jump'?'arc':TH.m.move==='arc'?'glide':TH.m.move;
+ return {t0:now(),md,dur:md+(wob?SETTLE:0),wob,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv,drop:!!o.drop};
 }
 let dropped=false;
 function startAnim(m,p,q,cp){
- ANIM=null;const d=dropped;dropped=false;if(!animOn||!TH)return;
+ ANIM=null;const d=dropped;dropped=false;if(!pieceAnim())return;
  ANIM=mkAnim(m,p,q,cp,{drop:d});
  kick();
 }
 /* stepping one move forward or back in the move browser / review animates that move (VANIM.p is the position it ends on) */
 let VANIM=null;
 function viewAnim(from,to){
- VANIM=null;if(!animOn||!TH||Math.abs(to-from)!==1)return;
+ VANIM=null;if(!pieceAnim()||Math.abs(to-from)!==1)return;
  const fw=to>from,j=fw?from:to,m=mlog[j];if(!m)return;
  const P0=j<snaps.length?snaps[j].s:s,p=P0.b[m.fy*8+m.fx];if(!p)return;
  const cp=m.k==='e'?[m.tx,m.fy]:[m.tx,m.ty],q=fw?P0.b[cp[1]*8+cp[0]]:null;
@@ -672,7 +695,7 @@ function drawBase(){
   if(sel&&sel[0]===x&&sel[1]===y){ctx.fillStyle=AC(.5+.14*pls);ctx.fillRect(px,py,C,C)}
  }
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- const rot=!vsAI&&flipP&&s.t==='b'?{rot:Math.PI}:null,AN=A?ANIM:null,skip=new Set();
+ const rot=!vsAI&&flipP&&s.t==='b'?{rot:Math.PI}:null,AN=ANIM,skip=new Set();
  if(AN)for(const it of AN.it){const d=dc(it.tx,it.ty);skip.add(d[1]*8+d[0])}
  if(drag.on&&sel)skip.add(sel[1]*8+sel[0]);
  s.b.forEach((p,i)=>{if(!p||skip.has(i))return;drawPiece(p,P+(i%8+.5)*C,P+((i>>3)+.55)*C,rot)});
@@ -683,7 +706,7 @@ function drawBase(){
   for(const it of AN.it){
    const f=dc(it.fx,it.fy),d=dc(it.tx,it.ty);
    const at=ee=>[f[0]+(d[0]-f[0])*ee,f[1]+(d[1]-f[1])*ee];
-   if(M.trail)for(let k=3;k>=1;k--){const p=at(EASE[AN.mv](clamp01(u-k*.09)));drawPiece(it.p,P+(p[0]+.5)*C,P+(p[1]+.55)*C,{al:.13*(4-k)})}
+   if(M.trail&&A)for(let k=3;k>=1;k--){const p=at(EASE[AN.mv](clamp01(u-k*.09)));drawPiece(it.p,P+(p[0]+.5)*C,P+(p[1]+.55)*C,{al:.13*(4-k)})}
    let p=at(e),lift=0,sc=1,sx=1,tilt=0;
    if(w){const dx=d[0]-f[0],dy=d[1]-f[1],L=Math.hypot(dx,dy)||1,a=.17*Math.min(1,L)*w;
     p=[p[0]+dx/L*a,p[1]+dy/L*a];tilt=.16*w*dx/L;sc=1+.05*w*Math.abs(dy)/L}
@@ -787,7 +810,8 @@ function syncView(){
  const n=sans.length,cur=viewI<0?n:viewI,vb=document.getElementById('vb');if(!vb)return;
  vb.hidden=viewI<0;
  if(viewI>=0){const j=viewI-1,pl=j+startPly;vb.textContent=viewI===0?'Start position \u00B7 tap to return':'Move '+((pl>>1)+1)+(pl%2?'\u2026 ':'. ')+sans[j]+' \u00B7 tap to return'}
- for(const [id,off] of[['vf',cur<=0],['vp',cur<=0],['vn',cur>=n],['vl',cur>=n]])document.getElementById(id).disabled=off;
+ const X=typeof RV!=='undefined'&&RV.on&&RV.x;/* in a review line the arrows step through the line (the back arrow can leave it) */
+ for(const [id,off] of X?[['vf',X.k<=0],['vp',false],['vn',X.k>=X.M.length],['vl',X.k>=X.M.length]]:[['vf',cur<=0],['vp',cur<=0],['vn',cur>=n],['vl',cur>=n]])document.getElementById(id).disabled=off;
 }
 function viewTo(p){
  if(pend)cancelPromo();
@@ -796,10 +820,11 @@ function viewTo(p){
  draw();renderList();
 }
 const curView=()=>viewI<0?sans.length:viewI;
-document.getElementById('vf').onclick=()=>viewTo(0);
-document.getElementById('vp').onclick=()=>viewTo(curView()-1);
-document.getElementById('vn').onclick=()=>viewTo(curView()+1);
-document.getElementById('vl').onclick=()=>viewTo(sans.length);
+const inRv=()=>typeof RV!=='undefined'&&RV.on,inLine=()=>inRv()&&RV.x;
+document.getElementById('vf').onclick=()=>inLine()?rvXTo(0):viewTo(0);
+document.getElementById('vp').onclick=()=>inRv()?rvStep(-1):viewTo(curView()-1);
+document.getElementById('vn').onclick=()=>inRv()?rvStep(1):viewTo(curView()+1);
+document.getElementById('vl').onclick=()=>inLine()?rvXTo(RV.x.M.length):viewTo(sans.length);
 document.getElementById('vb').onclick=()=>viewTo(sans.length);
 document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(!c)return;if(c.dataset.x!=null&&typeof rvXTo==='function')rvXTo(+c.dataset.x);else viewTo(+c.dataset.p)};
 
@@ -826,7 +851,7 @@ document.getElementById('ht').onclick=giveHint;
 
 /* ───────── result card: rematch / review / new game ───────── */
 document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame();sfx('start')};
-document.getElementById('rn').onclick=()=>openMenu('new');
+document.getElementById('rn').onclick=e=>openMenu('new',e.currentTarget);
 const tm=document.getElementById('tm');
 for(const k in MODES){const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+MODES[k].name+'</span>';b.onclick=()=>{sM=k;stg()};tm.appendChild(b)}
 document.getElementById('ng').onclick=newGame;
@@ -842,7 +867,7 @@ for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.cl
 for(const [e,h,n] of[['h',ICO.h+'<span class="ms">friend</span>','Two players'],['n',ICO.dev+'<span class="ms">2 devices</span>','Another device on this network'],['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=e==='h'?'h':LAST[e];stg()};document.getElementById('to').appendChild(b)}
 for(const [k,n] of SIDES){const b=document.createElement('button');b.id='c_'+k;b.className='ib';b.title=n;b.setAttribute('aria-label',n);b.innerHTML='<span class="disc '+(k==='b'?'k':k)+'"></span>';b.onclick=()=>{sS=k;stg()};document.getElementById('tc').appendChild(b)}
 const mn=document.getElementById('mn'),mu=document.getElementById('menu'),hb=document.getElementById('hint');
-mn.onclick=()=>openMenu(mn.classList.contains('alert')?'game':lastTab);
+mn.onclick=()=>openMenu(mn.classList.contains('alert')?'game':lastTab,mn);
 hb.onclick=()=>{showHints=!showHints;try{localStorage.setItem('cos_hints',showHints?'1':'0')}catch(e){}updHint();draw()};
 updHint();
 const sb=document.getElementById('snd'),fb=document.getElementById('flip'),wb=document.getElementById('wake');
@@ -885,7 +910,7 @@ document.getElementById('tinc').oninput=e=>{const v=parseInt(e.target.value);if(
 document.querySelectorAll('details.dd').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)d.parentNode.querySelectorAll('details.dd').forEach(o=>{if(o!==d)o.open=false})}));
 async function cpt(t,b){try{if(NA)NA.copy(t);else await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}b.textContent='Copied \u2713';setTimeout(()=>b.textContent=b.dataset.l,1200)}
 document.getElementById('cpg').onclick=e=>cpt(pgn(),e.currentTarget);document.getElementById('cfn').onclick=e=>cpt(fen(),e.currentTarget);
-document.getElementById('nw').onclick=()=>openMenu('new');
+document.getElementById('nw').onclick=e=>openMenu('new',e.currentTarget);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 document.getElementById('sbg').onclick=closeMenu;
 {let p0=null;const g=document.getElementById('menu');
@@ -903,12 +928,26 @@ document.getElementById('hap').onclick=()=>{hapt=!hapt;sv('cos_hap',hapt);updHap
 for(const t of THEMES){const b=document.createElement('button');b.className='opt th';b.id='th_'+t.id;
  b.innerHTML=chipOf(t)+'<span class="tn"><b style="font-family:'+stackD(t)+';font-weight:'+t.f.dw+';text-transform:'+(t.f.tt||'none')+';letter-spacing:'+(t.f.tls||0)+'">'+t.name+'</b><small>'+descr(t)+'</small></span>'+sw5(t.sw);
  b.onclick=e=>{applyTheme(t.id,e);sfx('start')};document.getElementById('thg').appendChild(b)}
-function updAnm(){swr(document.getElementById('anm'),'Animations',animOn?'On':'Off',animOn)}
+function updAnm(){swr(document.getElementById('anm'),'Interface animations',animOn?'On':'Off',animOn)}
 document.getElementById('anm').onclick=()=>{setAnim(!animOn);if(!animOn){ANIM=VANIM=null;FXL=[]}updAnm();draw()};
-const MP={theme:'Theme',bottom:'Bottom',drawer:'Side'};
+const MP={theme:'Theme',bottom:'Sheet',drawer:'Side'}; // a sheet opens from the top or the bottom, next to the button
 function updMnu(){swr(document.getElementById('mst'),'Menu style',MP[menuPref],menuPref!=='theme')}
 document.getElementById('mst').onclick=()=>{const k=Object.keys(MP);menuPref=k[(k.indexOf(menuPref)+1)%k.length];try{localStorage.setItem('cos_menu',menuPref)}catch(e){}
  const R=document.documentElement;R.classList.add('nt');themeCore(theme);updMnu();requestAnimationFrame(()=>requestAnimationFrame(()=>R.classList.remove('nt')))};
+/* segmented choices in Settings: buttons with data-v inside a .sg group */
+function segSet(id,v,off){for(const b of document.querySelectorAll('#'+id+' button')){const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!!(off&&off(b.dataset.v))}}
+function segOn(id,f){document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&b.dataset.v)f(b.dataset.v)})}
+const MVC={straight:'Pieces slide straight to their square.',settle:'Pieces slide, then settle with a small sway.',jump:'Pieces hop to their square.'};
+function updMv(){segSet('mvs',mvSpd);segSet('mvy',mvSty);document.getElementById('mvy').classList.toggle('off',mvSpd==='off');
+ document.getElementById('mvc').textContent=mvSpd==='off'?'Pieces appear on their new square at once.':MVC[mvSty]}
+segOn('mvs',v=>{mvSpd=v;try{localStorage.setItem('cos_mspd',v)}catch(e){}if(v==='off'){ANIM=VANIM=null;draw()}updMv()});
+segOn('mvy',v=>{mvSty=v;try{localStorage.setItem('cos_msty',v)}catch(e){}if(mvSpd==='off'){mvSpd='normal';try{localStorage.setItem('cos_mspd',mvSpd)}catch(e){}}updMv()});
+updMv();
+/* settings sections: one open at a time (the generic details.dd behaviour), the open one is remembered */
+{let k='';try{k=localStorage.getItem('cos_fold')||''}catch(e){}
+ const secs=document.querySelectorAll('#p_set details.sec');
+ for(const d of secs){if(k&&d.dataset.k===k&&!d.hidden)d.open=true;
+  d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
 window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
@@ -919,7 +958,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(typeof RV!=='undefined'&&RV.on){/* review open: arrows step through the game, the game shortcuts stay off */
   if(k==='escape'){if(pend)cancelPromo();else if(!rvXBack())closeReview()}else if(k==='f')flipView();else if(k==='arrowleft')rvStep(-1);else if(k==='arrowright')rvStep(1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);
   return}
- if(k==='escape'){cancelPromo();closeMenu()}else if(k==='z'||k==='u')undo();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);else if(k==='h')giveHint();else if(k==='f')fmb.click();else if(k==='n')openMenu('new');else if(k==='m')openMenu('set')});
+ if(k==='escape'){cancelPromo();closeMenu()}else if(k==='z'||k==='u')undo();else if(k==='arrowleft')viewTo(curView()-1);else if(k==='arrowright')viewTo(curView()+1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);else if(k==='h')giveHint();else if(k==='f')fmb.click();else if(k==='n')openMenu('new',mn);else if(k==='m')openMenu('set',mn)});
 addEventListener('resize',placePromo);addEventListener('resize',fitCanvas);addEventListener('orientationchange',()=>setTimeout(fitCanvas,150));
 if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(cv);
 if(!loadGame())newGame();
