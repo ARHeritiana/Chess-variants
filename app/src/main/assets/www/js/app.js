@@ -44,7 +44,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function undo(){
  if(busy||!snaps.length||net)return;
  let sn;do{sn=snaps.pop()}while(vsAI&&snaps.length&&sn.s.t!==(hw?'w':'b'));
- ANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
+ ANIM=VANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
  over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');maybeAI();
 }
 function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
@@ -245,7 +245,7 @@ function newGame(f0){
  hw=side==='r'?Math.random()<.5:side==='w';
  const p0=(typeof f0==='string'&&parseFEN(f0))||parseFEN(START);
  startFen=p0.s.b.join('')===parseFEN(START).s.b.join('')&&p0.s.t==='w'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;if(typeof curArchId!=='undefined')curArchId=null;
- ANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
+ ANIM=VANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
  document.getElementById('info').textContent=MODES[mode].info+' Castling uses the usual squares. Automatic draws: stalemate, insufficient material, fivefold repetition, 75-move rule. Claimable: threefold repetition, 50-move rule.'+(mode==='flat'?'':' On this surface only bare kings count as insufficient material, since the usual dead-position analysis assumes the flat board.');
  for(const k in MODES)document.getElementById('m_'+k).classList.toggle('on',k===mode);
  for(const [k] of LV)document.getElementById('o_'+k).classList.toggle('on',vsAI&&k===oid());
@@ -292,7 +292,7 @@ function loadGame(){
  if(!replayMoves(j.mv)){net=null;newGame();return false}
  if(Array.isArray(j.ks)&&j.ks.length===snaps.length)snaps.forEach((z,i)=>{if(Array.isArray(j.ks[i]))z.k=j.ks[i]});
  if(Array.isArray(j.k)&&j.k.length===2&&j.k.every(Number.isFinite))clk=j.k;
- tk=Date.now();sel=null;ANIM=null;FXL=[];
+ tk=Date.now();sel=null;ANIM=VANIM=null;FXL=[];
  status();draw();
  return true;
 }
@@ -507,21 +507,42 @@ const EASE={
 function kick(){if(!raf)raf=requestAnimationFrame(frame)}
 function frame(){
  raf=0;const t=now();
- if(ANIM&&t>=ANIM.t0+ANIM.dur){const a=ANIM;ANIM=null;landFx(a)}
+ if(ANIM&&!ANIM.landed&&t>=ANIM.t0+ANIM.md){ANIM.landed=true;landFx(ANIM)}
+ if(ANIM&&t>=ANIM.t0+ANIM.dur)ANIM=null;
+ if(VANIM&&t>=VANIM.t0+VANIM.dur)VANIM=null;
  FXL=FXL.filter(f=>t<f.t0+f.dur);
  draw();
 }
 function needLoop(){
  if(!animOn||!TH)return false;
- return !!(ANIM||FXL.length||(TH.m.pulse&&((sel&&sel.length)||(KI>=0&&!over)))||(mate&&bn&&now()-mT0<600));
+ return !!(ANIM||VANIM||FXL.length||(TH.m.pulse&&((sel&&sel.length)||(KI>=0&&!over)))||(mate&&bn&&now()-mT0<600));
 }
-function animDelay(){return ANIM?Math.max(0,ANIM.t0+ANIM.dur-now()):0}
-function startAnim(m,p,q,cp){
- ANIM=null;if(!animOn||!TH)return;
+function animDelay(){return ANIM?Math.max(0,ANIM.t0+ANIM.md-now()):0}/* until the piece lands (the settle runs on) */
+/* A move animation: the piece travels for md ms with the theme's easing, then settles: it runs on a little past its
+   square, sways and comes back to rest (SETTLE ms). A piece dropped by drag only settles. */
+const SETTLE=230;
+function mkAnim(m,p,q,cp,o){
+ o=o||{};
  const it=[{p,fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}];
  if(m.k==='c'){const k=m.tx===6;it.push({p:p<'a'?'R':'r',fx:k?7:0,fy:m.ty,tx:k?5:3,ty:m.ty})}
- ANIM={t0:now(),dur:TH.m.mdur,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv:TH.m.move};
+ if(o.back)for(const x of it)[x.fx,x.fy,x.tx,x.ty]=[x.tx,x.ty,x.fx,x.fy];
+ const md=o.drop?1:TH.m.mdur,wob=!o.back;
+ return {t0:now(),md,dur:md+(wob?SETTLE:0),wob,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv:TH.m.move,drop:!!o.drop};
+}
+let dropped=false;
+function startAnim(m,p,q,cp){
+ ANIM=null;const d=dropped;dropped=false;if(!animOn||!TH)return;
+ ANIM=mkAnim(m,p,q,cp,{drop:d});
  kick();
+}
+/* stepping one move forward or back in the move browser / review animates that move (VANIM.p is the position it ends on) */
+let VANIM=null;
+function viewAnim(from,to){
+ VANIM=null;if(!animOn||!TH||Math.abs(to-from)!==1)return;
+ const fw=to>from,j=fw?from:to,m=mlog[j];if(!m)return;
+ const P0=j<snaps.length?snaps[j].s:s,p=P0.b[m.fy*8+m.fx];if(!p)return;
+ const cp=m.k==='e'?[m.tx,m.fy]:[m.tx,m.ty],q=fw?P0.b[cp[1]*8+cp[0]]:null;
+ VANIM=mkAnim(m,p,q,cp,{back:!fw});VANIM.p=to;
 }
 function burst(x,y,M,n){
  const ps=[],cols=M.pcols||[TH.pal.ac];
@@ -601,9 +622,11 @@ function drawFx(t){
  }
 }
 function draw(){
- if(viewI<0||viewI>=snaps.length){draw0();return}
+ if(viewI<0||viewI>=snaps.length){
+  if(!VANIM||VANIM.p!==sans.length||ANIM){draw0();return}
+  ANIM=VANIM;try{draw0()}finally{ANIM=null}return}
  const s0=s,l0=last,v0=sel,m0=moves,p0=pend,t0=mate,h0=HINT,a0=ANIM;
- s=snaps[viewI].s;const mv=mlog[viewI-1];last=mv?[mv.fx,mv.fy,mv.tx,mv.ty]:null;sel=null;moves=[];pend=null;mate=false;HINT=null;ANIM=null;
+ s=snaps[viewI].s;const mv=mlog[viewI-1];last=mv?[mv.fx,mv.fy,mv.tx,mv.ty]:null;sel=null;moves=[];pend=null;mate=false;HINT=null;ANIM=VANIM&&VANIM.p===viewI?VANIM:null;
  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;pend=p0;mate=t0;HINT=h0;ANIM=a0}
 }
 let FW=0;
@@ -646,19 +669,22 @@ function drawBase(){
  if(drag.on&&sel)skip.add(sel[1]*8+sel[0]);
  s.b.forEach((p,i)=>{if(!p||skip.has(i))return;drawPiece(p,P+(i%8+.5)*C,P+((i>>3)+.55)*C,rot)});
  if(AN){
-  const u=clamp01((t-AN.t0)/AN.dur),e=EASE[AN.mv](u);
+  const tt=t-AN.t0,u=clamp01(tt/AN.md),e=EASE[AN.mv](u),q0=AN.md*.9,qs=AN.wob?clamp01((tt-q0)/(AN.dur-q0)):0,
+   w=qs>0&&qs<1?Math.sin(2.5*Math.PI*qs)*(1-qs)*(1-qs):0;/* settle: +0.64 past the square, a small swing back, rest */
   if(AN.cap){const g=dc(AN.cap.x,AN.cap.y);drawPiece(AN.cap.p,P+(g[0]+.5)*C,P+(g[1]+.55)*C,{al:clamp01(1-u*2.4),sc:1-u*.3})}
   for(const it of AN.it){
    const f=dc(it.fx,it.fy),d=dc(it.tx,it.ty);
    const at=ee=>[f[0]+(d[0]-f[0])*ee,f[1]+(d[1]-f[1])*ee];
    if(M.trail)for(let k=3;k>=1;k--){const p=at(EASE[AN.mv](clamp01(u-k*.09)));drawPiece(it.p,P+(p[0]+.5)*C,P+(p[1]+.55)*C,{al:.13*(4-k)})}
-   const p=at(e);let lift=0,sc=1,sx=1;
-   if(AN.mv==='arc'){
+   let p=at(e),lift=0,sc=1,sx=1,tilt=0;
+   if(w){const dx=d[0]-f[0],dy=d[1]-f[1],L=Math.hypot(dx,dy)||1,a=.17*Math.min(1,L)*w;
+    p=[p[0]+dx/L*a,p[1]+dy/L*a];tilt=.16*w*dx/L;sc=1+.05*w*Math.abs(dy)/L}
+   if(AN.mv==='arc'&&!AN.drop){
     const h=Math.sin(Math.PI*u);lift=h*C*.5;sc=1+h*.12;
     ctx.save();ctx.globalAlpha=.22*(1-h*.5);ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(P+(p[0]+.5)*C,P+(p[1]+.82)*C,C*.28*(1-h*.35),C*.07,0,0,7);ctx.fill();ctx.restore();
     if(u>.86){const q=Math.sin(Math.PI*(u-.86)/.14);sx=1+.13*q;sc=1-.1*q}
    }
-   drawPiece(it.p,P+(p[0]+.5)*C,P+(p[1]+.55)*C,{lift,sc,sx,rot:rot&&rot.rot});
+   drawPiece(it.p,P+(p[0]+.5)*C,P+(p[1]+.55)*C,{lift,sc,sx,rot:(rot?rot.rot:0)+tilt});
   }
  }
  if(drag.on&&drag.p&&sel){
@@ -735,7 +761,7 @@ cv.addEventListener('pointerup',e=>{
  const was=drag.on,from=sel,q=sqAt(e);dragEnd();
  if(was&&from){
   const m=q&&moves.find(m=>m.fx===from[0]&&m.fy===from[1]&&m.tx===q.x&&m.ty===q.y);
-  if(m){playMove(m);return}
+  if(m){dropped=true;playMove(m);dropped=false;return}
   if(!(q&&q.x===from[0]&&q.y===from[1]))sel=null;
  }else if(drag.wasSel&&from&&q&&q.x===from[0]&&q.y===from[1])sel=null;
  draw();
@@ -751,7 +777,7 @@ function syncView(){
 }
 function viewTo(p){
  if(pend)cancelPromo();
- const n=sans.length;p=Math.max(0,Math.min(n,p));viewI=p>=n?-1:p;sel=null;HINT=null;dragEnd();
+ const n=sans.length,p0=curView();p=Math.max(0,Math.min(n,p));viewAnim(p0,p);viewI=p>=n?-1:p;sel=null;HINT=null;dragEnd();
  if(typeof rvView==='function')rvView();/* sets the review arrow and eval bar before the board is drawn */
  draw();renderList();
 }
@@ -864,7 +890,7 @@ for(const t of THEMES){const b=document.createElement('button');b.className='opt
  b.innerHTML=chipOf(t)+'<span class="tn"><b style="font-family:'+stackD(t)+';font-weight:'+t.f.dw+';text-transform:'+(t.f.tt||'none')+';letter-spacing:'+(t.f.tls||0)+'">'+t.name+'</b><small>'+descr(t)+'</small></span>'+sw5(t.sw);
  b.onclick=e=>{applyTheme(t.id,e);sfx('start')};document.getElementById('thg').appendChild(b)}
 function updAnm(){swr(document.getElementById('anm'),'Animations',animOn?'On':'Off',animOn)}
-document.getElementById('anm').onclick=()=>{setAnim(!animOn);if(!animOn){ANIM=null;FXL=[]}updAnm();draw()};
+document.getElementById('anm').onclick=()=>{setAnim(!animOn);if(!animOn){ANIM=VANIM=null;FXL=[]}updAnm();draw()};
 const MP={theme:'Theme',bottom:'Bottom',drawer:'Side'};
 function updMnu(){swr(document.getElementById('mst'),'Menu style',MP[menuPref],menuPref!=='theme')}
 document.getElementById('mst').onclick=()=>{const k=Object.keys(MP);menuPref=k[(k.indexOf(menuPref)+1)%k.length];try{localStorage.setItem('cos_menu',menuPref)}catch(e){}

@@ -43,7 +43,7 @@ const THEMES=[
  f:{u:'Space Grotesk',d:'Space Grotesk',m:'JetBrains Mono',dw:700,tls:'-.03em'},
  s:{r:10,rb:8,rs:8,bw:1,sh:'none'},
  v:{btn:'outline',sheet:'top',tabs:'fill',tb:'bar',frame:'line',tex:'none',hint:'dot',lm:'edge',bgi:'none'},
- m:{ease:'cubic-bezier(.3,.7,.1,1)',dur:210,stg:22,ent:'drop',move:'glide',mdur:170,cap:'ring',pulse:0,scrim:'rgba(0,0,0,.3)'},
+ m:{ease:'cubic-bezier(.3,.7,.1,1)',dur:210,stg:22,ent:'drop',move:'glide',mdur:210,cap:'ring',pulse:0,scrim:'rgba(0,0,0,.3)'},
  pc:{set:'round',wf:'#ffffff',ws:'#2b2d36',bf:'#2b2d36',bs:'#2b2d36',bd:'#ffffff'},
  pcD:{set:'round',wf:'#f2f3f7',ws:'#0d0e11',bf:'#15161b',bs:'#a3a9bf',bd:'#f2f3f7'},
  k:['click',1]},
@@ -54,7 +54,7 @@ const THEMES=[
  s:{r:4,rb:3,rs:2,bw:1,sh:'0 0 0 1px rgba(25,230,193,.35),0 0 26px rgba(25,230,193,.18)',msh:'0 0 40px rgba(25,230,193,.25)'},
  v:{btn:'neon',sheet:'full',tabs:'box',tb:'bar',frame:'glow',tex:'grid',hint:'bracket',lm:'edge',
     bgi:'radial-gradient(900px 500px at 85% -10%,rgba(255,45,149,.2),transparent),radial-gradient(900px 600px at 0% 110%,rgba(90,40,240,.28),transparent)'},
- m:{ease:'cubic-bezier(.2,.9,.1,1)',dur:340,stg:35,ent:'wipe',move:'glide',mdur:210,trail:1,cap:'glitch',shk:4,pulse:1,
+ m:{ease:'cubic-bezier(.2,.9,.1,1)',dur:340,stg:35,ent:'wipe',move:'glide',mdur:230,trail:1,cap:'glitch',shk:4,pulse:1,
     pcols:['#19e6c1','#ff2d95','#7df9ff'],pshape:'sq',scrim:'rgba(5,3,20,.72)',blur:6},
  pc:{set:'angular',wf:'rgba(125,249,255,.18)',ws:'#7df9ff',bf:'rgba(255,79,163,.2)',bs:'#ff4fa3'},
  k:['synth',1]}
