@@ -38,6 +38,8 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 ### P1 — Explore alternative moves from Game review
 
+**Status (2026-12-12):** built ("Try your own moves" in review.js: `RV.x` holds the line). Still to check on a phone: the feel of dragging in review, and engine delays on slow devices.
+
 **Requested feature:** From any reviewed position, allow the user to make a different legal move on the board and have the selected engine analyse the resulting variation.
 
 **Expected behavior:**
