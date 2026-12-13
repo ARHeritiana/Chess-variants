@@ -37,7 +37,7 @@ let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
-function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
+function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
 function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
@@ -115,7 +115,8 @@ function stag(p){[...p.children].forEach((c,i)=>c.style.setProperty('--i',i));p.
 function stagCur(){const p=document.querySelector('.pane:not([hidden])');if(p)stag(p)}
 function tab(t){
  lastTab=t;try{localStorage.setItem('cos_tab',t)}catch(e){}
- for(const x of['new','game','lib','set'])document.getElementById('p_'+x).hidden=x!==t;
+ for(const x of['new','game','learn','lib','set'])document.getElementById('p_'+x).hidden=x!==t;
+ if(t==='learn'&&typeof lnList==='function')lnList();
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  moveInd();if(document.getElementById('menu').classList.contains('open'))stagCur();
 }
@@ -242,6 +243,7 @@ function parseFEN(f){
 }
 function newGame(f0){
  if(BX&&BX.close)BX.close();
+ if(typeof lnClose==='function')lnClose();
  if(net&&typeof lanDrop==='function')lanDrop();net=null;
  if(mode!=='flat'&&(mlv||slv)){mlv=slv=0}
  if(mlv)Maia.load(mlv).catch(()=>{});
@@ -508,7 +510,7 @@ function edge(ax,ay,bx,by,col,n){
  }
 }
 function mir(m){return {...m,fx:7-m.fx,fy:7-m.fy,tx:7-m.tx,ty:7-m.ty}}
-function flipped(){return (vsAI?!hw:(flipT&&s.t==='b'))!==mf}
+function flipped(){if(typeof lnFlip==='function'){const f=lnFlip();if(f!=null)return f}return (vsAI?!hw:(flipT&&s.t==='b'))!==mf}
 /* ───────── theme-aware, animated board renderer ───────── */
 let ANIM=null,FXL=[],mT0=0,raf=0;
 const now=()=>performance.now(),clamp01=v=>v<0?0:v>1?1:v,dc=(x,y)=>FLP?[7-x,7-y]:[x,y];
@@ -646,11 +648,12 @@ function drawFx(t){
  }
 }
 function draw(){
- const xv=BX?BX.board():typeof rvBoard==='function'?rvBoard():null;/* Game review and the explorer show their own position (and, for the explorer, its own surface) */
+/* Game review and the explorer show their own position (the explorer on its own surface); so does a lesson or drill (learn.js), on its own surface */
+ const xv=BX?BX.board():(typeof rvBoard==='function'&&rvBoard())||(typeof lnBoard==='function'&&lnBoard())||null;
  if(xv){
-  const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM,d0=mode;
-  s=xv.s;last=xv.last;sel=xv.sel;moves=xv.moves;mate=xv.mate;HINT=null;ANIM=xv.anim;if(xv.mode)mode=xv.mode;
-  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;mate=t0;HINT=h0;ANIM=a0;mode=d0}return}
+  const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM,md0=mode,fp0=flipP;
+  s=xv.s;last=xv.last;sel=xv.sel;moves=xv.moves;mate=xv.mate;HINT=null;ANIM=xv.anim;if(xv.mode)mode=xv.mode;if(xv.nofp)flipP=false;
+  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;mate=t0;HINT=h0;ANIM=a0;mode=md0;flipP=fp0}return}
  if(viewI<0||viewI>=snaps.length){
   if(!VANIM||VANIM.p!==sans.length||ANIM){draw0();return}
   ANIM=VANIM;try{draw0()}finally{ANIM=null}return}
@@ -749,6 +752,7 @@ function drawBase(){
   edge(R+o,FLP?T:B,R+o,FLP?B:T,b,2);
  }
  if(BX){if(BX.draw)BX.draw()}else if(typeof drawRev==='function')drawRev();
+ if(!BX&&typeof drawLn==='function')drawLn();
  if(typeof drawCoach==='function')drawCoach();
  drawHint();
  if(drag.on&&drag.p)drawPiece(drag.p,drag.cx,drag.cy+C*.05,{sc:1.2,lift:drag.touch?C*.55:0,rot:rot&&rot.rot});
@@ -762,19 +766,22 @@ function sqAt(e){
  let x=fx/C|0,y=fy/C|0;if(FLP){x=7-x;y=7-y}
  return{x,y,cx,cy};
 }
-function canPlay(){return !over&&!pend&&!busy&&!aiT()&&viewI<0&&!BX&&!(typeof RV!=='undefined'&&RV.on)}
+function canPlay(){return !over&&!pend&&!busy&&!aiT()&&viewI<0&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!(typeof LN!=='undefined'&&LN.on)}
 /* in Game review the board takes moves too: they start a "what if" line on the position shown (review.js) */
 const rvIn=()=>typeof RV!=='undefined'&&RV.on&&!!RV.data&&typeof rvTry==='function';
-const inSel=()=>BX?BX.sel:rvIn()?RV.sel:sel,setSel=v=>{if(BX)BX.sel=v;else if(rvIn())RV.sel=v;else sel=v};
-const inMoves=()=>BX?BX.moves():rvIn()?rvMoves():moves,inPos=()=>BX?BX.pos():rvIn()?rvPos():s;
-const inPlay=m=>{if(BX)BX.play(m);else if(rvIn())rvTry(m);else playMove(m)};
+/* in a lesson or drill the board plays that position instead (learn.js) */
+const lnI=()=>!BX&&typeof lnIn==='function'&&lnIn();
+const inSel=()=>BX?BX.sel:rvIn()?RV.sel:lnI()?LN.sel:sel,setSel=v=>{if(BX)BX.sel=v;else if(rvIn())RV.sel=v;else if(lnI())LN.sel=v;else sel=v};
+const inMoves=()=>BX?BX.moves():rvIn()?rvMoves():lnI()?lnMoves():moves,inPos=()=>BX?BX.pos():rvIn()?rvPos():lnI()?LN.s:s;
+const inPlay=m=>{if(BX)BX.play(m);else if(rvIn())rvTry(m);else if(lnI())lnTry(m);else playMove(m)};
 function playMove(m){
  HINT=null;const p=s.b[m.fy*8+m.fx];
  if((p==='P'&&m.ty===0)||(p==='p'&&m.ty===7)){if(autoQ)doMove({...m,pr:'q'});else askPromo(m)}else doMove(m);
 }
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
- const R=!!BX||rvIn();
+ const R=!!BX||rvIn()||lnI();
+ if(!R&&typeof LN!=='undefined'&&LN.on){if(LN.sel){LN.sel=null;draw()}return}
  if(over&&!R){if(mate){bn=!bn;draw()}return}
  if(e.button>0||!(R?!pend:canPlay()))return;
  const q=sqAt(e);if(!q)return;
@@ -949,7 +956,7 @@ updMv();
  for(const d of secs){if(k&&d.dataset.k===k&&!d.hidden)d.open=true;
   d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
-window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){BX.close();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
+window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){BX.close();return true}if(typeof LN!=='undefined'&&LN.on){lnClose();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();
@@ -957,6 +964,9 @@ document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.curre
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
  if(BX){/* the explorer has the board: arrows step through its line */
   if(k==='escape'){if(pend)cancelPromo();else BX.close()}else if(k==='f')flipView();else if(k==='arrowleft')BX.go('p');else if(k==='arrowright')BX.go('n');else if(k==='home')BX.go('f');else if(k==='end')BX.go('l');
+  return}
+ if(typeof LN!=='undefined'&&LN.on){/* a lesson or drill is open: Escape closes it, F flips, the arrows step through a lesson */
+  if(k==='escape'){if(pend)cancelPromo();else lnClose()}else if(k==='f')flipView();else if(k==='arrowleft')lnKeyStep(-1);else if(k==='arrowright')lnKeyStep(1);
   return}
  if(typeof RV!=='undefined'&&RV.on){/* review open: arrows step through the game, the game shortcuts stay off */
   if(k==='escape'){if(pend)cancelPromo();else if(!rvXBack())closeReview()}else if(k==='f')flipView();else if(k==='arrowleft')rvStep(-1);else if(k==='arrowright')rvStep(1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);

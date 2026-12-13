@@ -11,7 +11,7 @@
 const CO={on:false,n:-1,pre:null,warned:new Map(),said:[],cur:null,tok:0,tm:0};
 try{CO.on=localStorage.getItem('cos_coach')==='1'}catch(e){}
 const CO_V={p:1,n:3,b:3,r:5,q:9,k:0},CO_NM={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
-const coachActive=()=>CO.on&&vsAI&&!net&&!BX&&!(typeof RV!=='undefined'&&RV.on);
+const coachActive=()=>CO.on&&vsAI&&!net&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!(typeof LN!=='undefined'&&LN.on);
 const coVal=p=>CO_V[p.toLowerCase()]||0;
 
 /* what the side to move wins by capturing on (x,y) and letting the exchange play out (least valuable piece first) */
@@ -102,7 +102,7 @@ function coachLine(){const t=CO.said.join(' ');CO.said=[];return t?' '+t:''}
 function coachTake(){const a=CO.said;CO.said=[];return a}
 /* a ring on the square the hint is about, while the game's latest position is on the board */
 function drawCoach(){
- const c=CO.cur,off=!c||BX||(typeof RV!=='undefined'&&RV.on)||viewI>=0;
+ const c=CO.cur,off=!c||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||viewI>=0;
  if(coBox)coBox.classList.toggle('away',!!off&&!!c);
  if(off||!c.sq||sans.length-c.n>2)return;
  const d=dc(c.sq[0],c.sq[1]),x=P+(d[0]+.5)*C,y=P+(d[1]+.5)*C;
