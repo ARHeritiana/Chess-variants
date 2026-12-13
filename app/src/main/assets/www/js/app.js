@@ -33,11 +33,13 @@ const tcl=(m,i)=>(m%1?m:m|0)+' | '+i,TCS=[[0,0,'No clock'],[5,0,'5 | 0']];
 let net=null;
 /* players' names from an imported PGN ({w,b}, already cleaned up by pgnPlayers in games.js), shown beside the board */
 let PNAMES=null;
+/* BX: another screen that borrows the board (the opening explorer, explore.js): {board,sel,moves,pos,play,list,strip,nav,go,click,key,close,draw}; null for the game */
+let BX=null;
 let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='',startPly=0,autoQ=false,coords=true,archived=false,hintBusy=false;
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
-function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
+function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
 function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
@@ -242,6 +244,7 @@ function parseFEN(f){
  return{s:{b,t,c,ep,hm},ply:(fm-1)*2+(t==='b'?1:0)};
 }
 function newGame(f0){
+ if(BX&&BX.close)BX.close();
  if(typeof lnClose==='function')lnClose();
  if(net&&typeof lanDrop==='function')lanDrop();net=null;
  if(mode!=='flat'&&(mlv||slv)){mlv=slv=0}
@@ -319,6 +322,7 @@ function status(){
  document.getElementById('st').textContent=t;
  cv.setAttribute('aria-label','Chess board. '+t+(sans.length?'. Last move: '+sans[sans.length-1]:''));
  updBtns();renderList();saveGame();
+ if(typeof coachPos==='function')coachPos();
 }
 function doMove(m){
  tickClock();if(over)return;HINT=null;const mv=s.t;snaps.push({s,h:{...hist},g:new Map(gameH),l:last,n:sans.length,c:caps.length,k:clk.slice()});
@@ -395,7 +399,7 @@ function updBtns(){
  document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;
  document.body.classList.toggle('ovr',over);const rs=document.getElementById('res');if(rs){rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
  if(over&&!archived&&sans.length){archived=true;if(typeof archiveGame==='function')archiveGame()}
- if(typeof rvSync==='function')rvSync();
+ if(typeof rvSync==='function')rvSync();if(typeof xpSync==='function')xpSync();
 }
 function end(t,peer){over=true;if(!peer&&typeof Voice!=='undefined')Voice.gameEnd(t);if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
 let gameH=new Map(),seed=88172645;
@@ -478,7 +482,7 @@ function san(t,m,ms){
 }
 function renderList(){
  const ml=document.getElementById('ml'),V={p:1,n:3,b:3,r:5,q:9};let h='';
- const shown=viewI<0?sans.length:viewI,xl=typeof rvListHTML==='function'?rvListHTML():null;
+ const shown=viewI<0?sans.length:viewI,xl=BX?BX.list():typeof rvListHTML==='function'?rvListHTML():null;
  if(xl!=null)h=xl;else for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b>';
   const rc=typeof RV!=='undefined'&&RV.on&&RV.data&&RV.data.cls[i]!=null?' k'+RV.data.cls[i]:'';
   h+='<span class="pl'+rc+(i+1===shown?' cur':'')+'" data-p="'+(i+1)+'">'+sans[i]+'</span>'}
@@ -487,7 +491,7 @@ function renderList(){
  const c=ml.querySelector('.pl.cur');ml.scrollLeft=c?c.offsetLeft-ml.clientWidth/2+c.offsetWidth/2:sans.length?ml.scrollWidth:0;
  syncView();
  /* captures and material of the position on the board: while browsing or reviewing, only what was taken up to that move */
- const xs=typeof rvStrip==='function'?rvStrip():null,vs=viewI>=0&&viewI<snaps.length?snaps[viewI]:null,
+ const xs=BX?BX.strip():typeof rvStrip==='function'?rvStrip():null,vs=viewI>=0&&viewI<snaps.length?snaps[viewI]:null,
   cb=xs?xs.b:vs?vs.s.b:s.b,cc=xs?xs.caps:vs?caps.slice(0,vs.c):caps;
  let bal=0;for(const p of cb)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
  const strip=(id,white,name)=>{
@@ -495,8 +499,8 @@ function renderList(){
   document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
  };
  const hb=flipped(),op=net?(net.peer||'Opponent'):'Computer';
- const pn=!vsAI&&!net&&PNAMES,nm=(c,n)=>n?c+' · '+n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'):c;
- strip(hb?'bs2':'ts2',false,pn?nm('Black',pn.b):vsAI?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,pn?nm('White',pn.w):vsAI?(hw?'White · You':'White · '+op):'White');updClk();
+ const pn=!vsAI&&!net&&!BX&&PNAMES,pv=vsAI&&!BX,nm=(c,n)=>n?c+' · '+n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'):c;
+ strip(hb?'bs2':'ts2',false,pn?nm('Black',pn.b):pv?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,pn?nm('White',pn.w):pv?(hw?'White · You':'White · '+op):'White');updClk();
 }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function edge(ax,ay,bx,by,col,n){
@@ -649,8 +653,8 @@ function drawFx(t){
  }
 }
 function draw(){
- /* Game review shows its own position (a game move, or a line the user is trying); so does a lesson or drill (learn.js), on its own surface */
- const xv=(typeof rvBoard==='function'&&rvBoard())||(typeof lnBoard==='function'&&lnBoard())||null;
+/* Game review and the explorer show their own position (the explorer on its own surface); so does a lesson or drill (learn.js), on its own surface */
+ const xv=BX?BX.board():(typeof rvBoard==='function'&&rvBoard())||(typeof lnBoard==='function'&&lnBoard())||null;
  if(xv){
   const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM,md0=mode,fp0=flipP;
   s=xv.s;last=xv.last;sel=xv.sel;moves=xv.moves;mate=xv.mate;HINT=null;ANIM=xv.anim;if(xv.mode)mode=xv.mode;if(xv.nofp)flipP=false;
@@ -752,8 +756,9 @@ function drawBase(){
   edge(L-o,FLP?T:B,L-o,FLP?B:T,b,2);
   edge(R+o,FLP?T:B,R+o,FLP?B:T,b,2);
  }
- if(typeof drawRev==='function')drawRev();
- if(typeof drawLn==='function')drawLn();
+ if(BX){if(BX.draw)BX.draw()}else if(typeof drawRev==='function')drawRev();
+ if(!BX&&typeof drawLn==='function')drawLn();
+ if(typeof drawCoach==='function')drawCoach();
  drawHint();
  if(drag.on&&drag.p)drawPiece(drag.p,drag.cx,drag.cy+C*.05,{sc:1.2,lift:drag.touch?C*.55:0,rot:rot&&rot.rot});
  drawFx(t);
@@ -766,14 +771,14 @@ function sqAt(e){
  let x=fx/C|0,y=fy/C|0;if(FLP){x=7-x;y=7-y}
  return{x,y,cx,cy};
 }
-function canPlay(){return !over&&!pend&&!busy&&!aiT()&&viewI<0&&!(typeof RV!=='undefined'&&RV.on)&&!(typeof LN!=='undefined'&&LN.on)}
+function canPlay(){return !over&&!pend&&!busy&&!aiT()&&viewI<0&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!(typeof LN!=='undefined'&&LN.on)}
 /* in Game review the board takes moves too: they start a "what if" line on the position shown (review.js) */
 const rvIn=()=>typeof RV!=='undefined'&&RV.on&&!!RV.data&&typeof rvTry==='function';
 /* in a lesson or drill the board plays that position instead (learn.js) */
-const lnI=()=>typeof lnIn==='function'&&lnIn();
-const inSel=()=>rvIn()?RV.sel:lnI()?LN.sel:sel,setSel=v=>{if(rvIn())RV.sel=v;else if(lnI())LN.sel=v;else sel=v};
-const inMoves=()=>rvIn()?rvMoves():lnI()?lnMoves():moves,inPos=()=>rvIn()?rvPos():lnI()?LN.s:s;
-const inPlay=m=>{if(rvIn())rvTry(m);else if(lnI())lnTry(m);else playMove(m)};
+const lnI=()=>!BX&&typeof lnIn==='function'&&lnIn();
+const inSel=()=>BX?BX.sel:rvIn()?RV.sel:lnI()?LN.sel:sel,setSel=v=>{if(BX)BX.sel=v;else if(rvIn())RV.sel=v;else if(lnI())LN.sel=v;else sel=v};
+const inMoves=()=>BX?BX.moves():rvIn()?rvMoves():lnI()?lnMoves():moves,inPos=()=>BX?BX.pos():rvIn()?rvPos():lnI()?LN.s:s;
+const inPlay=m=>{if(BX)BX.play(m);else if(rvIn())rvTry(m);else if(lnI())lnTry(m);else playMove(m)};
 function playMove(m){
  HINT=null;const p=s.b[m.fy*8+m.fx];
  if((p==='P'&&m.ty===0)||(p==='p'&&m.ty===7)){if(autoQ)doMove({...m,pr:'q'});else askPromo(m)}else doMove(m);
@@ -781,7 +786,7 @@ function playMove(m){
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
  if(typeof rvFFStop==='function'&&rvFFStop(true)){e.preventDefault();return} // a tap on the board finishes a quick replay
- const R=rvIn()||lnI();
+ const R=!!BX||rvIn()||lnI();
  if(!R&&typeof LN!=='undefined'&&LN.on){if(LN.sel){LN.sel=null;draw()}return}
  if(over&&!R){if(mate){bn=!bn;draw()}return}
  if(e.button>0||!(R?!pend:canPlay()))return;
@@ -815,6 +820,7 @@ cv.addEventListener('pointercancel',()=>{if(drag.dn){dragEnd();draw()}});
 /* ───────── browse the game: tap a move, or use the arrows / keys ───────── */
 function syncView(){
  const n=sans.length,cur=viewI<0?n:viewI,vb=document.getElementById('vb');if(!vb)return;
+ if(BX){vb.hidden=true;const d=BX.nav();['vf','vp','vn','vl'].forEach((id,i)=>document.getElementById(id).disabled=d[i]);return}
  vb.hidden=viewI<0;
  if(viewI>=0){const j=viewI-1,pl=j+startPly;vb.textContent=viewI===0?'Start position \u00B7 tap to return':'Move '+((pl>>1)+1)+(pl%2?'\u2026 ':'. ')+sans[j]+' \u00B7 tap to return'}
  const X=typeof RV!=='undefined'&&RV.on&&RV.x;/* in a review line the arrows step through the line (the back arrow can leave it) */
@@ -829,16 +835,16 @@ function viewTo(p){
 }
 const curView=()=>viewI<0?sans.length:viewI;
 const inRv=()=>typeof RV!=='undefined'&&RV.on,inLine=()=>inRv()&&RV.x;
-document.getElementById('vf').onclick=()=>inLine()?rvXTo(0):viewTo(0);
-document.getElementById('vp').onclick=()=>inRv()?rvStep(-1):viewTo(curView()-1);
-document.getElementById('vn').onclick=()=>inRv()?rvStep(1):viewTo(curView()+1);
-document.getElementById('vl').onclick=()=>inLine()?rvXTo(RV.x.M.length):viewTo(sans.length);
+document.getElementById('vf').onclick=()=>BX?BX.go('f'):inLine()?rvXTo(0):viewTo(0);
+document.getElementById('vp').onclick=()=>BX?BX.go('p'):inRv()?rvStep(-1):viewTo(curView()-1);
+document.getElementById('vn').onclick=()=>BX?BX.go('n'):inRv()?rvStep(1):viewTo(curView()+1);
+document.getElementById('vl').onclick=()=>BX?BX.go('l'):inLine()?rvXTo(RV.x.M.length):viewTo(sans.length);
 document.getElementById('vb').onclick=()=>viewTo(sans.length);
-document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(!c)return;if(c.dataset.x!=null&&typeof rvXTo==='function')rvXTo(+c.dataset.x);else viewTo(+c.dataset.p)};
+document.getElementById('ml').onclick=e=>{const c=e.target.closest('.pl');if(!c)return;if(BX){BX.click(c);return}if(c.dataset.x!=null&&typeof rvXTo==='function')rvXTo(+c.dataset.x);else viewTo(+c.dataset.p)};
 
 /* ───────── hint: ask an engine for a good move and draw it as an arrow ───────── */
 async function giveHint(){
- if(net||over||busy||pend||aiT()||viewI>=0||hintBusy)return;
+ if(net||over||busy||pend||aiT()||viewI>=0||hintBusy||BX)return;
  hintBusy=true;const s0=s,b=document.getElementById('ht');if(b)b.classList.add('wait');
  let u=null;
  if(mode==='flat'){try{await SF.init();const r=await SF.search(SF.toFen(s,sans.length+startPly),{movetime:700});u=SF.fromUci(r.best)}catch(e){u=null}}
@@ -957,12 +963,15 @@ updMv();
  for(const d of secs){if(k&&d.dataset.k===k&&!d.hidden)d.open=true;
   d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
-window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(typeof LN!=='undefined'&&LN.on){lnClose();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
+window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){BX.close();return true}if(typeof LN!=='undefined'&&LN.on){lnClose();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();
 document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget)cancelPromo()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(BX){/* the explorer has the board: arrows step through its line */
+  if(k==='escape'){if(pend)cancelPromo();else BX.close()}else if(k==='f')flipView();else if(k==='arrowleft')BX.go('p');else if(k==='arrowright')BX.go('n');else if(k==='home')BX.go('f');else if(k==='end')BX.go('l');
+  return}
  if(typeof LN!=='undefined'&&LN.on){/* a lesson or drill is open: Escape closes it, F flips, the arrows step through a lesson */
   if(k==='escape'){if(pend)cancelPromo();else lnClose()}else if(k==='f')flipView();else if(k==='arrowleft')lnKeyStep(-1);else if(k==='arrowright')lnKeyStep(1);
   return}
