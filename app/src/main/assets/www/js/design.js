@@ -45,6 +45,8 @@ const ICO_P={
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
  trash:'<path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>',
  puzzle:'<path d="M19.4 14.6c.6.6 1.6.6 2.2 0s.5-1.6-.1-2.2l-1.6-1.6a1 1 0 01-.3-.8V4.9a1 1 0 00-1-1H13a1 1 0 01-.7-.3l-1.6-1.6a1.6 1.6 0 00-2.3 2.3c.6.6.6 1.5 0 2.1L7 7.8V18a2 2 0 002 2h10.1a1 1 0 001-1v-3.2a1 1 0 00-.3-.7z"/>',
+ chat:'<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>',
+ compass:'<circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
  alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
 };
 function ico(n,cls){const p=ICO_P[n];return p?'<svg class="ico'+(cls?' '+cls:'')+'" data-i="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+p+'</svg>':''}
@@ -53,7 +55,8 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  hint:'dots',crd:'hash',aq:'zap',vw:'eye',flip:'updown',fp:'rotate',mst:'layout',anm:'sparkle',snd:'volume',hap:'vibrate',
  voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'play',
- rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',pzOpen:'puzzle',pzMineGo:'alert'};
+ coach:'chat',xpOpen:'compass',
+ rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={mn:'menu',mx:'x'};
 const ICO_TAB={new:'play',game:'crown',learn:'cap',lib:'book',set:'sliders'};
