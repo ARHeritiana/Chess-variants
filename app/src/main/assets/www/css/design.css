@@ -1,0 +1,43 @@
+/* Icons on menu items and easier reading. Loaded after themes.css; icons come from js/design.js. */
+
+/* ── icons ── */
+.hasi>.ico:first-child{width:20px;height:20px;flex:none}
+.list button.hasi{justify-content:flex-start;gap:12px}
+.list button.hasi>.ico:first-child{color:var(--accent)}
+.list button.hasi>span{flex:1;min-width:0}
+.list button.hasi>b.sw{margin-left:auto}
+.list button.hasi:disabled>.ico:first-child{color:inherit}
+.list button.lnr.hasi>.lnrt{flex:1;min-width:0}
+details.dd>summary.hasi>.ico:first-child{width:22px;height:22px;color:var(--accent)}
+/* the five tabs: icon above the label, so the row still fits a narrow phone */
+.tabs button.hasi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;line-height:1.1}
+.tabs button.hasi>.ico:first-child{width:19px;height:19px;opacity:.75}
+.tabs button.hasi.on>.ico:first-child{opacity:1}
+/* labelled buttons in rows, result card and panels: icon before the label */
+.row button.hasi,.rbt button.hasi,.go.hasi,.rvhb button.hasi,.lnh button.hasi,#pzSec .list button.hasi{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.row button.hasi>.ico:first-child,.rbt button.hasi>.ico:first-child,.rvhb button.hasi>.ico:first-child,.lnh button.hasi>.ico:first-child{width:18px;height:18px}
+.go.hasi>.ico:first-child{width:20px;height:20px}
+.rvn button.hasi{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rvn button.hasi>.ico:first-child{width:16px;height:16px}
+#mn .ico,#mx .ico{width:22px;height:22px}
+#mn,#mx{display:inline-flex;align-items:center;justify-content:center}
+.hr button[data-a="d"] .ico{width:18px;height:18px}
+
+/* ── reading ── */
+/* long explanations: left-aligned, a comfortable measure and line spacing */
+.info{text-align:left;line-height:1.55;max-width:62ch}
+.info p{margin:0 0 6px}.info p:last-child{margin-bottom:0}
+.info ul,.lnc ul,.tips{margin:4px 0 6px;padding-left:1.2em}
+.info li,.lnc li,.tips li{margin:0 0 4px;line-height:1.5}
+.info b,.lnc b,.tips b{color:var(--fg);font-weight:650}
+#info{min-height:0}
+.cap{line-height:1.45}
+.scap{line-height:1.45;max-width:62ch}
+.lnc{line-height:1.55}
+.lnc>div>p{margin:0 0 6px}.lnc>div:last-child>p:last-child{margin-bottom:0}
+.lnc .lnf p{margin:0}
+/* "How it works" boxes that open on a tap */
+details.dd.more{margin:12px 0 4px}
+details.dd.more>summary{min-height:44px;font-weight:600;color:var(--muted)}
+details.dd.more .sb{padding:0 14px 10px}
+details.dd.more .tips{color:var(--muted);font-size:14px}
