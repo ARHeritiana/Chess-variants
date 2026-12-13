@@ -109,6 +109,7 @@ html[data-theme=neon] .ml .pl.cur{box-shadow:0 0 10px var(--glow)}
 
 /* tab labels: keep on one line, tuned for wide uppercase faces */
 .tabs button{white-space:nowrap}
-html[data-theme=neon] .tabs button{font-size:12.5px;letter-spacing:.06em}
+html[data-theme=neon] .tabs button{font-family:var(--fu);font-size:clamp(9px,3vw,13.5px);letter-spacing:.03em}
+@supports (font-size:1cqi){html[data-theme=neon] .tabs button{font-size:clamp(9px,calc(4.9cqi - 2.2px),13.5px)}}
 /* tab/accent text must win over the per-style accent-button rules */
 html[data-tabs] .tabs button.on{--bcl:var(--tabon,var(--fg));--bbg:transparent;--bsh:none;background:transparent}

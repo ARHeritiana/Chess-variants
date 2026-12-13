@@ -19,6 +19,8 @@ jobs:
           tools/lan-tests/run.sh
           node tools/app-tests/replay.js
           node tools/app-tests/voice.js
+          node tools/learn-tests/check.js
+          node tools/learn-tests/flow.js
       - name: Build with a throwaway key
         env:
           NEW_KEY: 1
