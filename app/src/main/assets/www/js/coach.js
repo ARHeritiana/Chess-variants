@@ -96,8 +96,10 @@ function coachSay(text,kind,at,n,post){
  draw();
 }
 function coachHide(){clearTimeout(CO.tm);if(coBox)coBox.classList.remove('show');if(CO.cur){CO.cur=null;if(typeof draw==='function'&&s)draw()}}
-/* hints not yet read out, for the voice line of the computer's next move (app.js doMove) */
+/* hints not yet read out, read with the computer's next move */
 function coachLine(){const t=CO.said.join(' ');CO.said=[];return t?' '+t:''}
+/* the same hints one by one, for js/voice.js */
+function coachTake(){const a=CO.said;CO.said=[];return a}
 /* a ring on the square the hint is about, while the game's latest position is on the board */
 function drawCoach(){
  const c=CO.cur,off=!c||BX||(typeof RV!=='undefined'&&RV.on)||viewI>=0;
