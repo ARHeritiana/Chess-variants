@@ -11,7 +11,17 @@ function histWrite(a){try{localStorage.setItem(HKEY,JSON.stringify(a.slice(0,HMA
 /* the review of a saved game is stored with it (one analysis per game: the latest) */
 function histRvGet(key){const r=histRead().find(x=>x.id===curArchId);return r&&r.rv&&r.rv.key===key?r.rv.data:null}
 function histRvSet(key,data){if(!curArchId)return;const a=histRead(),r=a.find(x=>x.id===curArchId);if(!r)return;r.rv={key,data};histWrite(a)}
-function oppName(){return net?(net.peer||'Other device'):!vsAI?'Two players':mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
+/* The players' names from PGN tags: "?" or empty count as unknown, a rating is added when it is a number.
+   Returns null when neither name is known. */
+function pgnPlayers(t){
+ const cl=v=>{v=String(v==null?'':v).replace(/[\u0000-\u001f]/g,' ').replace(/["\\]/g,"'").replace(/\s+/g,' ').trim();return !v||/^[?\-]+$/.test(v)?'':v.slice(0,60)},
+  el=v=>{v=String(v==null?'':v).trim();return /^[1-9]\d{2,3}$/.test(v)?v:''};
+ const wn=cl(t.White),bn=cl(t.Black),we=el(t.WhiteElo),be=el(t.BlackElo);
+ if(!wn&&!bn)return null;
+ const f=(n,e)=>n?n+(e?' ('+e+')':''):(e?'('+e+')':'');
+ return{w:f(wn,we),b:f(bn,be),wn,bn,we,be};
+}
+function oppName(){return net?(net.peer||'Other device'):!vsAI?(PNAMES?(PNAMES.wn||'?')+' – '+(PNAMES.bn||'?'):'Two players'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
 function archiveGame(){
  const t=$g('st').textContent,res=/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2';
  const a=histRead(),id=Date.now();curArchId=id;a.unshift({id,pgn:pgn(),res,txt:t,n:sans.length,opp:oppName(),mode,you:vsAI?(hw?'w':'b'):''});
@@ -24,7 +34,7 @@ function histRender(){
  for(const r of a){
   const d=new Date(r.id),w=r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res;
   const row=document.createElement('div');row.className='hr';
-  row.innerHTML='<div class="hm"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+w+'</b><span>'+r.opp+(r.mode&&r.mode!=='flat'?' · '+MODES[r.mode].name:'')+'</span><small>'+Math.ceil(r.n/2)+' moves · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small></div>'+
+  row.innerHTML='<div class="hm"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+w+'</b><span>'+String(r.opp||'').replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(r.mode&&r.mode!=='flat'?' · '+MODES[r.mode].name:'')+'</span><small>'+Math.ceil(r.n/2)+' moves · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small></div>'+
    '<button data-a="o">Open</button><button data-a="r">Review</button><button data-a="c" aria-label="Copy PGN">PGN</button><button data-a="d" aria-label="Delete">✕</button>';
   row.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
@@ -100,6 +110,7 @@ function importGame(text,opt){
  if(!list.length&&!fen0){mode=m0;setMsg('No moves found in that PGN.',1);return false}
  vsAI=false;tc=0;newGame(fen0);
  if(!replayMoves(list)){newGame();setMsg('Could not replay that game.',1);return false}
+ PNAMES=pgnPlayers(g.tags);
  archived=opt.from==='history';curArchId=opt.id||null;sel=null;ANIM=null;FXL=[];tk=Date.now();
  status();
  if(!over){
