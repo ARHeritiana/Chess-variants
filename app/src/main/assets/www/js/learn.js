@@ -258,12 +258,12 @@ function lnRender(){
  if(!LN.on)return;
  const it=LN.it,L=LN.kind==='lesson',btn=(id,t,off,main)=>{const b=$l(id);b.textContent=t;b.disabled=!!off;b.classList.toggle('main',!!main)};
  $l('lnT').textContent=it.title;
- const c=$l('lnC');c.innerHTML='';const tx=document.createElement('p'),fb=document.createElement('p');fb.className='lnf'+(LN.tone?' '+LN.tone:'');
+ const c=$l('lnC');c.innerHTML='';const tx=document.createElement('div'),fb=document.createElement('div'),put=(el,t)=>{if(typeof fmtText==='function')el.innerHTML=fmtText(t);else el.textContent=t};fb.className='lnf'+(LN.tone?' '+LN.tone:'');
  if(L){
   const n=it.steps.length,st=lnStepO();
   $l('lnS').textContent=mName(it.m)+' · step '+(LN.i+1)+' of '+n;
   $l('lnBar').style.width=((LN.fin?n:LN.i+(LN.solved?1:0))/n*100)+'%';
-  tx.textContent=LN.fin?'':st.t;
+  put(tx,LN.fin?'':st.t);
   btn('lnA','Back',LN.i===0&&!LN.fin);
   btn('lnB','Hint',LN.fin||LN.solved||LN.busy||!lnTask());
   btn('lnR','Retry',LN.fin||!lnTask()||(!LN.solved&&!LN.last)||LN.busy);
@@ -272,7 +272,7 @@ function lnRender(){
   const n=lnMoved(),you=LN.side==='w'?'White':'Black';
   $l('lnS').textContent=mName(it.m)+' · you play '+you+(it.goal==='mate'?' · par '+it.par:'');
   $l('lnBar').style.width=Math.min(100,n/it.limit*100)+'%';
-  tx.textContent=it.t;
+  put(tx,it.t);
   const s2=document.createElement('p');s2.className='lns';
   s2.textContent=LN.res?'':LN.busy?(LN.s.t===LN.side?'Looking for a good move…':'The computer is thinking…'):'Your move · '+n+' of '+it.limit+' moves played';
   if(!LN.msg||LN.msg==='Thinking…')fb.textContent='';
@@ -282,7 +282,7 @@ function lnRender(){
   btn('lnR',LN.res?'Retry':'Restart',!LN.past.length&&!LN.res&&!LN.busy);
   btn('lnN','Next',false,!!LN.res);
  }
- if(LN.msg&&LN.msg!=='Thinking…')fb.textContent=LN.msg;
+ if(LN.msg&&LN.msg!=='Thinking…')put(fb,LN.msg);
  if(L)c.appendChild(tx);
  if(fb.textContent)c.appendChild(fb);
 }
