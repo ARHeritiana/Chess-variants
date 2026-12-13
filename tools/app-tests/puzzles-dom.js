@@ -89,6 +89,10 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
   const g1=ev("fen()+'|'+mode+'|'+sans.join()");click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');
   ev("lnOpen('lesson',0)");ok(ev("LN.on&&!PZ.on&&document.getElementById('pz').hidden&&!document.body.classList.contains('pzm')"),'opening a lesson closes the puzzles');
   click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');ok(ev("PZ.on&&!LN.on&&!document.body.classList.contains('lnm')"),'opening the puzzles closes the lesson');
+  if(ev("typeof openExplorer==='function'")){
+   click('xpOpen');ok(ev("!!BX&&!PZ.on&&document.getElementById('pz').hidden"),'opening the explorer closes the puzzles');
+   click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');ok(ev("PZ.on&&!BX&&!document.body.classList.contains('exm')"),'opening the puzzles closes the explorer');
+  }
   click('pzX');ok(ev("fen()+'|'+mode+'|'+sans.join()")===g1,'the game is still unchanged');
  }
  ok(!errs.length,'no page errors'+(errs.length?': '+errs.join(' | '):''));

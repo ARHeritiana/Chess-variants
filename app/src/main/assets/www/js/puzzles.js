@@ -51,7 +51,8 @@ async function pzOpen(set){
  if(!pzAllowed())return;
  if(set)PZST.set=set;if(!PZSETS.some(z=>z[0]===PZST.set))PZST.set='flat';pzSave();
  closeMenu();if(pend)cancelPromo();
- if(typeof lnClose==='function')try{lnClose()}catch(e){}/* a lesson or drill in progress (lessons thread) makes way */
+ if(typeof lnClose==='function')try{lnClose()}catch(e){}/* a lesson or drill in progress (learn.js) makes way */
+ if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) */
  PZ.on=true;PZ.sets=false;PZ.flip=false;sel=null;HINT=null;
  document.body.classList.add('pzm');$p('pz').hidden=false;
  pzCard('<div class="pzh"><b>Loading puzzles…</b></div>');pzBtns();
@@ -296,6 +297,7 @@ function pzHarvest(){
 }
 /* the menu entry lives at the top of the Learn tab when the app has one, otherwise under Play */
 {const L=document.getElementById('p_learn'),S=document.getElementById('pzSec');if(L&&S)L.insertBefore(S,L.firstChild)}
-/* opening a lesson or drill (learn.js) closes the puzzles first, as opening the puzzles closes a lesson */
+/* opening a lesson or drill (learn.js) or the opening explorer (explore.js) closes the puzzles first, as opening the puzzles closes a lesson */
 if(typeof lnOpen==='function'){const lo=lnOpen;lnOpen=function(){if(PZ.on)pzClose();return lo.apply(this,arguments)}}
+if(typeof openExplorer==='function'){const xo=openExplorer;openExplorer=function(){if(PZ.on)pzClose();return xo.apply(this,arguments)};const b=document.getElementById('xpOpen');if(b)b.onclick=openExplorer}
 pzSync();

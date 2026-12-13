@@ -18,6 +18,7 @@ jobs:
           tools/update-tests/run.sh
           tools/lan-tests/run.sh
           node tools/app-tests/replay.js
+          node tools/app-tests/openings.js
           node tools/app-tests/voice.js
           node tools/learn-tests/check.js
           node tools/learn-tests/flow.js

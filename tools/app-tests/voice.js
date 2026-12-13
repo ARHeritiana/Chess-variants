@@ -27,7 +27,7 @@ function ctxNew(native){
   Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,Float32Array,Int16Array,Uint16Array,Int32Array,TextDecoder,RegExp,Audio:FakeAudio,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
  if(native)c.NativeApp=new Proxy({ttsSpeakAt:(t,r,v)=>TTS.push([t,r,v]),ttsStop(){}},{get:(t,k)=>k in t?t[k]:undefined});
- for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js'])
+ for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
   try{vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f})}catch(e){console.log('load',f,e.message)}
  T.length=0;return c;
 }
@@ -135,6 +135,25 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  ev("vsAI=false;newGame()");flush();play('e2e4');play('e7e5');ok(flush()==='','two-player games: silent');
  ev("vsAI=true;Voice.setGame(false);newGame()");flush();play('e2e4');play('e7e5');ok(flush()==='','games switched off: silent');
  ev("Voice.setGame(true);Voice.setMode('off');newGame()");play('e2e4');play('e7e5');ev(`end('White resigns — Black wins')`);ok(flush()==='','voice off: silent');
+}
+/* 7b. coach hints (js/coach.js) are read with the computer's next move: recorded in Kokoro, word for word by the phone voice */
+{
+ const cases={
+  'The computer threatens mate in one on e5.':'co_threat-0 sq-e5',
+  'Your knight on f3 is attacked and not defended enough.':'co_hang_n-0 sq-f3 co_hang2-0',
+  'That move lets the computer mate in one. Undo takes it back.':'co_amate-0 co_undo-0',
+  'That move lets the computer mate in one.':'co_amate-0',
+  'You had a mate in one there.':'co_mmate-0',
+  'That move leaves your queen on d4 open to capture. Undo takes it back.':'co_hung_q-0 sq-d4 co_hung2-0 co_undo-0',
+  'You could have won the rook on a8.':'co_miss_r-0 sq-a8'};
+ let bad=[];for(const [t,w] of Object.entries(cases)){const h=ev(`Voice._hint(${JSON.stringify(t)})`),g=h.ids.join(' ');if(g!==w||h.t!==t)bad.push(t+' -> '+g)}
+ ok(!bad.length,'every kind of coach hint has its recording, and keeps its words for the phone voice'+(bad.length?' '+bad:''));
+ const play=u=>ev(`(()=>{const f='abcdefgh'.indexOf('${u}'[0]),fy=8-'${u}'[1],t='abcdefgh'.indexOf('${u}'[2]),ty=8-'${u}'[3];doMove(moves.find(m=>m.fx===f&&m.fy===fy&&m.tx===t&&m.ty===ty))})()`);
+ ev("Voice.setMode('kokoro');Voice.setLevel('0');mode='flat';vsAI=true;side='w';hw=true;newGame()");flush();
+ play('e2e4');ev("CO.said.push('Your knight on f3 is attacked and not defended enough.')");play('e7e5');
+ ok(flush()==='sq-e5 co_hang_n-0 sq-f3 co_hang2-0','a hint is said after the computer\'s move, even at the quietest setting');
+ play('g1f3');play('b8c6');ok(flush()==='mv-Nt sq-c6','and only once');
+ ev("Voice.setLevel('1');Voice.setMode('off')");
 }
 /* 8. the phone voice reads the same remarks as text, at the chosen speed and volume */
 {
