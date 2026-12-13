@@ -45,7 +45,7 @@ function undo(){
  if(busy||!snaps.length||net)return;
  let sn;do{sn=snaps.pop()}while(vsAI&&snaps.length&&sn.s.t!==(hw?'w':'b'));
  ANIM=VANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
- over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');maybeAI();
+ over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');if(typeof Voice!=='undefined')Voice.gameUndo();maybeAI();
 }
 function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
 function resText(){return typeof RV!=='undefined'&&RV.on&&RV.saved?RV.saved.txt:document.getElementById('st').textContent}
@@ -257,6 +257,7 @@ function newGame(f0){
  document.getElementById('sc').style.display=vsAI?'block':'none';fb.disabled=pb.disabled=vsAI;updFlip();updFP();
  setTimeout(maybeAI,50);
  moves=legal(s);status();draw();
+ if(typeof Voice!=='undefined')Voice.gameStart();
 }
 /* Resume the game in progress (cos_game) after the app was closed or killed: replay the saved moves silently. */
 function saveGame(){
@@ -297,7 +298,7 @@ function loadGame(){
  if(Array.isArray(j.ks)&&j.ks.length===snaps.length)snaps.forEach((z,i)=>{if(Array.isArray(j.ks[i]))z.k=j.ks[i]});
  if(Array.isArray(j.k)&&j.k.length===2&&j.k.every(Number.isFinite))clk=j.k;
  tk=Date.now();sel=null;ANIM=VANIM=null;FXL=[];
- status();draw();
+ status();draw();if(typeof Voice!=='undefined')Voice.stop();/* a resumed game is not greeted */
  return true;
 }
 /* piece artwork that lives in the DOM (side picker); runs again whenever the theme swaps piece sets */
@@ -326,16 +327,8 @@ function doMove(m){
  status();const dl=animDelay(),fm=mate,fo=over;if(fm)mT0=now()+dl;draw();
  setTimeout(()=>{if(fm)sfx('mate');else if(fo)sfx('draw');else{sfx(kd);if(ck)setTimeout(()=>sfx('check'),140)}},dl*.85);
  if(net&&typeof lanMoved==='function')lanMoved(mv);
- if(vsAI&&!net&&typeof Voice!=='undefined'&&Voice.active('game')){/* say the computer's move, and the result when the game ends */
-  const byAI=mv!==(hw?'w':'b'),t=(byAI?sanWords(sans[sans.length-1])+'. ':'')+(fo?overWords():'');
-  if(t)setTimeout(()=>{if(!(typeof RV!=='undefined'&&RV.on))Voice.say(t)},dl*.85)}
+ if(typeof Voice!=='undefined')Voice.gameMove(vsAI&&mv!==(hw?'w':'b'),q,kd,ck,sans[sans.length-1],dl);/* voice.js: the computer's move and chat */
  maybeAI()}
-/* the result in words for the voice: "Checkmate. You win." */
-function overWords(){
- const t=document.getElementById('st').textContent,you=hw?'White':'Black';
- if(/^Checkmate/.test(t))return 'Checkmate. '+(t.includes(you+' wins')?'You win.':'The computer wins.');
- return t.replace(/\s*\u2014\s*/,'. ')+'.';
-}
 function hidePromo(){document.getElementById('pk').style.display='none'}
 function placePromo(){
  if(!pend)return;
@@ -401,7 +394,7 @@ function updBtns(){
  if(typeof rvSync==='function')rvSync();
  if(typeof pzSync==='function')pzSync();
 }
-function end(t,peer){if(vsAI&&!net&&!peer&&typeof Voice!=='undefined'&&Voice.active('game'))Voice.say(t.replace(/\s*\u2014\s*/,'. ')+'.');over=true;if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
+function end(t,peer){over=true;if(!peer&&typeof Voice!=='undefined')Voice.gameEnd(t);if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
 let gameH=new Map(),seed=88172645;
 function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0}
 const ZK=Array.from({length:768},()=>[rnd(),rnd()]),ZS=[rnd(),rnd()],ZC=[rnd(),rnd(),rnd(),rnd()],ZE=Array.from({length:64},()=>[rnd(),rnd()]);
@@ -439,7 +432,7 @@ function sfMove(){
   if(s!==s0||over||!aiT()){busy=false;return}
   const u=SF.fromUci(r.best),m=moves.find(m=>m.fx===u.fx&&m.fy===u.fy&&m.tx===u.tx&&m.ty===u.ty);
   if(!m)throw new Error('engine move not legal: '+r.best);
-  busy=false;doMove(u.pr?{...m,pr:u.pr}:m);
+  busy=false;if(typeof Voice!=='undefined')Voice.botEval(r,elo>=3190);doMove(u.pr?{...m,pr:u.pr}:m);
  }).catch(e=>{
   busy=false;if(s!==s0)return;
   slv=0;st.textContent='Stockfish could not start — using the built-in engine';setTimeout(()=>{if(s===s0&&!over)engMove()},600);
@@ -460,6 +453,7 @@ function engMove(){
   let m=r&&moves.find(x=>x.fx===r.move.fx&&x.fy===r.move.fy&&x.tx===r.move.tx&&x.ty===r.move.ty);
   if(!m)m=moves[Math.random()*moves.length|0];
   else if(r.move.pr)m={...m,pr:r.move.pr};
+  if(r&&typeof Voice!=='undefined')Voice.botEval(r,true);
   doMove(m);
  };
  Eng.searchAsync(mode,s,{ms,maxDepth:cf.d,noise:cf.n,hist:snaps.map(z=>z.s)}).then(play,e=>{if(String(e&&e.message)!=='cancelled')play(null);else busy=false});
