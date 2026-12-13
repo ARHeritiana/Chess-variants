@@ -51,6 +51,7 @@ button.on,#mn[aria-expanded=true]{--bbg:var(--accent);--bcl:var(--onacc);--bbd:v
 /* ───────── header ───────── */
 .bar{width:var(--w);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .bar h1{flex:none;white-space:nowrap;font-size:clamp(15px,4.4vw,19px)}
+.bar h1{display:flex;align-items:center;gap:.4em}.bar h1 .logo{width:1.45em;height:1.45em;flex:none}
 #mn{flex:none;min-width:44px;min-height:40px;font-size:18px}
 #mn.alert::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#d9534f;margin-left:6px;vertical-align:middle}
 
