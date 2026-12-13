@@ -1,0 +1,36 @@
+/* Opening explorer (explore.js) and coach hints (coach.js). Built on the review panel's styles (.rv, .rvh, .sg). */
+body.exm .tb,body.exm .res,body.exm .vbadge,body.exm .clk{display:none}
+body.exm #st{visibility:hidden}
+body.exm .strip{min-height:38px;margin:4px 0;padding:3px 10px}
+body.exm img.cp{width:22px;height:22px}
+body.exm .mv{margin-top:4px}
+.xp .sg{flex:none}
+.xp .sg button{min-height:38px;padding:4px 6px;font-size:13px}
+/* the name card and the move list keep one height whatever the position, so nothing under them moves */
+.xpc{height:calc(5 * 1.45em + 46px);overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
+.xpc>b,.xph b{font-weight:700}
+.xpc p{margin:4px 0 0}
+.xph{display:flex;gap:8px;align-items:baseline}
+.xpe{flex:none;font:700 12px/1 var(--fm);padding:3px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.xpo{color:var(--muted);font-size:13px}
+.xp .lb{margin:2px 0 0}
+.xpl{display:flex;flex-direction:column;gap:4px;height:calc(5 * 44px + 4 * 4px);overflow-y:auto;overscroll-behavior:contain}
+.xpr{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;text-align:left;flex:none}
+.xpsan{flex:none;min-width:5.2em;font-variant-numeric:tabular-nums}
+.xpnm{flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xpct,.xpev{flex:none;font:600 13px var(--fm);font-variant-numeric:tabular-nums;color:var(--muted)}
+.xpev{color:inherit}
+.xpbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 2px;flex:none}
+.xpbar i{display:block;height:100%;background:var(--accent);transition:width .15s}
+.xp .cap{margin:0;min-height:2.6em}
+
+/* coach hints: a short note over the board, away from the squares it is about; tap to dismiss */
+.coach{position:absolute;left:8%;right:8%;z-index:4;display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:var(--r);
+ background:linear-gradient(var(--card),var(--card)),var(--bg);color:var(--fg);border:var(--bw) solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.28);font-size:14px;line-height:1.4;
+ opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;pointer-events:none}
+.coach.top{top:8%}.coach.bot{bottom:8%}
+.coach.show{opacity:1;transform:none;pointer-events:auto}
+.coach b{flex:none;font:700 12px/1.6 var(--fu);letter-spacing:.05em;text-transform:uppercase;color:#e67e22}
+.coach.good b{color:#2e9e5b}
+.coach span{flex:1;min-width:0}
+.coach.away,body.exm .coach,body.rvm .coach{display:none}

@@ -192,16 +192,32 @@ const Voice=(()=>{
   }
  }
  const VAL={p:1,n:3,b:3,r:5,q:9};
+ /* a coach hint (js/coach.js) as clips: the phone voice reads the hint's own words, Kokoro a recorded version of it */
+ const CP={pawn:'p',knight:'n',bishop:'b',rook:'r',queen:'q'};
+ function hint(t){
+  t=String(t||'').trim();if(!t)return null;
+  const und=/ Undo takes it back\.$/.test(t)?['co_undo-0']:[];let r,ids=null;
+  if(r=/^The computer threatens mate in one on ([a-h][1-8])\./.exec(t))ids=['co_threat-0','sq-'+r[1]];
+  else if(r=/^Your (\w+) on ([a-h][1-8]) is attacked/.exec(t))ids=CP[r[1]]&&['co_hang_'+CP[r[1]]+'-0','sq-'+r[2],'co_hang2-0'];
+  else if(/^That move lets the computer mate in one\./.test(t))ids=['co_amate-0',...und];
+  else if(/^You had a mate in one there\./.test(t))ids=['co_mmate-0'];
+  else if(r=/^That move leaves your (\w+) on ([a-h][1-8]) open to capture\./.exec(t))ids=CP[r[1]]&&['co_hung_'+CP[r[1]]+'-0','sq-'+r[2],'co_hung2-0',...und];
+  else if(r=/^You could have won the (\w+) on ([a-h][1-8])\./.exec(t))ids=CP[r[1]]&&['co_miss_'+CP[r[1]]+'-0','sq-'+r[2]];
+  return{ids:ids||[],t};/* a hint with no recording is only read by the phone voice */
+ }
+ const hints=()=>typeof coachTake==='function'?coachTake().map(hint).filter(Boolean):[];
  /* after every move of a game (doMove). bot: the computer moved; q: what it took; kind: move|cap|castle|promo;
     ck: check; sn: the move; dl: ms until the piece lands */
  function gameMove(bot,q,kind,ck,sn,dl){
   if(!inGame())return;
   const L=lv(),ply=sans.length,wait=(dl||0)+320,out=[];
   if(bot)out.push(move(sn));
+  const hs=bot?hints():[];/* coach hints are read with the computer's move, at every chattiness */
   if(over){/* checkmate or a draw on the board: the side to move is the one mated */
    const r=endLine(mate?(s.t==='w'?'Black':'White')+' wins':'Draw');if(r)out.push(r);
    say(out,4,wait);return;
   }
+  if(hs.length){say([...out,...hs],3,wait,true);G.lastTalk=ply;return}
   const quiet=ply-G.lastTalk<3,chance=p=>Math.random()<p*[.4,1,1.8][L];
   let pk=null;
   if(bot){
@@ -245,7 +261,7 @@ const Voice=(()=>{
   setVol(v){set('vol','cos_vvol',v);ui()},
   setLevel(v){set('lv','cos_vlv',v);ui()},
   sample(){if(V.mode!=='off'){stop();say([line('sample')],5,60)}},
-  _line:line,_move:move,_busy:busy
+  _line:line,_move:move,_hint:hint,_busy:busy
  };
 })();
 /* Settings > Voice */

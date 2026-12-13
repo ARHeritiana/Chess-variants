@@ -58,7 +58,7 @@ const lnGoalTxt=x=>x.goal==='mate'?'Checkmate in '+x.par+' moves or fewer for th
 /* ───────── open, close ───────── */
 function lnOpen(kind,idx){
  if(!LN.on&&!lnAllowed())return;
- closeMenu();if(typeof RV!=='undefined'&&RV.on)closeReview();if(pend)cancelPromo();
+ closeMenu();if(typeof RV!=='undefined'&&RV.on)closeReview();if(typeof BX!=='undefined'&&BX&&BX.close)BX.close();if(pend)cancelPromo();
  lnStop();if(typeof Voice!=='undefined')Voice.stop();sel=null;HINT=null;dragEnd();
  const it=kind==='lesson'?LEARN.lessons[idx]:LEARN.drills[idx];
  Object.assign(LN,{on:true,kind,it,idx,m:it.m,res:null,fin:false,help:0});

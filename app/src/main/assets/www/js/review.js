@@ -16,10 +16,11 @@ const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
 function mate1(P,L){for(const m of L){const Q=apply(P,m);if(!legal(Q).length&&check(Q,Q.t==='w'))return true}return false}
 
 /* can a review be started right now? (any game with moves, as long as the computer is not mid-move) */
-function rvAllowed(){return !RV.on&&sans.length>0&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
+function rvAllowed(){return !RV.on&&!BX&&!(typeof PZ!=='undefined'&&PZ.on)&&sans.length>0&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function rvSync(){
  $r('rvb').hidden=!(over&&sans.length>0&&!RV.on);
  $r('rvg').disabled=!rvAllowed();
+ if(typeof pzSync==='function')pzSync();
 }
 function openReview(){
  if(!rvAllowed())return;
@@ -167,6 +168,7 @@ function rvShow(){
  const nm=!km.length;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?'No mistakes or blunders in this game':b.getAttribute('aria-label')}
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
  rvStage('sum');viewTo(0);
+ if(typeof pzHarvest==='function')pzHarvest();/* your mistakes and blunders become puzzles (puzzles.js) */
 }
 function rvGraph(){for(const id of['rvG','rvG2'])rvGraph1($r(id))}
 function rvGraph1(cv){
