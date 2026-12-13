@@ -212,6 +212,69 @@
   "b_resign": [
    "Thanks for the game.",
    "Good game. Another one?"
+  ],
+  "co_threat": [
+   "The computer threatens mate in one on"
+  ],
+  "co_hang2": [
+   "It is attacked and not defended enough."
+  ],
+  "co_hung2": [
+   "It can be taken."
+  ],
+  "co_amate": [
+   "That move lets the computer mate in one."
+  ],
+  "co_mmate": [
+   "You had a mate in one there."
+  ],
+  "co_undo": [
+   "Undo takes it back."
+  ],
+  "co_hang_p": [
+   "Watch your pawn on"
+  ],
+  "co_hung_p": [
+   "That move leaves your pawn on"
+  ],
+  "co_miss_p": [
+   "You could have won the pawn on"
+  ],
+  "co_hang_n": [
+   "Watch your knight on"
+  ],
+  "co_hung_n": [
+   "That move leaves your knight on"
+  ],
+  "co_miss_n": [
+   "You could have won the knight on"
+  ],
+  "co_hang_b": [
+   "Watch your bishop on"
+  ],
+  "co_hung_b": [
+   "That move leaves your bishop on"
+  ],
+  "co_miss_b": [
+   "You could have won the bishop on"
+  ],
+  "co_hang_r": [
+   "Watch your rook on"
+  ],
+  "co_hung_r": [
+   "That move leaves your rook on"
+  ],
+  "co_miss_r": [
+   "You could have won the rook on"
+  ],
+  "co_hang_q": [
+   "Watch your queen on"
+  ],
+  "co_hung_q": [
+   "That move leaves your queen on"
+  ],
+  "co_miss_q": [
+   "You could have won the queen on"
   ]
  },
  "moves": {
