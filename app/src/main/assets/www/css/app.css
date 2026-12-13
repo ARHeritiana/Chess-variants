@@ -389,6 +389,27 @@ body.rvm .vbadge{display:none}
 #updmsg{text-align:left;white-space:pre-line;margin-top:6px}
 .list button.danger{--bcl:#c0392b;color:#c0392b}
 #rvBack{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 6px}
+
+/* ───────── puzzles (puzzles.js) ───────── */
+body.pzm .tb,body.pzm .res,body.pzm .mv,body.pzm .strip,body.pzm .vbadge,body.pzm .rvbtn{display:none!important}
+body.pzm #st{visibility:hidden}
+.pz{margin-top:8px}
+#pzC{min-height:92px;margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.pzh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.pzh>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pzh b{font-size:16px}
+.pzh .dim{line-height:1.35}
+.pzr{flex:none;min-width:76px;padding:3px 8px 4px;border-radius:calc(var(--rb)*.8);text-align:center;font:700 17px/1.15 var(--fm);font-variant-numeric:tabular-nums;border:var(--bw) solid var(--line);background:var(--bg)}
+.pzr small{display:block;font:600 10px/1.2 var(--fu);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pzr i{display:block;font:700 12px/1.2 var(--fm);font-style:normal}.pzr i.up{color:#2e9e5b}.pzr i.dn{color:#d9392b}
+.pzs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pzl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px;min-height:92px}
+.pzl[hidden],.pz [hidden]{display:none!important}
+.pzo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:52px;padding:6px 10px;min-width:0}
+.pzo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pzo small{font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pzo:last-child{grid-column:1/-1}
+#pzA{margin:8px 0}
 /* ───────── Learn: lessons and endgame drills (learn.js) ───────── */
 .ln[hidden]{display:none!important}
 body.lnm .tb,body.lnm .res,body.lnm .mv,body.lnm .strip,body.lnm .vbadge,body.lnm .rv{display:none!important}
