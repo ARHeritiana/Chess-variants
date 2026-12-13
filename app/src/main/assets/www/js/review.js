@@ -23,6 +23,7 @@ function rvSync(){
 }
 function openReview(){
  if(!rvAllowed())return;
+ if(typeof lnClose==='function')lnClose();
  const POS=[...snaps.map(z=>z.s),s];
  if(POS.length!==mlog.length+1)return;
  closeMenu();if(pend)cancelPromo();
