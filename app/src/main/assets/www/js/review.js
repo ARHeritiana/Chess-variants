@@ -39,7 +39,7 @@ function openReview(){
 function closeReview(){
  if(!RV.on)return;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
- RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
+ rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
  const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
 }
@@ -265,7 +265,7 @@ function rvView(){
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}
 /* the voice's remark on the position shown (voice.js); said once per position, once the engine's verdict is there */
-function rvVoice(o){if(typeof Voice!=='undefined')Voice.review(o)}
+function rvVoice(o){if(typeof Voice!=='undefined'&&!RV.ff)Voice.review(o)}
 /* ───────── "what if": the user's own line, started by playing a move on the board during the review ─────────
    RV.x = {b: game position it starts from, P: positions (P[0] is the game's), M / S / Q: moves, their SAN and what they took,
            E: evaluations (E[0] from the review), k: position shown}. The game itself is never changed. */
@@ -411,8 +411,35 @@ function drawRev(){
 }
 /* jump to the next / previous mistake or blunder (either side) */
 function rvJump(dir){
+ if(rvFFStop(true))return; // pressed again while the moves play: go straight there
  const d=RV.data;if(!d)return;const m=d.cls.length,j0=RV.i-1;
- for(let k=1;k<=m;k++){const j=(((j0+dir*k)%m)+m)%m;if(d.cls[j]>=4){rvStage('walk');viewTo(j+1);return}}
+ for(let k=1;k<=m;k++){const j=(((j0+dir*k)%m)+m)%m;if(d.cls[j]>=4){rvStage('walk');rvFFTo(j+1);return}}
+}
+/* Next/previous mistake does not jump: every move in between plays on the board, one by one and quickly, with the
+   piece movement chosen in Settings (shortened), and the last move at its normal pace, where the comment is read.
+   The whole replay takes about two seconds (longer for long stretches, never under 70 ms a move). Pressing the
+   button again or tapping the board finishes it at once; any other step stops it where it is. */
+let rvFF=null;
+function rvFFStop(finish){
+ const f=rvFF;if(!f)return false;
+ clearTimeout(f.t);rvFF=null;ANIM_FAST=0;RV.ff=false;
+ if(finish&&RV.on&&curView()!==f.to){RV.ffi=true;try{viewTo(f.to)}finally{RV.ffi=false}}
+ return true;
+}
+function rvFFTo(to){
+ rvFFStop(false);
+ const from=curView(),n=Math.abs(to-from);
+ if(n<=1){viewTo(to);return}
+ const dir=to>from?1:-1,step=Math.max(70,Math.min(240,Math.round(1800/(n-1)))),f={to,t:0};
+ rvFF=f;
+ const tick=()=>{
+  if(rvFF!==f||!RV.on)return;
+  const p=curView()+dir,last=p===to;
+  ANIM_FAST=last?0:Math.round(step*.85);RV.ff=!last; // the moves in between say nothing
+  RV.ffi=true;try{viewTo(p)}finally{RV.ffi=false}
+  if(last){rvFF=null;ANIM_FAST=0;RV.ff=false}else f.t=setTimeout(tick,step);
+ };
+ tick();
 }
 $r('rvb').onclick=openReview;$r('rvg').onclick=openReview;$r('rvX').onclick=closeReview;
 document.querySelectorAll('.rvflip').forEach(b=>b.onclick=flipView);document.querySelectorAll('.rvclose').forEach(b=>b.onclick=closeReview);

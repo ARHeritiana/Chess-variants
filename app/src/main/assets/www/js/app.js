@@ -31,6 +31,8 @@ const MAIAS=['m1100','m1500','m1900'],SFIDS=['s1500','s2000','s2500','s3190'],BI
 const tcl=(m,i)=>(m%1?m:m|0)+' | '+i,TCS=[[0,0,'No clock'],[5,0,'5 | 0']];
 /* net: null, or the network game played against another device {gid,role,peer,host,port} (see lan.js) */
 let net=null;
+/* players' names from an imported PGN ({w,b}, already cleaned up by pgnPlayers in games.js), shown beside the board */
+let PNAMES=null;
 let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='',startPly=0,autoQ=false,coords=true,archived=false,hintBusy=false;
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
@@ -50,7 +52,7 @@ function undo(){
 function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
 function resText(){return typeof RV!=='undefined'&&RV.on&&RV.saved?RV.saved.txt:document.getElementById('st').textContent}
 function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=net?(net.peer||'Other device'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
- let o=H('Event','Chess Variants')+H('Site','?')+H('Date',d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'))+H('White',vsAI?(hw?'You':ai):'White')+H('Black',vsAI?(hw?ai:'You'):'Black')+H('Result',res);
+ let o=H('Event','Chess Variants')+H('Site','?')+H('Date',d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'))+H('White',vsAI?(hw?'You':ai):PNAMES&&PNAMES.wn||'White')+H('Black',vsAI?(hw?ai:'You'):PNAMES&&PNAMES.bn||'Black')+(!vsAI&&PNAMES&&PNAMES.we?H('WhiteElo',PNAMES.we):'')+(!vsAI&&PNAMES&&PNAMES.be?H('BlackElo',PNAMES.be):'')+H('Result',res);
  if(startFen)o+=H('SetUp','1')+H('FEN',startFen);if(mode!=='flat')o+=H('Variant',MODES[mode].name);if(TCS[tc][0])o+=H('TimeControl',TCS[tc][0]*60+(TCS[tc][1]?'+'+TCS[tc][1]:''));
  let m='';for(let i=0;i<sans.length;i++){const pl=i+startPly;m+=(pl%2?(i?'':((pl>>1)+1)+'... '):((pl>>1)+1)+'. ')+sans[i]+' '}return o+'\n'+m+res}
 let sM=mode,sO=vsAI?oid():'h',sS=side,sT=tc,sMin=TCS[1][0],sInc=TCS[1][1],hapt=true,lastTab='set';
@@ -246,7 +248,7 @@ function newGame(f0){
  if(mlv)Maia.load(mlv).catch(()=>{});
  if(slv)SF.init().catch(()=>{});
  if(typeof Eng.cancel==='function')Eng.cancel();if(typeof SF!=='undefined')SF.reset();busy=false;
- mlog=[];
+ mlog=[];PNAMES=null;
  hw=side==='r'?Math.random()<.5:side==='w';
  const p0=(typeof f0==='string'&&parseFEN(f0))||parseFEN(START);
  startFen=p0.s.b.join('')===parseFEN(START).s.b.join('')&&p0.s.t==='w'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;if(typeof curArchId!=='undefined')curArchId=null;
@@ -264,7 +266,7 @@ function newGame(f0){
 function saveGame(){
  try{
   if(over||!mlog.length){localStorage.removeItem('cos_game');return}
-  localStorage.setItem('cos_game',JSON.stringify({f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog,k:clk,ks:snaps.map(z=>z.k)}));
+  localStorage.setItem('cos_game',JSON.stringify({f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog,k:clk,pn:PNAMES||undefined,ks:snaps.map(z=>z.k)}));
  }catch(e){}
 }
 /* Replays moves [{fx,fy,tx,ty,pr}] from the current (freshly set up) position without sounds or clocks. false if one is illegal. */
@@ -296,6 +298,7 @@ function loadGame(){
  newGame(j.f&&parseFEN(j.f)?j.f:undefined);hw=!!j.hw;
  if(j.o==='n')net={gid:j.nt.gid.slice(0,40),role:j.nt.role,peer:String(j.nt.peer||'').replace(/[^\w .\-'()+]/g,'').slice(0,32),host:String(j.nt.host||'').slice(0,64),port:j.nt.port|0};
  if(!replayMoves(j.mv)){net=null;newGame();return false}
+ if(!vsAI&&j.pn&&typeof pgnPlayers==='function')PNAMES=pgnPlayers({White:j.pn.wn,Black:j.pn.bn,WhiteElo:j.pn.we,BlackElo:j.pn.be});
  if(Array.isArray(j.ks)&&j.ks.length===snaps.length)snaps.forEach((z,i)=>{if(Array.isArray(j.ks[i]))z.k=j.ks[i]});
  if(Array.isArray(j.k)&&j.k.length===2&&j.k.every(Number.isFinite))clk=j.k;
  tk=Date.now();sel=null;ANIM=VANIM=null;FXL=[];
@@ -492,7 +495,8 @@ function renderList(){
   document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
  };
  const hb=flipped(),op=net?(net.peer||'Opponent'):'Computer';
- strip(hb?'bs2':'ts2',false,vsAI?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,vsAI?(hw?'White · You':'White · '+op):'White');updClk();
+ const pn=!vsAI&&!net&&PNAMES,nm=(c,n)=>n?c+' · '+n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'):c;
+ strip(hb?'bs2':'ts2',false,pn?nm('Black',pn.b):vsAI?(hw?'Black · '+op:'Black · You'):'Black');strip(hb?'ts2':'bs2',true,pn?nm('White',pn.w):vsAI?(hw?'White · You':'White · '+op):'White');updClk();
 }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function edge(ax,ay,bx,by,col,n){
@@ -539,6 +543,7 @@ function animDelay(){return ANIM?Math.max(0,ANIM.t0+ANIM.md-now()):0}/* until th
    A piece dropped by drag does not travel (only 'settle' still settles it). The theme still picks the easing curve and extras like trails. */
 const SETTLE=230,MSPEEDS={off:0,fast:140,normal:250,slow:450},MSTYLES=['straight','settle','jump'];
 let mvSpd='normal',mvSty='straight';
+let ANIM_FAST=0; // while the review plays moves quickly (review.js rvFFTo): the most a move may take, in ms
 try{const a=localStorage.getItem('cos_mspd'),b=localStorage.getItem('cos_msty');
  mvSpd=a in MSPEEDS?a:(localStorage.getItem('cos_anim')==='0'||matchMedia('(prefers-reduced-motion:reduce)').matches?'off':'normal');
  if(MSTYLES.includes(b))mvSty=b}catch(e){}
@@ -548,7 +553,7 @@ function mkAnim(m,p,q,cp,o){
  const it=[{p,fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}];
  if(m.k==='c'){const k=m.tx===6;it.push({p:p<'a'?'R':'r',fx:k?7:0,fy:m.ty,tx:k?5:3,ty:m.ty})}
  if(o.back)for(const x of it)[x.fx,x.fy,x.tx,x.ty]=[x.tx,x.ty,x.fx,x.fy];
- const md=o.drop?1:MSPEEDS[mvSpd]||1,wob=mvSty==='settle'&&!o.back&&mvSpd!=='off',mv=mvSty==='jump'?'arc':TH.m.move==='arc'?'glide':TH.m.move;
+ const md0=MSPEEDS[mvSpd]||1,md=o.drop?1:ANIM_FAST?Math.min(md0,ANIM_FAST):md0,wob=mvSty==='settle'&&!o.back&&mvSpd!=='off'&&!ANIM_FAST,mv=mvSty==='jump'?'arc':TH.m.move==='arc'?'glide':TH.m.move;
  return {t0:now(),md,dur:md+(wob?SETTLE:0),wob,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv,drop:!!o.drop};
 }
 let dropped=false;
@@ -775,6 +780,7 @@ function playMove(m){
 }
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
+ if(typeof rvFFStop==='function'&&rvFFStop(true)){e.preventDefault();return} // a tap on the board finishes a quick replay
  const R=rvIn()||lnI();
  if(!R&&typeof LN!=='undefined'&&LN.on){if(LN.sel){LN.sel=null;draw()}return}
  if(over&&!R){if(mate){bn=!bn;draw()}return}
@@ -816,6 +822,7 @@ function syncView(){
 }
 function viewTo(p){
  if(pend)cancelPromo();
+ if(typeof rvFFStop==='function'&&!(typeof RV!=='undefined'&&RV.ffi))rvFFStop(false); // another step ends a quick replay
  const n=sans.length,p0=curView(),inX=typeof rvXOff==='function'&&rvXOff();p=Math.max(0,Math.min(n,p));if(inX)VANIM=null;else viewAnim(p0,p);viewI=p>=n?-1:p;sel=null;HINT=null;dragEnd();
  if(typeof rvView==='function')rvView();/* sets the review arrow and eval bar before the board is drawn */
  draw();renderList();
