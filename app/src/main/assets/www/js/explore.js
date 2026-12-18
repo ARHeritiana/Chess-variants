@@ -135,7 +135,7 @@ function openExplorer(){
  if(!xpAllowed())return;
  closeMenu();if(pend)cancelPromo();if(typeof lnClose==='function')lnClose();/* a lesson or drill gives the board back */
  const st=$x('st');XP.saved={txt:st.textContent,cls:st.className,flip:mf};
- XP.on=true;xpReset(XP.run||mode);sel=null;HINT=null;dragEnd();
+ XP.on=true;xpReset(typeof sM!=='undefined'&&MODES[sM]?sM:mode);/* the surface the player chose to play; the picker stays hidden */sel=null;HINT=null;dragEnd();
  BX={board:xpBoard,get sel(){return XP.sel},set sel(v){XP.sel=v},moves:xpMoves,pos:xpPos,play:xpPlay,list:xpList,strip:xpStrip,nav:xpNav,go:xpNavGo,click:c=>{if(c.dataset.x!=null)xpGo(+c.dataset.x)},close:closeExplorer};
  document.body.classList.add('exm');$x('xp').hidden=false;xpSync();
  if(typeof rvSync==='function')rvSync();

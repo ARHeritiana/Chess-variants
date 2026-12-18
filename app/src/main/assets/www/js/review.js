@@ -33,12 +33,14 @@ function openReview(){
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
  if(typeof Voice!=='undefined')Voice.reviewClose();
+ RV.want=RV.resume&&RV.resume.gid===RV.gid?RV.resume:null;/* closed by mistake? it opens again where you were */
  RV.on=true;RV.i=0;RV.data=null;RV.arrow=RV.arrow2=null;RV.stage='sum';RV.x=null;RV.sel=null;RV.cur=null;sel=null;HINT=null;
  document.body.classList.add('rvm');$r('rv').hidden=false;rvSync();
  rvStart();
 }
 function closeReview(){
  if(!RV.on)return;
+ RV.resume=RV.data?{gid:RV.gid,i:RV.i,stage:RV.stage}:null;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
  rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
  const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
@@ -167,7 +169,8 @@ function rvShow(){
    return '<button class="km" data-p="'+(j+1)+'" style="border-color:'+CLS[d.cls[j]][1]+'"><b style="color:'+CLS[d.cls[j]][1]+'">'+CLS[d.cls[j]][3]+'</b> '+((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]+'</button>'}).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+' more</span>':''):'<div class="rl dim">No mistakes or blunders. Clean game.</div>';
  const nm=!km.length;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?'No mistakes or blunders in this game':b.getAttribute('aria-label')}
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
- rvStage('sum');viewTo(0);
+ const W=RV.want;RV.want=null;
+ if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
  if(typeof pzHarvest==='function')pzHarvest();/* your mistakes and blunders become puzzles (puzzles.js) */
 }
 function rvGraph(){for(const id of['rvG','rvG2'])rvGraph1($r(id))}

@@ -16,7 +16,7 @@ function updRender(){
  m.textContent=t;
 }
 function updBar(t,a,b){
- const el=document.getElementById('updbar');if(!el)return;el.hidden=!t;if(!t)return;
+ const el=document.getElementById('updbar');if(!el)return;el.hidden=!t;if(!t)return;if(typeof freshen==='function')freshen(el,700);
  el.querySelector('span').textContent=t;
  for(const [id,x] of[['updb1',a],['updb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
 }
