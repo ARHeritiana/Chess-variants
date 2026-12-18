@@ -47,10 +47,13 @@ function lnRow(host,title,sub,right,fn,off){
 function lnList(){
  const L=$l('lnL'),D=$l('lnD'),V=$l('lnV');if(!L)return;
  const off=!lnAllowed();L.innerHTML='';D.innerHTML='';V.innerHTML='';
- LEARN.lessons.forEach((x,i)=>{const p=LP.l[x.id]||{},n=x.steps.length;
-  lnRow(L,x.title,mName(x.m)+' · '+n+' steps',p.done?'Done ✓':p.i>0?(p.i+1)+' of '+n:'',()=>lnOpen('lesson',i),off)});
- LEARN.drills.forEach((x,i)=>{const p=LP.d[x.id]||{};
-  lnRow(x.m==='flat'?D:V,x.title,x.m==='flat'?lnGoalTxt(x):mName(x.m)+' · '+lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
+/* only what fits the player's choice (Classical, or the one variant picked in the Play tab) */
+ const w=typeof sM!=='undefined'&&MODES[sM]?sM:'flat';
+ LEARN.lessons.forEach((x,i)=>{if(x.m!==w)return;const p=LP.l[x.id]||{},n=x.steps.length;
+  lnRow(L,x.title,n+' steps',p.done?'Done ✓':p.i>0?(p.i+1)+' of '+n:'',()=>lnOpen('lesson',i),off)});
+ LEARN.drills.forEach((x,i)=>{if(x.m!==w)return;const p=LP.d[x.id]||{};
+  lnRow(D,x.title,lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
+ V.hidden=true;if(V.previousElementSibling&&V.previousElementSibling.classList.contains('lb'))V.previousElementSibling.hidden=true;
  $l('lnMsg').textContent=off?(net&&!over?'Learn opens after the game on two devices ends.':'Learn opens once the computer has made its move.'):'';
 }
 const lnGoalTxt=x=>x.goal==='mate'?'Checkmate in '+x.par+' moves or fewer for three stars':x.goal==='promote'?'Make a queen':'Hold the draw';

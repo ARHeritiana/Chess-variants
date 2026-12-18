@@ -20,7 +20,7 @@
 <div class="grab" id="grab"></div>
 <div class="tabs" id="tabs"><i class="ind"></i><button data-t="new">Play</button><button data-t="game">Game</button><button data-t="learn">Learn</button><button data-t="lib">Library</button><button data-t="set">Settings</button></div>
 <div class="pane" id="p_new">
-<div class="lb" id="lb_m">Surface</div><div class="opts grid" id="tm"></div><div class="info" id="sinfo"></div>
+<div class="lb" id="lb_m">What to play</div><div class="opts grid" id="wd" role="group" aria-label="What to play"></div><div id="vbox" hidden><div class="lb">Variant</div><div class="opts grid g3" id="tm"></div><div class="info" id="sinfo"></div></div>
 <div class="lb">Opponent</div><div class="row ibr" id="to"></div>
 <div id="lanbox" hidden><div class="row ibr"><button class="ib" id="lan_h">Host a game</button><button class="ib" id="lan_j">Join a game</button></div>
 <div class="info" id="lanst"></div><div class="list" id="lanfound" hidden></div>
@@ -91,7 +91,7 @@
 <div class="mv"><button id="vf" aria-label="First move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button><button id="vp" aria-label="Previous move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="ml" id="ml"></div><button id="vn" aria-label="Next move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button id="vl" aria-label="Latest move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button></div>
 <div class="rv xp" id="xp" hidden>
 <div class="rvh"><b>Opening explorer</b><div class="rvhb"><button id="xpF" aria-label="Flip board">Flip board</button><button id="xpX" aria-label="Close the opening explorer">Close</button></div></div>
-<div class="sg wrap" id="xpM" role="group" aria-label="Surface"><button data-v="flat">Classical</button><button data-v="cyl">Cylinder</button><button data-v="bs">Bounce &middot; sides</button><button data-v="ba">Bounce &middot; all</button></div>
+<div class="sg wrap" id="xpM" hidden role="group" aria-label="Surface"><button data-v="flat">Classical</button><button data-v="cyl">Cylinder</button><button data-v="bs">Bounce &middot; sides</button><button data-v="ba">Bounce &middot; all</button></div>
 <div class="xpc" id="xpN" aria-live="polite"></div>
 <div class="lb" id="xpL">Book moves</div>
 <div class="xpl" id="xpList"></div>
@@ -155,5 +155,6 @@
 <script src="js/qr.js"></script>
 <script src="js/lan.js"></script>
 <script src="js/update.js"></script>
+<script src="js/start.js"></script>
 </body>
 </html>

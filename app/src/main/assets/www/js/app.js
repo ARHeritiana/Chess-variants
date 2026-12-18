@@ -15,6 +15,22 @@ const MODES={
  ba:{name:'Bounce · all walls',info:'**Bishops and queens bounce** off all four walls, like a billiard ball. A slide stops if it comes back to its start square. The other pieces move as usual.'},
  cyl:{name:'Cylinder',info:'**The a- and h-files are joined.** Pieces slide, jump and capture across that seam. The top and bottom stay walls.'}
 };
+/* Commands that are hard to undo (resign, draw, delete a saved game, end the game in progress) ask for a second tap.
+   The first tap arms the button and its label asks; the second counts only after a short pause, so a double tap,
+   a bounce or a stray touch never fires it, and only for a few seconds. */
+const ARM_GAP=450,ARM_WIN=4000;
+function arm(b,ask,fn,set){
+ const t=performance.now(),A=b._arm;
+ if(A&&t-A.t<ARM_GAP)return false;
+ if(A&&t-A.t<=ARM_WIN){disarm(b);fn();return true}
+ disarm(b);const lb=b.querySelector(':scope>span:not(.si)');
+ b._arm={t,h:b.innerHTML,set:set||(x=>{if(lb)lb.textContent=x;else b.textContent=x})};
+ b._arm.set(ask);b.classList.add('armed');b._arm.to=setTimeout(()=>disarm(b),ARM_WIN);return false;
+}
+function disarm(b){const A=b&&b._arm;if(!A)return;clearTimeout(A.to);b._arm=null;b.innerHTML=A.h;b.classList.remove('armed')}
+/* buttons that appear by themselves (the result card, the bars from the other device or the updater) ignore taps for a
+   moment, so a tap meant for what was under the finger a moment ago does not land on them */
+function freshen(el,ms){if(!el)return;el.classList.add('fresh');clearTimeout(el._fr);el._fr=setTimeout(()=>el.classList.remove('fresh'),ms||650)}
 let mode='flat',s,sel=null,moves=[],over=false,pend=null,hist={},vsAI=true,blv=3,mlv=1500,slv=0,mlog=[],busy=false,last=null,sans=[],caps=[],side='w',hw=true,FLP=false,KI=-1,showHints=true,prevSt='',snd=true,flipT=false,flipP=false,keep=true,mate=false,bn=true;
 try{showHints=localStorage.getItem('cos_hints')!=='0';snd=localStorage.getItem('cos_snd')!=='0';flipT=localStorage.getItem('cos_flip')==='1';keep=localStorage.getItem('cos_wake')!=='0';flipP=localStorage.getItem('cos_fp')==='1'}catch(e){}
 
@@ -39,14 +55,16 @@ let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
-function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
+function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on)||(!net&&document.documentElement.classList.contains('home')))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
 function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
 window.__resume=()=>{tk=Date.now()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tk=Date.now()});
+let undoT=0;
 function undo(){
  if(busy||!snaps.length||net)return;
+ const t0=performance.now();if(t0-undoT<350)return;undoT=t0;/* a double tap takes back one move, not two */
  let sn;do{sn=snaps.pop()}while(vsAI&&snaps.length&&sn.s.t!==(hw?'w':'b'));
  ANIM=VANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
  over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');if(typeof Voice!=='undefined')Voice.gameUndo();maybeAI();
@@ -88,7 +106,7 @@ const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
  sw5=p=>'<span class="sw5">'+p.map(c=>'<i style="background:#'+c+'"></i>').join('')+'</span>',
  SIDES=[['w','Play White'],['b','Play Black'],['r','Random side']];
 function pendNote(){
- const el=document.getElementById('pend'),go=document.getElementById('ng');if(!el||!go)return;
+ const el=document.getElementById('pend'),go=document.getElementById('ng');if(!el||!go)return;disarm(go);
  const now_=(net?'Other device':vsAI?OPS.find(o=>o[0]===oid())[1].split(':')[0]:'Two players')+' · '+MODES[mode].name+' · '+(tc?TCS[1][2]:'No clock');
  const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]));
  el.hidden=!diff;el.textContent='Playing now: '+now_+'. Your new choices only apply when you start a new game.';
@@ -97,7 +115,9 @@ function pendNote(){
 function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
  try{localStorage.setItem('cos_new',JSON.stringify({m:sM,o:sO,s:sS,t:sT,n:sMin,i:sInc}))}catch(e){}
  const $=i=>document.getElementById(i);
- for(const k in MODES)$('m_'+k).classList.toggle('on',k===sM);
+ for(const k in MODES){const e=$('m_'+k);if(e)e.classList.toggle('on',k===sM)}
+ /* Classical or Variants first; the variants are listed only under Variants */
+ const V=sM!=='flat';$('w_c').classList.toggle('on',!V);$('w_v').classList.toggle('on',V);$('w_c').setAttribute('aria-pressed',!V);$('w_v').setAttribute('aria-pressed',V);$('vbox').hidden=!V;if(V)LASTV=sM;
  const eg=engOf(sO);if(eg!=='h')LAST[eg]=sO;
  for(const [k,n] of LV){const e=$('o_'+k);e.classList.toggle('on',k===sO);e.style.display=eg!=='h'&&engOf(k)===eg?'':'none';if(k===sO)$('ocap').textContent=n}
  if(eg==='h')$('ocap').textContent='Two players on this device';
@@ -111,6 +131,18 @@ function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
  if(typeof lanUI==='function')lanUI();
  document.querySelectorAll('.pre').forEach(b=>{const m=+b.dataset.m;b.classList.toggle('on',m===0?!sT:!!sT&&m===sMin&&+b.dataset.i===sInc)});
  const a=$('tmin'),c=$('tinc');if(document.activeElement!==a)a.value=sMin;if(document.activeElement!==c)c.value=sInc;$('tcs').classList.toggle('dim',!sT);
+ if(typeof worldSync==='function')worldSync();
+}
+/* Classical or Variants: the Play tab's surface is that choice. Each side remembers its own last surface and opponent,
+   so switching back and forth loses nothing (Maia and Stockfish only play the classical board). */
+let LASTV='cyl',LASTCO='';
+try{const v=localStorage.getItem('cos_lastv');if(v&&v!=='flat'&&MODES[v])LASTV=v;LASTCO=localStorage.getItem('cos_lastco')||''}catch(e){}
+if(sM!=='flat')LASTV=sM;
+function setWorld(v){
+ if(v==='flat'){if(sM!=='flat'){LASTV=sM;sM='flat';if(LASTCO==='h'||LASTCO==='n'||LV.some(x=>x[0]===LASTCO))sO=LASTCO}}
+ else{if(sM==='flat'){LASTCO=sO;try{localStorage.setItem('cos_lastco',sO)}catch(e){}}sM=MODES[v]&&v!=='flat'?v:LASTV}
+ try{localStorage.setItem('cos_lastv',LASTV)}catch(e){}
+ stg();
 }
 function moveInd(){const t=document.getElementById('tabs'),b=t.querySelector('button.on'),i=t.querySelector('.ind');if(!b)return;i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px'}
 function stag(p){[...p.children].forEach((c,i)=>c.style.setProperty('--i',i));p.classList.remove('in');void p.offsetWidth;p.classList.add('in')}
@@ -122,9 +154,11 @@ function tab(t){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  moveInd();if(document.getElementById('menu').classList.contains('open'))stagCur();
 }
+let menuT0=0;
 function openMenu(t,src){stg();tab(t);updVw();const M=document.getElementById('menu');
  if(!M.classList.contains('open')&&typeof sheetFor==='function'){const R=document.documentElement,was=R.dataset.sheet;sheetFor(src);
   if(R.dataset.sheet!==was){R.classList.add('nt');void M.offsetWidth;R.classList.remove('nt');void M.offsetWidth}}
+ if(!M.classList.contains('open'))menuT0=performance.now();
  M.classList.add('open');document.getElementById('sbg').classList.add('show');document.getElementById('mn').setAttribute('aria-expanded','true');stagCur();if(NA)try{NA.menuState(true)}catch(e){}}
 function adv(x,y,dx,dy){
  if(mode!=='bs'&&mode!=='ba'){const r=step(x,y,dx,dy);return r&&[r[0],r[1],dx,dy]}
@@ -353,8 +387,9 @@ function cancelPromo(){
  if(!pend)return;
  hidePromo();pend=null;document.getElementById('st').textContent=prevSt;draw();
 }
+let pkT0=0;
 function askPromo(m,P0,cb){
- pend=m;sel=null;
+ pend=m;sel=null;pkT0=performance.now();
  const st=document.getElementById('st'),pk=document.getElementById('pk'),pl=document.getElementById('pkp'),
   w=(P0||s).b[m.fy*8+m.fx]<'a',cell=Math.round(cv.getBoundingClientRect().width/S*C*.92);
  prevSt=st.textContent;st.textContent='Choose a promotion piece';
@@ -396,14 +431,14 @@ function claimReason(){return (hist[posKey()]||0)>=3?'threefold repetition':s.hm
 function updBtns(){
  const r=claimReason(),cl=document.getElementById('cl'),ag=document.getElementById('ag');
  cl.disabled=over||!r;cl.textContent=r?'Claim draw ('+r+')':'Claim draw';
- ag.disabled=over;ag.textContent=net?'Offer a draw':'Draw by agreement';document.getElementById('ht').disabled=!!net;delete ag.dataset.c;
- document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;
- document.body.classList.toggle('ovr',over);const rs=document.getElementById('res');if(rs){rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
+ disarm(ag);ag.disabled=over;ag.textContent=net?'Offer a draw':'Draw by agreement';document.getElementById('ht').disabled=!!net;
+ document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;if(over)disarm(rsb);
+ document.body.classList.toggle('ovr',over);const rs=document.getElementById('res');if(rs){if(rs.hidden&&over)freshen(rs,700);rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent}
  if(over&&!archived&&sans.length){archived=true;if(typeof archiveGame==='function')archiveGame()}
  if(typeof rvSync==='function')rvSync();if(typeof xpSync==='function')xpSync();
  if(typeof pzSync==='function')pzSync();
 }
-function end(t,peer){over=true;if(!peer&&typeof Voice!=='undefined')Voice.gameEnd(t);if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();closeMenu();sfx('draw');document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
+function end(t,peer){over=true;if(!peer&&typeof Voice!=='undefined')Voice.gameEnd(t);if(net&&!peer&&typeof lanEnd==='function')lanEnd(t);sel=null;pend=null;hidePromo();sfx('draw');/* the menu stays open if it was: the result shows once it is closed */document.getElementById('st').textContent=t;updBtns();renderList();saveGame();draw()}
 let gameH=new Map(),seed=88172645;
 function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0}
 const ZK=Array.from({length:768},()=>[rnd(),rnd()]),ZS=[rnd(),rnd()],ZC=[rnd(),rnd(),rnd(),rnd()],ZE=Array.from({length:64},()=>[rnd(),rnd()]);
@@ -871,10 +906,11 @@ document.getElementById('ht').onclick=giveHint;
 document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame();sfx('start')};
 document.getElementById('rn').onclick=e=>openMenu('new',e.currentTarget);
 const tm=document.getElementById('tm');
-for(const k in MODES){const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+MODES[k].name+'</span>';b.onclick=()=>{sM=k;stg()};tm.appendChild(b)}
+for(const k in MODES){if(k==='flat')continue;const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+MODES[k].name+'</span>';b.onclick=()=>setWorld(k);tm.appendChild(b)}
+{const wd=document.getElementById('wd');for(const [id,ic,t,v] of[['w_c','flat','Classical','flat'],['w_v','cyl','Variants','']]){const b=document.createElement('button');b.id=id;b.className='opt';b.innerHTML=ICO[ic]+'<span>'+t+'</span>';b.onclick=()=>setWorld(v||LASTV);wd.appendChild(b)}}
 document.getElementById('ng').onclick=newGame;
-document.getElementById('cl').onclick=()=>{const r=claimReason();if(r&&!over)end('Draw by '+r+' (claimed)')};
-document.getElementById('ag').onclick=e=>{if(net){lanDrawOffer();closeMenu();return}const ag=e.currentTarget;if(ag.dataset.c)end('Draw by agreement');else{ag.dataset.c=1;ag.textContent='Both agree? Click again'}};
+document.getElementById('cl').onclick=()=>{const r=claimReason();if(r&&!over){end('Draw by '+r+' (claimed)');closeMenu()}};
+document.getElementById('ag').onclick=e=>{if(over)return;if(net){lanDrawOffer();closeMenu();return}arm(e.currentTarget,'Both agree? Tap again to end in a draw',()=>{end('Draw by agreement');closeMenu()})};
 const LV=[['b1','Built-in · thinks up to 1 s per move'],['b3','Built-in · thinks up to 3 s per move'],['b10','Built-in · thinks up to 10 s per move'],['b30','Built-in · thinks up to 30 s per move'],['m1100','Maia 1100 · plays like a club beginner'],['m1500','Maia 1500 · plays like a club player'],['m1900','Maia 1900 · plays like a strong club player'],['s1500','Stockfish · limited to about 1500 Elo'],['s2000','Stockfish · limited to about 2000 Elo'],['s2500','Stockfish · limited to about 2500 Elo'],['s3190','Stockfish · full strength']],OPS=[['h','Two players']].concat(LV);
 Object.assign(ICO,{hist:sv_('<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>'),imp:sv_('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),dev:sv_('<rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/><path d="M5.5 16.5h2M16.5 16.5h2"/><path d="M10.5 10h3" stroke-dasharray="1 1.4"/>')});
 for(const k of MAIAS)ICO[k]='<span class="mt">'+k.slice(1)+'</span><span class="ms">Maia</span>';
@@ -909,17 +945,21 @@ async function wl(){
 sb.onclick=()=>{snd=!snd;sv('cos_snd',snd);updSnd();sfx('move')};
 fb.onclick=()=>{flipT=!flipT;sv('cos_flip',flipT);updFlip();draw();renderList()};
 pb.onclick=()=>{flipP=!flipP;sv('cos_fp',flipP);updFP();draw()};
-fsb.onclick=async()=>{if(NA){nfs=!nfs;try{NA.setFullscreen(nfs)}catch(e){}updFS();closeMenu();return}try{if(inFS())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else await(FSE.requestFullscreen||FSE.webkitRequestFullscreen).call(FSE);closeMenu()}catch(e){fsb.textContent='Fullscreen: Blocked here'}};
+fsb.onclick=async()=>{if(NA){nfs=!nfs;try{NA.setFullscreen(nfs)}catch(e){}updFS();return}try{if(inFS())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else await(FSE.requestFullscreen||FSE.webkitRequestFullscreen).call(FSE)}catch(e){fsb.textContent='Fullscreen: Blocked here'}};
 document.addEventListener('fullscreenchange',()=>{updFS();wl()});document.addEventListener('webkitfullscreenchange',updFS);
 wb.onclick=()=>{keep=!keep;sv('cos_wake',keep);wl()};
-document.getElementById('ng').onclick=()=>{if(sO==='n'){if(typeof lanStart==='function')lanStart();return}if(typeof LAN!=='undefined'&&LAN.role)lanDrop();mode=sM;vsAI=sO!=='h';if(vsAI)setOpp(sO);side=sS;TCS[1]=[sMin,sInc,tcl(sMin,sInc)];tc=sT;try{localStorage.setItem('cos_tc2',tc);localStorage.setItem('cos_tcv',JSON.stringify([sMin,sInc]))}catch(e){}newGame();sfx('start');closeMenu()};
+/* a game in progress is not saved when a new one starts: so that takes a second tap */
+const midGame=()=>!over&&sans.length>0;
+document.getElementById('ng').onclick=e=>{if(sO==='n'){if(typeof lanStart==='function')lanStart();return}
+ if(midGame())arm(e.currentTarget,'Tap again to end this game and start the new one',startNew);else startNew()};
+function startNew(){if(typeof LAN!=='undefined'&&LAN.role)lanDrop();mode=sM;vsAI=sO!=='h';if(vsAI)setOpp(sO);side=sS;TCS[1]=[sMin,sInc,tcl(sMin,sInc)];tc=sT;try{localStorage.setItem('cos_tc2',tc);localStorage.setItem('cos_tcv',JSON.stringify([sMin,sInc]))}catch(e){}newGame();sfx('start');closeMenu()}
 document.addEventListener('visibilitychange',wl);
 document.addEventListener('pointerdown',()=>{ac();wl()});
 const ubt=document.getElementById('ub'),rsb=document.getElementById('rs'),fmb=document.getElementById('fm'),lab=(b,t)=>b.querySelector('span').textContent=t;
 /* turn the board around (the Flip button, Settings > Board view, the review's Flip board, key F); works on every surface */
 function flipView(){mf=!mf;draw();renderList();updVw()}
 ubt.onclick=undo;fmb.onclick=flipView;document.getElementById('vw').onclick=flipView;
-rsb.onclick=()=>{if(over)return;if(!rsb.dataset.c){rsb.dataset.c=1;lab(rsb,'Sure?');setTimeout(()=>{delete rsb.dataset.c;lab(rsb,'Resign')},2500);return}delete rsb.dataset.c;lab(rsb,'Resign');const w=vsAI?hw:s.t==='w';end((w?'White':'Black')+' resigns \u2014 '+(w?'Black':'White')+' wins')};
+rsb.onclick=()=>{if(over)return;arm(rsb,'Resign?',()=>{const w=vsAI?hw:s.t==='w';end((w?'White':'Black')+' resigns \u2014 '+(w?'Black':'White')+' wins')},t=>lab(rsb,t))};
 for(const [m,i] of[[0,0],[1,0],[3,2],[5,0],[10,0],[15,10]]){const b=document.createElement('button');b.className='pre';b.dataset.m=m;b.dataset.i=i;b.textContent=m?tcl(m,i):'\u221E';b.setAttribute('aria-label',m?m+' minutes plus '+i+' seconds':'No clock');b.onclick=()=>{if(m)sT=1,sMin=m,sInc=i;else sT=0;stg()};document.getElementById('tpre').appendChild(b)}
 document.getElementById('tcs').innerHTML='<div class="step"><span>Minutes</span><div><button data-f="m" data-d="-1" aria-label="Less minutes">\u2212</button><input id="tmin" type="number" inputmode="decimal" min="0.5" max="180" step="0.5"><button data-f="m" data-d="1" aria-label="More minutes">+</button></div></div><div class="step"><span>Increment (sec)</span><div><button data-f="i" data-d="-1" aria-label="Less increment">\u2212</button><input id="tinc" type="number" inputmode="numeric" min="0" max="60" step="1"><button data-f="i" data-d="1" aria-label="More increment">+</button></div></div>';
 document.querySelectorAll('#tcs button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(b.dataset.f==='m')sMin=Math.min(180,Math.max(.5,Math.round((sMin+d)*2)/2));else sInc=Math.min(60,Math.max(0,sInc+d));sT=1;stg()});
@@ -930,12 +970,37 @@ async function cpt(t,b){try{if(NA)NA.copy(t);else await navigator.clipboard.writ
 document.getElementById('cpg').onclick=e=>cpt(pgn(),e.currentTarget);document.getElementById('cfn').onclick=e=>cpt(fen(),e.currentTarget);
 document.getElementById('nw').onclick=e=>openMenu('new',e.currentTarget);
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-document.getElementById('sbg').onclick=closeMenu;
-{let p0=null;const g=document.getElementById('menu');
-g.addEventListener('touchstart',e=>{const t=e.touches[0];p0={x:t.clientX,y:t.clientY,top:g.scrollTop<=0}},{passive:true});
-g.addEventListener('touchend',e=>{if(!p0)return;const t=e.changedTouches[0],dx=t.clientX-p0.x,dy=t.clientY-p0.y,sh=document.documentElement.dataset.sheet,H=Math.abs(dx)>Math.abs(dy)*1.5;
- const ok=sh==='drawer'?dx>90&&H:sh==='drawerL'?dx<-90&&H:sh==='top'?dy<-80&&Math.abs(dy)>Math.abs(dx):sh==='full'?false:(dy>80&&p0.top&&Math.abs(dy)>Math.abs(dx));
- if(ok)closeMenu();p0=null},{passive:true})}
+/* The menu stays open until it is closed on purpose: its close button, the back button, Escape, a clean tap on the
+   dimmed area around it, or a deliberate swipe. Scrolling inside it never closes it. */
+{const B=document.getElementById('sbg');let p=null;
+ B.addEventListener('pointerdown',e=>{p={x:e.clientX,y:e.clientY,t:performance.now()}});
+ B.addEventListener('pointercancel',()=>{p=null});
+ /* a tap on the dimmed area closes the menu only if it was a short, still tap that began there, and not in the first
+    half second (the second tap of a double tap on the menu button, or a tap that was on its way when the menu opened) */
+ B.onclick=e=>{const q=p;p=null;if(!q)return;const t=performance.now();
+  if(t-menuT0<500||t-q.t>700||Math.hypot(e.clientX-q.x,e.clientY-q.y)>12)return;closeMenu()}}
+/* Swipe it away: the menu follows the finger and closes when pulled about a third of its size, or flicked; otherwise
+   it springs back. A sheet at the bottom or top is pulled by its handle or edge, never from inside its lists, since
+   those scroll; a side drawer can be pulled from anywhere, but only by a clearly sideways swipe. */
+{const M=document.getElementById('menu'),DIR={bottom:[0,1],top:[0,-1],drawer:[1,0],drawerL:[-1,0]};let d=null,dragT=0;
+ /* the finger that pulled the menu lifts over a button: that is not a tap on it */
+ M.addEventListener('click',e=>{if(performance.now()-dragT<400){e.stopPropagation();e.preventDefault()}},true);
+ const sheet=()=>document.documentElement.dataset.sheet,typing=t=>!!t.closest('input,textarea,select,[contenteditable]');
+ const handle=t=>t===M||!!t.closest('.grab')||!t.closest('.pane,.tabs,button,a,details,input,textarea,select,.opts');
+ const put=o=>{M.style.translate=d.dir[0]?(o*d.dir[0])+'px 0':'0 '+(o*d.dir[1])+'px'};
+ M.addEventListener('touchstart',e=>{d=null;const dir=DIR[sheet()];if(!dir||e.touches.length!==1||typing(e.target))return;
+  if(!dir[0]&&(!handle(e.target)||(dir[1]>0&&M.scrollTop>0)))return;const t=e.touches[0];
+  d={dir,x:t.clientX,y:t.clientY,on:false,off:0,v:0,lt:performance.now(),size:Math.max(1,dir[0]?M.offsetWidth:M.offsetHeight)}},{passive:true});
+ M.addEventListener('touchmove',e=>{if(!d||e.touches.length!==1)return;const t=e.touches[0],dx=t.clientX-d.x,dy=t.clientY-d.y,
+   al=dx*d.dir[0]+dy*d.dir[1],ac=Math.abs(d.dir[0]?dy:dx);
+  if(!d.on){if(Math.abs(al)<12&&ac<12)return;if(al<=0||ac*(d.dir[0]?2:1)>al){d=null;return}d.on=true;M.classList.add('drag')}
+  const o=Math.max(0,al),n=performance.now();if(n>d.lt)d.v=.7*d.v+.3*(o-d.off)/(n-d.lt);d.off=o;d.lt=n;put(o)},{passive:true});
+ const fin=keep=>{if(!d)return;const D=d;d=null;if(!D.on)return;M.classList.remove('drag');dragT=performance.now();
+  const go=!keep&&(D.off>D.size*.33||(D.v>.9&&D.off>48)),to=go?D.size:0,from=M.style.translate;
+  const done=()=>{if(go){const R=document.documentElement;R.classList.add('nt');closeMenu();M.style.translate='';void M.offsetWidth;R.classList.remove('nt')}else M.style.translate=''};
+  if(M.animate&&animOn){const a=M.animate([{translate:from},{translate:D.dir[0]?(to*D.dir[0])+'px 0':'0 '+(to*D.dir[1])+'px'}],{duration:go?160:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+   M.style.translate=D.dir[0]?(to*D.dir[0])+'px 0':'0 '+(to*D.dir[1])+'px';a.onfinish=done;a.oncancel=done}else done()};
+ M.addEventListener('touchend',()=>fin(false),{passive:true});M.addEventListener('touchcancel',()=>fin(true),{passive:true})}
 const aqb=document.getElementById('aq'),crb=document.getElementById('crd');
 function updAQ(){swr(aqb,'Auto-queen promotions',autoQ?'On':'Off',autoQ)}
 function updCrd(){swr(crb,'Board coordinates',coords?'On':'Off',coords)}
@@ -971,8 +1036,10 @@ window.__back=()=>{if(document.getElementById('menu').classList.contains('open')
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();
-document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget)cancelPromo()});
+/* a tap beside the promotion picker cancels it, but not the end of the tap or drag that opened it */
+document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget&&performance.now()-pkT0>400)cancelPromo()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(document.documentElement.classList.contains('home')){if(k==='escape'&&window.__back)window.__back();return}/* start screen: its own buttons only */
  if(typeof PZ!=='undefined'&&PZ.on){/* puzzles open: F flips, Escape closes, the game shortcuts stay off */
   if(k==='escape'){if(pend)cancelPromo();else pzClose()}else if(k==='f')document.getElementById('pzFlip').click();else if(k==='h')document.getElementById('pzHint').click();else if(k==='n'||k==='arrowright'){const b=document.getElementById('pzNext');if(!b.disabled)b.click()}
   return}

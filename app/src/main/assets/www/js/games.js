@@ -27,10 +27,13 @@ function archiveGame(){
  const a=histRead(),id=Date.now();curArchId=id;a.unshift({id,pgn:pgn(),res,txt:t,n:sans.length,opp:oppName(),mode,you:vsAI?(hw?'w':'b'):''});
  histWrite(a);histRender();
 }
+let histAll=false;
 function histRender(){
- const a=histRead(),el=$g('hl');if(!el)return;
+ const all=histRead(),el=$g('hl');if(!el)return;
+ /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
+ const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',a=histAll?all:all.filter(r=>(r.mode||'flat')===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
- el.innerHTML=a.length?'':'<div class="cap">No finished games yet.</div>';
+ el.innerHTML=a.length?'':'<div class="cap">No finished '+(histAll?'':MODES[wd].name+' ')+'games yet.</div>';
  for(const r of a){
   const d=new Date(r.id),w=r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res;
   const row=document.createElement('div');row.className='hr';
@@ -41,10 +44,13 @@ function histRender(){
    if(b.dataset.a==='o')guardGo(b,()=>importGame(r.pgn,{from:'history',id:r.id}));
    else if(b.dataset.a==='r')guardGo(b,()=>{if(importGame(r.pgn,{from:'history',id:r.id}))openReview()});
    else if(b.dataset.a==='c'){b.dataset.l='PGN';cpt(r.pgn,b)}
-   else if(b.dataset.a==='d'){histWrite(histRead().filter(x=>x.id!==r.id));histRender()}
+   else if(b.dataset.a==='d')arm(b,'Delete?',()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender()});/* a saved game is gone for good: ask */
   };
   el.appendChild(row);
  }
+ if(all.some(r=>(r.mode||'flat')!==wd)){const t=document.createElement('button');t.className='hall';
+  t.textContent=histAll?'Show only '+MODES[wd].name+' games':'Show games on the other boards too ('+hid+')';
+  t.onclick=()=>{histAll=!histAll;histRender()};el.appendChild(t)}
 }
 
 /* ───────── PGN parsing ───────── */
@@ -124,9 +130,8 @@ function importGame(text,opt){
 const impTxt=$g('imp');
 /* loading replaces the game in progress, so ask once (confirm() is not available in the WebView) */
 function guardGo(b,fn){
- if(over||!sans.length||b.dataset.c){delete b.dataset.c;if(b.dataset.t)b.textContent=b.dataset.t;return fn()}
- b.dataset.t=b.textContent;b.dataset.c='1';b.textContent='Replace game?';
- setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent=b.dataset.t}},3000);
+ if(over||!sans.length){disarm(b);return fn()}
+ arm(b,'Replace game?',fn);
 }
 $g('impGo').onclick=e=>guardGo(e.currentTarget,()=>importGame(impTxt.value));
 $g('impPaste').onclick=async()=>{

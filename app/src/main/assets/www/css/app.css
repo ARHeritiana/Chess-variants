@@ -447,3 +447,31 @@ html[data-mode=dark] .lnc .lnf.ok{color:#5fd08a}html[data-mode=dark] .lnc .lnf.b
   .ln{grid-column:2;grid-row:2/9;width:100%;margin-top:0}
   .lnc{height:calc(10 * 1.45em + 16px)}
 }
+
+/* --- steadier touches --- */
+.fresh button,.fresh a{pointer-events:none}/* a bar or card that just appeared ignores the tap that was meant for what was under it */
+button.armed{--bbg:#c0392b;--bcl:#fff;--bbd:#c0392b;animation:pop var(--dur) var(--ease) both}
+.grab{touch-action:none}
+.opts.grid.g3{grid-template-columns:repeat(3,1fr)}
+.opts.grid.g3 .opt{min-height:72px;font-size:14px}
+#xpM[hidden],#vbox[hidden],#home[hidden]{display:none!important}
+button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-style:dashed;color:var(--muted);font-size:14px}
+.rvn5 .rvclose{margin-left:14px}
+
+/* --- start screen: Classical or Variants --- */
+html.home{overflow:hidden}
+#home{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;overflow:auto;
+  padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:var(--bgimg),var(--bg);color:var(--fg)}
+#home .hb{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;animation:pop var(--dur) var(--ease) both}
+#home .hl{width:64px;height:64px;margin-bottom:10px}
+#home h2{font:var(--fdw) clamp(20px,6vw,26px)/1.25 var(--fd);text-align:center;margin:0 0 18px}
+#home .hcs{display:flex;flex-direction:column;gap:12px;width:100%}
+#home .hc{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;text-align:left;border-radius:var(--r)}
+#home .hc:first-child{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#home .hi .ico{width:34px;height:34px}
+#home .ht{display:flex;flex-direction:column;gap:3px;min-width:0}
+#home .ht b{font-size:18px}
+#home .ht small{font-size:14px;line-height:1.35;color:var(--muted)}
+#home .hback{align-self:center;margin-top:6px;min-width:140px;min-height:44px}
+.bar h1{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#menu.drag{transition:none!important}

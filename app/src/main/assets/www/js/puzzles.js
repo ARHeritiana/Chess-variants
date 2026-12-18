@@ -12,6 +12,8 @@ let PZST={r:{},n:{},done:{},ok:{},set:'flat'};
 try{const j=JSON.parse(localStorage.getItem(PZK)||'null');if(j&&typeof j==='object')PZST={...PZST,...j}}catch(e){}
 const pzSave=()=>{try{localStorage.setItem(PZK,JSON.stringify(PZST))}catch(e){}};
 function pzMine(){try{const a=JSON.parse(localStorage.getItem(PZMK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+/* what the player chose to play (Classical or one variant, the Play tab's surface): puzzles show only that surface */
+const pzW=()=>typeof sM!=='undefined'&&MODES[sM]?sM:'flat',pzMineHere=()=>pzMine().filter(x=>(x.m||'flat')===pzW());
 function pzMineW(a){try{localStorage.setItem(PZMK,JSON.stringify(a.slice(-PZMAX)))}catch(e){}}
 const pzRating=m=>PZST.r[m]||1200;
 /* the rules (gen, legal, check, apply) read the global `mode`: run them for the puzzle's surface without touching the game's */
@@ -41,15 +43,15 @@ function pzPrep(D){const o={};for(const k in D)o[k]=D[k].map(a=>({id:pzHash(a[0]
 function pzAllowed(){return !PZ.on&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function pzSync(){
  const b=$p('pzOpen');if(!b)return;
- const a=pzMine(),due=a.filter(x=>x.due<=Date.now()).length;
+ const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
  b.disabled=!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
- b.innerHTML='<span>Puzzles</span><b class="sw">'+pzRating(PZST.set==='mine'?'flat':PZST.set)+'</b>';
+ b.innerHTML='<span>Puzzles</span><b class="sw">'+pzRating(pzW())+'</b>';
  $p('pzMineGo').innerHTML='<span>My mistakes</span><b class="sw'+(due?' on':'')+'">'+(due?due+' due':a.length?a.length+' saved':'None yet')+'</b>';
  $p('pzWhy').textContent=pzAllowed()?'':'Puzzles open between moves: finish the computer’s turn or the game on another device first.';
 }
 async function pzOpen(set){
  if(!pzAllowed())return;
- if(set)PZST.set=set;if(!PZSETS.some(z=>z[0]===PZST.set))PZST.set='flat';pzSave();
+ if(set)PZST.set=set;if(PZST.set!=='mine')PZST.set=pzW();pzSave();
  closeMenu();if(pend)cancelPromo();
  if(typeof lnClose==='function')try{lnClose()}catch(e){}/* a lesson or drill in progress (learn.js) makes way */
  if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) */
@@ -78,7 +80,7 @@ function pzNext(){
  pzLoad(c[Math.random()*c.length|0],note);
 }
 function pzNextMine(force){
- const a=pzMine(),now=Date.now();
+ const a=pzMineHere(),now=Date.now();
  if(!a.length){pzEmpty('<b>No mistakes saved yet.</b><span class="dim">When you review a game, your mistakes and blunders are kept here and come back as puzzles.</span>');return}
  const due=a.filter(x=>x.due<=now).sort((x,y)=>x.due-y.due);
  if(!due.length&&!force){
@@ -240,8 +242,8 @@ function pzBtns(early){
  if(PZ.sets)pzList();
 }
 function pzList(){
- const a=pzMine(),due=a.filter(x=>x.due<=Date.now()).length;
- $p('pzL').innerHTML=PZSETS.map(([k,n])=>{
+ const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
+ $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()||k==='mine').map(([k,n])=>{
   const c=k==='mine'?(due?due+' due · ':'')+a.length+' saved':(PZD&&PZD[k]?PZD[k].length:0)+' puzzles · rating '+pzRating(k);
   return '<button class="pzo'+(k===PZST.set?' on':'')+'" data-k="'+k+'"><b>'+n+'</b><small>'+c+'</small></button>'}).join('');
 }
@@ -249,7 +251,7 @@ $p('pzL').onclick=e=>{const b=e.target.closest('.pzo');if(!b)return;PZST.set=b.d
 $p('pzSet').onclick=()=>{PZ.sets=!PZ.sets;pzBtns();if(!PZ.sets){if(PZ.cur)pzPrompt();}};
 $p('pzHint').onclick=pzHintBtn;$p('pzRetry').onclick=pzRetry;$p('pzSol').onclick=pzShow;
 $p('pzFlip').onclick=()=>{PZ.flip=!PZ.flip;draw()};$p('pzX').onclick=pzClose;
-$p('pzOpen').onclick=()=>pzOpen(PZST.set==='mine'?'flat':PZST.set);$p('pzMineGo').onclick=()=>pzOpen('mine');
+$p('pzOpen').onclick=()=>pzOpen(pzW());$p('pzMineGo').onclick=()=>pzOpen('mine');
 
 /* ───────── the board ───────── */
 function pzBoard(){

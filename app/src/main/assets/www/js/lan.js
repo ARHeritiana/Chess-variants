@@ -250,7 +250,7 @@ function lanJoin(host,port){
 function lanBar(t,a,b,ms){
  const el=document.getElementById('lanbar');if(!el)return;
  clearTimeout(LAN.barT);LAN.bar=t?{offer:/offers a draw/.test(t)}:null;
- el.hidden=!t;if(!t)return;
+ el.hidden=!t;if(!t)return;if(typeof freshen==='function')freshen(el,700);/* Accept or Decline: not by a tap that was on its way */
  el.querySelector('span').textContent=t;
  for(const [id,x] of[['lanb1',a],['lanb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
  if(ms)LAN.barT=setTimeout(()=>lanBar(null),ms);
@@ -261,7 +261,7 @@ function lanUI(){
  const $=i=>document.getElementById(i),box=$('lanbox');if(!box)return;
  const on=sO==='n',R=LAN.role,st=LAN.st,cn=st==='connected',guest=on&&R==='join';
  box.hidden=!on;
- for(const id of['lb_m','tm','sinfo','sc','lb_t','tpre','tcs'])if($(id)){const e=$(id);if(guest)e.style.display='none';else if(e.style.display==='none'&&id!=='sc')e.style.display=''}
+ for(const id of['lb_m','wd','vbox','tm','sinfo','sc','lb_t','tpre','tcs'])if($(id)){const e=$(id);if(guest)e.style.display='none';else if(e.style.display==='none'&&id!=='sc')e.style.display=''}
  if(!guest&&on&&$('sc'))$('sc').style.display='block';
  if(guest)$('pend').hidden=true;
  if(!on){$('ng').disabled=false;return}
