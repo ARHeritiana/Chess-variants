@@ -122,8 +122,11 @@ function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
  for(const [k,n] of LV){const e=$('o_'+k);e.classList.toggle('on',k===sO);e.style.display=eg!=='h'&&engOf(k)===eg?'':'none';if(k===sO)$('ocap').textContent=n}
  if(eg==='h')$('ocap').textContent='Two players on this device';
  if(eg==='n')$('ocap').textContent='Play against another phone on the same Wi-Fi or hotspot';
- for(const e of['h','n','m','s','b']){const b=$('e_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'||e==='s')&&sM!=='flat'?'none':''}
- $('tm2').style.display=$('lvbox').style.display=eg==='h'||eg==='n'?'none':'';$('lvlb').textContent=eg==='b'?'Thinking time':'Level';
+ const isE=eg!=='h'&&eg!=='n';
+ for(const e of['h','n','e'])$('e_'+e).classList.toggle('on',e==='e'?isE:e===eg);
+ for(const e of['m','s','b']){const b=$('g_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'||e==='s')&&sM!=='flat'?'none':''}
+ $('egbox').style.display=isE?'':'none';
+ $('tm2').style.display=$('lvbox').style.display=isE?'':'none';$('lvlb').textContent=eg==='b'?'Thinking time':'Strength';
  $('mcap').textContent=eg==='n'?'':sM!=='flat'?(eg==='h'?'':'The built-in engine plays this surface. The longer it may think, the stronger it plays.'):eg==='m'?'Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.':eg==='s'?'Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.':eg==='b'?'The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.':'';
  for(const [k,n] of SIDES){$('c_'+k).classList.toggle('on',k===sS);if(k===sS)$('scap').textContent=n}
  $('sc').style.display=sO!=='h'?'block':'none';
@@ -292,7 +295,7 @@ function newGame(f0){
  startFen=p0.s.b.join('')===parseFEN(START).s.b.join('')&&p0.s.t==='w'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;if(typeof curArchId!=='undefined')curArchId=null;
  ANIM=VANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
  {const ie=document.getElementById('info');if(typeof rulesHTML==='function')ie.innerHTML=rulesHTML(mode);else ie.textContent=MODES[mode].info}
- for(const k in MODES)document.getElementById('m_'+k).classList.toggle('on',k===mode);
+ for(const k in MODES){const e=document.getElementById('m_'+k);if(e)e.classList.toggle('on',k===mode)}
  for(const [k] of LV)document.getElementById('o_'+k).classList.toggle('on',vsAI&&k===oid());
  for(const k of['w','b','r'])document.getElementById('c_'+k).classList.toggle('on',k===side);
  document.getElementById('sc').style.display=vsAI?'block':'none';fb.disabled=pb.disabled=vsAI;updFlip();updFP();
@@ -918,7 +921,8 @@ const CPU2=ICO[2];
 for(const k of BIDS)ICO[k]='<span class="mt">'+k.slice(1)+' s</span><span class="ms">per move</span>';
 for(const k of SFIDS)ICO[k]='<span class="mt">'+(k==='s3190'?'Max':k.slice(1))+'</span><span class="ms">'+(k==='s3190'?'Stockfish':'Elo')+'</span>';
 for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=ICO[k];b.onclick=()=>{sO=k;stg()};document.getElementById('tm2').appendChild(b)}
-for(const [e,h,n] of[['h',ICO.h+'<span class="ms">friend</span>','Two players'],['n',ICO.dev+'<span class="ms">2 devices</span>','Another device on this network'],['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=e==='h'?'h':LAST[e];stg()};document.getElementById('to').appendChild(b)}
+for(const [e,h,n] of[['h',ICO.h+'<span class="ms">On the board</span>','On the board: two players share this device'],['n',ICO.dev+'<span class="ms">Two devices</span>','Two devices: play another phone on this network'],['e',CPU2+'<span class="ms">Play Engine</span>','Play against an engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':(g==='h'||g==='n'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
+for(const [e,h,n] of[['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia: plays like a person'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">Built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='g_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=LAST[e];stg()};document.getElementById('eg').appendChild(b)}
 for(const [k,n] of SIDES){const b=document.createElement('button');b.id='c_'+k;b.className='ib';b.title=n;b.setAttribute('aria-label',n);b.innerHTML='<span class="disc '+(k==='b'?'k':k)+'"></span>';b.onclick=()=>{sS=k;stg()};document.getElementById('tc').appendChild(b)}
 const mn=document.getElementById('mn'),mu=document.getElementById('menu'),hb=document.getElementById('hint');
 mn.onclick=()=>openMenu(mn.classList.contains('alert')?'game':lastTab,mn);
