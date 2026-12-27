@@ -49,6 +49,8 @@ const tcl=(m,i)=>(m%1?m:m|0)+' | '+i,TCS=[[0,0,'No clock'],[5,0,'5 | 0']];
 let net=null;
 /* players' names from an imported PGN ({w,b}, already cleaned up by pgnPlayers in games.js), shown beside the board */
 let PNAMES=null;
+/* the saved game (games.js) that is on the board, if it is one */
+let curArchId=null;
 /* BX: another screen that borrows the board (the opening explorer, explore.js): {board,sel,moves,pos,play,list,strip,nav,go,click,key,close,draw}; null for the game */
 let BX=null;
 let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='',startPly=0,autoQ=false,coords=true,archived=false,hintBusy=false;
@@ -276,7 +278,7 @@ function parseFEN(f){
  if(b[63]!=='R')c=c.replace('K','');if(b[56]!=='R')c=c.replace('Q','');if(b[7]!=='r')c=c.replace('k','');if(b[0]!=='r')c=c.replace('q','');
  c=['K','Q','k','q'].filter(x=>c.includes(x)).join('');
  let ep=null;const e=p[3];
- if(e&&/^[a-h][36]$/.test(e)){const x='abcdefgh'.indexOf(e[0]),y=8-+e[1];if((t==='w'&&y===2)||(t==='b'&&y===5))ep={sq:[x,y],pawn:[x,y===2?3:4]}}
+ if(e&&/^[a-h][36]$/.test(e)){const x='abcdefgh'.indexOf(e[0]),y=8-+e[1];const py=y===2?3:4;if(((t==='w'&&y===2)||(t==='b'&&y===5))&&!b[y*8+x]&&b[py*8+x]===(t==='w'?'p':'P'))ep={sq:[x,y],pawn:[x,py]}}
  const hm=Math.max(0,parseInt(p[4])||0),fm=Math.max(1,parseInt(p[5])||1);
  return{s:{b,t,c,ep,hm},ply:(fm-1)*2+(t==='b'?1:0)};
 }
@@ -292,7 +294,7 @@ function newGame(f0){
  mlog=[];PNAMES=null;
  hw=side==='r'?Math.random()<.5:side==='w';
  const p0=(typeof f0==='string'&&parseFEN(f0))||parseFEN(START);
- startFen=p0.s.b.join('')===parseFEN(START).s.b.join('')&&p0.s.t==='w'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;if(typeof curArchId!=='undefined')curArchId=null;
+ startFen=p0.s.b.join()===parseFEN(START).s.b.join()&&p0.s.t==='w'&&p0.s.c==='KQkq'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;curArchId=null;
  ANIM=VANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
  {const ie=document.getElementById('info');if(typeof rulesHTML==='function')ie.innerHTML=rulesHTML(mode);else ie.textContent=MODES[mode].info}
  for(const k in MODES){const e=document.getElementById('m_'+k);if(e)e.classList.toggle('on',k===mode)}
@@ -304,10 +306,12 @@ function newGame(f0){
  if(typeof Voice!=='undefined')Voice.gameStart();
 }
 /* Resume the game in progress (cos_game) after the app was closed or killed: replay the saved moves silently. */
+/* everything needed to take the game in progress up again: the autosave, and a game set aside in Saved games */
+function gameState(){return{f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog.slice(),k:clk.slice(),pn:PNAMES||undefined,ks:snaps.map(z=>z.k)}}
 function saveGame(){
  try{
   if(over||!mlog.length){localStorage.removeItem('cos_game');return}
-  localStorage.setItem('cos_game',JSON.stringify({f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog,k:clk,pn:PNAMES||undefined,ks:snaps.map(z=>z.k)}));
+  localStorage.setItem('cos_game',JSON.stringify({...gameState(),a:curArchId||undefined}));
  }catch(e){}
 }
 /* Replays moves [{fx,fy,tx,ty,pr}] from the current (freshly set up) position without sounds or clocks. false if one is illegal. */
@@ -330,6 +334,12 @@ function replayMoves(list){
 function loadGame(){
  let j;
  try{j=JSON.parse(localStorage.getItem('cos_game')||'null')}catch(e){return false}
+ if(!resumeGame(j))return false;
+ if(j.a){curArchId=j.a;saveGame()}
+ return true;
+}
+/* sets the board up from gameState(); false (and, after a bad move list, a new game) when it cannot */
+function resumeGame(j){
  if(j&&/^[123]$/.test(j.o))j.o='b3';
  if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))return false;
  if(j.o==='n'&&!(j.nt&&typeof j.nt.gid==='string'&&['host','guest'].includes(j.nt.role)))return false;
@@ -1045,6 +1055,7 @@ updSnd();updFlip();updFP();updFS();updWake();wl();
 /* a tap beside the promotion picker cancels it, but not the end of the tap or drag that opened it */
 document.getElementById('pk').addEventListener('click',e=>{if(e.target===e.currentTarget&&performance.now()-pkT0>400)cancelPromo()});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(k!=='escape'&&e.target&&e.target.closest&&e.target.closest('input,textarea'))return;/* typing a PGN is not a shortcut */
  if(document.documentElement.classList.contains('home')){if(k==='escape'&&window.__back)window.__back();return}/* start screen: its own buttons only */
  if(typeof PZ!=='undefined'&&PZ.on){/* puzzles open: F flips, Escape closes, the game shortcuts stay off */
   if(k==='escape'){if(pend)cancelPromo();else pzClose()}else if(k==='f')document.getElementById('pzFlip').click();else if(k==='h')document.getElementById('pzHint').click();else if(k==='n'||k==='arrowright'){const b=document.getElementById('pzNext');if(!b.disabled)b.click()}
