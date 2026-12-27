@@ -275,17 +275,25 @@ function rvView(){
    Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
    figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
    mobility, pawn structure and the like are not reported by it, and are not shown. */
+/* arrow weight from the win chance each line gives the side to move: the best is full size, others shrink as they fall behind */
+function rvAdvArrows(r){
+ const wp=x=>SF.winPct({cp:x.cp,mate:x.mate}),b=wp(r.lines[0]);
+ RV.advArr=r.lines.map(x=>{const m=x.pv&&x.pv[0]?SF.fromUci(x.pv[0]):null;return m&&{a:[m.fx,m.fy,m.tx,m.ty],k:Math.max(.12,Math.min(1,1-(b-wp(x))/30))}}).filter(Boolean);
+ draw();
+}
 const rvF=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2);
 const rvN=n=>n==null?'\u2013':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':''+n;
 function rvAdvUpdate(){
  const box=$r('rvAdv');if(!box)return;
  const on=RV.on&&RV.adv&&rvEngine()==='sf'&&RV.data&&RV.stage==='walk';
  box.hidden=!on;RV.advT++;
+ if(!on&&RV.advArr){RV.advArr=null;draw()}
  if(!on){if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ if(!legal(P).length){RV.advArr=null;draw();box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
- if(c){box.innerHTML=rvAdvHTML(c,P,ply);return}
+ if(c){box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c);return}
+ RV.advArr=null;draw();
  box.innerHTML='<div class="rl dim">Analysing in depth\u2026</div>';
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
  SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:3,stale:()=>t!==RV.advT}).then(r=>{
@@ -293,6 +301,7 @@ function rvAdvUpdate(){
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
   box.innerHTML=r.lines.length?rvAdvHTML(r,P,ply):'<div class="rl dim">No result.</div>';
+  if(r.lines.length)rvAdvArrows(r);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)box.innerHTML='<div class="rl dim">Detailed analysis failed.</div>'});
 }
 function rvAdvHTML(r,P,ply){
@@ -306,8 +315,8 @@ function rvAdvHTML(r,P,ply){
  const u=r.rows.find(x=>x.b===r.used);
  if(u){
   const sc=Math.max(1,...r.rows.map(x=>Math.abs(x.tot)),Math.abs(u.mat),Math.abs(u.pos)),bar=(l,v)=>'<div class="abr"><span>'+l+'</span><div class="abt"><u></u><i class="'+(v>=0?'w':'b')+'" style="'+(v>=0?'left:50%;':'right:50%;')+'width:'+Math.min(50,Math.abs(v)/sc*50).toFixed(1)+'%"></i></div><b>'+rvF(v)+'</b></div>';
-  h+='<div class="adl">Neural evaluation (White\u2019s view, pawns)</div>'+bar('Material',u.mat)+bar('Positional',u.pos)+bar('Total',u.tot)+
-   (r.fin!=null?'<div class="alg"><span>Network '+(r.nnue!=null?rvF(r.nnue):'')+'</span><span>Final '+rvF(r.fin)+'</span></div>':'');
+  h+='<div class="adl">Neural evaluation (White\u2019s view, pawns)</div>'+bar('Material',u.mat)+bar('Positional',u.pos)+
+   (r.fin!=null?'<div class="alg"><span>Total '+rvF(u.tot)+'</span><span>Network '+(r.nnue!=null?rvF(r.nnue):'')+'</span><span>Final '+rvF(r.fin)+'</span></div>':'');
   h+='<details class="adt"><summary>All 8 network buckets</summary><table><tr><th>#</th><th>Material</th><th>Positional</th><th>Total</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table><div class="rl dim">The network picks one bucket from the number of pieces on the board (highlighted).</div></details>';
  }else h+='<div class="rl dim">No neural breakdown here (the side to move is in check).</div>';
  h+='<div class="adl">Search</div><div class="ast"><span><small>Depth</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>Nodes</small>'+rvN(top.nodes)+'</span><span><small>Speed</small>'+rvN(top.nps)+'/s</span><span><small>Hash</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
@@ -454,6 +463,7 @@ function drawRev(){
   ctx.beginPath();ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2);ctx.stroke();
   ctx.restore();
  }
+ if(RV.advArr)for(let q=RV.advArr.length-1;q>=0;q--)arrowAt(RV.advArr[q].a,'#3a78c2',RV.advArr[q].k);/* the engine's best lines, thicker = better */
  if(RV.arrow2)arrowAt(RV.arrow2,'#d9392b');
  if(RV.arrow)arrowAt(RV.arrow,'#2e9e5b');
  if(d&&cu&&cu.mv&&(cu.c===0||cu.c>=3)){
