@@ -48,18 +48,16 @@ const play=u=>{const m=R.find(LN.m,LN.s,u.slice(0,4));if(!m)throw new Error('not
  };
  let r=await drill('kqk',200);ok(r&&r.won,'kqk: the engine wins it ('+JSON.stringify(r)+')');ok(ev('LP').d.kqk&&ev('LP').d.kqk.stars>=1,'kqk: stars saved');
   /* undo, restart, close */
- c.lnOpen('drill',0);await run();const P0=LN.s;play('d1d4');await run();
+ c.lnOpen('drill',0);await run();const P0=LN.s;play('b8b3');await run();
  ok(LN.s.t==='w'&&LN.past.length===2,'drill: the computer answers');
  c.lnTakeBack();ok(LN.s===P0&&LN.help===1,'drill: undo goes back to before your move and counts as help');
- play('d1d4');c.lnClose();await run();
+ play('b8b3');c.lnClose();await run();
  ok(!LN.on&&ev('mode')==='flat'&&ev('JSON.stringify(s)')===game0,'closing mid-thought drops the computer’s answer and leaves the game as it was');
  /* the wrong promotion piece gets its own message */
- c.lnOpen('lesson',L.lessons.findIndex(x=>x.id==='promo'));c.lnStep(0);play('e7e8r');ok(LN.tone==='bad'&&/rook is legal/.test(LN.msg),'a rook instead of a queen gets the lesson’s message');await run();
- ok(c.lnIn()&&LN.s.b[1*8+4]==='P','and the pawn goes back');c.lnClose();
+ c.lnOpen('lesson',L.lessons.findIndex(x=>x.id==='promo'));c.lnStep(0);play('a7a8r');ok(LN.tone==='bad'&&/rook is legal/.test(LN.msg),'a rook instead of a queen gets the lesson’s message');await run();
+ ok(c.lnIn()&&LN.s.b[1*8+0]==='P','and the pawn goes back');c.lnClose();
  /* a lost mate drill: stalemate */
-  /* no lesson asks for a mate that can stalemate, so add such a step here to check the message */
- const dr=L.lessons.find(x=>x.id==='draws');dr.steps.push({t:'test',fen:'7k/4Q3/6K1/8/8/8/8/8 w - - 0 1',goal:'mate'});
- c.lnOpen('lesson',L.lessons.indexOf(dr));c.lnStep(dr.steps.length-1);play('e7f7');ok(LN.tone==='bad'&&/stalemate/.test(LN.msg),'stalemating gets the stalemate message');
+ c.lnOpen('lesson',L.lessons.findIndex(x=>x.id==='draws'));c.lnStep(1);play('c2f2');ok(LN.tone==='bad'&&/stalemate/.test(LN.msg),'stalemating gets the stalemate message');
  c.lnClose();
  console.log((fails?fails+' of '+n+' checks failed':n+' checks passed'));process.exit(fails?1:0);
 })().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});
