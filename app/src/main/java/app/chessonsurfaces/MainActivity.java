@@ -408,6 +408,16 @@ public class MainActivity extends Activity {
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("chess", t));
             }});
         }
+        /** The text on the clipboard, for Import > Paste: the WebView does not let the page read it itself. */
+        @JavascriptInterface public String paste() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData c = cm == null ? null : cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.length() > 500000 ? t.subSequence(0, 500000).toString() : t.toString();
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void menuState(boolean open) { menuOpen = open; }
         @JavascriptInterface public String lanName() { return Build.MODEL == null ? "Android" : Build.MODEL; }
         @JavascriptInterface public void lanHost() {

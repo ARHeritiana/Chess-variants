@@ -26,6 +26,7 @@ jobs:
           node tools/learn-tests/check.js
           node tools/learn-tests/flow.js
           node tools/puzzles/check.js
+          npm install --no-save --no-package-lock jsdom@26 && node tools/app-tests/import.js
       - name: Build with a throwaway key
         env:
           NEW_KEY: 1
