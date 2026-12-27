@@ -266,5 +266,5 @@ const Explain=(()=>{
   }
   return'';
  }
- return{why,extend,text,material,playOut,see,motif,find};
+ return{why,extend,text,material,playOut,captures,quiet,see,motif,find};
 })();

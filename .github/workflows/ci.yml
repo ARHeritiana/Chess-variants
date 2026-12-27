@@ -22,6 +22,7 @@ jobs:
           node tools/app-tests/openings.js
           node tools/app-tests/voice.js
           node tools/app-tests/explain.js
+          node tools/app-tests/marks.js
           node tools/learn-tests/check.js
           node tools/learn-tests/flow.js
           node tools/puzzles/check.js
