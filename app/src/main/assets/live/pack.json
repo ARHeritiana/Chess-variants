@@ -1,0 +1,60 @@
+{
+ "files": {
+  "LICENSES.txt": {
+   "sha256": "ab999708976267db97993c00dcfffc3486268bc5e48f965301bf6cacc3ad0e51",
+   "size": 11706
+  },
+  "lexicon-gb.txt": {
+   "sha256": "c4cbb37316f62210dff52718a7afcaae24f50c032cc75ab47ae67b831d1049e7",
+   "size": 6366635
+  },
+  "lexicon-us.txt": {
+   "sha256": "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14",
+   "size": 5956885
+  },
+  "lib/arm64-v8a/libonnxruntime.so": {
+   "sha256": "cdb41e8b7d0e3cb5e000c705e9904979c3b11de6e4614d2e4398e04ae8dcb1bb",
+   "size": 36307784
+  },
+  "lib/arm64-v8a/libonnxruntime4j_jni.so": {
+   "sha256": "9fcb6da1a9f6e76949a3a4e5902010d67c3db359b6b3e319b7c3b92c5db2e86e",
+   "size": 122192
+  },
+  "model.onnx": {
+   "sha256": "6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb",
+   "size": 92361271
+  },
+  "tokens.txt": {
+   "sha256": "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425",
+   "size": 687
+  },
+  "voices/af_bella.bin": {
+   "sha256": "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b",
+   "size": 522240
+  },
+  "voices/af_heart.bin": {
+   "sha256": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b",
+   "size": 522240
+  },
+  "voices/am_michael.bin": {
+   "sha256": "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1",
+   "size": 522240
+  },
+  "voices/bf_emma.bin": {
+   "sha256": "669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73",
+   "size": 522240
+  },
+  "voices/bm_george.bin": {
+   "sha256": "c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc",
+   "size": 522240
+  }
+ },
+ "pack": 1,
+ "voices": [
+  "af_heart",
+  "af_bella",
+  "am_michael",
+  "bf_emma",
+  "bm_george"
+ ]
+}

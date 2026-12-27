@@ -2,6 +2,10 @@
    - Kokoro: short remarks recorded once with Kokoro-82M (tools/voice/render.py) and shipped as clips in voice/<voice>/
      (Opus, about 0.7 MB per voice). No model runs on the phone, so a remark starts at once and works offline.
      A move is spoken by joining clips: "knight takes" + "f7" + "check".
+     Live voice (a test, Settings > Voice > Kokoro): Kokoro itself runs on the phone (LiveVoice.java, after a one-time
+     download of about 80 MB), so the review's whole comments are read in the Kokoro voice, as the phone voice reads
+     them. The recordings stay the fallback: whatever the live voice has not started saying within a few seconds, or
+     cannot say, is said with them. The review asks for the next comments ahead of time (Voice.ahead).
    - Phone: the same remarks read by the phone's own speech engine (Android Text-to-speech).
    In Game review it comments on the moves; in games against the computer it says the computer's moves and the
    computer chats a little (a gift, a good move, a capture, the result). Every remark has several wordings, used in
@@ -38,10 +42,17 @@ const Voice=(()=>{
   rate:pick1(RATES,get('cos_vrate','1'),'1'),
   vol:pick1(VOLS,get('cos_vvol','1'),'1'),
   lv:pick1(LEVELS,get('cos_vlv','1'),'1'),
+  live:get('cos_vlive','0')==='1',    // the live Kokoro voice, where its pack is downloaded
   err:'',phone:null                   // the phone voice: null not tried, true works, false missing
  };
  const hasPhone=()=>!!(NB&&NB.ttsSpeakAt)||typeof speechSynthesis!=='undefined';
  const lv=()=>+V.lv,rate=()=>+V.rate,vol=()=>+V.vol;
+ /* the live voice's pack, as the app reports it: st none|downloading|unpacking|ready|failed|unsupported */
+ const LV={st:NB&&NB.liveSpeak?'?':'unsupported',why:'',done:0,total:0,size:0};
+ const liveOn=()=>V.mode==='kokoro'&&V.live&&LV.st==='ready'&&!!(NB&&NB.liveSpeak);
+ /* the whole comment as words (phone voice, live voice), or Kokoro's recordings */
+ const words=()=>V.mode==='phone'||liveOn();
+ const LIVE_WAIT=3000;/* ms: what the live voice has not started saying by then is said with the recordings */
  let ui=()=>{};
 
  /* ── what to say: a remark is a list of parts {ids: clips, t: the same words as text} ── */
@@ -82,23 +93,47 @@ const Voice=(()=>{
  const busy=()=>!!P.tm||!!(P.cur&&P.cur.playing)||V.mode==='phone'&&now()<P.until;
  function stop(){
   P.tok++;P.prio=0;P.next=null;P.until=0;if(P.tm){clearTimeout(P.tm);P.tm=0}
-  const c=P.cur;P.cur=null;if(c){c.playing=false;try{if(c.el)c.el.pause();if(c.src)c.src.stop()}catch(e){}}
+  const c=P.cur;P.cur=null;if(c){c.playing=false;try{if(c.el)c.el.pause();if(c.src)c.src.stop()}catch(e){}if(c.live){clearTimeout(c.wait);try{NB.liveStop()}catch(e){}}}
   if(NB&&NB.ttsStop)NB.ttsStop();else if(typeof speechSynthesis!=='undefined')try{speechSynthesis.cancel()}catch(e){}
  }
  /* say a remark. Something less important than what is being said is dropped (with queue: said right after it);
     anything else replaces it. Returns whether it will be said. */
- function say(parts,prio,delay,queue){
+ function say(parts,prio,delay,queue,fb){
   parts=(parts||[]).filter(Boolean);if(V.mode==='off'||!parts.length)return false;
   prio=prio||1;
-  if(busy()){if(queue&&!P.next){P.next={parts,prio};return true}if(prio<P.prio)return false}
+  if(busy()){if(queue&&!P.next){P.next={parts,prio,fb};return true}if(prio<P.prio)return false}
   const keep=P.next;stop();P.next=keep;
   const tok=P.tok;P.prio=prio;
+  if(liveOn()){/* the words for the live voice, its recordings (fb, or these parts' own clips) if it is late or fails */
+   const t=parts.map(p=>p.t).filter(Boolean).join(' '),ids=(fb||parts).filter(Boolean).flatMap(p=>p.ids);
+   if(t){NB.livePrepare(t,V.name,rate());/* make it during the delay */
+    P.tm=setTimeout(()=>{P.tm=0;liveSay(t,ids,tok)},Math.max(0,delay||0));return true}
+  }
   if(V.mode==='kokoro'){const ids=parts.flatMap(p=>p.ids);if(P.wa)ids.forEach(i=>buf(i).catch(()=>{}));else ids.forEach(el);/* load while the move sound plays */
    P.tm=setTimeout(()=>{P.tm=0;play(ids,0,tok)},Math.max(0,delay||0))}
   else P.tm=setTimeout(()=>{P.tm=0;speak(parts.map(p=>p.t).join(' '),tok)},Math.max(0,delay||0));
   return true;
  }
- function done(tok){if(tok!==P.tok)return;P.cur=null;P.prio=0;const n=P.next;P.next=null;if(n)say(n.parts,n.prio,150)}
+ function done(tok){if(tok!==P.tok)return;P.cur=null;P.prio=0;const n=P.next;P.next=null;if(n)say(n.parts,n.prio,150,false,n.fb)}
+ /* the live voice: liveStart / liveEnd come back from the app (window.__voice) */
+ let liveId=0;
+ function liveSay(t,ids,tok){
+  if(tok!==P.tok)return;
+  const id=++liveId,c={live:id,tok,ids,playing:true,started:false};P.cur=c;
+  c.wait=setTimeout(()=>{if(P.cur===c&&!c.started){LV.late=(LV.late||0)+1;liveFallback(c)}},LIVE_WAIT);
+  NB.liveSpeak(id,t,V.name,rate(),vol());
+ }
+ function liveFallback(c){
+  clearTimeout(c.wait);if(P.cur!==c)return;
+  try{NB.liveStop()}catch(e){}
+  P.cur=null;if(c.tok!==P.tok)return;
+  if(c.ids.length)play(c.ids,0,c.tok);else done(c.tok);
+ }
+ function liveEvent(type,d){
+  const c=P.cur;if(!c||c.live!==d.id)return;
+  if(type==='liveStart'){c.started=true;clearTimeout(c.wait);return}
+  if(type==='liveEnd'){clearTimeout(c.wait);if(d.started||c.started){P.cur=null;done(c.tok)}else liveFallback(c)}
+ }
  function play(ids,i,tok){
   if(tok!==P.tok)return;
   if(i>=ids.length)return done(tok);
@@ -146,23 +181,25 @@ const Voice=(()=>{
   if(o.kind==='move'&&o.c<0){stop();return}/* still evaluating: speak once the verdict is there */
   const prev=rvKey;rvKey=o.key;stop();
   if(!active('review'))return;
-  const L=lv(),out=[];
-  if(o.kind==='sum'){if(L>=1)out.push(line(o.nk===0?'rv_clean':o.nk<=3?'rv_few':'rv_wild'));return say(out,2,250)}
+  const L=lv();
+  if(o.kind==='sum'){const out=[];if(L>=1)out.push(line(o.nk===0?'rv_clean':o.nk<=3?'rv_few':'rv_wild'));return say(out,2,250)}
+  /* what to say, as words (phone and live voice) or as recordings; the live voice gets both, the recordings as its fallback */
+  const r=Math.random(),make=wd=>{const out=[];
   if(o.kind==='move'){
    const c=o.c,big=c>=4||o.mated||o.missed;
    if(o.first&&L>=1&&(!prev||/^sum/.test(prev)))out.push(line('rv_start'));
    if(o.tryStart&&L>=1)out.push(line('rv_try'));
-   const star=o.tag==='great'||o.tag==='brilliant',talk=big||L>=2||L>=1&&(star||c===3||c===0&&Math.random()<.6);
+   const star=o.tag==='great'||o.tag==='brilliant',talk=big||L>=2||L>=1&&(star||c===3||c===0&&r<.6);
    if(talk){
     if(L>=2||L>=1&&big)out.push(move(o.sn));
     /* the phone voice reads the same comment as the card (explain.js); Kokoro joins its recordings */
-    if(V.mode==='phone'&&o.say)out.push({ids:[],t:o.say});
+    if(wd&&o.say)out.push({ids:[],t:o.say});
     else{
      /* a forced move gets no praise; Kokoro has only "best move" for a great or brilliant one */
-     if(star&&V.mode==='phone')out.push({ids:[],t:'A '+o.tag+' move.'});
+     if(star&&wd)out.push({ids:[],t:'A '+o.tag+' move.'});
      else if(o.tag!=='forced')out.push(line(['rv_best','rv_excellent','rv_good','rv_inacc','rv_mistake','rv_blunder'][c]));
      /* the reason (explain.js): the phone voice reads the sentence; Kokoro says it where there is a recording for it */
-     const phone=V.mode==='phone',why=(o.why||[]).filter(f=>phone||f.clips),told=(side,kind)=>phone&&why.some(f=>f.side===side&&(!kind||f.kind===kind));
+     const phone=wd,why=(o.why||[]).filter(f=>phone||f.clips),told=(side,kind)=>phone&&why.some(f=>f.side===side&&(!kind||f.kind===kind));
      if(o.mated&&!told('allow','mate'))out.push(line('rv_allowmate'));else if(o.missed&&!told('miss','mate'))out.push(line('rv_missmate'));
      for(const f of why)out.push({ids:f.clips||[],t:f.say});
      if(c>=3&&o.alt&&(c>=4||L>=1)&&!told('miss'))out.push(line('rv_better'),move(o.alt));
@@ -171,8 +208,19 @@ const Voice=(()=>{
   }
   if(o.end==='mate')out.push(line('rv_mate'));else if(o.end==='draw'&&L>=1)out.push(line('rv_draw'));
   if(o.end&&L>=1)out.push(line('rv_end'));
+  return out};
+  const out=make(words()),fb=liveOn()?make(false):null;
   const an=typeof VANIM!=='undefined'&&VANIM&&VANIM.t0!=null?Math.max(0,VANIM.t0+VANIM.md-now()):0;
-  say(out,3,an+180);
+  say(out,3,an+180,false,fb);
+ }
+ /* the live voice makes these comments ahead of time, while the user reads (review.js: the next moves, the mistakes).
+    list: [{sn, say, c}]. Each sentence is kept, so when the comment is said its sentences are ready. */
+ function ahead(list){
+  if(!liveOn()||!active('review')||!list)return;
+  for(const o of list){if(!o)continue;
+   const m=move(o.sn);if(m&&m.t)NB.livePrepare(m.t,V.name,rate());
+   if(o.say)NB.livePrepare(o.say,V.name,rate());
+  }
  }
  function reviewClose(){rvKey=null;stop()}
 
@@ -257,11 +305,14 @@ const Voice=(()=>{
  window.__voice=(type,data)=>{
   let d={};try{d=JSON.parse(data||'{}')}catch(e){}
   if(type==='phone'){V.phone=!!d.ok;V.err=d.ok?'':'This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.'}
+  if(type==='liveStart'||type==='liveEnd'){liveEvent(type,d);return}
+  if(type==='live'){const was=LV.st;Object.assign(LV,d);if(was==='ready'&&LV.st!=='ready'&&P.cur&&P.cur.live)liveFallback(P.cur)}
   ui();
  };
  const set=(k,key,v)=>{V[k]=v;put(key,typeof v==='boolean'?(v?'1':'0'):v)};
+ if(NB&&NB.liveState&&V.live)setTimeout(()=>{try{NB.liveState()}catch(e){}},400);/* is the pack still there? */
  return{
-  V,NAMES,RATES,VOLS,LEVELS,active,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,
+  V,LV,NAMES,RATES,VOLS,LEVELS,active,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,ahead,liveOn,
   onChange(f){ui=f},
   setMode(m){set('mode','cos_voice',m);V.err='';stop();ui()},
   setName(n){set('name','cos_vname',n);P.el.clear();P.buf.clear();stop();ui()},
@@ -270,8 +321,13 @@ const Voice=(()=>{
   setRate(v){set('rate','cos_vrate',v);ui()},
   setVol(v){set('vol','cos_vvol',v);ui()},
   setLevel(v){set('lv','cos_vlv',v);ui()},
+  setLive(on){set('live','cos_vlive',on);stop();ui()},
+  liveDownload(){if(NB&&NB.liveDownload){LV.st='downloading';LV.done=0;NB.liveDownload();ui()}},
+  liveCancel(){if(NB&&NB.liveCancel)NB.liveCancel()},
+  liveDelete(){if(NB&&NB.liveDelete){stop();NB.liveDelete()}},
+  liveState(){if(NB&&NB.liveState)NB.liveState()},
   sample(){if(V.mode!=='off'){stop();say([line('sample')],5,60)}},
-  _line:line,_move:move,_hint:hint,_busy:busy
+  _line:line,_move:move,_hint:hint,_busy:busy,_liveOn:liveOn
  };
 })();
 /* Settings > Voice */
@@ -290,7 +346,32 @@ const Voice=(()=>{
    swr($v('voe'),'Speak in game review',V.rev?'On':'Off',V.rev);
    swr($v('vog'),'Speak in games against the computer',V.game?'On':'Off',V.game);
    $v('vot').innerHTML='<span>Hear a sample</span><b class="sw">▶</b>';
+   live();
   };
+  /* the live voice (a test): download, on/off, remove */
+  const MB=n=>Math.round(n/1048576)+' MB';
+  const live=()=>{
+   const L=Voice.LV,b=$v('vlb'),x=$v('vlx'),m=$v('vlmsg');if(!b)return;
+   const T='Live voice (test)';x.hidden=true;b.disabled=false;
+   if(L.st==='?'){L.st='checking';Voice.liveState()}
+   if(L.st==='checking'){swr(b,T,'Checking…',false);b.disabled=true;m.textContent='';return}
+   if(L.st==='unsupported'||!L.st){swr(b,T,'Not available',false);b.disabled=true;m.textContent=L.why||'';return}
+   if(L.st==='downloading'){swr(b,T,L.total?Math.round(100*L.done/L.total)+'%':'Starting…',false);b.disabled=true;
+    x.hidden=false;x.innerHTML='<span>Cancel the download</span>';m.textContent='Downloading the live voice ('+(L.total?MB(L.total):'about 80 MB')+'). You can keep using the app.';return}
+   if(L.st==='unpacking'){swr(b,T,'Setting up…',false);b.disabled=true;m.textContent='Checking and unpacking the live voice.';return}
+   if(L.st==='ready'){swr(b,T,Voice.V.live?'On':'Off',Voice.V.live);
+    x.hidden=false;x.innerHTML='<span>Remove the live voice</span><b class="sw">'+MB(L.size)+'</b>';
+    m.textContent='Kokoro runs on this phone and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.';return}
+   swr(b,T,L.st==='failed'?'Try again':'Download',false);
+   m.textContent=(L.st==='failed'&&L.why?L.why+' ':'')+'A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.';
+  };
+  $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')Voice.liveDownload()};
+  let sure=0;/* removing takes a second tap */
+  $v('vlx').onclick=()=>{const L=Voice.LV,x=$v('vlx');
+   if(L.st==='downloading'){Voice.liveCancel();return}
+   if(L.st!=='ready')return;
+   if(Date.now()-sure>4000){sure=Date.now();x.innerHTML='<span>Tap again to remove the live voice</span>';setTimeout(()=>{if(Date.now()-sure>=4000)live()},4100);return}
+   sure=0;Voice.liveDelete()};
   Voice.onChange(render);
   segOn('vo',v=>{const was=Voice.V.mode;Voice.setMode(v);if(v!=='off'&&v!==was)Voice.sample()});
   segOn('vov',v=>{Voice.setName(v);Voice.sample()});

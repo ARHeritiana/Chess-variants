@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {}
         nsdStopHost(); nsdStopFind();
         if (lan != null) lan.shutdown();
+        if (live != null) live.destroy();
         wv.destroy(); super.onDestroy();
     }
 
@@ -151,6 +152,15 @@ public class MainActivity extends Activity {
     }
 
     /* ───────── updates (Updater, UpdateReceiver) ───────── */
+    /* ───────── the live Kokoro voice (LiveVoice, LiveService; www/js/voice.js) ───────── */
+    private LiveVoice live;
+    private synchronized LiveVoice live() {
+        if (live == null) live = new LiveVoice(this, new LiveVoice.Out() {
+            @Override public void on(String type, String json) { call("__voice", type, json); }
+        });
+        return live;
+    }
+
     private synchronized Updater updater() {
         if (updater == null) updater = new Updater(this, new Updater.Out() {
             @Override public void on(String type, String json) { call("__upd", type, json); }
@@ -452,6 +462,13 @@ public class MainActivity extends Activity {
                 ttsSay(t);
             } });
         }
+        @JavascriptInterface public void liveState() { live().state(); }
+        @JavascriptInterface public void liveDownload() { live().download(); }
+        @JavascriptInterface public void liveCancel() { live().cancelDownload(); }
+        @JavascriptInterface public void liveDelete() { live().delete(); }
+        @JavascriptInterface public void liveSpeak(int id, String text, String voice, float speed, float vol) { live().speak(id, text, voice, speed, vol); }
+        @JavascriptInterface public void livePrepare(String text, String voice, float speed) { live().prepare(text, voice, speed); }
+        @JavascriptInterface public void liveStop() { if (live != null) live.stop(); }
         @JavascriptInterface public void ttsStop() {
             runOnUiThread(new Runnable() { public void run() { ttsPending = null; if (tts != null && ttsState == 2) tts.stop(); } });
         }

@@ -1,0 +1,37 @@
+# Builds the live Kokoro voice pack (tools/voice/live-pack.py) from pinned upstream files and publishes it as the
+# pre-release kokoro-live-1, where the app downloads it (LiveVoice.java). A pre-release is never offered as an app update.
+# Run it from the Actions tab (Run workflow) on main. The pack's files must match app/src/main/assets/live/pack.json,
+# which the app checks after the download.
+name: Voice pack
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the pinned sources
+        run: |
+          mkdir -p src && cd src
+          get() { curl -fsSL --retry 4 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          get kokoro-v1.0.int8.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx 6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb
+          get voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+          get kokoro-int8-multi-lang-v1_0.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2 986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7
+          get onnxruntime-android-1.32.0.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.32.0/onnxruntime-android-1.32.0.aar 8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20bfad628
+      - name: Build the pack
+        run: |
+          python3 tools/voice/live-pack.py src kokoro-live-1.zip
+          unzip -p kokoro-live-1.zip pack.json > built.json
+          python3 -c "import json,sys; a=json.load(open('built.json')); b=json.load(open('app/src/main/assets/live/pack.json')); sys.exit(0 if a==b else 'the pack does not match app/src/main/assets/live/pack.json')"
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view kokoro-live-1 >/dev/null 2>&1; then
+            gh release upload kokoro-live-1 kokoro-live-1.zip --clobber
+          else
+            gh release create kokoro-live-1 kokoro-live-1.zip --prerelease --title "Live Kokoro voice pack 1" \
+              --notes "The live Kokoro voice for Chess Variants (Settings > Voice > Kokoro > Live voice). The app downloads this once; there is nothing to install by hand. Contents and licences: LICENSES.txt inside the zip."
+          fi

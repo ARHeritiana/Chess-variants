@@ -25,5 +25,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".UpdateReceiver" android:exported="false"/>
+        <!-- the live Kokoro voice (LiveVoice), in a process of its own so that running out of memory cannot end the app -->
+        <service android:name=".LiveService" android:process=":live" android:exported="false"/>
     </application>
 </manifest>
