@@ -2,6 +2,8 @@
    then each move is graded by the win probability it gave away. The review drives the normal move browser (viewTo), so the
    board, the move list and the keys behave the same in and out of review. Loaded after app.js and games.js and shares their globals. */
 const RV={on:false,x:null,sel:null,xt:0,xbusy:false,cur:null,eng:'sf',ml:1500,q:1,tok:0,i:0,POS:[],MV:[],data:null,cache:{},gid:'',saved:null,arrow:null,arrow2:null,stage:'sum',key:''};
+RV.adv=false;RV.advC={};RV.advT=0;
+try{RV.adv=localStorage.cos_rvadv==='1'}catch(e){}
 try{RV.eng=localStorage.cos_rveng||'sf';RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
 const $r=id=>document.getElementById(id);
 /* name, colour, plural, badge symbol */
@@ -54,6 +56,8 @@ function rvButtons(){
  else for(const [k,t] of[['sf','Stockfish'],['mj','Maia']])mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;try{localStorage.cos_rveng=k}catch(x){}rvStart()});
  if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}rvStart()});
  else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}rvStart()}));
+ const a=$r('rvAdvT');a.innerHTML='';a.hidden=eg!=='sf';
+ if(eg==='sf')mk(a,'Advanced analysis: '+(RV.adv?'on':'off'),RV.adv,()=>{RV.adv=!RV.adv;try{localStorage.cos_rvadv=RV.adv?'1':'0'}catch(x){}rvButtons();rvAdvUpdate()});
 }
 async function rvStart(){
  const eg=rvEngine(),key=rvKey(eg),tok=++RV.tok;
@@ -245,7 +249,7 @@ function rvView(){
  st.className='';rvBackBtn();
  if(RV.stage==='sum'&&i>0)rvStage('walk');
  RV.cur={ev:d.ev[i],mv:j>=0?RV.MV[j]:null,c:j>=0?d.cls[j]:-1};
- if(RV.stage==='sum'){st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
+ if(RV.stage==='sum'){rvAdvUpdate();st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
  let h='',arrow=null,arrow2=null,vo={key:'g|'+RV.gid+RV.key+'|'+i,kind:'pos'};
  if(j>=0){
   const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true);
@@ -263,9 +267,55 @@ function rvView(){
  }
  if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+'End of the game. <button class="lnk" id="rvEnd">Back to the summary</button></div>'}
  else if(j>=0&&i<3)h+=TRY;
- rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;
+ rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
  const be=$r('rvEnd');if(be)be.onclick=()=>{rvStage('sum');viewTo(0)};
  rvGraph();rvVoice(vo);
+}
+/* ───────── advanced analysis: everything Stockfish reports about the position on the board ─────────
+   Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
+   figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
+   mobility, pawn structure and the like are not reported by it, and are not shown. */
+const rvF=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2);
+const rvN=n=>n==null?'\u2013':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':''+n;
+function rvAdvUpdate(){
+ const box=$r('rvAdv');if(!box)return;
+ const on=RV.on&&RV.adv&&rvEngine()==='sf'&&RV.data&&RV.stage==='walk';
+ box.hidden=!on;RV.advT++;
+ if(!on){if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
+ const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
+ if(!legal(P).length){box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ const fen=SF.toFen(P,ply),c=RV.advC[fen];
+ if(c){box.innerHTML=rvAdvHTML(c,P,ply);return}
+ box.innerHTML='<div class="rl dim">Analysing in depth\u2026</div>';
+ const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
+ SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:3,stale:()=>t!==RV.advT}).then(r=>{
+  RV.advBusy=false;if(!r)return;
+  if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
+  if(r.lines.length)RV.advC[fen]=r;
+  box.innerHTML=r.lines.length?rvAdvHTML(r,P,ply):'<div class="rl dim">No result.</div>';
+ }).catch(()=>{RV.advBusy=false;if(t===RV.advT)box.innerHTML='<div class="rl dim">Detailed analysis failed.</div>'});
+}
+function rvAdvHTML(r,P,ply){
+ const w=P.t==='w',L=r.lines,top=L[0],sg=w?1:-1;
+ let h='';
+ if(top.wdl){/* the engine's win / draw / loss odds, White's view */
+  const a=w?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]],p=a.map(v=>v/10);
+  h+='<div class="adl">Win / draw / loss</div><div class="awdl"><i class="aw" style="width:'+p[0]+'%">'+(p[0]>=12?Math.round(p[0])+'%':'')+'</i><i class="ad" style="width:'+p[1]+'%">'+(p[1]>=12?Math.round(p[1])+'%':'')+'</i><i class="ab" style="width:'+p[2]+'%">'+(p[2]>=12?Math.round(p[2])+'%':'')+'</i></div>'+
+   '<div class="alg"><span>White '+p[0].toFixed(1)+'%</span><span>Draw '+p[1].toFixed(1)+'%</span><span>Black '+p[2].toFixed(1)+'%</span></div>';
+ }
+ const u=r.rows.find(x=>x.b===r.used);
+ if(u){
+  const sc=Math.max(1,...r.rows.map(x=>Math.abs(x.tot)),Math.abs(u.mat),Math.abs(u.pos)),bar=(l,v)=>'<div class="abr"><span>'+l+'</span><div class="abt"><u></u><i class="'+(v>=0?'w':'b')+'" style="'+(v>=0?'left:50%;':'right:50%;')+'width:'+Math.min(50,Math.abs(v)/sc*50).toFixed(1)+'%"></i></div><b>'+rvF(v)+'</b></div>';
+  h+='<div class="adl">Neural evaluation (White\u2019s view, pawns)</div>'+bar('Material',u.mat)+bar('Positional',u.pos)+bar('Total',u.tot)+
+   (r.fin!=null?'<div class="alg"><span>Network '+(r.nnue!=null?rvF(r.nnue):'')+'</span><span>Final '+rvF(r.fin)+'</span></div>':'');
+  h+='<details class="adt"><summary>All 8 network buckets</summary><table><tr><th>#</th><th>Material</th><th>Positional</th><th>Total</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table><div class="rl dim">The network picks one bucket from the number of pieces on the board (highlighted).</div></details>';
+ }else h+='<div class="rl dim">No neural breakdown here (the side to move is in check).</div>';
+ h+='<div class="adl">Search</div><div class="ast"><span><small>Depth</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>Nodes</small>'+rvN(top.nodes)+'</span><span><small>Speed</small>'+rvN(top.nps)+'/s</span><span><small>Hash</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
+ h+='<div class="adl">Best lines</div>'+L.map((x,i)=>{
+  const v=x.mate!=null?(x.mate*sg>0?'+M':'\u2212M')+Math.abs(x.mate):rvF(x.cp*sg/100),ln=rvLine(P,ply,x.pv.slice(0,8));
+  return '<div class="rl pv"><b class="alv">'+v+'</b> '+ln+'</div>'}).join('');
+ h+='<div class="rl dim">Stockfish 19 has only the neural evaluation: it does not report king safety, mobility or pawn structure.</div>';
+ return h;
 }
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}
@@ -354,7 +404,7 @@ function rvXShow(){
  const Qk=X.P[k],ek=X.E[k];
  if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · end of your line.</div>';
  else if(k===X.M.length)h+=rvNext(Qk,pl0+k,ek,'Engine expects')||'';
- rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;
+ rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
  rvGraph();rvVoice(vo);
 }
 /* evaluate the line's positions one at a time (the one on the board first) with the review's engine and settings */
