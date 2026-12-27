@@ -139,7 +139,7 @@ const Voice=(()=>{
     o: {key, kind:'sum'|'pos'|'move', nk: mistakes and blunders (sum), c: 0 best .. 5 blunder, -1 while the engine thinks,
         tag: 'forced'|'great'|'brilliant'|null (marks.js),
         sn: the move, alt: the engine's better move, mated: lets the other side force mate, missed: missed a forced mate,
-        why: the reasons [{side,kind,say,clips}], first: first move of the game, tryStart: first move of the user's own line, end: 'mate'|'draw'|'end'|''} */
+        why: the reasons [{side,kind,say,clips}], say: the whole comment in words (phone voice), first: first move of the game, tryStart: first move of the user's own line, end: 'mate'|'draw'|'end'|''} */
  let rvKey=null;
  function review(o){
   if(!o||o.key===rvKey)return;
@@ -155,14 +155,18 @@ const Voice=(()=>{
    const star=o.tag==='great'||o.tag==='brilliant',talk=big||L>=2||L>=1&&(star||c===3||c===0&&Math.random()<.6);
    if(talk){
     if(L>=2||L>=1&&big)out.push(move(o.sn));
-    /* a forced move gets no praise; the phone voice names a great or brilliant one, Kokoro has only "best move" for it */
-    if(star&&V.mode==='phone')out.push({ids:[],t:'A '+o.tag+' move.'});
-    else if(o.tag!=='forced')out.push(line(['rv_best','rv_excellent','rv_good','rv_inacc','rv_mistake','rv_blunder'][c]));
-    /* the reason (explain.js): the phone voice reads the sentence; Kokoro says it where there is a recording for it */
-    const phone=V.mode==='phone',why=(o.why||[]).filter(f=>phone||f.clips),told=(side,kind)=>phone&&why.some(f=>f.side===side&&(!kind||f.kind===kind));
-    if(o.mated&&!told('allow','mate'))out.push(line('rv_allowmate'));else if(o.missed&&!told('miss','mate'))out.push(line('rv_missmate'));
-    for(const f of why)out.push({ids:f.clips||[],t:f.say});
-    if(c>=3&&o.alt&&(c>=4||L>=1)&&!told('miss'))out.push(line('rv_better'),move(o.alt));
+    /* the phone voice reads the same comment as the card (explain.js); Kokoro joins its recordings */
+    if(V.mode==='phone'&&o.say)out.push({ids:[],t:o.say});
+    else{
+     /* a forced move gets no praise; Kokoro has only "best move" for a great or brilliant one */
+     if(star&&V.mode==='phone')out.push({ids:[],t:'A '+o.tag+' move.'});
+     else if(o.tag!=='forced')out.push(line(['rv_best','rv_excellent','rv_good','rv_inacc','rv_mistake','rv_blunder'][c]));
+     /* the reason (explain.js): the phone voice reads the sentence; Kokoro says it where there is a recording for it */
+     const phone=V.mode==='phone',why=(o.why||[]).filter(f=>phone||f.clips),told=(side,kind)=>phone&&why.some(f=>f.side===side&&(!kind||f.kind===kind));
+     if(o.mated&&!told('allow','mate'))out.push(line('rv_allowmate'));else if(o.missed&&!told('miss','mate'))out.push(line('rv_missmate'));
+     for(const f of why)out.push({ids:f.clips||[],t:f.say});
+     if(c>=3&&o.alt&&(c>=4||L>=1)&&!told('miss'))out.push(line('rv_better'),move(o.alt));
+    }
    }
   }
   if(o.end==='mate')out.push(line('rv_mate'));else if(o.end==='draw'&&L>=1)out.push(line('rv_draw'));

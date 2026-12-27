@@ -22,39 +22,46 @@ const T=(md,fen,played,best,reply,extra)=>ev(`T(${[md,fen,played,best,reply,extr
 const is=(name,got,...want)=>ok(name+': '+(got.join(' | ')||'(nothing)'),JSON.stringify(got)===JSON.stringify(want),got);
 
 /* ───── hung and missed pieces ───── */
-is('moved piece hung',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),'This hangs the knight on e5: fxe5 takes it.');
-is('another piece left hanging',T('flat','4k3/8/8/8/3b4/8/7K/R7 w - - 0 1','h2g2','a1d1 e8e7','d4a1'),'This leaves the rook on a1 hanging: Bxa1 takes it.');
-is('rook given for a bishop',T('flat','4k3/8/8/8/3b4/8/6P1/RK6 w - - 0 1','g2g3','a1a3 e8e7','d4a1 b1a1'),'This gives up the rook on a1 for a bishop: Bxa1.');
-is('free piece missed',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6'),'Missed a free bishop: Rxc5.');
-is('free piece with no earlier move',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6',{prev:null}),'Missed a free bishop: Rxc5.');
+is('moved piece hung',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),'That just hangs the knight on e5. fxe5 takes it.');
+is('another piece left hanging',T('flat','4k3/8/8/8/3b4/8/7K/R7 w - - 0 1','h2g2','a1d1 e8e7','d4a1'),'That leaves the rook on a1 hanging. Bxa1 takes it.');
+is('rook given for a bishop',T('flat','4k3/8/8/8/3b4/8/6P1/RK6 w - - 0 1','g2g3','a1a3 e8e7','d4a1 b1a1'),'That loses the exchange: the rook on a1 goes for a bishop. Bxa1 does it.');
+is('free piece missed',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6'),'You missed a free bishop on c5: Rxc5.');
+is('free piece with no earlier move',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6',{prev:null}),'You missed a free bishop on c5: Rxc5.');
 ok('recapture named',ev(`(()=>{const Q=P0('4k3/8/1b6/8/8/8/8/2R1K3 b - - 0 1');Q.b[2+3*8]='N';const pm=uci(Q,'b6c5'),P=apply(Q,pm);
- const bl=line(P,'c1c5 e8d7');return Explain.why({P,m:uci(P,'e1e2'),prev:{P:Q,m:pm},best:bl[0],bestLine:bl,replyLine:line(apply(P,uci(P,'e1e2')),'c5b6'),drop:400}).map(f=>Explain.text(f)).join()})()`)==='Missed the recapture on c5: Rxc5.');
+ const bl=line(P,'c1c5 e8d7');return Explain.why({P,m:uci(P,'e1e2'),prev:{P:Q,m:pm},best:bl[0],bestLine:bl,replyLine:line(apply(P,uci(P,'e1e2')),'c5b6'),drop:400}).map(f=>Explain.text(f)).join()})()`)==='You should have taken back on c5: Rxc5.');
 /* ───── tactics along the line ───── */
-is('missed fork',T('flat','r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1','e1e2','d5c7 e8d7 c7a8','e8d7'),'Missed a fork: Nc7+ hits the king and the rook.');
-is('allowed fork',T('flat','4k3/8/8/8/1n6/8/8/R3K2R w - - 0 1','h1h2','e1d2 e8d7','b4c2 e1d2 c2a1'),'This allows a fork: Nc2+ hits the king and the rook.');
-is('missed skewer',T('flat','q3k3/8/8/8/8/8/8/4K2R w - - 0 1','e1e2','h1h8 e8d7 h8a8','e8d7'),'Missed a skewer: Rh8+ wins the queen behind the king.');
-is('missed pin',T('flat','4k3/8/2q5/8/P7/8/8/4KB2 w - - 0 1','e1e2','f1b5 c6b5 a4b5','e8d7'),'Missed a pin: Bb5 pins the queen to the king.');
-is('missed discovered check',T('flat','4k3/8/8/8/4N3/8/q7/4RK2 w - - 0 1','f1g1','e4c3 e8d7 c3a2','a2b2'),'Missed a discovered check: Nc3+.');
-is('a tactic with no name is shown as its moves',T('flat','3rk3/8/8/3B4/1b6/2N5/1P6/6K1 w - - 0 1','g1h1','d5b3 e8e7','b4c3 b2c3 d8d5'),'This loses material: Bxc3 bxc3 Rxd5.');
+is('missed fork',T('flat','r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1','e1e2','d5c7 e8d7 c7a8','e8d7'),'You missed a fork: Nc7+ hits the king and the rook.');
+is('allowed fork',T('flat','4k3/8/8/8/1n6/8/8/R3K2R w - - 0 1','h1h2','e1d2 e8d7','b4c2 e1d2 c2a1'),'That walks into a fork: Nc2+ hits the king and the rook.');
+is('missed skewer',T('flat','q3k3/8/8/8/8/8/8/4K2R w - - 0 1','e1e2','h1h8 e8d7 h8a8','e8d7'),'You missed a skewer: Rh8+ wins the queen behind the king.');
+is('missed pin',T('flat','4k3/8/2q5/8/P7/8/8/4KB2 w - - 0 1','e1e2','f1b5 c6b5 a4b5','e8d7'),'You missed a pin: Bb5 pins the queen to the king.');
+is('missed discovered check',T('flat','4k3/8/8/8/4N3/8/q7/4RK2 w - - 0 1','f1g1','e4c3 e8d7 c3a2','a2b2'),'You missed a discovered check: Nc3+.');
+is('a tactic with no name is shown as its moves',T('flat','3rk3/8/8/3B4/1b6/2N5/1P6/6K1 w - - 0 1','g1h1','d5b3 e8e7','b4c3 b2c3 d8d5'),'That loses a knight: Bxc3 bxc3 Rxd5.');
 /* ───── mates and stalemate ───── */
-is('missed mate',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a8','g8f8'),'Missed checkmate: Ra8#.');
-is('allowed mate',T('flat','rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2','g2g4','b1c3','d8h4'),'This allows checkmate: Qh4#.');
-is('mate in two from the engine',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a7','g8f8',{mateBefore:2}),'Missed checkmate: Ra8#.');
-is('mate in three from the engine',T('flat','4k3/8/8/8/8/8/8/R3K2R w - - 0 1','e1e2','h1h7','e8d8',{mateBefore:3}),'Missed mate in 3, starting with Rh7.');
-is('stalemate',T('flat','7k/8/8/6Q1/8/8/8/4K3 w - - 0 1','g5g6','g5e7','',{drop:900}),'This is stalemate: the game is drawn.');
+is('missed mate',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a8','g8f8'),'You missed a back-rank mate: Ra8#.');
+is('allowed mate',T('flat','rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2','g2g4','b1c3','d8h4'),'That walks into checkmate: Qh4#.');
+is('mate in two from the engine',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a7','g8f8',{mateBefore:2}),'You missed a back-rank mate: Ra8#.');
+is('mate in three from the engine',T('flat','4k3/8/8/8/8/8/8/R3K2R w - - 0 1','e1e2','h1h7','e8d8',{mateBefore:3}),'You missed a mate in 3, starting with Rh7.');
+is('stalemate',T('flat','7k/8/8/6Q1/8/8/8/4K3 w - - 0 1','g5g6','g5e7','',{drop:900}),'That is stalemate, so the game is only a draw.');
 /* ───── staying quiet ───── */
 is('an even trade is not a hung piece',T('flat','4k3/8/5p2/4n3/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),);
 is('nothing without the engine agreeing',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2','f6e5',{drop:40}),);
 is('nothing when the best line loses the same',T('flat','4k3/8/8/8/3b4/8/7K/R7 w - - 0 1','h2g2','h2h3 d4a1','d4a1'),);
-is('a pawn is not worth a sentence',T('flat','4k3/8/5p2/8/8/8/4P3/4K3 w - - 0 1','e2e4','e1d2','e8d7'),);
+is('a quiet pawn move earns no sentence',T('flat','4k3/8/5p2/8/8/8/4P3/4K3 w - - 0 1','e2e4','e1d2','e8d7'),);
+/* ───── pawns, a trapped piece, the wording ───── */
+const dp='4k3/8/8/3p4/8/8/4P3/4K3 w - - 0 1';
+is('a pawn given away',T('flat',dp,'e2e4','e1d2 e8d7','d5e4',{drop:120}),'That just drops the pawn on e4. dxe4 takes it.');
+is('a free pawn missed',T('flat','4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1','e1d2','e4d5 e8d7','d5d4',{drop:120}),'You missed a free pawn on d5: exd5.');
+is('a pawn needs the engine to agree too',T('flat',dp,'e2e4','e1d2 e8d7','d5e4',{drop:50}),);
+is('a small drop never names a piece',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5',{drop:100}),);
+is('a trapped piece missed',T('flat','4k3/8/8/6p1/7b/8/5PP1/4K3 w - - 0 1','e1d2','g2g3 h4g3 f2g3','g5g4'),'You missed a chance to trap the bishop: g3.');
 /* ───── the other surfaces use their own moves ───── */
 const seam='4k3/8/8/8/r1P5/8/6N1/4K3 w - - 0 1';
-is('cylinder: hung across the seam',T('cyl',seam,'g2h4','e1d2 e8d7','a4h4'),'This hangs the knight on h4: Rxh4 takes it.');
+is('cylinder: hung across the seam',T('cyl',seam,'g2h4','e1d2 e8d7','a4h4'),'That just hangs the knight on h4. Rxh4 takes it.');
 ok('the same move is safe on the classical board',ev(`(()=>{const P=P0('${seam}');return !legal(apply(P,uci(P,'g2h4'))).some(m=>sq(m.tx,m.ty)==='h4')})()`));
-is('bounce sides: hung off the wall',T('bs','4k3/8/8/5b2/8/8/8/K3N3 w - - 0 1','e1g2','a1a2 e8d7','f5g2'),'This hangs the knight on g2: Bxg2 takes it.');
+is('bounce sides: hung off the wall',T('bs','4k3/8/8/5b2/8/8/8/K3N3 w - - 0 1','e1g2','a1a2 e8d7','f5g2'),'That just hangs the knight on g2. Bxg2 takes it.');
 ok('the bounce is needed for it',ev(`(()=>{const P=P0('4k3/8/8/5b2/8/8/8/K3N3 w - - 0 1');return !legal(apply(P,uci(P,'e1g2'))).some(m=>sq(m.tx,m.ty)==='g2')})()`));
 const top='7k/8/2B3n1/8/8/8/8/K7 w - - 0 1';
-is('bounce all: missed capture off the top wall',T('ba',top,'a1b1','c6g6 h8g7','g6e5'),'Missed a free knight: Bxg6.');
+is('bounce all: missed capture off the top wall',T('ba',top,'a1b1','c6g6 h8g7','g6e5'),'You missed a free knight on g6: Bxg6.');
 ok('that capture does not exist with side walls only',ev(`(()=>{mode='bs';const r=!legal(P0('${top}')).some(m=>sq(m.tx,m.ty)==='g6');mode='flat';return r})()`));
 
 /* ───── with the built-in engine's own moves, as on the variant surfaces ───── */
@@ -66,7 +73,7 @@ const built=(md,fen,u)=>ev(`built('${md}','${fen}','${u}')`);
 (async()=>{
  for(const md of['flat','cyl','bs','ba']){
   const r=await built(md,'r3k3/8/8/3N4/8/8/5PPP/6K1 w q - 0 1','g1f1');
-  ok(md+' engine: missed fork: '+r.join(' | '),r.join()==='Missed a fork: Nc7+ hits the king and the rook.',r);
+  ok(md+' engine: missed fork: '+r.join(' | '),r.join()==='You missed a fork: Nc7+ hits the king and the rook.',r);
  }
  const h=await built('cyl',seam,'g2h4');ok('cylinder engine: hung across the seam: '+h.join(' | '),h.some(t=>/knight on h4/.test(t)),h);
  /* the engine's own move is never explained as a mistake, and random games never throw */
@@ -81,7 +88,7 @@ const built=(md,fen,u)=>ev(`built('${md}','${fen}','${u}')`);
      if(!a||!b){G=Q;return null}
      const bestLine=await Explain.extend(P,a.move,search),replyLine=await Explain.extend(Q,b.move,search),drop=a.cp+b.cp;
      const f=Explain.why({P,m,best:a.move,bestLine,replyLine,drop}).map(f=>Explain.text(f));
-     const self=Explain.why({P,m:a.move,best:a.move,bestLine,replyLine:bestLine.slice(1),drop:0}).filter(x=>x.side==='miss');
+     const self=Explain.why({P,m:a.move,best:a.move,bestLine,replyLine:bestLine.slice(1),drop:900}).filter(x=>x.side==='miss');
      G=Q;return{f,self:self.length,drop}})()`);
     if(!r)continue;asked++;if(r.f.length)said++;if(r.self)blamed.push(md+' '+i);
    }
@@ -89,6 +96,23 @@ const built=(md,fen,u)=>ev(`built('${md}','${fen}','${u}')`);
  }catch(e){err=e.stack}
  ok('random games run clean ('+said+' of '+asked+' moves explained)'+(err?': '+err:''),!err);
  ok('the engine\'s own move is never called a miss',!blamed.length,blamed);
+ /* ───── the wording ───── */
+ const F="{side:'allow',kind:'hang',a:'knight',on:'e5',moves:['fxe5']}";
+ const four=ev(`[0,1,2,3].map(v=>Explain.text(${F},null,null,false,{v}))`);
+ ok('the same finding is said four ways',new Set(four).size===4,four);
+ ok('a position keeps its wording',ev(`Explain.text(${F},null,null,false,{v:5})===Explain.text(${F},null,null,false,{v:5})`));
+ ok('spoken without the notation tail: '+ev(`Explain.text(${F},x=>x,' ',true)`),ev(`Explain.text(${F},x=>x,' ',true)`)==='That just hangs the knight on e5.');
+ ok('a blunder is called one',[0,1,2,3].every(v=>/blunder/i.test(ev(`Explain.verdict(5,${v})`))));
+ ok('the better move is named',ev("Explain.better(5,0,'Be3')")==='Be3 was the move.'&&/Be3/.test(ev("Explain.verdict(1,0,'Be3')")));
+ /* every wording of every finding fills all its blanks */
+ const holes=ev(`(()=>{const out=[],base={a:'rook',b:'knight',on:'d4',n:2,what:'a knight',moves:['Nc7+']};
+  for(const side of['allow','miss'])for(const kind of['mate','hang','leave','cheap','pawn','free','recapture','winning','fork','pin','skewer','discovered','discheck','trap','promo','material','stalemate'])
+   for(const back of[false,true])for(const n of[1,3])for(const a of['rook','queen'])for(let v=0;v<5;v++){
+    const t=Explain.text({...base,side,kind,back,n,a},null,null,false,{v,who:'White'});
+    const onlyOne=(side==='miss'&&['hang','leave','cheap','pawn'].includes(kind))||(side==='allow'&&['free','recapture','winning'].includes(kind));
+    if(!onlyOne&&(!t||/[{}]|undefined/.test(t)))out.push(side+' '+kind+' '+v+': '+t)}
+  return out})()`);
+ ok('no wording has a hole in it',!holes.length,holes.slice(0,5));
  /* ───── the opening's name in review ───── */
  ev(`mode='flat';function op(us){const Ps=[parseFEN(START).s];for(const m of line(Ps[0],us))Ps.push(apply(Ps[Ps.length-1],m));return rvOpening(Ps)}`);
  const naj=ev("op('e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6')");
