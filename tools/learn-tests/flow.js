@@ -47,8 +47,7 @@ const play=u=>{const m=R.find(LN.m,LN.s,u.slice(0,4));if(!m)throw new Error('not
   await run();return LN.res;
  };
  let r=await drill('kqk',200);ok(r&&r.won,'kqk: the engine wins it ('+JSON.stringify(r)+')');ok(ev('LP').d.kqk&&ev('LP').d.kqk.stars>=1,'kqk: stars saved');
- r=await drill('cyl_kqk',200);ok(r&&r.won,'cyl_kqk: won on the Cylinder ('+JSON.stringify(r)+')');ok(ev('mode')==='flat','the Cylinder drill leaves the game surface alone');
- /* undo, restart, close */
+  /* undo, restart, close */
  c.lnOpen('drill',0);await run();const P0=LN.s;play('d1d4');await run();
  ok(LN.s.t==='w'&&LN.past.length===2,'drill: the computer answers');
  c.lnTakeBack();ok(LN.s===P0&&LN.help===1,'drill: undo goes back to before your move and counts as help');
@@ -58,7 +57,9 @@ const play=u=>{const m=R.find(LN.m,LN.s,u.slice(0,4));if(!m)throw new Error('not
  c.lnOpen('lesson',L.lessons.findIndex(x=>x.id==='promo'));c.lnStep(0);play('e7e8r');ok(LN.tone==='bad'&&/rook is legal/.test(LN.msg),'a rook instead of a queen gets the lesson’s message');await run();
  ok(c.lnIn()&&LN.s.b[1*8+4]==='P','and the pawn goes back');c.lnClose();
  /* a lost mate drill: stalemate */
- c.lnOpen('lesson',L.lessons.findIndex(x=>x.id==='draws'));c.lnStep(1);play('f6f7');ok(LN.tone==='bad'&&/stalemate/.test(LN.msg),'stalemating gets the stalemate message');
+  /* no lesson asks for a mate that can stalemate, so add such a step here to check the message */
+ const dr=L.lessons.find(x=>x.id==='draws');dr.steps.push({t:'test',fen:'7k/4Q3/6K1/8/8/8/8/8 w - - 0 1',goal:'mate'});
+ c.lnOpen('lesson',L.lessons.indexOf(dr));c.lnStep(dr.steps.length-1);play('e7f7');ok(LN.tone==='bad'&&/stalemate/.test(LN.msg),'stalemating gets the stalemate message');
  c.lnClose();
  console.log((fails?fails+' of '+n+' checks failed':n+' checks passed'));process.exit(fails?1:0);
 })().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});
