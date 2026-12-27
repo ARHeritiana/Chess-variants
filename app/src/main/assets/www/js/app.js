@@ -895,12 +895,14 @@ async function giveHint(){
  if(s!==s0||!u||over)return;
  sel=null;HINT=[u.fx,u.fy,u.tx,u.ty];draw();
 }
-function arrowAt(a,col){
+function arrowAt(a,col,k){
+ k=k==null?1:k;
  const f=dc(a[0],a[1]),t=dc(a[2],a[3]),x1=P+(f[0]+.5)*C,y1=P+(f[1]+.5)*C,x2=P+(t[0]+.5)*C,y2=P+(t[1]+.5)*C;
  const g=Math.atan2(y2-y1,x2-x1),hl=C*.36,ex=x2-Math.cos(g)*hl*.8,ey=y2-Math.sin(g)*hl*.8;
- ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=C*.13;ctx.lineCap='round';
+ ctx.save();ctx.globalAlpha=k<1?.3+.5*k:.85;ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=C*.13*(k<1?.45+.55*k:1);ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(ex,ey);ctx.stroke();
- ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-Math.cos(g-.5)*hl,y2-Math.sin(g-.5)*hl);ctx.lineTo(x2-Math.cos(g+.5)*hl,y2-Math.sin(g+.5)*hl);ctx.closePath();ctx.fill();ctx.restore();
+ const h2=k<1?hl*(.6+.4*k):hl;
+ ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-Math.cos(g-.5)*h2,y2-Math.sin(g-.5)*h2);ctx.lineTo(x2-Math.cos(g+.5)*h2,y2-Math.sin(g+.5)*h2);ctx.closePath();ctx.fill();ctx.restore();
 }
 function drawHint(){if(HINT&&!(typeof RV!=='undefined'&&RV.on))arrowAt(HINT,TH.pal.b||'#2e9e5b')}
 document.getElementById('ht').onclick=giveHint;
