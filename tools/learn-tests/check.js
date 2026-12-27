@@ -12,12 +12,26 @@ const mate=(m,Q)=>R.check(m,Q,Q.t==='w')&&!R.legal(m,Q).length;
 const stale=(m,Q)=>!R.check(m,Q,Q.t==='w')&&!R.legal(m,Q).length;
 const solves=(m,st,P,u)=>{const mv=R.find(m,P,u);if(!mv)return false;const Q=R.apply(P,mv);return st.ok?st.ok.includes(u):st.goal==='mate'?mate(m,Q):R.check(m,Q,Q.t==='w')};
 const allU=(m,P)=>{const o=[];for(const a of R.legal(m,P)){const u=R.toU(a),p=P.b[a.fy*8+a.fx];if((p==='P'&&a.ty===0)||(p==='p'&&a.ty===7))for(const z of'qrbn')o.push(u+z);else o.push(u)}return o};
+/* a position that cannot come up in a game: the side that has just moved is still in check (the side to move could take
+   its king), more than two pieces give check, or more pieces or pawns than a side starts with */
+const impossible=(m,P)=>{
+ const why=[],cnt=f=>P.b.filter(x=>x&&f(x)).length,W=x=>x<'a';
+ if(R.check(m,P,P.t!=='w'))why.push('the side that has just moved is in check, so its king could be taken');
+ for(const [s,f] of[['White',W],['Black',x=>!W(x)]]){
+  if(cnt(x=>f(x))>16)why.push(s+' has more than 16 pieces');
+  if(cnt(x=>f(x)&&/p/i.test(x))>8)why.push(s+' has more than 8 pawns');
+ }
+ /* count the checkers: remove each enemy piece in turn and see whether the check goes */
+ if(R.check(m,P,P.t==='w')){let k=0;for(let i=0;i<64;i++){const x=P.b[i];if(!x||/k/i.test(x)||W(x)===(P.t==='w'))continue;const b=P.b.slice();b[i]=null;if(!R.check(m,{...P,b},P.t==='w'))k++}if(k>2)why.push('more than two pieces give check')}
+ return why;
+};
 const ids=new Set();
 for(const ls of L.lessons){
  ok(!ids.has(ls.id),'duplicate id '+ls.id);ids.add(ls.id);
  ls.steps.forEach((st,i)=>{
   const tag=ls.id+' step '+(i+1),m=ls.m,f=R.fen(st.fen);
   ok(!!f,tag+': bad FEN');if(!f)return;const P=f.s;
+  for(const w of impossible(m,P))ok(false,tag+': impossible position: '+w);
   ok(st.t&&st.t.length<=480,tag+': text missing or longer than the lesson card fits');
   if(st.show){const [x,y]=xy(st.show),p=P.b[y*8+x];ok(p&&((p<'a')===(P.t==='w')),tag+': no piece of the side to move on '+st.show);ok(R.legal(m,P).some(a=>a.fx===x&&a.fy===y),tag+': '+st.show+' has no moves')}
   for(const q of st.hl||[]){const [x,y]=xy(q);ok(x>=0&&x<8&&y>=0&&y<8,tag+': bad square '+q)}
@@ -54,6 +68,7 @@ ok(R.with('flat',()=>R.c.insuffB(R.fen('8/8/3k4/8/8/4N3/3K4/8 w - - 0 1').s.b)),
 for(const d of L.drills){
  ok(!ids.has(d.id),'duplicate id '+d.id);ids.add(d.id);
  const f=R.fen(d.fen);ok(!!f,d.id+': bad FEN');if(!f)continue;
+ for(const w of impossible(d.m,f.s))ok(false,d.id+': impossible position: '+w);
  ok(R.legal(d.m,f.s).length>0&&!R.check(d.m,f.s,f.s.t!=='w'),d.id+': start position is not playable');
  ok(['mate','promote','hold'].includes(d.goal),d.id+': unknown goal');
  ok(d.goal!=='mate'||d.par>0,d.id+': a mate drill needs par');
