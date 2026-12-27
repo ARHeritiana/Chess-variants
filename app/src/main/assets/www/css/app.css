@@ -478,6 +478,7 @@ html.home{overflow:hidden}
 
 /* advanced analysis panel (review) */
 .rvadv{padding:8px 10px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:13px;line-height:1.4;margin-bottom:8px}
+.rvadv.old{opacity:.45}
 .rvadv .adl{margin:8px 0 3px;font:700 10px/1.2 var(--fu);letter-spacing:.05em;text-transform:uppercase;opacity:.65}.rvadv .adl:first-child{margin-top:0}
 .rvadv .awdl{display:flex;height:20px;border-radius:5px;overflow:hidden;border:1px solid rgba(128,128,128,.55);font:700 11px/20px var(--fm);text-align:center}
 .rvadv .awdl i{font-style:normal;overflow:hidden}.rvadv .aw{background:#f4f2ea;color:#1f1f1f}.rvadv .ad{background:#9a9a9a;color:#111}.rvadv .ab{background:#2b2b2b;color:#f4f2ea}
