@@ -107,9 +107,11 @@ async function rvEval1(eg,P,ply,hist,mv,net){
   const a=await Maia.analyse(net||RV.ml,hist,L,mv),m1=mate1(P,L),sc=m1?100:(a.wdl[0]+a.wdl[1]/2)*100;
   return{ev:w?sc:100-sc,best:a.best,ex:{m1,wdl:w?a.wdl:[a.wdl[2],a.wdl[1],a.wdl[0]],pp:a.pPlayed,rank:a.rank,bp:a.best&&a.best.p}};
  }
- const r=await Eng.searchAsync(mode,P,{ms:[150,350,900][RV.q]}),wp=SF.winPct({cp:r.cp});
- return{ev:w?wp:100-wp,best:r.move,ex:{cp:w?r.cp:-r.cp}};
+ const r=await Eng.searchAsync(mode,P,{ms:[150,350,900][RV.q]}),mt=rvMateIn(r.cp),wp=SF.winPct({cp:r.cp,mate:mt});
+ return{ev:w?wp:100-wp,best:r.move,ex:mt==null?{cp:w?r.cp:-r.cp}:{cp:null,mate:w?mt:-mt}};
 }
+/* the built-in engine reports a forced mate as a score near 30000 (30000 minus the plies to it): moves to mate, or null */
+const rvMateIn=cp=>cp!=null&&Math.abs(cp)>29000?Math.sign(cp)*Math.max(1,Math.ceil((30000-Math.abs(cp))/2)):null;
 /* grade a move from position P: e0 / e1 are the evaluations before and after it.
    A move that lets the opponent force mate, when no mate was forced before, is at least a mistake, whatever the win % says. */
 function rvGrade(P,e0,e1,mv){
@@ -165,6 +167,7 @@ function rvStage(st){
 function rvShow(){
  const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
  const f=v=>v==null?'\u2013':Math.round(v),row=(l,a,b,c)=>'<span style="color:'+c+'"><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+a+'</b><b>'+b+'</b>';
+ const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?'Opening: <b>'+op.eco+'</b> '+op.name:'';
  const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>accuracy</small></div>';
  $r('rvAcc').innerHTML=card('White',d.acc[0])+card('Black',d.acc[1]);
  $r('rvS').innerHTML='<span></span><b>White</b><b>Black</b>'+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('');
@@ -202,9 +205,85 @@ function rvLine(P,ply,uci){
  }
  return out.join(' ');
 }
+/* ───── why a move was bad (explain.js) ─────
+   Worked out when the move is first shown. Stockfish's lines are already in the analysis; the built-in engine gives one
+   move at a time, so its lines take a few short searches (also used under Maia, which does not search). */
+const RVWHY=new WeakMap();/* the evaluation after the move -> {v: findings, undefined while being worked out} */
+const rvUci=(P,pv)=>{const out=[];let st=P;for(const u of pv||[]){const m=Explain.find(st,SF.fromUci(u));if(!m)break;out.push(m);st=apply(st,m)}return out};
+function rvWhyInput(P,mv,prev,e0,e1){
+ const s=P.t==='w'?1:-1,x0=e0.ex||{},x1=e1.ex||{},m0=x0.mate!=null?x0.mate*s:0,m1=x1.mate!=null?x1.mate*s:0;
+ const v=(x,m)=>x.mate!=null?Math.sign(m)*1e4:x.cp!=null?x.cp*s:x.term==='\u00BD\u2013\u00BD'?0:null,v0=v(x0,m0),v1=v(x1,m1);
+ return{P,m:mv,prev,best:e0.best,drop:v0==null||v1==null?null:v0-v1,
+  mateBefore:m0>0?m0:null,mating:m1>0,mateAfter:m1<0?-m1:null,lost:m0<0};
+}
+/* findings for a move graded c, or undefined while they are being worked out (done() is then called when they are there) */
+function rvWhy(P,mv,prev,e0,e1,c,done){
+ const eg=rvEngine(),x0=e0.ex||{},x1=e1.ex||{},key=e1.ex,mate=x0.mate!=null||x1.mate!=null;
+ RV.whyAt=key;
+ if(!key||c<1||c<3&&!mate)return[];
+ let h=RVWHY.get(key);if(h)return h.v;
+ const keep=f=>c>=3?f:f.filter(z=>z.kind==='mate');
+ if(eg==='sf'){
+  let v=[];
+  try{const I=rvWhyInput(P,mv,prev,e0,e1),Q=apply(P,mv);
+   I.bestLine=x0.pv&&x0.pv.length?rvUci(P,x0.pv):e0.best?[e0.best]:[];
+   I.replyLine=x1.pv&&x1.pv.length?rvUci(Q,x1.pv):e1.best?[e1.best]:[];
+   v=keep(Explain.why(I))}catch(e){console.error(e)}
+  RVWHY.set(key,{v});return v;
+ }
+ if(RV.ff)return[];/* moves only passing by */
+ RVWHY.set(key,h={v:undefined});
+ const tok=RV.tok,stale=()=>tok!==RV.tok||!RV.on||RV.whyAt!==key,
+  search=st=>Eng.searchAsync(mode,st,{ms:200,maxDepth:64,noise:0});
+ (async()=>{
+  const I=rvWhyInput(P,mv,prev,e0,e1),Q=apply(P,mv);let best=e0.best,reply=e1.best;
+  if(eg==='mj'){/* Maia's move is the likely one, not the best one: the built-in engine judges instead */
+   const a=await search(P);if(stale())return null;
+   const b=legal(Q).length?await search(Q):null;if(stale())return null;
+   const t0=rvMateIn(a&&a.cp),t1=rvMateIn(b&&b.cp);
+   I.best=best=a&&a.move;reply=b&&b.move;I.drop=a&&b?a.cp+b.cp:null;
+   I.mateBefore=t0>0?t0:null;I.lost=t0<0;I.mateAfter=t1>0?t1:null;I.mating=t1<0;
+  }
+  I.bestLine=best?await Explain.extend(P,best,search,stale):[];if(!I.bestLine)return null;
+  I.replyLine=reply?await Explain.extend(Q,reply,search,stale):[];if(!I.replyLine)return null;
+  return keep(Explain.why(I));
+ })().then(v=>{
+  if(!v){RVWHY.delete(key);return}
+  h.v=v;if(!stale())done();
+ }).catch(e=>{if(String(e&&e.message)==='cancelled')RVWHY.delete(key);else{console.error(e);h.v=[];if(!stale())done()}});
+ return undefined;
+}
+/* the findings as the voice takes them: words for the phone's voice and, for your own moves against the computer,
+   the recorded coach lines that fit ("that move leaves your knight on e5") */
+function rvWhyVoice(why,P){
+ const L={pawn:'p',knight:'n',bishop:'b',rook:'r',queen:'q'},mine=vsAI&&!net&&(P.t==='w')===hw,S=typeof sanWords==='function'?sanWords:x=>x;
+ return(why||[]).map(f=>{
+  const p=L[f.a];let clips=null;
+  if(mine&&p&&(f.kind==='hang'||f.kind==='leave'))clips=['co_hung_'+p+'-0','sq-'+f.on,'co_hung2-0'];
+  else if(mine&&p&&(f.kind==='free'||f.kind==='recapture'||f.kind==='winning'))clips=['co_miss_'+p+'-0','sq-'+f.on];
+  return{side:f.side,kind:f.kind,clips,say:Explain.text(f,S,', ',true)};
+ });
+}
+/* the move shown was repainted because its reason arrived: keep a piece the user has picked up */
+function rvRepaint(){if(RV.stage==='sum')return;const keep=RV.sel;if(RV.x)rvXShow();else rvView();RV.sel=keep;draw()}
+/* ───── the opening's name, from the explorer's book (explore.js): Classical games from the usual start position ─────
+   POS: the positions up to the one shown. The name is that of the last named position passed, so transpositions count;
+   here: the position shown is still in the named lines; left: the move just shown is the one that left them. */
+function rvOpening(POS){
+ if(mode!=='flat'||typeof xpBook!=='function'||POS.length<2)return null;
+ const B=xpBook();if(!B||xpKey(POS[0])!==xpKey(parseFEN(START).s))return null;
+ let e=-1;for(let i=1;i<POS.length;i++){const g=B.get(xpKey(POS[i]));if(g&&g.e>=0)e=g.e}
+ if(e<0)return null;
+ const here=!!B.get(xpKey(POS[POS.length-1]));
+ return{...xpName(e),here,left:!here&&!!B.get(xpKey(POS[POS.length-2]))};
+}
+function rvOpLine(POS){
+ const o=rvOpening(POS);if(!o||!o.here&&!o.left)return'';
+ return'<div class="rl dim">'+(o.left?'Out of book. ':'')+'Opening: <b>'+o.eco+'</b> '+o.name+'</div>';
+}
 /* the card for one move: P is the position it was played from, e0 / e1 the evaluations before and after.
    real: a move of the game (Maia's "% of players" is known for it); otherwise a move of the user's own line. */
-function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
+function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev){
  const eg=rvEngine(),num=((pl>>1)+1)+(pl%2?'… ':'. ');
  let h='',arrow=null,arrow2=null,c=-1;
  if(!e1||!e0){
@@ -213,10 +292,13 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
  }
  const g=rvGrade(P,e0,e1,mv),ex=e0.ex||{},bm=e0.best;c=g.c;
  const lossT=g.l>=1?' <span class="dim">(−'+g.l.toFixed(0)+'% win chance)</span>':'';
+ const why=rvWhy(P,mv,prev,e0,e1,c,rvRepaint),said=(side)=>why&&why.some(f=>f.kind==='mate'&&f.side===side);
+ const whyH=why===undefined?(c>=3?'<div class="rl dim">Looking for the reason…</div>':''):why.map(f=>'<div class="rl why">'+Explain.text(f)+'</div>').join('');
  h='<div class="rh"><span class="bdg" style="background:'+CLS[c][1]+'">'+CLS[c][3]+'</span><div><b>'+num+sn+'</b> · <b style="color:'+CLS[c][1]+'">'+CLS[c][0]+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?'White':'Black')+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
   if(real){h+='<div class="rl">'+Math.round(ex.pp*100)+'% of Maia '+RV.ml+' players would play '+sn.replace(/[+#]$/,'')+'.</div>'}
   if(bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">The most likely move was <b>'+b+'</b> ('+Math.round((ex.bp||0)*100)+'%).</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
+  h+=whyH;
  }else{
   const alt=bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
   h+='<div class="rl">'+[
@@ -226,13 +308,14 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real){
    'An inaccuracy. <b>'+alt+'</b> was better.',
    'A mistake. <b>'+alt+'</b> was better.',
    'A blunder. <b>'+alt+'</b> was best.'][c]+'</div>';
+  h+=whyH;
   if(alt){arrow=[bm.fx,bm.fy,bm.tx,bm.ty];if(c>=3)arrow2=[mv.fx,mv.fy,mv.tx,mv.ty]}
-  if(c>=3&&g.matedA){h+='<div class="rl"><b>This lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>'}
-  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')){h+='<div class="rl"><b>This missed a forced mate.</b></div>'}
+  if(c>=3&&g.matedA&&!said('allow')){h+='<div class="rl"><b>This lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>'}
+  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')&&!said('miss')){h+='<div class="rl"><b>This missed a forced mate.</b></div>'}
  }
  /* for the voice: the engine's better move (Maia's most likely move is not a better one) */
  const better=eg!=='mj'&&bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
- return{h,arrow,arrow2,c,alt:better,mated:c>=3&&!!g.matedA,missed:c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')};
+ return{h,arrow,arrow2,c,why:rvWhyVoice(why,P),pending:why===undefined,alt:better,mated:c>=3&&!!g.matedA,missed:c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')};
 }
 /* what the engine expects next from position Q (e = its evaluation) */
 function rvNext(Q,pl,e,lead){
@@ -252,10 +335,10 @@ function rvView(){
  if(RV.stage==='sum'){rvAdvUpdate();st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
  let h='',arrow=null,arrow2=null,vo={key:'g|'+RV.gid+RV.key+'|'+i,kind:'pos'};
  if(j>=0){
-  const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true);
+  const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true,j>0?{P:RV.POS[j-1],m:RV.MV[j-1]}:null);
   st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+sans[j];
-  h=r.h;arrow=r.arrow;arrow2=r.arrow2;
-  vo={key:vo.key,kind:'move',c:r.c,sn:sans[j],alt:r.alt,mated:r.mated,missed:r.missed,first:j===0,end:i===n-1?(d.ex[i].term?(/\u00BD/.test(d.ex[i].term)?'draw':'mate'):'end'):''};
+  h=r.h+rvOpLine(RV.POS.slice(0,i+1));arrow=r.arrow;arrow2=r.arrow2;
+  vo={key:vo.key,kind:'move',c:r.pending?-1:r.c,why:r.why,sn:sans[j],alt:r.alt,mated:r.mated,missed:r.missed,first:j===0,end:i===n-1?(d.ex[i].term?(/\u00BD/.test(d.ex[i].term)?'draw':'mate'):'end'):''};
   if(rvEngine()!=='mj'){
    const ex=d.ex[j],ln=r.c>0&&ex.pv&&ex.pv.length>1?rvLine(RV.POS[j],pl,ex.pv):'';
    if(ln)h+='<div class="rl dim pv">Best line: '+ln+'</div>';
@@ -432,8 +515,8 @@ function rvXShow(){
   h='<div class="rh"><div><b>Start of your line</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
   RV.cur={ev:X.E[0]&&X.E[0].ev,mv:null,c:-1};st.textContent='Your line';
  }else{
-  const j=k-1,pl=pl0+j,r=rvMoveCard(X.P[j],X.P[k],pl,X.S[j],X.M[j],X.E[j],X.E[k],false);
-  h=r.h;arrow=r.arrow;arrow2=r.arrow2;vo={key:vo.key,kind:'move',c:r.c,sn:X.S[j],alt:r.alt,mated:r.mated,missed:r.missed,tryStart:k===1};
+  const j=k-1,pl=pl0+j,r=rvMoveCard(X.P[j],X.P[k],pl,X.S[j],X.M[j],X.E[j],X.E[k],false,j>0?{P:X.P[j-1],m:X.M[j-1]}:X.b>0?{P:RV.POS[X.b-1],m:RV.MV[X.b-1]}:null);
+  h=r.h+rvOpLine(RV.POS.slice(0,X.b+1).concat(X.P.slice(1,k+1)));arrow=r.arrow;arrow2=r.arrow2;vo={key:vo.key,kind:'move',c:r.pending?-1:r.c,why:r.why,sn:X.S[j],alt:r.alt,mated:r.mated,missed:r.missed,tryStart:k===1};
   if(r.c>=0&&rvEngine()!=='mj'&&r.c>0){const e0=X.E[j];if(e0&&e0.ex&&e0.ex.pv&&e0.ex.pv.length>1)h+='<div class="rl dim pv">Best line: '+rvLine(X.P[j],pl,e0.ex.pv)+'</div>'}
   RV.cur={ev:X.E[k]?X.E[k].ev:null,mv:X.M[j],c:r.c};st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+X.S[j];
  }

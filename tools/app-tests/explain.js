@@ -1,0 +1,101 @@
+/* Checks the reasons Game review gives for a bad move (explain.js) with the app's own rules, outside a browser, on all four
+   surfaces, and the opening names. node tools/app-tests/explain.js  (exits 1 on a failure) */
+const vm=require('vm'),fs=require('fs');
+const W=require('path').join(__dirname,'../../app/src/main/assets/www/js/');
+const store={},ls={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
+function stub(){const f=function(){};return new Proxy(f,{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='length'?0:stub(),set:()=>true,apply:()=>stub(),construct:()=>stub(),has:()=>true})}
+const doc=stub();doc.getElementById=()=>stub();doc.querySelectorAll=()=>[];doc.querySelector=()=>stub();doc.createElement=()=>stub();doc.addEventListener=()=>{};doc.documentElement=stub();doc.fonts=undefined;doc.body=stub();
+const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},Date,Math,JSON,Promise,Map,Set,WeakMap,Array,Object,String,Number,Float32Array,Int8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,TextDecoder,RegExp,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
+c.window=c;c.globalThis=c;
+for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','review.js','openings-data.js','openings-notes.js','explore.js'])
+ vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+const ev=x=>vm.runInContext(x,c);let bad=0;
+const ok=(name,v,got)=>{console.log((v?'ok   ':'FAIL ')+name+(v||got===undefined?'':'  → '+JSON.stringify(got)));if(!v)bad++};
+
+/* moves as "e2e4"; T(mode, fen, played, best line, reply line, extra input) -> the sentences */
+ev(`var P0=f=>parseFEN(f).s;
+function uci(P,u){const m=legal(P).find(m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)===u.slice(0,4));if(!m)throw new Error('illegal '+u);return u[4]?{...m,pr:u[4]}:m}
+function line(P,us){const out=[];for(const u of us.split(' ').filter(Boolean)){const m=uci(P,u);out.push(m);P=apply(P,m)}return out}
+function T(md,fen,played,best,reply,extra){mode=md;const P=P0(fen),m=uci(P,played),bl=line(P,best),rl=line(apply(P,m),reply);
+ const r=Explain.why({P,m,best:bl[0],bestLine:bl,replyLine:rl,drop:600,...extra}).map(f=>Explain.text(f));mode='flat';return r}`);
+const T=(md,fen,played,best,reply,extra)=>ev(`T(${[md,fen,played,best,reply,extra||{}].map(x=>JSON.stringify(x))})`);
+const is=(name,got,...want)=>ok(name+': '+(got.join(' | ')||'(nothing)'),JSON.stringify(got)===JSON.stringify(want),got);
+
+/* ───── hung and missed pieces ───── */
+is('moved piece hung',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),'This hangs the knight on e5: fxe5 takes it.');
+is('another piece left hanging',T('flat','4k3/8/8/8/3b4/8/7K/R7 w - - 0 1','h2g2','a1d1 e8e7','d4a1'),'This leaves the rook on a1 hanging: Bxa1 takes it.');
+is('rook given for a bishop',T('flat','4k3/8/8/8/3b4/8/6P1/RK6 w - - 0 1','g2g3','a1a3 e8e7','d4a1 b1a1'),'This gives up the rook on a1 for a bishop: Bxa1.');
+is('free piece missed',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6'),'Missed a free bishop: Rxc5.');
+is('free piece with no earlier move',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6',{prev:null}),'Missed a free bishop: Rxc5.');
+ok('recapture named',ev(`(()=>{const Q=P0('4k3/8/1b6/8/8/8/8/2R1K3 b - - 0 1');Q.b[2+3*8]='N';const pm=uci(Q,'b6c5'),P=apply(Q,pm);
+ const bl=line(P,'c1c5 e8d7');return Explain.why({P,m:uci(P,'e1e2'),prev:{P:Q,m:pm},best:bl[0],bestLine:bl,replyLine:line(apply(P,uci(P,'e1e2')),'c5b6'),drop:400}).map(f=>Explain.text(f)).join()})()`)==='Missed the recapture on c5: Rxc5.');
+/* ───── tactics along the line ───── */
+is('missed fork',T('flat','r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1','e1e2','d5c7 e8d7 c7a8','e8d7'),'Missed a fork: Nc7+ hits the king and the rook.');
+is('allowed fork',T('flat','4k3/8/8/8/1n6/8/8/R3K2R w - - 0 1','h1h2','e1d2 e8d7','b4c2 e1d2 c2a1'),'This allows a fork: Nc2+ hits the king and the rook.');
+is('missed skewer',T('flat','q3k3/8/8/8/8/8/8/4K2R w - - 0 1','e1e2','h1h8 e8d7 h8a8','e8d7'),'Missed a skewer: Rh8+ wins the queen behind the king.');
+is('missed pin',T('flat','4k3/8/2q5/8/P7/8/8/4KB2 w - - 0 1','e1e2','f1b5 c6b5 a4b5','e8d7'),'Missed a pin: Bb5 pins the queen to the king.');
+is('missed discovered check',T('flat','4k3/8/8/8/4N3/8/q7/4RK2 w - - 0 1','f1g1','e4c3 e8d7 c3a2','a2b2'),'Missed a discovered check: Nc3+.');
+is('a tactic with no name is shown as its moves',T('flat','3rk3/8/8/3B4/1b6/2N5/1P6/6K1 w - - 0 1','g1h1','d5b3 e8e7','b4c3 b2c3 d8d5'),'This loses material: Bxc3 bxc3 Rxd5.');
+/* ───── mates and stalemate ───── */
+is('missed mate',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a8','g8f8'),'Missed checkmate: Ra8#.');
+is('allowed mate',T('flat','rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2','g2g4','b1c3','d8h4'),'This allows checkmate: Qh4#.');
+is('mate in two from the engine',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a7','g8f8',{mateBefore:2}),'Missed checkmate: Ra8#.');
+is('mate in three from the engine',T('flat','4k3/8/8/8/8/8/8/R3K2R w - - 0 1','e1e2','h1h7','e8d8',{mateBefore:3}),'Missed mate in 3, starting with Rh7.');
+is('stalemate',T('flat','7k/8/8/6Q1/8/8/8/4K3 w - - 0 1','g5g6','g5e7','',{drop:900}),'This is stalemate: the game is drawn.');
+/* ───── staying quiet ───── */
+is('an even trade is not a hung piece',T('flat','4k3/8/5p2/4n3/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),);
+is('nothing without the engine agreeing',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2','f6e5',{drop:40}),);
+is('nothing when the best line loses the same',T('flat','4k3/8/8/8/3b4/8/7K/R7 w - - 0 1','h2g2','h2h3 d4a1','d4a1'),);
+is('a pawn is not worth a sentence',T('flat','4k3/8/5p2/8/8/8/4P3/4K3 w - - 0 1','e2e4','e1d2','e8d7'),);
+/* ───── the other surfaces use their own moves ───── */
+const seam='4k3/8/8/8/r1P5/8/6N1/4K3 w - - 0 1';
+is('cylinder: hung across the seam',T('cyl',seam,'g2h4','e1d2 e8d7','a4h4'),'This hangs the knight on h4: Rxh4 takes it.');
+ok('the same move is safe on the classical board',ev(`(()=>{const P=P0('${seam}');return !legal(apply(P,uci(P,'g2h4'))).some(m=>sq(m.tx,m.ty)==='h4')})()`));
+is('bounce sides: hung off the wall',T('bs','4k3/8/8/5b2/8/8/8/K3N3 w - - 0 1','e1g2','a1a2 e8d7','f5g2'),'This hangs the knight on g2: Bxg2 takes it.');
+ok('the bounce is needed for it',ev(`(()=>{const P=P0('4k3/8/8/5b2/8/8/8/K3N3 w - - 0 1');return !legal(apply(P,uci(P,'e1g2'))).some(m=>sq(m.tx,m.ty)==='g2')})()`));
+const top='7k/8/2B3n1/8/8/8/8/K7 w - - 0 1';
+is('bounce all: missed capture off the top wall',T('ba',top,'a1b1','c6g6 h8g7','g6e5'),'Missed a free knight: Bxg6.');
+ok('that capture does not exist with side walls only',ev(`(()=>{mode='bs';const r=!legal(P0('${top}')).some(m=>sq(m.tx,m.ty)==='g6');mode='flat';return r})()`));
+
+/* ───── with the built-in engine's own moves, as on the variant surfaces ───── */
+ev(`async function built(md,fen,played){mode=md;Eng.setMode(md);const P=P0(fen),m=uci(P,played),Q=apply(P,m),
+ search=async st=>Eng.search(st,{ms:200,maxDepth:6,noise:0}),a=await search(P),b=await search(Q);
+ const bestLine=await Explain.extend(P,a.move,search),replyLine=b?await Explain.extend(Q,b.move,search):[];
+ const r=Explain.why({P,m,best:a.move,bestLine,replyLine,drop:b?a.cp+b.cp:null}).map(f=>Explain.text(f));mode='flat';return r}`);
+const built=(md,fen,u)=>ev(`built('${md}','${fen}','${u}')`);
+(async()=>{
+ for(const md of['flat','cyl','bs','ba']){
+  const r=await built(md,'r3k3/8/8/3N4/8/8/5PPP/6K1 w q - 0 1','g1f1');
+  ok(md+' engine: missed fork: '+r.join(' | '),r.join()==='Missed a fork: Nc7+ hits the king and the rook.',r);
+ }
+ const h=await built('cyl',seam,'g2h4');ok('cylinder engine: hung across the seam: '+h.join(' | '),h.some(t=>/knight on h4/.test(t)),h);
+ /* the engine's own move is never explained as a mistake, and random games never throw */
+ let err='',said=0,asked=0,blamed=[];
+ try{
+  for(const md of['flat','cyl','bs','ba']){
+   let seed=md.length*977+3;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff;
+   ev(`mode='${md}';Eng.setMode('${md}');var G=P0(START)`);
+   for(let i=0;i<40;i++){
+    const n=ev('legal(G).length');if(!n)break;
+    const r=await ev(`(async()=>{const P=G,search=async st=>Eng.search(st,{ms:40,maxDepth:4,noise:0}),m=legal(P)[${Math.floor(rnd()*n)}],Q=apply(P,m),a=await search(P),b=await search(Q);
+     if(!a||!b){G=Q;return null}
+     const bestLine=await Explain.extend(P,a.move,search),replyLine=await Explain.extend(Q,b.move,search),drop=a.cp+b.cp;
+     const f=Explain.why({P,m,best:a.move,bestLine,replyLine,drop}).map(f=>Explain.text(f));
+     const self=Explain.why({P,m:a.move,best:a.move,bestLine,replyLine:bestLine.slice(1),drop:0}).filter(x=>x.side==='miss');
+     G=Q;return{f,self:self.length,drop}})()`);
+    if(!r)continue;asked++;if(r.f.length)said++;if(r.self)blamed.push(md+' '+i);
+   }
+  }
+ }catch(e){err=e.stack}
+ ok('random games run clean ('+said+' of '+asked+' moves explained)'+(err?': '+err:''),!err);
+ ok('the engine\'s own move is never called a miss',!blamed.length,blamed);
+ /* ───── the opening's name in review ───── */
+ ev(`mode='flat';function op(us){const Ps=[parseFEN(START).s];for(const m of line(Ps[0],us))Ps.push(apply(Ps[Ps.length-1],m));return rvOpening(Ps)}`);
+ const naj=ev("op('e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6')");
+ ok('Najdorf named: '+(naj&&naj.eco+' '+naj.name),naj&&naj.eco==='B90'&&naj.name==='Sicilian Defense: Najdorf Variation'&&naj.here);
+ const out=ev("op('e2e4 e7e5 h2h4 h7h5 a2a4')");ok('out of book keeps the last name: '+(out&&out.name),out&&!out.here&&!!out.name);
+ ok('the move that leaves the book is marked',ev("[op('e2e4 e7e5 h2h4'),op('e2e4 e7e5 h2h4 h7h5')].map(o=>!!o&&o.left).join()")!=='false,false');
+ ok('no name on the variant boards',ev("mode='cyl';const o=op('e2e4');mode='flat';o")===null);
+ ok('no name before the first move',ev("rvOpening([parseFEN(START).s])")===null);
+ console.log(bad?bad+' failed':'all passed');process.exit(bad?1:0);
+})();

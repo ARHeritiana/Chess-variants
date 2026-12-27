@@ -165,6 +165,8 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  e2("Voice.review({key:'t1',kind:'move',c:5,sn:'Qh5',alt:'Nxf7+'})");for(let k=0;k<20&&T.length;k++)T.splice(0).forEach(f=>f());
  const t=(TTS[0]||[''])[0];
  ok(TTS.length===1&&/Knight takes f7, check\.$/.test(t)&&TTS[0][1]===.85&&TTS[0][2]===.75,'a review remark as one sentence, at the chosen speed and volume: '+t);
+ TTS.length=0;e2("Voice.review({key:'t2',kind:'move',c:5,sn:'Ne5',alt:'Kd2',why:[{side:'allow',kind:'hang',say:'This hangs the knight on e5: Pawn takes e5.',clips:null}]})");for(let k=0;k<20&&T.length;k++)T.splice(0).forEach(f=>f());
+ ok(/This hangs the knight on e5: Pawn takes e5\./.test((TTS[0]||[''])[0]),'phone voice: the reason a move was bad is read');
  e2("window.__voice('phone','{\"ok\":false}')");ok(/no speech engine/.test(els.vomsg.textContent)&&!e2("Voice.active('review')"),'a phone without a speech engine says so');
 }
 console.log(fails?fails+' failed':'all voice tests passed');process.exitCode=fails?1:0;
