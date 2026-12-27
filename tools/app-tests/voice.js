@@ -18,15 +18,18 @@ FakeAudio.prototype.play=function(){this.paused=false;PLAYED.push(this.src);cons
 FakeAudio.prototype.pause=function(){this.paused=true};
 const DL={};
 const TTS=[];
+const LIVE=[];
 function ctxNew(native){
- const D={getElementById:id=>/^vo/.test(id)?el(id):stub(),querySelectorAll:()=>[],querySelector:()=>stub(),createElement:()=>new Proxy({dataset:{},setAttribute(){}},{get:(t,k)=>k in t?t[k]:stub(),set:(t,k,v)=>{t[k]=v;return true}}),
+ const D={getElementById:id=>/^v[ol]/.test(id)?el(id):stub(),querySelectorAll:()=>[],querySelector:()=>stub(),createElement:()=>new Proxy({dataset:{},setAttribute(){}},{get:(t,k)=>k in t?t[k]:stub(),set:(t,k,v)=>{t[k]=v;return true}}),
   addEventListener(t,f){(DL[t]=DL[t]||[]).push(f)},documentElement:stub(),fonts:undefined,visibilityState:'visible',body:stub()};
  const doc=new Proxy(D,{get:(t,k)=>k in t?t[k]:stub()});
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,
   setTimeout:(f)=>{T.push(f);return T.length},clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},
   Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,Float32Array,Int16Array,Uint16Array,Int32Array,TextDecoder,RegExp,Audio:FakeAudio,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- if(native)c.NativeApp=new Proxy({ttsSpeakAt:(t,r,v)=>TTS.push([t,r,v]),ttsStop(){}},{get:(t,k)=>k in t?t[k]:undefined});
+ if(native)c.NativeApp=new Proxy({ttsSpeakAt:(t,r,v)=>TTS.push([t,r,v]),ttsStop(){},
+  ...(native==='live'?{liveState:()=>LIVE.push(['state']),liveDownload:()=>LIVE.push(['download']),liveCancel(){},liveDelete:()=>LIVE.push(['delete']),
+   liveSpeak:(id,t,v,r,vo)=>LIVE.push(['speak',id,t,v,r,vo]),livePrepare:(t,v,r)=>LIVE.push(['prepare',t,v,r]),liveStop:()=>LIVE.push(['stop'])}:{})},{get:(t,k)=>k in t?t[k]:undefined});
  for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
   try{vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f})}catch(e){console.log('load',f,e.message)}
  T.length=0;return c;
@@ -170,5 +173,54 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  TTS.length=0;e2("Voice.review({key:'t3',kind:'move',c:5,sn:'Ne5',alt:'Kd2',say:'Blunder! That just hangs the knight on e5. King to d2 was the move.',why:[]})");for(let k=0;k<20&&T.length;k++)T.splice(0).forEach(f=>f());
  ok(/Blunder! That just hangs the knight on e5\. King to d2 was the move\./.test((TTS[0]||[''])[0]),'phone voice: the whole comment is read as on the card');
  e2("window.__voice('phone','{\"ok\":false}')");ok(/no speech engine/.test(els.vomsg.textContent)&&!e2("Voice.active('review')"),'a phone without a speech engine says so');
+}
+/* 9. the live Kokoro voice (a test): download, on/off, it reads the whole comment, and the recordings take over when it is late or fails */
+{
+ for(const k of Object.keys(store))delete store[k];
+ const c3=ctxNew('live'),e3=x=>vm.runInContext(x,c3),run=()=>{for(let k=0;k<30&&T.length;k++)T.splice(0).forEach(f=>f())};
+ press('vo','kokoro');run();PLAYED.length=0;
+ ok(LIVE.some(x=>x[0]==='state')&&/Checking/.test(els.vlb.innerHTML),'the pack is asked about when Kokoro is chosen');
+ e3("window.__voice('live','{\"st\":\"none\"}')");
+ ok(/Download/.test(els.vlb.innerHTML)&&/80 MB/.test(els.vlmsg.textContent),'not downloaded: it offers the download and says its size');
+ els.vlb.onclick();ok(LIVE.some(x=>x[0]==='download')&&/Starting|%/.test(els.vlb.innerHTML),'tapping it starts the download');
+ e3("window.__voice('live','{\"st\":\"downloading\",\"done\":41943040,\"total\":83886080}')");ok(/50%/.test(els.vlb.innerHTML)&&!els.vlx.hidden,'the download shows its progress and can be cancelled');
+ e3("window.__voice('live','{\"st\":\"ready\",\"size\":145000000}')");
+ ok(/Off/.test(els.vlb.innerHTML)&&!e3('Voice.liveOn()'),'downloaded: off until switched on');
+ LIVE.length=0;els.vlb.onclick();run();
+ const sp=LIVE.find(x=>x[0]==='speak');
+ ok(e3('Voice.liveOn()')&&sp&&B.lines.sample.includes(sp[2])&&sp[3]==='af_heart','switched on: the sample is said by the live voice ('+(sp||[])[2]+')');
+ /* the review: the whole comment, made ahead during the delay */
+ e3("Voice.setLevel('2')");LIVE.length=0;PLAYED.length=0;
+ e3("Voice.review({key:'l1',kind:'move',c:5,sn:'Qh5',alt:'Nxf7+',say:'Blunder! That just hangs the queen on h5. Knight takes f7, check, was the move.',why:[]})");
+ T.splice(0,1)[0]();/* the delay before speaking */
+ const s1=LIVE.find(x=>x[0]==='speak'),p1=LIVE.find(x=>x[0]==='prepare');
+ ok(s1&&s1[2]==='Queen to h5. Blunder! That just hangs the queen on h5. Knight takes f7, check, was the move.'&&p1&&p1[1]===s1[2],'review: the live voice reads the move and the whole comment, made while the piece moves');
+ e3("window.__voice('liveStart',JSON.stringify({id:"+s1[1]+"}))");run();
+ ok(!PLAYED.length&&e3('Voice._busy()'),'once it has started, the recordings stay quiet');
+ e3("window.__voice('liveEnd',JSON.stringify({id:"+s1[1]+",ok:true,started:true}))");ok(!e3('Voice._busy()'),'and it is done when the live voice ends');
+ /* late: the recordings say it instead */
+ LIVE.length=0;PLAYED.length=0;
+ e3("Voice.review({key:'l2',kind:'move',c:5,sn:'Qh5',alt:'Nxf7+',say:'Blunder! That just hangs the queen on h5.',why:[]})");run();
+ const fl=flush();ok(LIVE.some(x=>x[0]==='speak')&&LIVE.some(x=>x[0]==='stop')&&/rv_blunder/.test(fl)&&/mv-Nx sq-f7/.test(fl),'too slow to start: the recordings say it ('+fl+')');
+ /* failed before it started: the recordings too */
+ LIVE.length=0;e3("Voice.review({key:'l3',kind:'move',c:4,sn:'Nf3',alt:'e4',say:'A mistake.',why:[]})");T.splice(0,1)[0]();
+ const s3=LIVE.find(x=>x[0]==='speak');e3("window.__voice('liveEnd',JSON.stringify({id:"+s3[1]+",ok:false,started:false}))");
+ ok(/rv_mistake/.test(flush()),'the live voice could not say it: the recordings say it');
+ /* the pack goes away while it speaks */
+ LIVE.length=0;e3("Voice.review({key:'l4',kind:'move',c:5,sn:'Qh5',alt:'Nxf7+',say:'Blunder!',why:[]})");T.splice(0,1)[0]();
+ e3("window.__voice('live','{\"st\":\"failed\",\"why\":\"The live voice stopped twice on this phone.\"}')");
+ ok(/rv_blunder/.test(flush())&&!e3('Voice.liveOn()')&&/stopped twice/.test(els.vlmsg.textContent),'the live voice fails: the recordings take over and the setting says why');
+ /* ahead of time */
+ e3("window.__voice('live','{\"st\":\"ready\",\"size\":145000000}')");LIVE.length=0;
+ e3("Voice.ahead([{sn:'Nf3',say:'Good move.',c:2},{sn:'e4',say:'That was the best move.',c:0}])");
+ ok(LIVE.filter(x=>x[0]==='prepare').map(x=>x[1]).join('|')==='Knight to f3.|Good move.|e4.|That was the best move.','the next comments are made ahead of time');
+ /* games: the computer's move is said live too */
+ LIVE.length=0;e3("mode='flat';vsAI=true;side='w';hw=true;newGame()");run();LIVE.length=0;
+ e3("(()=>{const m=moves.find(m=>m.fx===4&&m.fy===6&&m.tx===4&&m.ty===4);doMove(m)})()");e3("(()=>{const m=moves.find(m=>m.fx===4&&m.fy===1&&m.tx===4&&m.ty===3);doMove(m)})()");
+ run();
+ const g=LIVE.find(x=>x[0]==='speak');ok(g&&/^e5\./.test(g[2]),'against the computer: its move is said live ('+(g||[])[2]+')');
+ /* remove: two taps */
+ run();LIVE.length=0;els.vlx.onclick();ok(!LIVE.some(x=>x[0]==='delete')&&/Tap again/.test(els.vlx.innerHTML),'removing the pack asks for a second tap');
+ els.vlx.onclick();ok(LIVE.some(x=>x[0]==='delete'),'the second tap removes it');
 }
 console.log(fails?fails+' failed':'all voice tests passed');process.exitCode=fails?1:0;

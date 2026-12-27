@@ -405,7 +405,7 @@ function rvView(){
  st.className='';rvBackBtn();
  if(RV.stage==='sum'&&i>0)rvStage('walk');
  RV.cur={ev:d.ev[i],txt:rvEvS(rvE(i),RV.POS[i]),mv:j>=0?RV.MV[j]:null,c:j>=0?d.cls[j]:-1,tag:j>=0?d.tag[j]:null};
- if(RV.stage==='sum'){rvAdvUpdate();st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});return}
+ if(RV.stage==='sum'){rvAdvUpdate();st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});rvAhead(0);return}
  let h='',arrow=null,arrow2=null,vo={key:'g|'+RV.gid+RV.key+'|'+i,kind:'pos'};
  if(j>=0){
   const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true,j>0?{P:RV.POS[j-1],m:RV.MV[j-1]}:null,d.tag[j]);
@@ -425,7 +425,7 @@ function rvView(){
  else if(j>=0&&i<3)h+=TRY;
  rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
  const be=$r('rvEnd');if(be)be.onclick=()=>{rvStage('sum');viewTo(0)};
- rvGraph();rvVoice(vo);
+ rvGraph();rvVoice(vo);rvAhead(i);
 }
 /* ───────── advanced analysis: everything Stockfish reports about the position on the board ─────────
    Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
@@ -558,6 +558,23 @@ updAdv();
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}
 /* the voice's remark on the position shown (voice.js); said once per position, once the engine's verdict is there */
 function rvVoice(o){if(typeof Voice!=='undefined'&&!RV.ff)Voice.review(o)}
+/* the spoken comment of position i, for the live voice to make ahead of time (voice.js Voice.ahead). Stockfish reviews
+   only: their reasons are worked out at once from the stored lines, so this starts no search and changes nothing shown. */
+function rvVoiceAt(i){
+ const d=RV.data;if(!d||rvEngine()!=='sf'||RV.x||i<1||i>=RV.POS.length)return null;
+ const j=i-1,w=RV.whyAt;
+ try{const r=rvMoveCard(RV.POS[j],RV.POS[i],j+startPly,sans[j],RV.MV[j],rvE(j),rvE(i),true,j>0?{P:RV.POS[j-1],m:RV.MV[j-1]}:null,d.tag[j]);
+  return r.pending||r.c<0?null:{sn:sans[j],say:r.say,c:r.c}}
+ catch(e){return null}finally{RV.whyAt=w}
+}
+/* the next few moves, and on the summary the first moves and the first mistakes */
+function rvAhead(i){
+ if(typeof Voice==='undefined'||!Voice.ahead||!Voice.liveOn||!Voice.liveOn()||!RV.data||RV.ff)return;
+ const d=RV.data,n=RV.POS.length,want=[];
+ if(RV.stage==='sum'){for(let k=1;k<=3&&k<n;k++)want.push(k);for(let j=0,m=0;j<d.cls.length&&m<3;j++)if(d.cls[j]>=3&&j+1>3){want.push(j+1);m++}}
+ else{for(let k=1;k<=3;k++)if(i+k<n)want.push(i+k);for(let j=i;j<d.cls.length;j++)if(d.cls[j]>=3&&j+1>i+3){want.push(j+1);break}}
+ Voice.ahead(want.map(rvVoiceAt).filter(Boolean));
+}
 /* ───────── "what if": the user's own line, started by playing a move on the board during the review ─────────
    RV.x = {b: game position it starts from, P: positions (P[0] is the game's), M / S / Q: moves, their SAN and what they took,
            E: evaluations (E[0] from the review), k: position shown}. The game itself is never changed. */

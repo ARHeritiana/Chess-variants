@@ -21,6 +21,7 @@ jobs:
           node tools/app-tests/steady.js
           node tools/app-tests/openings.js
           node tools/app-tests/voice.js
+          tools/voice/live-test.sh
           node tools/app-tests/explain.js
           node tools/app-tests/marks.js
           node tools/learn-tests/check.js
@@ -37,3 +38,5 @@ jobs:
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           echo "$apksigner"; "$apksigner" verify --print-certs ChessVariants.apk
+      - name: The live voice's engine is in the APK
+        run: unzip -l ChessVariants.apk | grep -E "assets/live/(engine.dex|pack.json)"; unzip -l ChessVariants.apk | grep -q assets/live/engine.dex

@@ -33,6 +33,21 @@ dex
 "$AAPT" package -f -M app/src/main/AndroidManifest.xml -S app/src/main/res -A app/src/main/assets \
   -I "$JAR" --min-sdk-version 21 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -F $OUT/unsigned.apk
 (cd $OUT && "$AAPT" add unsigned.apk classes.dex >/dev/null)
+# The live Kokoro voice (LiveService): its engine and ONNX Runtime's Java classes go in assets/live/engine.dex, loaded at
+# run time with the native libraries of the downloaded voice pack. Needs the SDK's d8 (ONNX Runtime's classes are Java 17).
+ORT_JAR=app/live-libs/onnxruntime-android-1.32.0-classes.jar
+ORT_SHA=$(sed -n 's/^\([0-9a-f]\{64\}\)  .*classes.jar$/\1/p' app/live-libs/SHA256SUMS)
+if [ -n "${D8:-}" ] && [ -x "${D8:-}" ]; then
+  echo "$ORT_SHA  $ORT_JAR" | sha256sum -c --quiet -
+  mkdir -p $OUT/live-classes $OUT/live-dex $OUT/assets/live
+  javac --release 17 -nowarn -classpath "$ORT_JAR" -d $OUT/live-classes $(find app/src/live/java -name '*.java')
+  (cd $OUT/live-classes && jar cf ../live.jar .)
+  "$D8" --release --min-api 24 --lib "$JAR" --output $OUT/live-dex $OUT/live.jar "$ORT_JAR"
+  mv $OUT/live-dex/classes.dex $OUT/assets/live/engine.dex
+  (cd $OUT && "$AAPT" add unsigned.apk assets/live/engine.dex >/dev/null)
+else
+  echo "No d8 from the Android SDK: building without the live Kokoro voice" >&2
+fi
 "$ZIPALIGN" -f -p 4 $OUT/unsigned.apk $OUT/aligned.apk
 
 if [ -z "${KS_PASS:-}" ] && [ -n "${KS_PASS_FILE:-}" ]; then KS_PASS=$(cat "$KS_PASS_FILE"); fi
