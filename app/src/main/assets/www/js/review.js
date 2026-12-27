@@ -275,8 +275,35 @@ function rvView(){
    Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
    figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
    mobility, pawn structure and the like are not reported by it, and are not shown. */
+/* the advanced bars in the board's margins: material on the left, positional on the right, win / draw / loss along the top.
+   Left and right grow from the middle towards the side that is better (White's side is at the bottom unless the board is flipped). */
+function rvAdvBars(D){
+ const x0=P,x1=S-P,y0=P,h=8*C;ctx.save();
+ const vbar=(x,w,v)=>{
+  ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x,y0,w,h);
+  if(v!=null){const f=Math.min(1,Math.abs(v)/3)*h/2,up=(v>0)===!!FLP;/* White is at the top when flipped */
+   ctx.fillStyle=v>=0?'#f4f2ea':'#2b2b2b';ctx.fillRect(x,up?y0+h/2-f:y0+h/2,w,f)}
+  ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y0+.5,w-1,h-1);
+  ctx.beginPath();ctx.moveTo(x,y0+h/2);ctx.lineTo(x+w,y0+h/2);ctx.stroke();
+  ctx.fillStyle='rgba(128,128,128,.95)';ctx.font='700 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+  if(v!=null)ctx.fillText((v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1),x+w/2,y0+h+3);
+ };
+ vbar(5,16,D.mat);vbar(S-21,16,D.pos);
+ ctx.fillStyle='rgba(128,128,128,.95)';ctx.font='700 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+ ctx.fillText('MAT',13,y0-3);ctx.fillText('POS',S-13,y0-3);
+ if(D.wdl){
+  const p=D.wdl.map(v=>v/1000),by=6,bh=14,cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];let x=x0;
+  const ord=FLP?[2,1,0]:[0,1,2];
+  for(const k of ord){const w=p[k]*(x1-x0);ctx.fillStyle=cols[k];ctx.fillRect(x,by,w,bh);
+   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
+  ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x0+.5,by+.5,x1-x0-1,bh-1);
+ }
+ ctx.restore();
+}
 /* arrow weight from the win chance each line gives the side to move: the best is full size, others shrink as they fall behind */
-function rvAdvArrows(r){
+function rvAdvArrows(r,P){
+ const u=r.rows.find(x=>x.b===r.used),t=r.lines[0],w=P.t==='w';
+ RV.advD={mat:u?u.mat:null,pos:u?u.pos:null,wdl:t.wdl?(w?t.wdl:[t.wdl[2],t.wdl[1],t.wdl[0]]):null};
  const wp=x=>SF.winPct({cp:x.cp,mate:x.mate}),b=wp(r.lines[0]);
  RV.advArr=r.lines.map(x=>{const m=x.pv&&x.pv[0]?SF.fromUci(x.pv[0]):null;return m&&{a:[m.fx,m.fy,m.tx,m.ty],k:Math.max(.12,Math.min(1,1-(b-wp(x))/30))}}).filter(Boolean);
  draw();
@@ -287,13 +314,13 @@ function rvAdvUpdate(){
  const box=$r('rvAdv');if(!box)return;
  const on=RV.on&&RV.adv&&rvEngine()==='sf'&&RV.data&&RV.stage==='walk';
  box.hidden=!on;RV.advT++;
- if(!on&&RV.advArr){RV.advArr=null;draw()}
+ if(!on&&RV.advArr){RV.advArr=RV.advD=null;draw()}
  if(!on){if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){RV.advArr=null;draw();box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ if(!legal(P).length){RV.advArr=RV.advD=null;draw();box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
- if(c){box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c);return}
- RV.advArr=null;draw();
+ if(c){box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);return}
+ RV.advArr=RV.advD=null;draw();
  box.innerHTML='<div class="rl dim">Analysing in depth\u2026</div>';
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
  SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:3,stale:()=>t!==RV.advT}).then(r=>{
@@ -301,7 +328,7 @@ function rvAdvUpdate(){
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
   box.innerHTML=r.lines.length?rvAdvHTML(r,P,ply):'<div class="rl dim">No result.</div>';
-  if(r.lines.length)rvAdvArrows(r);
+  if(r.lines.length)rvAdvArrows(r,P);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)box.innerHTML='<div class="rl dim">Detailed analysis failed.</div>'});
 }
 function rvAdvHTML(r,P,ply){
@@ -455,13 +482,15 @@ function drawRev(){
  if(!RV.on)return;
  const d=RV.data,cu=RV.cur;
  if(d&&cu){
-  const ev=cu.ev==null?50:cu.ev,wp=Math.max(0,Math.min(100,ev))/100,x=4,w=10,y=P,h=8*C,wh=h*wp;
+  const AD=RV.advD;
+ if(AD)rvAdvBars(AD);
+ if(!AD){const ev=cu.ev==null?50:cu.ev,wp=Math.max(0,Math.min(100,ev))/100,x=4,w=10,y=P,h=8*C,wh=h*wp;
   ctx.save();ctx.globalAlpha=cu.ev==null?.45:1;
   ctx.fillStyle='#2b2b2b';ctx.fillRect(x,y,w,h);
   ctx.fillStyle='#f4f2ea';if(FLP)ctx.fillRect(x,y,w,wh);else ctx.fillRect(x,y+h-wh,w,wh);
   ctx.strokeStyle='rgba(128,128,128,.8)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
   ctx.beginPath();ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2);ctx.stroke();
-  ctx.restore();
+  ctx.restore();}
  }
  if(RV.advArr)for(let q=RV.advArr.length-1;q>=0;q--)arrowAt(RV.advArr[q].a,'#3a78c2',RV.advArr[q].k);/* the engine's best lines, thicker = better */
  if(RV.arrow2)arrowAt(RV.arrow2,'#d9392b');
