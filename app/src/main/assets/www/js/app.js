@@ -524,7 +524,7 @@ function renderList(){
  const ml=document.getElementById('ml'),V={p:1,n:3,b:3,r:5,q:9};let h='';
  const shown=viewI<0?sans.length:viewI,xl=BX?BX.list():typeof rvListHTML==='function'?rvListHTML():null;
  if(xl!=null)h=xl;else for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b>';
-  const rc=typeof RV!=='undefined'&&RV.on&&RV.data&&RV.data.cls[i]!=null?' k'+RV.data.cls[i]:'';
+  const rc=typeof RV!=='undefined'&&RV.on&&RV.data&&RV.data.cls[i]!=null?rvKls(RV.data.tag[i],RV.data.cls[i]):'';
   h+='<span class="pl'+rc+(i+1===shown?' cur':'')+'" data-p="'+(i+1)+'">'+sans[i]+'</span>'}
  if(over&&xl==null){const t=resText();h+='<b class="rz">'+(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'\u00BD-\u00BD')+'</b>'}
  ml.innerHTML=h||'<span class="mt">Moves will appear here.</span>';

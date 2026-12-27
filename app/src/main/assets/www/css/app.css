@@ -310,6 +310,9 @@ body.rvm .mv{margin-top:4px}
 .ml .pl.k3::after{content:'?!';color:#d9a400;font-size:11px;margin-left:2px}
 .ml .pl.k4::after{content:'?';color:#e67e22;font-size:12px;margin-left:2px}
 .ml .pl.k5::after{content:'??';color:#d9392b;font-size:12px;margin-left:2px}
+.ml .pl.t-brilliant::after{content:'!!';color:#12a594;font-size:12px;margin-left:2px}
+.ml .pl.t-great::after{content:'!';color:#4f7fd1;font-size:12px;margin-left:2px}
+.ml .pl.t-forced::after{content:'\25A1';color:#7d868f;font-size:11px;margin-left:2px}
 .ml .pl.cur::after{color:inherit}
 .hr button{padding:4px 8px}
 body.rvm .vbadge{display:none}
