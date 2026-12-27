@@ -305,7 +305,6 @@ function newGame(f0){
  moves=legal(s);status();draw();
  if(typeof Voice!=='undefined')Voice.gameStart();
 }
-/* Resume the game in progress (cos_game) after the app was closed or killed: replay the saved moves silently. */
 /* everything needed to take the game in progress up again: the autosave, and a game set aside in Saved games */
 function gameState(){return{f:startFen,m:mode,o:net?'n':vsAI?oid():'h',nt:net||undefined,hw,s:side,t:tc,n:TCS[1][0],i:TCS[1][1],mv:mlog.slice(),k:clk.slice(),pn:PNAMES||undefined,ks:snaps.map(z=>z.k)}}
 function saveGame(){
@@ -331,6 +330,7 @@ function replayMoves(list){
  }
  return true;
 }
+/* Resume the game in progress (cos_game) after the app was closed or killed: replay the saved moves silently. */
 function loadGame(){
  let j;
  try{j=JSON.parse(localStorage.getItem('cos_game')||'null')}catch(e){return false}
