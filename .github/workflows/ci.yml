@@ -38,3 +38,5 @@ jobs:
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           echo "$apksigner"; "$apksigner" verify --print-certs ChessVariants.apk
+      - name: The live voice's engine is in the APK
+        run: unzip -l ChessVariants.apk | grep -E "assets/live/(engine.dex|pack.json)"; unzip -l ChessVariants.apk | grep -q assets/live/engine.dex
