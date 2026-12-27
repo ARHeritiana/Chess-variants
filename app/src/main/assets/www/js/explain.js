@@ -5,6 +5,7 @@
    better move not to suffer the same. Plans and positional ideas are not explained.
    Loaded after app.js (legal, apply, check, gen, adv, san); review.js shows the result. */
 const Explain=(()=>{
+ const PIECE_DROP=150,PAWN_DROP=80;/* how far the engine's score must fall before a piece or a pawn is spoken of */
  const VAL={p:1,n:3,b:3,r:5,q:9,k:0},NM={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
  const val=p=>VAL[p.toLowerCase()],nm=p=>NM[p.toLowerCase()],white=p=>p<'a';
  const at=(P,x,y)=>P.b[y*8+x],xy=(x,y)=>sq(x,y);
@@ -127,7 +128,7 @@ const Explain=(()=>{
    if(!b||white(a.p)===w||white(b.p)===w)continue;
    const ak=a.p.toLowerCase()==='k',bk=b.p.toLowerCase()==='k';
    if((ak||val(a.p)>val(b.p))&&val(b.p)>=3&&takes(m.tx,m.ty,b.x,b.y))return{kind:'skewer',a:nm(a.p),b:nm(b.p)};
-   if(!ak&&(bk||val(b.p)>val(a.p))&&caught(a.x,a.y))return{kind:'pin',a:nm(a.p),b:nm(b.p)};
+   if(!ak&&val(a.p)>=3&&(bk||val(b.p)>val(a.p))&&caught(a.x,a.y))return{kind:'pin',a:nm(a.p),b:nm(b.p)};
   }
   /* discovered attack: a piece behind now attacks something it did not attack before */
   for(let i=0;i<64;i++){
@@ -140,6 +141,12 @@ const Explain=(()=>{
     if(q.toLowerCase()==='k')return{kind:'discheck'};
     if(takes(x,y,tx,ty))return{kind:'discovered',a:nm(q)};
    }
+  }
+  /* a trapped piece: attacked, every square it can go to loses it, and the piece that attacks it cannot just be taken */
+  if(!check(A,A.t==='w')&&!see(A,m.tx,m.ty,0))for(const[x,y]of hits(A,m.tx,m.ty)){
+   const q=at(A,x,y);
+   if(q.toLowerCase()==='k'||val(q)<3||!target(A,x,y,me)||!caught(x,y))continue;
+   if(legal(A).filter(z=>z.fx===x&&z.fy===y).every(z=>{const got=taken(A,z);return see(apply(A,z),z.tx,z.ty,0)-(got?val(got):0)>=2}))return{kind:'trap',a:nm(q)};
   }
   return null;
  }
@@ -160,6 +167,23 @@ const Explain=(()=>{
  const sanOf=u=>{const L=legal(u.P),mm=find(u.P,u.m,L);return san(u.P,mm,L)+(gives(u.Q)?(legal(u.Q).length?'+':'#'):'')};
  const sans_=used=>used.map(sanOf);
 
+ /* a rook or queen mating along the far rank a king is still on */
+ function backRank(P,m,Q){
+  const k=Q.b.indexOf(P.t==='w'?'k':'K'),home=P.t==='w'?0:7;
+  return'rq'.includes(at(P,m.fx,m.fy).toLowerCase())&&(k>>3)===home&&m.ty===home;
+ }
+ /* what the moves shown cost the side that did not start them: "a knight", "the exchange", "two pawns" or just "material" */
+ function cost(cut){
+  if(!cut.length)return'material';
+  const w=cut[0].P.t==='w',end=cut[cut.length-1].Q,q=quiet(end,-1000,1000,0);
+  if(((end.t==='w')===w?q:-q)!==material(end,w))return'material';/* more is about to change hands than the moves show */
+  const lost=[],won=[];cut.forEach((u,i)=>{const t=taken(u.P,u.m);if(t)(i%2?won:lost).push(t.toLowerCase())});
+  for(let i=won.length-1;i>=0;i--){const j=lost.indexOf(won[i]);if(j>=0){lost.splice(j,1);won.splice(i,1)}}
+  if(!won.length&&lost.length===1)return(lost[0]==='q'?'the ':'a ')+NM[lost[0]];
+  if(!won.length&&lost.length===2&&lost.every(p=>p==='p'))return'two pawns';
+  if(won.length===1&&lost.length===1&&lost[0]==='r'&&'bn'.includes(won[0]))return'the exchange';
+  return'material';
+ }
  /* What the move allowed and what it missed. In: {P, m, prev:{P,m}|null, best, bestLine, replyLine,
     drop: how much the engine's score fell for the mover (centipawns, null if unknown),
     mateBefore: moves to mate the mover had (engine), mateAfter: moves to mate the opponent now has (engine),
@@ -176,31 +200,49 @@ const Explain=(()=>{
   /* mates */
   const ownMate1=(best&&mated(apply(P,best))&&best)||L.find(x=>mated(apply(P,x)));
   let missedMate=null;
-  if(ownMate1)missedMate={side:'miss',kind:'mate',n:1,moves:sans_([{P,m:ownMate1,Q:apply(P,ownMate1)}])};
+  if(ownMate1){const O=apply(P,ownMate1);missedMate={side:'miss',kind:'mate',n:1,back:backRank(P,ownMate1,O),moves:sans_([{P,m:ownMate1,Q:O}])}}
   else if(I.mateBefore&&!I.mating&&best&&!isBest)missedMate={side:'miss',kind:'mate',n:I.mateBefore,moves:sans_([{P,m:best,Q:apply(P,best)}])};
   if(!reply.length)return missedMate?[missedMate,...out]:out;
   let allowMate=null;
   if(!I.lost){
    const r1=reply.find(x=>mated(apply(Q,x)));
-   if(r1)allowMate={side:'allow',kind:'mate',n:1,moves:sans_([{P:Q,m:r1,Q:apply(Q,r1)}])};
+   if(r1){const O=apply(Q,r1);allowMate={side:'allow',kind:'mate',n:1,back:backRank(Q,r1,O),moves:sans_([{P:Q,m:r1,Q:O}])}}
    else if(I.mateAfter){const r=I.replyLine&&I.replyLine[0]&&find(Q,I.replyLine[0],reply);
     allowMate={side:'allow',kind:'mate',n:I.mateAfter,moves:r?sans_([{P:Q,m:r,Q:apply(Q,r)}]):[]}}
   }
   if(allowMate)out.push(allowMate);
   if(missedMate)out.push(missedMate);
-  if(out.length||I.drop==null||I.drop<150||I.lost)return out.slice(0,2);
+  if(out.length||I.drop==null||I.drop<PAWN_DROP||I.lost)return out.slice(0,2);
   /* material: what the line after the move costs, against what the best line costs */
   const now=material(P,w);
   if(!I.replyLine||!I.replyLine.length)return out;
   const played=playOut(P,[m,...I.replyLine],!w,w),bestOut=best&&I.bestLine&&I.bestLine.length?playOut(P,I.bestLine,w,w):null;
   if(!bestOut||Math.abs(played.net)>=50||Math.abs(bestOut.net)>=50)return out;
   const lost=now-played.net,could=bestOut.net-now;
-  if(lost>=2&&lost+could>=2){const f=allowed(P,m,Q,played);if(f)out.push(f)}
+  const big=I.drop>=PIECE_DROP;
+  if(big&&lost>=2&&lost+could>=2){const f=allowed(P,m,Q,played);if(f)out.push(f)}
   /* not "missed" when the move took the same piece another way: what it lost by that is said above */
-  if(!isBest&&could>=2&&could+lost>=2&&!(taken(P,m)&&best.tx===m.tx&&best.ty===m.ty)){const f=missed(P,best,bestOut,I.prev);
+  const elsewhere=!isBest&&!(taken(P,m)&&best.tx===m.tx&&best.ty===m.ty);
+  if(big&&elsewhere&&could>=2&&could+lost>=2){const f=missed(P,best,bestOut,I.prev);
    /* the same piece twice ("leaves it hanging" and "missed saving it") would say one thing two ways */
    if(f&&!(out.length&&f.kind==='material'&&could<lost))out.push(f)}
+  /* a single pawn: only one taken or left for nothing, straight away */
+  if(!out.length&&lost===1&&lost+could>=1){const f=dropped(P,m,Q,played);if(f)out.push(f)}
+  if(!out.length&&elsewhere&&could===1&&could+lost>=1){const f=missedPawn(P,best,I.prev);if(f)out.push(f)}
   return out.slice(0,2);
+ }
+ /* the reply takes a pawn that nothing wins back */
+ function dropped(P,m,Q,played){
+  const u=played.used[1];if(!u||taken(P,m))return null;
+  const r=u.m,v=at(Q,r.tx,r.ty);
+  if(!v||v.toLowerCase()!=='p'||see(Q,r.tx,r.ty,0)!==1)return null;
+  return{side:'allow',kind:'pawn',a:'pawn',on:xy(r.tx,r.ty),moves:[sanOf(u)]};
+ }
+ function missedPawn(P,best,prev){
+  const v=taken(P,best);
+  if(!v||v.toLowerCase()!=='p'||best.k==='e'||see(P,best.tx,best.ty,0)!==1)return null;
+  const again=prev&&taken(prev.P,prev.m)&&prev.m.tx===best.tx&&prev.m.ty===best.ty;
+  return{side:'miss',kind:again?'recapture':'free',a:'pawn',on:xy(best.tx,best.ty),moves:[sanOf({P,m:best,Q:apply(P,best)})]};
  }
  /* the opponent's side of the line: a piece left to be taken, or a tactic */
  function allowed(P,m,Q,played){
@@ -219,7 +261,7 @@ const Explain=(()=>{
   if(t)return{side:'allow',moves:[first],...t};
   const cut=shown(used);if(!cut.length)return null;
   if(cut.some((u,i)=>i%2===0&&promotes(u.P,u.m)))return{side:'allow',kind:'promo',moves:sans_(cut)};
-  return{side:'allow',kind:'material',moves:sans_(cut)};
+  return{side:'allow',kind:'material',what:cost(cut),moves:sans_(cut)};
  }
  /* the mover's side of the best line: a free piece, a recapture, or a tactic */
  function missed(P,best,out,prev){
@@ -238,33 +280,76 @@ const Explain=(()=>{
   if(t)return{side:'miss',moves:[first],...t};
   const cut=shown(used);if(!cut.length)return null;
   if(cut.some((u,i)=>i%2===0&&promotes(u.P,u.m)))return{side:'miss',kind:'promo',moves:sans_(cut)};
-  return{side:'miss',kind:'material',moves:sans_(cut)};
+  return{side:'miss',kind:'material',what:cost(cut),moves:sans_(cut)};
  }
 
- /* the sentence for a finding. S turns a move's notation into the words shown (or spoken); list joins several moves. */
- function text(f,S,list,spoken){
-  S=S||(x=>x);list=list||' ';
-  const mv=f.moves&&f.moves.length?f.moves.map(S).join(list):'',allow=f.side==='allow',itTakes=spoken?'.':' takes it.';
-  switch(f.kind){
-   case'mate':
-    if(f.n===1)return(allow?'This allows checkmate':'Missed checkmate')+': '+mv+'.';
-    return(allow?'This allows mate in '+f.n:'Missed mate in '+f.n)+(mv?', starting with '+mv:'')+'.';
-   case'stalemate':return'This is stalemate: the game is drawn.';
-   case'hang':return'This hangs the '+f.a+' on '+f.on+': '+mv+itTakes;
-   case'leave':return'This leaves the '+f.a+' on '+f.on+' hanging: '+mv+itTakes;
-   case'cheap':return'This gives up the '+f.a+' on '+f.on+' for a '+f.b+': '+mv+'.';
-   case'free':return'Missed a free '+f.a+': '+mv+'.';
-   case'recapture':return'Missed the recapture on '+f.on+': '+mv+'.';
-   case'winning':return'Missed a winning capture: '+mv+' takes the '+f.a+'.';
-   case'fork':return(allow?'This allows a fork: ':'Missed a fork: ')+mv+' hits the '+f.a+' and the '+f.b+'.';
-   case'pin':return(allow?'This allows a pin: ':'Missed a pin: ')+mv+' pins the '+f.a+' to the '+f.b+'.';
-   case'skewer':return(allow?'This allows a skewer: ':'Missed a skewer: ')+mv+' wins the '+f.b+' behind the '+f.a+'.';
-   case'discovered':return(allow?'This allows a discovered attack: ':'Missed a discovered attack: ')+mv+' uncovers an attack on the '+f.a+'.';
-   case'discheck':return(allow?'This allows a discovered check: ':'Missed a discovered check: ')+mv+'.';
-   case'promo':return(allow?'This lets a pawn promote: ':'Missed a promotion: ')+mv+'.';
-   case'material':return(allow?'This loses material: ':'Missed a tactic that wins material: ')+mv+'.';
-  }
-  return'';
+ /* ── wording: several ways to say each finding, so that a review does not repeat itself ──
+    {a} and {b} are pieces, {sq} a square, {mv} the move or moves, {who} "You", "White" or "Black", {n} a number of moves,
+    {what} what changes hands. */
+ const SAY={
+  hang:['That just hangs the {a} on {sq}.','That drops the {a} on {sq}.','The {a} on {sq} can simply be taken.','That puts the {a} on {sq} where it gets taken for nothing.'],
+  leave:['That leaves the {a} on {sq} hanging.','That forgets about the {a} on {sq}.','Now the {a} on {sq} is free to take.','The {a} on {sq} is left for the taking.'],
+  cheap:['That gives up the {a} on {sq} for just a {b}.','Losing the {a} on {sq} for a {b} is a bad trade.','Only a {b} comes back for the {a} on {sq}.'],
+  exchange:['That loses the exchange: the {a} on {sq} goes for a {b}.','That gives up the exchange on {sq}, a {a} for a {b}.'],
+  pawn:['That just drops the pawn on {sq}.','That gives away the pawn on {sq} for nothing.','The pawn on {sq} is now free to take.'],
+  free:['{who} missed a free {a} on {sq}: {mv}.','That was a free {a} on {sq}: {mv}.','The {a} on {sq} was there for the taking: {mv}.','There was a free {a} to pick up: {mv}.'],
+  recapture:['{who} should have taken back on {sq}: {mv}.','That misses the recapture on {sq}: {mv}.','The piece on {sq} had to be taken back: {mv}.'],
+  winning:['{who} missed a chance to win material: {mv} takes the {a}.','There was material to win: {mv} takes the {a}.','{mv} would have won material by taking the {a}.'],
+  allow:{
+   mate:['That walks into checkmate: {mv}.','That allows mate in one: {mv}.','Now it is mate next move: {mv}.'],
+   backmate:['That forgets the back rank: {mv} is mate.','The back rank is wide open: {mv} is checkmate.'],
+   mateN:['That allows mate in {n}, starting with {mv}.','Now there is a forced mate in {n}: {mv} starts it.'],
+   fork:['That walks into a fork: {mv} hits the {a} and the {b}.','Now {mv} forks the {a} and the {b}.','That sets up a fork on the {a} and the {b}: {mv}.'],
+   pin:['That walks into a pin: {mv} pins the {a} to the {b}.','Now {mv} pins the {a} against the {b}.'],
+   skewer:['That walks into a skewer: {mv} wins the {b} behind the {a}.','Now {mv} skewers the {a} and picks up the {b}.'],
+   discovered:['That allows a discovered attack: {mv} uncovers an attack on the {a}.','Now {mv} steps aside and the {a} is under attack.'],
+   discheck:['That allows a discovered check: {mv}.','Now {mv} comes with a discovered check.'],
+   trap:['That gets the {a} trapped: after {mv} it has nowhere to go.','The {a} has no way out once {mv} is played.'],
+   promo:['That lets a pawn through to promote: {mv}.','Now a pawn gets to the end: {mv}.'],
+   material:['That loses {what}: {mv}.','That costs {what} after {mv}.','That ends with {what} gone: {mv}.']},
+  miss:{
+   mate:['{who} missed checkmate: {mv}.','There was mate on the board: {mv}.','{mv} would have ended the game on the spot.'],
+   backmate:['{who} missed a back-rank mate: {mv}.','The back rank was open: {mv} was checkmate.'],
+   mateN:['{who} missed a mate in {n}, starting with {mv}.','There was a forced mate in {n}, beginning with {mv}.'],
+   fork:['{who} missed a fork: {mv} hits the {a} and the {b}.','{mv} would have forked the {a} and the {b}.','There was a fork on the {a} and the {b}: {mv}.'],
+   pin:['{who} missed a pin: {mv} pins the {a} to the {b}.','{mv} would have pinned the {a} against the {b}.'],
+   skewer:['{who} missed a skewer: {mv} wins the {b} behind the {a}.','{mv} would have skewered the {a} and picked up the {b}.'],
+   discovered:['{who} missed a discovered attack: {mv} uncovers an attack on the {a}.','{mv} would have opened up an attack on the {a}.'],
+   discheck:['{who} missed a discovered check: {mv}.','{mv} would have given a discovered check.'],
+   trap:['{who} missed a chance to trap the {a}: {mv}.','The {a} could have been trapped with {mv}.'],
+   promo:['{who} missed a promotion: {mv}.','A pawn could have gone through: {mv}.'],
+   material:['{who} missed a chance to win {what}: {mv}.','That misses {mv}, which wins {what}.','{mv} would have won {what}.']},
+  stalemate:['That is stalemate, so the game is only a draw.','Stalemate! The win has slipped away.']
+ };
+ /* the sentence for a finding. S turns a move's notation into the words shown (or spoken); list joins several moves.
+    o: {v: which wording (the ply, so a position keeps its words and the next move gets others), who} */
+ function text(f,S,list,spoken,o){
+  S=S||(x=>x);list=list||' ';o=o||{};
+  const mv=f.moves&&f.moves.length?f.moves.map(S).join(list):'',side=SAY[f.side];
+  let L=SAY[f.kind],end='';
+  if(f.kind==='mate')L=f.n===1?side[f.back?'backmate':'mate']:mv?side.mateN:[side===SAY.miss?'{who} missed a mate in {n}.':'That allows mate in {n}.'];
+  else if(f.kind==='cheap'&&f.a==='rook'&&(f.b==='bishop'||f.b==='knight'))L=SAY.exchange;
+  else if(!L)L=side[f.kind];
+  if(!L)return'';
+  if(!spoken&&(f.kind==='hang'||f.kind==='leave'||f.kind==='pawn'))end=' '+mv+' takes it.';
+  else if(!spoken&&f.kind==='cheap')end=' '+mv+' does it.';
+  const out=L[(o.v||0)%L.length].replace(/\{(\w+)\}/g,(_,k)=>k==='mv'?mv:k==='who'?o.who||'You':k==='sq'?f.on:f[k]);
+  return out.charAt(0).toUpperCase()+out.slice(1)+end;
  }
  return{why,extend,text,material,playOut,captures,quiet,see,motif,find};
 })();
+/* the verdict on a move by its grade (0 best .. 5 blunder). Up to "good", alt (the engine's move, when it differs) is part of
+   the sentence; from an inaccuracy on the verdict stands alone and Explain.better says what to play, after the reason. */
+Explain.verdict=(c,v,alt)=>{
+ const L=c===0?['Best move.','Spot on.','That is the one to play.','Exactly right.','Nicely found.']
+  :c===1?alt?['Excellent, {alt} was only a touch better.','Very good. {alt} was a shade stronger.','A strong move, close to {alt}.']:['Excellent.','Very good.','A strong move.']
+  :c===2?alt?['A decent move, though {alt} was stronger.','That is fine, but {alt} was a bit better.','Reasonable. {alt} had more to offer.']:['A decent move.','That is fine.','Reasonable.']
+  :c===3?['A bit inaccurate.','Not quite right.','That is slightly off.','A small slip.']
+  :c===4?['That is a mistake.','That is a real mistake.','Mistake there.','That one hurts.']
+  :['That is a blunder.','Blunder!','Oh no, a blunder.','That is a serious blunder.'];
+ return L[(v||0)%L.length].replace('{alt}',alt||'');
+};
+Explain.better=(c,v,alt)=>{
+ const L=c>=4?['{alt} was the move.','{alt} was much better.','{alt} was the way to go.','{alt} was called for.']:['{alt} was better.','{alt} was more precise.','{alt} kept more.'];
+ return L[(v||0)%L.length].replace('{alt}',alt);
+};
