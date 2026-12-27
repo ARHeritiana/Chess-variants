@@ -60,7 +60,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={mn:'menu',mx:'x'};
 const ICO_TAB={new:'play',game:'crown',learn:'cap',lib:'book',set:'sliders'};
-const ICO_SEC={look:'palette',board:'grid',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
+const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
 function icoPut(el,n){
  if(!el||!n||!ICO_P[n])return;
  const f=el.firstElementChild;
