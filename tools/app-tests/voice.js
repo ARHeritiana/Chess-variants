@@ -30,7 +30,7 @@ function ctxNew(native){
  if(native)c.NativeApp=new Proxy({ttsSpeakAt:(t,r,v)=>TTS.push([t,r,v]),ttsStop(){},
   ...(native==='live'?{liveState:()=>LIVE.push(['state']),liveDownload:()=>LIVE.push(['download']),liveCancel(){},liveDelete:()=>LIVE.push(['delete']),
    liveSpeak:(id,t,v,r,vo)=>LIVE.push(['speak',id,t,v,r,vo]),livePrepare:(t,v,r)=>LIVE.push(['prepare',t,v,r]),liveStop:()=>LIVE.push(['stop'])}:{})},{get:(t,k)=>k in t?t[k]:undefined});
- for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
+ for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
   try{vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f})}catch(e){console.log('load',f,e.message)}
  T.length=0;return c;
 }

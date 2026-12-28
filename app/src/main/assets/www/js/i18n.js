@@ -1,0 +1,52 @@
+/* Languages: English and French.
+   Text in the code and in the data files stays in English. tr() looks a sentence up in the French tables (js/fr-*.js),
+   keyed by the English sentence itself, so a sentence with no translation yet still shows, in English; {name} in it is
+   filled from vars. The language follows the phone unless the setting says otherwise (cos_lang: auto, en, fr); changing
+   it reloads the app. Moves are kept in English notation inside the app (PGN, engines, storage) and turned into French
+   notation (R D T F C) only when shown, with I18N.san().
+   Loaded before every other script. tools/app-tests/french.js checks the tables against the data files. */
+const I18N=(()=>{
+ const KEY='cos_lang',D=Object.create(null);
+ const read=()=>{try{const v=localStorage.getItem(KEY);return v==='en'||v==='fr'?v:'auto'}catch(e){return'auto'}};
+ const phone=()=>{try{const n=typeof navigator==='object'&&navigator,l=n&&(n.languages&&n.languages[0]||n.language)||'';return/^fr\b/i.test(l)?'fr':'en'}catch(e){return'en'}};
+ const choice=read(),lang=choice==='auto'?phone():choice,fr=lang==='fr';
+ const fill=(s,v)=>v?s.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m):s;
+ const tr=(s,v)=>fill(fr&&D[s]!==undefined?D[s]:s,v);
+ /* K Q R B N → roi, dame, tour, fou, cavalier. Only the piece letters: files are lower case and castling is written O-O. */
+ const PIECE={K:'R',Q:'D',R:'T',B:'F',N:'C'};
+ const san=s=>fr?String(s).replace(/[KQRBN]/g,c=>PIECE[c]):s;
+ /* static page text: text nodes and labelling attributes whose whole English wording is in the tables */
+ const ATTRS=['aria-label','title','placeholder','data-l','alt'];
+ function dom(root){
+  if(!fr||!root)return;
+  const one=el=>{
+   if(el.nodeType===3){const raw=el.nodeValue,k=raw.replace(/\s+/g,' ').trim();if(k&&D[k]!==undefined)el.nodeValue=raw.match(/^\s*/)[0]+D[k]+raw.match(/\s*$/)[0];return}
+   if(el.nodeType!==1||el.tagName==='SCRIPT'||el.tagName==='STYLE'||el.tagName==='TEXTAREA'&&!el.placeholder)return;
+   for(const a of ATTRS){const v=el.getAttribute(a);if(v&&D[v]!==undefined)el.setAttribute(a,D[v])}
+   for(const c of el.childNodes)one(c);
+  };
+  one(root);
+ }
+ /* the page: its static text, and the language setting (Settings > Appearance) */
+ function page(){
+  document.documentElement.lang=lang;dom(document.body);
+  const h=document.getElementById('lg');if(!h)return;
+  for(const b of h.querySelectorAll('button')){const on=b.dataset.v===choice;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  h.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v&&b.dataset.v!==choice)set(b.dataset.v)});
+ }
+ /* 'auto', 'en' or 'fr' */
+ function set(v){try{v==='auto'?localStorage.removeItem(KEY):localStorage.setItem(KEY,v)}catch(e){}location.reload()}
+ try{if(typeof document==='object'&&document.addEventListener)document.addEventListener('DOMContentLoaded',page)}catch(e){}
+ return{
+  lang,choice,fr,
+  /* the locale for numbers and dates */
+  locale:fr?'fr-FR':'en-GB',
+  add(o){for(const k in o)D[k]=o[k]},
+  has:s=>D[s]!==undefined,
+  tr,
+  /* one or many of something ({n}); French counts 0 and 1 as singular */
+  tn:(n,one,many,v)=>tr((fr?Math.abs(n)<2:n===1)?one:many,{n,...v}),
+  san,dom,set
+ };
+})();
+const tr=I18N.tr;

@@ -11,6 +11,12 @@
 const CO={on:false,n:-1,pre:null,warned:new Map(),said:[],cur:null,tok:0,tm:0};
 try{CO.on=localStorage.getItem('cos_coach')==='1'}catch(e){}
 const CO_V={p:1,n:3,b:3,r:5,q:9,k:0},CO_NM={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+/* a hint in English (which the recordings are chosen by) and as shown; v: {sq, piece: an English piece name} */
+const CO_LE={pawn:'le pion',knight:'le cavalier',bishop:'le fou',rook:'la tour',queen:'la dame',king:'le roi'};
+function coSaid(s,v,und){
+ const fill=(t,w)=>t.replace(/\{(\w+)\}/g,(m,k)=>w[k]),end=und?' Undo takes it back.':'';
+ return{en:fill(s,v||{})+end,text:fill(tr(s),{...v,piece:v&&v.piece&&tr(v.piece),le:v&&CO_LE[v.piece]})+(und?' '+tr('Undo takes it back.'):'')};
+}
 const coachActive=()=>CO.on&&vsAI&&!net&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!(typeof LN!=='undefined'&&LN.on)&&!(typeof PZ!=='undefined'&&PZ.on);
 const coVal=p=>CO_V[p.toLowerCase()]||0;
 
@@ -54,18 +60,18 @@ function coPre(P,n){
  CO.pre={n,cap,mate:!!coMate1(P,L)};
  const Z=coPass(P);if(!Z)return;
  const mt=coMate1(Z);
- if(mt){coachSay('The computer threatens mate in one on '+sq(mt.tx,mt.ty)+'.','threat',[mt.tx,mt.ty],n);return}
+ if(mt){coachSay(coSaid('The computer threatens mate in one on {sq}.',{sq:sq(mt.tx,mt.ty)}),'threat',[mt.tx,mt.ty],n);return}
  const w=coWorst(Z,H==='w');
- if(w)coachSay('Your '+CO_NM[w.p.toLowerCase()]+' on '+sq(w.x,w.y)+' is attacked and not defended enough.','hanging',[w.x,w.y],n);
+ if(w)coachSay(coSaid('Your {piece} on {sq} is attacked and not defended enough.',{piece:CO_NM[w.p.toLowerCase()],sq:sq(w.x,w.y)}),'hanging',[w.x,w.y],n);
 }
 /* your move was just played: P before, m the move, Q after */
 function coPost(P,m,Q,n){
- const H=P.t,und=!net&&snaps.length>0?' Undo takes it back.':'';
+ const H=P.t,und=!net&&snaps.length>0;
  if(!legal(Q).length)return;/* you gave mate or stalemate: nothing to add */
  const mt=coMate1(Q);
- if(mt){coachSay('That move lets the computer mate in one.'+und,'allowed-mate',[mt.tx,mt.ty],n,true);return}
+ if(mt){coachSay(coSaid('That move lets the computer mate in one.',null,und),'allowed-mate',[mt.tx,mt.ty],n,true);return}
  const pre=CO.pre&&CO.pre.n===n-1?CO.pre:null;
- if(pre&&pre.mate){coachSay('You had a mate in one there.','missed-mate',null,n,true);return}
+ if(pre&&pre.mate){coachSay(coSaid('You had a mate in one there.'),'missed-mate',null,n,true);return}
  const got=m.k==='e'?1:P.b[m.ty*8+m.tx]?coVal(P.b[m.ty*8+m.tx]):0;
  const w=coWorst(Q,H==='w'),loss=w?w.g-got:0;
  const missed=pre&&pre.cap&&pre.cap.g-got>=2&&!(m.tx===pre.cap.x&&m.ty===pre.cap.y)?pre.cap:null;
@@ -76,18 +82,19 @@ function coPost(P,m,Q,n){
   if(tok!==CO.tok||sans.length<n||!coachActive()||!a||!b)return;
   const drop=a.cp+b.cp;/* both are from the side to move: before the move it was you, after it the computer */
   if(drop<150)return;
-  if(loss>=2)coachSay('That move leaves your '+CO_NM[w.p.toLowerCase()]+' on '+sq(w.x,w.y)+' open to capture.'+und,'hung',[w.x,w.y],n,true);
-  else coachSay('You could have won the '+CO_NM[missed.p.toLowerCase()]+' on '+sq(missed.x,missed.y)+'.','missed-capture',Q.b[missed.y*8+missed.x]?[missed.x,missed.y]:null,n,true);
+  if(loss>=2)coachSay(coSaid('That move leaves your {piece} on {sq} open to capture.',{piece:CO_NM[w.p.toLowerCase()],sq:sq(w.x,w.y)},und),'hung',[w.x,w.y],n,true);
+  else coachSay(coSaid('You could have won the {piece} on {sq}.',{piece:CO_NM[missed.p.toLowerCase()],sq:sq(missed.x,missed.y)}),'missed-capture',Q.b[missed.y*8+missed.x]?[missed.x,missed.y]:null,n,true);
  }).catch(()=>{});
 }
 
 /* ───── showing a hint ───── */
 let coBox=null;
-function coachSay(text,kind,at,n,post){
+function coachSay(said,kind,at,n,post){
+ const text=said.text;
  const key=kind+'|'+(at?at.join(','):'');
  if(!post){const w=CO.warned.get(key);if(w!=null&&n-w<=2){CO.warned.set(key,n);return}CO.warned.set(key,n)}/* no repeats from one turn to the next */
- CO.cur={text,kind,sq:at,n:post?n-1:n,t:Date.now()};CO.said.push(text);
- if(!coBox){coBox=document.createElement('div');coBox.className='coach';coBox.setAttribute('role','status');coBox.innerHTML='<b>Coach</b><span></span>';coBox.onclick=coachHide;document.querySelector('.bw').appendChild(coBox)}
+ CO.cur={text,kind,sq:at,n:post?n-1:n,t:Date.now()};CO.said.push(said);
+ if(!coBox){coBox=document.createElement('div');coBox.className='coach';coBox.setAttribute('role','status');coBox.innerHTML='<b>'+tr('Coach')+'</b><span></span>';coBox.onclick=coachHide;document.querySelector('.bw').appendChild(coBox)}
  coBox.querySelector('span').textContent=text;
  const d=at?dc(at[0],at[1]):null;coBox.classList.toggle('top',!d||d[1]>=4);coBox.classList.toggle('bot',!!d&&d[1]<4);
  coBox.classList.add('show');coBox.classList.remove('away');
@@ -97,7 +104,7 @@ function coachSay(text,kind,at,n,post){
 }
 function coachHide(){clearTimeout(CO.tm);if(coBox)coBox.classList.remove('show');if(CO.cur){CO.cur=null;if(typeof draw==='function'&&s)draw()}}
 /* hints not yet read out, read with the computer's next move */
-function coachLine(){const t=CO.said.join(' ');CO.said=[];return t?' '+t:''}
+function coachLine(){const t=CO.said.map(h=>h.text).join(' ');CO.said=[];return t?' '+t:''}
 /* the same hints one by one, for js/voice.js */
 function coachTake(){const a=CO.said;CO.said=[];return a}
 /* a ring on the square the hint is about, while the game's latest position is on the board */
@@ -112,7 +119,7 @@ function drawCoach(){
 
 /* ───── the switch in Settings > Board ───── */
 const coB=document.getElementById('coach');
-function updCoach(){swr(coB,'Coach hints vs computer',CO.on?'On':'Off',CO.on)}
+function updCoach(){swr(coB,tr('Coach hints vs computer'),tr(CO.on?'On':'Off'),CO.on)}
 coB.onclick=()=>{CO.on=!CO.on;try{localStorage.setItem('cos_coach',CO.on?'1':'0')}catch(e){}updCoach();CO.n=-1;CO.pre=null;CO.warned.clear();CO.said=[];
  if(CO.on){CO.n=sans.length-1;if(!over&&s.t===coHuman()&&coachActive())coPre(s,sans.length);CO.n=sans.length}else coachHide()};
 updCoach();

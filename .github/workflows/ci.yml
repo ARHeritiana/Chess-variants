@@ -24,6 +24,7 @@ jobs:
           node tools/app-tests/voice.js
           tools/voice/live-test.sh
           node tools/app-tests/explain.js
+          node tools/app-tests/french.js
           node tools/app-tests/marks.js
           node tools/app-tests/phases.js
           node tools/app-tests/mygames.js

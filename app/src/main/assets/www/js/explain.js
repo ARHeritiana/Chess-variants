@@ -299,20 +299,23 @@ const Explain=(()=>{
     S (a move's notation -> the words shown). A queen or exchange sacrifice is only called one when the move was good;
     otherwise it is just a loss, and why() says so. */
  function names(I){
-  const{P,c}=I,S=I.S||(x=>x),m=find(P,I.m);if(!m)return[];
+  const{P,c}=I,S=I.S||I18N.san,m=find(P,I.m);if(!m)return[];
+  const named=I18N.fr?EXPLAIN_FR.NAMED:NAMED,sac=I18N.fr?EXPLAIN_FR.SAC:SAC,
+   W=I18N.fr?EXPLAIN_FR.NAMES:{is:'That is {s}.',fails:'That is {s}, but here it does not work.',was:'{mv} was {s}.',allows:'That allows {s}: {mv}.'},
+   put=(t,s,mv)=>cap(t.replace('{s}',s).replace('{mv}',mv||''));
   const Q=apply(P,m),out=[],cap=x=>x.charAt(0).toUpperCase()+x.slice(1),
    said=(X,mv)=>{const L=legal(X),Y=apply(X,mv);return S(san(X,mv,L)+(gives(Y)?(legal(Y).length?'+':'#'):''))};
   const mate=matePattern(P,m);
-  if(mate)return[cap(NAMED[mate])+'!'];
+  if(mate)return[cap(named[mate])+(I18N.fr?'\u00a0!':'!')];
   const own=sacrifice(P,m),sound=c<=1,big=own==='greek'||own==='f7'||own==='liver';
-  if(own&&(sound||big))out.push('That is '+SAC[own]+(c>=3?', but here it does not work.':'.'));
+  if(own&&(sound||big))out.push(put(c>=3?W.fails:W.is,sac[own]));
   const best=I.best&&find(P,I.best);
   if(best&&!same(best,m)&&c>=2&&!own){
    const s=sacrifice(P,best);
-   if(s)out.push(cap(said(P,best))+' was '+SAC[s]+'.');
+   if(s)out.push(put(W.was,sac[s],said(P,best)));
   }
   const r=I.reply&&c>=3&&find(Q,I.reply);
-  if(r){const s=sacrifice(Q,r);if(s&&s!=='queen'&&s!=='exchange')out.push('That allows '+SAC[s]+': '+said(Q,r)+'.')}
+  if(r){const s=sacrifice(Q,r);if(s&&s!=='queen'&&s!=='exchange')out.push(put(W.allows,sac[s],said(Q,r)))}
   return out;
  }
 
@@ -463,33 +466,45 @@ const Explain=(()=>{
  /* the sentence for a finding. S turns a move's notation into the words shown (or spoken); list joins several moves.
     o: {v: which wording (the ply, so a position keeps its words and the next move gets others), who} */
  function text(f,S,list,spoken,o){
-  S=S||(x=>x);list=list||' ';o=o||{};
-  const mv=f.moves&&f.moves.length?f.moves.map(S).join(list):'',side=SAY[f.side];
-  let L=SAY[f.kind],end='';
-  if(f.kind==='mate'&&f.pattern&&mv&&!(f.back&&f.n===1))L=SHAPE[f.side][f.n===1?'one':'more'];
-  else if(f.kind==='mate')L=f.n===1?side[f.back?'backmate':'mate']:mv?side.mateN:[side===SAY.miss?'{who} missed a mate in {n}.':'That allows mate in {n}.'];
-  else if(f.kind==='cheap'&&f.a==='rook'&&(f.b==='bishop'||f.b==='knight'))L=SAY.exchange;
+  S=S||I18N.san;list=list||' ';o=o||{};
+  const F=I18N.fr?EXPLAIN_FR:null,say=F?F.SAY:SAY,shape=F?F.SHAPE:SHAPE;
+  const mv=f.moves&&f.moves.length?f.moves.map(S).join(list):'',side=say[f.side];
+  const unseen=F?F.MATE_UNSEEN:{miss:'{who} missed a mate in {n}.',allow:'That allows mate in {n}.'};
+  const end_=F?F.END:{takes:'{mv} takes it.',does:'{mv} does it.'};
+  let L=say[f.kind],end='';
+  if(f.kind==='mate'&&f.pattern&&mv&&!(f.back&&f.n===1))L=shape[f.side][f.n===1?'one':'more'];
+  else if(f.kind==='mate')L=f.n===1?side[f.back?'backmate':'mate']:mv?side.mateN:[unseen[f.side]];
+  else if(f.kind==='cheap'&&f.a==='rook'&&(f.b==='bishop'||f.b==='knight'))L=say.exchange;
   else if(!L)L=side[f.kind];
   if(!L)return'';
-  if(!spoken&&(f.kind==='hang'||f.kind==='leave'||f.kind==='pawn'))end=' '+mv+' takes it.';
-  else if(!spoken&&f.kind==='cheap')end=' '+mv+' does it.';
-  const out=L[(o.v||0)%L.length].replace(/\{(\w+)\}/g,(_,k)=>k==='mv'?mv:k==='who'?o.who||'You':k==='sq'?f.on:k==='p'?NAMED[f.pattern]:f[k]);
-  return out.charAt(0).toUpperCase()+out.slice(1)+end;
+  if(!spoken&&(f.kind==='hang'||f.kind==='leave'||f.kind==='pawn'))end=' '+end_.takes;
+  else if(!spoken&&f.kind==='cheap')end=' '+end_.does;
+  const word=(k,arg)=>{
+   if(k==='mv')return mv;if(k==='sq')return f.on;if(k==='n')return f.n;
+   if(!F)return k==='who'?o.who||'You':k==='p'?NAMED[f.pattern]:f[k];
+   if(k==='who')return F.WHO[o.who||'You']||o.who;if(k==='p')return F.NAMED[f.pattern];if(k==='what')return F.WHAT[f.what]||f.what;
+   const[name,fem]=F.PIECE[f[arg]];
+   return k==='le'?(fem?'la ':'le ')+name:k==='un'?(fem?'une ':'un ')+name:k==='pron'?(fem?'la':'le'):k==='il'?(fem?'elle':'il'):fem?'e':''};
+  const fill=t=>t.replace(/\{(\w+)(?: (\w+))?\}/g,(_,k,arg)=>word(k,arg));
+  const out=fill(L[(o.v||0)%L.length]);
+  return out.charAt(0).toUpperCase()+out.slice(1)+fill(end);
  }
  return{why,extend,text,material,playOut,captures,quiet,see,motif,find,names,matePattern,sacrifice,NAMED};
 })();
 /* the verdict on a move by its grade (0 best .. 5 blunder). Up to "good", alt (the engine's move, when it differs) is part of
    the sentence; from an inaccuracy on the verdict stands alone and Explain.better says what to play, after the reason. */
 Explain.verdict=(c,v,alt)=>{
- const L=c===0?['Best move.','Spot on.','That is the one to play.','Exactly right.','Nicely found.']
-  :c===1?alt?['Excellent, {alt} was only a touch better.','Very good. {alt} was a shade stronger.','A strong move, close to {alt}.']:['Excellent.','Very good.','A strong move.']
-  :c===2?alt?['A decent move, though {alt} was stronger.','That is fine, but {alt} was a bit better.','Reasonable. {alt} had more to offer.']:['A decent move.','That is fine.','Reasonable.']
-  :c===3?['A bit inaccurate.','Not quite right.','That is slightly off.','A small slip.']
-  :c===4?['That is a mistake.','That is a real mistake.','Mistake there.','That one hurts.']
-  :['That is a blunder.','Blunder!','Oh no, a blunder.','That is a serious blunder.'];
- return L[(v||0)%L.length].replace('{alt}',alt||'');
+ const L=I18N.fr?EXPLAIN_FR.VERDICT:[['Best move.','Spot on.','That is the one to play.','Exactly right.','Nicely found.'],
+  {alt:['Excellent, {alt} was only a touch better.','Very good. {alt} was a shade stronger.','A strong move, close to {alt}.'],plain:['Excellent.','Very good.','A strong move.']},
+  {alt:['A decent move, though {alt} was stronger.','That is fine, but {alt} was a bit better.','Reasonable. {alt} had more to offer.'],plain:['A decent move.','That is fine.','Reasonable.']},
+  ['A bit inaccurate.','Not quite right.','That is slightly off.','A small slip.'],
+  ['That is a mistake.','That is a real mistake.','Mistake there.','That one hurts.'],
+  ['That is a blunder.','Blunder!','Oh no, a blunder.','That is a serious blunder.']];
+ let l=L[Math.min(c,5)];if(!Array.isArray(l))l=l[alt?'alt':'plain'];
+ return l[(v||0)%l.length].replace('{alt}',alt||'');
 };
 Explain.better=(c,v,alt)=>{
- const L=c>=4?['{alt} was the move.','{alt} was much better.','{alt} was the way to go.','{alt} was called for.']:['{alt} was better.','{alt} was more precise.','{alt} kept more.'];
+ const B=I18N.fr?EXPLAIN_FR.BETTER:{bad:['{alt} was the move.','{alt} was much better.','{alt} was the way to go.','{alt} was called for.'],mild:['{alt} was better.','{alt} was more precise.','{alt} kept more.']};
+ const L=c>=4?B.bad:B.mild;
  return L[(v||0)%L.length].replace('{alt}',alt);
 };
