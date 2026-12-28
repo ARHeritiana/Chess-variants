@@ -43,8 +43,8 @@ const AN=(()=>{
  }
  /* the result of a position nobody can move in, else null */
  const terminal=P=>flat(()=>legal(P).length?null:check(P,P.t==='w')?(P.t==='w'?'0\u20131':'1\u20130'):'\u00bd\u2013\u00bd');
- /* stored form of one position: [centipawns, mate, best move, line, win/draw/loss, [material, positional]], White's view
-    (the last two are missing from Lichess's analyses and older ones); a finished one is [result] */
+ /* stored form of one position: [centipawns, mate, best move, line, win/draw/loss], White's view
+    (the odds are missing from Lichess's analyses and older ones); a finished one is [result] */
  function fromSF(P,r){
   const s=P.t==='w'?1:-1;
   return[r.cp==null?null:r.cp*s,r.mate==null?null:r.mate*s,r.best&&r.best!=='(none)'?r.best:'',(r.pv||[]).slice(0,8).join(' ')];
@@ -70,8 +70,8 @@ const AN=(()=>{
   const d={ev:[],best:[],ex:[]};
   for(const x of pos){
    if(x.length===1){d.ev.push(x[0]==='1\u20130'?100:x[0]==='0\u20131'?0:50);d.best.push(null);d.ex.push({term:x[0]});continue}
-   const[cp,mate,best,pv,sw,mp]=x;
-   d.ev.push(SF.winPct({cp,mate}));d.best.push(best?SF.fromUci(best):null);d.ex.push({cp,mate,pv:pv?pv.split(' '):[],...(sw&&{sw}),...(mp&&{mp})});
+   const[cp,mate,best,pv,sw]=x;
+   d.ev.push(SF.winPct({cp,mate}));d.best.push(best?SF.fromUci(best):null);d.ex.push({cp,mate,pv:pv?pv.split(' '):[],...(sw&&{sw})});
   }
   return d;
  }
@@ -107,9 +107,8 @@ const AN=(()=>{
   const fen=SF.toFen(P,ply),key=ply<24?q+'|'+fen.split(' ').slice(0,4).join(' '):'';
   if(key&&cache.has(key))return cache.get(key);
   const r=await eng.search(fen,{...QUALITY[q],wdl:true}),x=fromSF(P,r);
-  /* for the review's eval bars, so they are there at once: the odds (White's view) and the network's split */
-  let mp=null;try{mp=await eng.split(fen)}catch(e){console.warn(e)}
-  x.push(r.wdl?(P.t==='w'?r.wdl:[r.wdl[2],r.wdl[1],r.wdl[0]]):null,mp);
+  /* the odds (White's view), so the review's win / draw / loss bar is there at once */
+  x.push(r.wdl?(P.t==='w'?r.wdl:[r.wdl[2],r.wdl[1],r.wdl[0]]):null);
   if(key){if(cache.size>30000)cache.clear();cache.set(key,x)}
   return x;
  }
@@ -161,14 +160,14 @@ const AN=(()=>{
   const g=GDB.get(id);if(!g||g.st)return;
   const{P,MV}=positions(g);if(d.ev.length!==P.length)return;
   const uciM=m=>m?sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''):'';
-  const pos=d.ex.map((x,i)=>x.term?[x.term]:[x.cp==null?null:x.cp,x.mate==null?null:x.mate,uciM(d.best[i]),(x.pv||[]).join(' '),x.sw||null,x.mp||null]);
+  const pos=d.ex.map((x,i)=>x.term?[x.term]:[x.cp==null?null:x.cp,x.mate==null?null:x.mate,uciM(d.best[i]),(x.pv||[]).join(' '),x.sw||null]);
   await GDB.saveAn({id,q:'review',pos});g.st=summarize(g,P,MV,toReview(pos));await GDB.save(g,true);tell();
  }
- /* eval-bar figures a review worked out for a stored analysis that had none */
+ /* odds a review worked out for a stored analysis that had none */
  async function extend(id,d){
   const an=await GDB.getAn(id);if(!an||an.pos.length!==d.ex.length)return;
   let n=0;
-  an.pos.forEach((x,i)=>{const e=d.ex[i];if(x.length<2||!e)return;if(!x[4]&&e.sw){x[4]=e.sw;n++}if(!x[5]&&e.mp){x[5]=e.mp;n++}});
+  an.pos.forEach((x,i)=>{const e=d.ex[i];if(x.length<2||!e)return;if(!x[4]&&e.sw){x[4]=e.sw;n++}});
   if(n)await GDB.saveAn({id,q:an.q,pos:an.pos});
  }
  function start(){
