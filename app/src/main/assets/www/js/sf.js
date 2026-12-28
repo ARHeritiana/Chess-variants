@@ -28,6 +28,7 @@ function crash(msg,quiet){
 function on(ev){
  const l=String(ev.data);if(!cur)return;
  if(cur.det)return onDet(l);
+ if(cur.split)return onSplit(l);
  if(l.startsWith('info')&&/ score /.test(l)&&!/ lowerbound| upperbound/.test(l)){
   const m=l.match(/ score (cp|mate) (-?\d+)/),d=l.match(/ depth (\d+)/),pv=l.match(/ pv (.+)$/);
   const wd=l.match(/ wdl (\d+) (\d+) (\d+)/);if(m&&wd)cur.wdl=[+wd[1],+wd[2],+wd[3]];
@@ -63,6 +64,28 @@ function onDet(chunk){
    c.res({lines:c.lines.filter(Boolean),rows:c.rows,used:c.used,nnue:c.nnue,fin:c.fin});return;
   }
  }
+}
+function onSplit(chunk){
+ const c=cur;
+ for(const l of chunk.split('\n')){
+  let m;
+  if((m=l.match(ROW))){if(/used/.test(m[8]))c.used=[sgn(m[2],m[3]),sgn(m[4],m[5])]}
+  else if(/^Final evaluation/.test(l)){cur=null;clearTimeout(c.t);clearTimeout(c.t2);c.res(c.used);return}
+ }
+}
+/* The network's material and positional parts of one position, from the 'eval' command alone (no search, about a
+   millisecond): resolves [material, positional] from White's view, [null, null] when in check. */
+function split(fen){
+ const run=()=>init().then(()=>new Promise((res,rej)=>{
+  const c={rej,split:true,used:null};
+  c.res=u=>{const s=/ b /.test(fen)?-1:1;res(u?[u[0]*s,u[1]*s]:[null,null])};
+  c.t=setTimeout(()=>crash('Stockfish did not answer'),8000);
+  cur=c;
+  w.postMessage('position fen '+fen);
+  w.postMessage('eval');
+ }));
+ const run2=()=>run().catch(e=>{if(e&&e.crashed)return run();throw e});
+ const p=chain.then(run2,run2);chain=p.catch(()=>{});return p;
 }
 /* opt: {movetime, depth, multipv, stale: ()=>bool}. Resolves {lines (side to move's view), rows (White's view), used, nnue, fin} or null if stale. */
 function detail(fen,opt){
@@ -116,6 +139,6 @@ function winPct(r){
  if(r.mate!=null)return r.mate>0?100:r.mate<0?0:50;
  return 50+50*(2/(1+Math.exp(-0.00368208*(r.cp||0)))-1);
 }
-return{init,search,detail,stopDet,stop,reset,toFen,fromUci,winPct};
+return{init,search,split,detail,stopDet,stop,reset,toFen,fromUci,winPct};
 }
 window.SF=createSF();

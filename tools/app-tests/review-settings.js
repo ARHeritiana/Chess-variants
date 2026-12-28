@@ -88,10 +88,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok(ls('cos_rvacc')==='avg'&&on('rvs_ac')==='avg'&&/^Accuracy = the average/.test($('#rvAccF').textContent)&&ev('RV.data.acc.join()')===avg,'picking a formula under the figures changes them and the setting',[ev('RV.data.acc.join()'),avg]);
 
  /* advanced analysis: where win/draw/loss and the side bars come from */
- ev(`SF.detail=async()=>({lines:[{cp:100,mate:null,wdl:[300,600,100],depth:10,pv:['a2a3']}],rows:[{b:7,mat:.2,pos:.8,tot:1}],used:7,nnue:1,fin:1});
+ ev(`var splits=0;SF.split=async()=>{splits++;return[.5,-.25]};SF.detail=async()=>({lines:[{cp:100,mate:null,wdl:[300,600,100],depth:10,pv:['a2a3']}],rows:[{b:7,mat:.2,pos:.8,tot:1}],used:7,nnue:1,fin:1});
      Maia.load=async e=>e;Maia.analyse=async()=>({wdl:[.5,.1,.4]});RV.adv=true`);
+ /* an analysis without the bars' figures: they are filled in behind the walk-through, then kept */
+ await until('!!RV.data');ev('rvFill()');await until('RV.data.ex.every(x=>x.term||x.mp&&x.sw)');
+ ok(ev('splits')===ev('RV.data.ex.filter(x=>!x.term).length'),'each position is worked out once',ev('splits'));
+ ev('rvFill()');await wait(50);ok(ev('splits')===ev('RV.data.ex.filter(x=>!x.term).length'),'and not again');
  ev('rvStage("walk");viewTo(1)');await until('!!RV.advD&&!RV.advD.old');
- ok(ev('RV.advD.wdl.join()')==='100,600,300'&&ev('RV.advD.mat')===.2,'network split and Stockfish\'s odds by default (Black to move: odds turned to White\'s view)',ev('[RV.advD.wdl,RV.advD.mat]'));
+ ok(ev('RV.advD.wdl.join()===RV.data.ex[1].sw.join()')&&ev('RV.advD.mat')===.5&&ev('RV.advD.pos')===-.25,'the bars show the review\'s own figures, not the later search\'s',ev('[RV.advD.wdl,RV.advD.mat]'));
+ ok(ev('(()=>{SF.detail=()=>new Promise(()=>{});RV.advC={};viewTo(3);return !RV.advD.old&&RV.advD.wdl.join()===RV.data.ex[3].sw.join()})()'),'a newly opened position has its bars at once, before any search');
+ ev(`SF.detail=async()=>({lines:[{cp:100,mate:null,wdl:[300,600,100],depth:10,pv:['a2a3']}],rows:[{b:7,mat:.2,pos:.8,tot:1}],used:7,nnue:1,fin:1})`);ev('viewTo(1)');
  press('rvs_mb','count');await until('!!RV.advD&&!RV.advD.old&&RV.advD.mat===0');
  ok(Math.abs(ev('RV.advD.pos')+1)<1e-9,'piece count: material 0, the rest is the evaluation',ev('RV.advD.pos'));
  press('rvs_wsrc','mj');await until("!!RV.advD&&!!RV.advD.wdl&&RV.advD.wdl.join()==='400,100,500'");

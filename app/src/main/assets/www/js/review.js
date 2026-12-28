@@ -188,8 +188,10 @@ async function rvEval1(eg,P,ply,hist,mv,net){
  if(eg==='sf'){
   const r=await SF.search(SF.toFen(P,ply),{depth:Q[2],movetime:Q[1],wdl:true}),wp=rvWin(r),
    sw=r.wdl?(w?r.wdl:[r.wdl[2],r.wdl[1],r.wdl[0]]):undefined;
+  /* the network's material / positional split, so the eval bars are complete with the review */
+  let mp;try{mp=await SF.split(SF.toFen(P,ply))}catch(e){}
   return{ev:w?wp:100-wp,best:r.best&&r.best!=='(none)'?SF.fromUci(r.best):null,
-   ex:{cp:r.cp==null?null:(w?r.cp:-r.cp),mate:r.mate==null?null:(w?r.mate:-r.mate),pv:(r.pv||[]).slice(0,8),sw}};
+   ex:{cp:r.cp==null?null:(w?r.cp:-r.cp),mate:r.mate==null?null:(w?r.mate:-r.mate),pv:(r.pv||[]).slice(0,8),sw,mp}};
  }
  if(eg==='mj'){
   const a=await Maia.analyse(net||RV.ml,hist,L,mv),m1=mate1(P,L),sc=m1?100:(a.wdl[0]+a.wdl[1]/2)*100;
@@ -297,6 +299,7 @@ function rvShow(){
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
  rvPhases();
  if(typeof pzHarvest==='function')pzHarvest();/* your mistakes and blunders become puzzles (puzzles.js) */
+ rvFill();
 }
 /* ───── by phase (phases.js): accuracy and what went wrong in the opening, middlegame and endgame ───── */
 /* which side the user played: 'w', 'b', or '' when the app cannot tell */
@@ -532,6 +535,8 @@ function rvView(){
    Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
    figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
    mobility, pawn structure and the like are not reported by it, and are not shown. */
+/* the upright bars in the board's side margins: distance from the canvas edge, and width */
+const BARX=6,BARW=14;
 /* Every evaluation bar looks the same: dark, with White's share light from White's end (bottom, or left when the bar lies
    across; the other end when the board is flipped) and a line in the middle. wp = White's share, 0 to 1; null = no figure. */
 function rvBar(x,y,w,h,wp,across){
@@ -552,19 +557,19 @@ function rvAdvBars(D,cu){
  const x0=P,x1=S-P,y0=P,h=8*C;D=D||{};ctx.save();
  ctx.globalAlpha=D.old?.45:1;
  const side=(x,mid,name,v)=>{
-  rvBar(x,y0,10,h,rvShare(v));
+  rvBar(x,y0,BARW,h,rvShare(v));
   ctx.fillStyle='rgba(128,128,128,.95)';ctx.font='700 9px sans-serif';ctx.textAlign='center';
   ctx.textBaseline='bottom';ctx.fillText(name,mid,y0-3);
   ctx.textBaseline='top';ctx.fillText(v==null?'\u2013':(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1),mid,y0+h+3);
  };
- side(4,13,'MAT',D.mat);side(S-14,S-13,'POS',D.pos);
- const by=6,bh=14;
+ side(BARX,BARX+BARW/2,'MAT',D.mat);side(S-BARX-BARW,S-BARX-BARW/2,'POS',D.pos);
+ const by=5,bh=17;
  if(!RV.wdl){}
  else if(D.wdl){
   const p=D.wdl.map(v=>v/1000),cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];let x=x0;
   const ord=FLP?[2,1,0]:[0,1,2];
   for(const k of ord){const w=p[k]*(x1-x0);ctx.fillStyle=cols[k];ctx.fillRect(x,by,w,bh);
-   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
+   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
  }else{ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x0,by,x1-x0,bh)}
  if(RV.wdl){ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x0+.5,by+.5,x1-x0-1,bh-1)}
  /* the total comes from the review itself, not from the analysis in progress, so it is dimmed only while it is unknown */
@@ -578,21 +583,62 @@ function rvAdvBars(D,cu){
  }
  ctx.restore();
 }
+/* the review's analysis of the position on the board (the game's, or your own line's), if it is there yet */
+const rvAdvE=()=>{const X=RV.x;if(X)return X.E[X.k];return RV.data?rvE(Math.min(curView(),RV.POS.length-1)):null};
+/* The figures of the four bars: taken from the review's analysis, so they are there with the position; the detailed
+   search r (or null) only fills what that analysis does not have. */
+function rvAdvData(P,e,r){
+ const x=e&&e.ex||{},w=P.t==='w',top=r&&r.lines[0],u=r&&r.rows.find(z=>z.b===r.used);
+ let mat=null,pos=null,wdl=null;
+ if(RV.mb==='count'){/* a plain count of the pieces, and what the evaluation says beyond it */
+  mat=Explain.material(P,true);
+  const mate=x.mate!=null||x.cp==null&&top&&top.mate!=null,cp=x.cp!=null?x.cp:top&&top.cp!=null?(w?top.cp:-top.cp):null;
+  pos=mate||x.term||cp==null?null:cp/100-mat;
+ }else if(x.mp)[mat,pos]=x.mp;else if(u){mat=u.mat;pos=u.pos}
+ if(x.term)wdl=x.term==='1\u20130'?[1000,0,0]:x.term==='0\u20131'?[0,0,1000]:[0,1000,0];
+ else if(RV.wsrc==='mj')wdl=x.mj&&x.mj[RV.ml]||r&&r.mj&&r.mj[RV.ml]||null;
+ else wdl=x.sw||(top&&top.wdl?(w?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]]):null);
+ return{mat,pos,wdl};
+}
+/* the bars of the position on the board; while it has no figures yet, the last ones stay, dimmed */
+function rvAdvSet(P,r){
+ const D=rvAdvData(P,rvAdvE(),r);
+ if(D.mat!=null||D.pos!=null||D.wdl)RV.advD=D;else if(RV.advD)RV.advD={...RV.advD,old:true};
+}
+/* Figures an older analysis (or one from Lichess) did not keep are worked out behind the walk-through, the positions
+   nearest the one shown first, and kept with the game: each position is done once. */
+async function rvFill(){
+ const d=RV.data,tok=RV.tok;
+ if(!RV.on||!d||!RV.adv||rvEngine()!=='sf'||RV.filling===tok)return;
+ RV.filling=tok;
+ const stale=()=>tok!==RV.tok||!RV.on||RV.data!==d,elo=RV.ml,mj=RV.wsrc==='mj';
+ const need=i=>{const x=d.ex[i];return !!x&&!x.term&&(!x.mp||RV.wdl&&(mj?!(x.mj&&x.mj[elo]):!x.sw))};
+ let done=0;
+ try{
+  await SF.init();
+  for(;;){
+   let i=-1;for(let j=0;j<d.ex.length;j++)if(need(j)&&(i<0||Math.abs(j-RV.i)<Math.abs(i-RV.i)))i=j;
+   if(i<0||stale())break;
+   const P=RV.POS[i],x=d.ex[i],fen=SF.toFen(P,i+startPly),w=P.t==='w',white=p=>w?p:[p[2],p[1],p[0]];
+   if(!x.mp){const mp=await SF.split(fen);if(stale())break;x.mp=mp}
+   if(RV.wdl&&!mj&&!x.sw){const r=await SF.search(fen,{depth:10,movetime:150,wdl:true});if(stale()||!r.wdl)break;x.sw=white(r.wdl)}
+   if(RV.wdl&&mj&&!(x.mj&&x.mj[elo])){
+    const a=await Maia.analyse(await Maia.load(elo),RV.POS.slice(Math.max(0,i-7),i+1),legal(P),null);if(stale())break;
+    (x.mj||(x.mj={}))[elo]=white(a.wdl.map(v=>Math.round(v*1000)))}
+   done++;
+   if(!RV.x&&i===Math.min(curView(),RV.POS.length-1)&&rvAdvOn()){rvAdvSet(P,RV.advC[fen]);draw()}
+  }
+ }catch(e){console.warn(e)}
+ if(done){rvSave(RV.key,d);if(typeof AN!=='undefined'&&typeof curDb!=='undefined'&&curDb)AN.extend(curDb,d).catch(e=>console.warn(e))}
+ if(RV.filling===tok)RV.filling=null;
+}
 /* the board gets one arrow, for the best line; the others are listed under the controls */
 function rvAdvArrows(r,P){
- const u=r.rows.find(x=>x.b===r.used),t=r.lines[0],w=P.t==='w';
- let mat=u?u.mat:null,pos=u?u.pos:null;
- if(RV.mb==='count'){/* a plain count of the pieces, and what the evaluation says beyond it */
-  mat=Explain.material(P,true);pos=t.mate!=null||t.cp==null?null:(w?t.cp:-t.cp)/100-mat}
- RV.advD={mat,pos,wdl:rvAdvWdl(r,P)};
+ const t=r.lines[0];
+ rvAdvSet(P,r);
  const m=t.pv&&t.pv[0]?SF.fromUci(t.pv[0]):null;
  RV.advArr=m?[{a:[m.fx,m.fy,m.tx,m.ty]}]:null;
  draw();
-}
-/* win / draw / loss for White in permille: Stockfish's odds, or how Maia expects a game between such players to end */
-function rvAdvWdl(r,P){
- if(RV.wsrc==='mj')return r.mj&&r.mj[RV.ml]||null;
- const a=r.lines[0]&&r.lines[0].wdl;return a?(P.t==='w'?a:[a[2],a[1],a[0]]):null;
 }
 /* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
 function rvMaiaWdl(r,P,ply,t){
@@ -613,11 +659,11 @@ function rvAdvUpdate(){
  box.hidden=!on;RV.advT++;
  if(!on){RV.advArr=RV.advD=null;if(was)draw();if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){RV.advArr=RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ if(!legal(P).length){RV.advArr=RV.advD=null;if(rvAdvE())rvAdvSet(P,null);draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
  if(c){box.classList.remove('old');box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);rvMaiaWdl(c,P,ply,RV.advT);return}
  /* hold the last figures, dimmed, until the new ones arrive: nothing disappears or changes shape in between */
- RV.advArr=null;if(RV.advD)RV.advD={...RV.advD,old:true};draw();
+ RV.advArr=null;rvAdvSet(P,null);draw();
  if(box.querySelector('.ast'))box.classList.add('old');else{box.classList.remove('old');box.innerHTML=rvAdvHTML(null)}
  const fail=msg=>{RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+msg+'</div>'};
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
@@ -657,7 +703,7 @@ function rvAdvHTML(r,P,ply){
  const w=P&&P.t==='w',L=r?r.lines:[],top=L[0],sg=w?1:-1;
  let h='';
  if(RV.wdl){/* win / draw / loss odds, White's view */
-  const a=top?rvAdvWdl(r,P):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
+  const a=top?rvAdvData(P,rvAdvE(),r).wdl:null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
   h+='<div class="awdl">'+(p?'<i class="aw" style="width:'+p[0]+'%"></i><i class="ad" style="width:'+p[1]+'%"></i><i class="ab" style="width:'+p[2]+'%"></i>':'')+'</div>'+
    '<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
   if(RV.wsrc==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
@@ -691,7 +737,7 @@ function advSet(){
  const box=$r('rvAdv');if(box)box.innerHTML='';
  if(!RV.on||!RV.data)return;
  if(RV.x)rvXShow();else rvView();/* the card, the panel and the bars follow at once */
- draw();
+ draw();rvFill();
 }
 $r('advb').onclick=()=>{RV.adv=!RV.adv;advSet()};
 $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
@@ -897,7 +943,7 @@ function drawRev(){
  if(d&&cu){
   if(rvAdvOn())rvAdvBars(RV.advD,cu);
   else{ctx.save();ctx.globalAlpha=cu.ev==null?.45:1;
-   rvBar(4,P,10,8*C,Math.max(0,Math.min(100,cu.ev==null?50:cu.ev))/100);
+   rvBar(BARX,P,BARW,8*C,Math.max(0,Math.min(100,cu.ev==null?50:cu.ev))/100);
    ctx.restore()}
  }
  if(RV.advArr)arrowAt(RV.advArr[0].a,'#3a78c2');/* the engine's best move here */
