@@ -92,7 +92,7 @@ jobs:
         run: |
           sha=$(sha256sum "dist/ChessVariants-$VERSION_NAME.apk" | cut -d' ' -f1)
           gh release create "v$VERSION_NAME" dist/* --target "$GITHUB_SHA" \
-            --title "v$VERSION_NAME" --notes "Chess on Surfaces $VERSION_NAME (versionCode $VERSION_CODE). Min Android 5.0 (API 21).
+            --title "v$VERSION_NAME" --notes "Chess $VERSION_NAME (versionCode $VERSION_CODE). Min Android 5.0 (API 21).
 
           $NOTES
 
