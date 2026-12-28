@@ -187,7 +187,7 @@ function repRow(host,l){
  const row=document.createElement('div');row.className='rprow';
  const b=document.createElement('button');b.className='lnr';b.innerHTML='<span class="lnrt"><b></b><small></small></span><span class="lnrs"></span>';
  b.querySelector('b').textContent=I18N.opening(l.name);
- b.querySelector('small').textContent=repSideName(l.side)+(l.mode==='flat'?'':' · '+MODES[l.mode].name)+' · '+I18N.san(repShow(l));
+ b.querySelector('small').textContent=repSideName(l.side)+(l.mode==='flat'?'':' · '+tr(MODES[l.mode].name))+' · '+I18N.san(repShow(l));
  b.querySelector('.lnrs').textContent=l.clean>0?'✓ '+l.clean:l.runs?tr('again'):tr('new');
  b.onclick=()=>{RP.queue=[];repDrill(l.id)};
  const d=document.createElement('button');d.className='rpdel';d.setAttribute('aria-label',tr('Delete this line'));d.textContent='✕';

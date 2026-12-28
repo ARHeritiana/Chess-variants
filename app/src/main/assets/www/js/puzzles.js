@@ -231,7 +231,7 @@ function pzGoal(){
 }
 function pzPrompt(kind,d){
  const p=PZ.cur;if(!p)return;
- const who=PZ.side==='w'?tr('White'):tr('Black'),set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=MODES[p.m].name;
+ const who=PZ.side==='w'?tr('White'):tr('Black'),set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=tr(MODES[p.m].name);
  const rt=p.free?'<span class="pzr"><small>Position</small>'+tr('{i} of {n}',{i:PZ.list.i+1,n:PZ.list.items.length})+'</span>'
   :p.mine?'<span class="pzr"><small>'+(p.mine.t?tr('Seen {n}×',{n:p.mine.t}):tr('New'))+'</small>'+sur+'</span>'
   :'<span class="pzr"><small>'+tr('Your rating')+'</small>'+pzRating(p.m)+(PZ.rated&&PZ.delta!=null?'<i class="'+(PZ.delta>=0?'up':'dn')+'">'+(PZ.delta>=0?'+':'−')+Math.abs(PZ.delta)+'</i>':'')+'</span>';

@@ -80,7 +80,7 @@ function xpPanel(){
  const P=xpPos(),I=xpInfo(),card=$x('xpN'),list=$x('xpList'),lb=$x('xpL'),cap=$x('xpCap');
  segSet('xpM',XP.m);
  /* the name card */
- if(XP.m!=='flat'){card.innerHTML='<b>'+MODES[XP.m].name+'</b><p>'+(XP.k?tr('No opening theory exists on this surface yet. The moves below are the built-in engine\'s choices for this position.'):tr('No opening theory exists on this surface yet, so these are the built-in engine\'s choices for the first move. Tap one to play it.'))+'</p>'}
+ if(XP.m!=='flat'){card.innerHTML='<b>'+tr(MODES[XP.m].name)+'</b><p>'+(XP.k?tr('No opening theory exists on this surface yet. The moves below are the built-in engine\'s choices for this position.'):tr('No opening theory exists on this surface yet, so these are the built-in engine\'s choices for the first move. Tap one to play it.'))+'</p>'}
  else if(I.named!=null){const n=xpName(I.named),note=openNote(n.name);
   card.innerHTML='<div class="xph"><span class="xpe">'+n.eco+'</span><b>'+I18N.opening(n.name)+'</b></div>'+(note?'<p>'+tr(note)+'</p>':'')+(typeof opgButton==='function'?opgButton():'')+(!I.here?'<p class="xpo">'+tr('Out of book: this position is not in the named lines, so the engine\'s moves are shown below.')+'</p>':'')}
  else if(!XP.k)card.innerHTML='<b>'+tr('Starting position')+'</b><p>'+tr('Play a move on the board, or pick one below, to see what it is called and the idea behind it.')+'</p>';

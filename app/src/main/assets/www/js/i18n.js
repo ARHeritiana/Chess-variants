@@ -36,6 +36,29 @@ const I18N=(()=>{
    F=typeof OPENING_FR!=='undefined'&&OPENING_FR[fam]||fam;
   return rest?F+' : '+rest.split(', ').map(part).join(', '):F;
  }
+ /* Game results and status lines are made and stored in English (PGN results and the voice read them); this puts one
+    into French when it is shown. */
+ const LABELS=[
+  [/^White to move/,'Aux Blancs de jouer'],[/^Black to move/,'Aux Noirs de jouer'],[/ \(check\)/,' (échec)'],
+  [/^Checkmate — /,'Échec et mat — '],[/^Stalemate — draw/,'Pat — nulle'],[/^Draw — /,'Nulle — '],[/^Draw by /,'Nulle : '],[/ \(claimed\)/,' (réclamée)'],
+  [/insufficient material/,'matériel insuffisant'],[/fivefold repetition/,'quintuple répétition'],[/seventy-five-move rule/,'règle des 75 coups'],
+  [/threefold repetition/,'triple répétition'],[/fifty-move rule/,'règle des 50 coups'],[/\bagreement\b/,'accord mutuel'],
+  [/\bWhite resigns/,'les Blancs abandonnent'],[/\bBlack resigns/,'les Noirs abandonnent'],
+  [/\bWhite ran out of time/,'les Blancs ont dépassé le temps'],[/\bBlack ran out of time/,'les Noirs ont dépassé le temps'],
+  [/\bWhite wins/,'les Blancs gagnent'],[/\bBlack wins/,'les Noirs gagnent'],[/^Draw$/,'Nulle'],
+  [/ — imported game$/,' — partie importée'],[/^Imported game$/,'Partie importée'],[/^Two players$/,'Deux joueurs'],[/^Other device$/,'Autre appareil'],
+  [/^Built-in engine \((\d+) s\)/,'Moteur intégré ($1 s)'],[/^Built-in (\d+) s$/,'Intégré $1 s'],
+  [/ · waiting for the other device$/,' · en attente de l’autre appareil'],[/ · waiting for (.*)$/,' · en attente de $1'],
+  [/^Computer is thinking…/,'L’ordinateur réfléchit…'],[/^(Maia \d+|Stockfish) is thinking…/,'$1 réfléchit…'],
+  [/^Maia could not load — using the built-in engine/,'Maia n’a pas pu se charger : moteur intégré utilisé'],
+  [/^Stockfish could not start — using the built-in engine/,'Stockfish n’a pas pu démarrer : moteur intégré utilisé'],
+  [/^Choose a promotion piece$/,'Choisissez la pièce de promotion']
+ ];
+ function label(t){
+  if(!fr||!t)return t;
+  const out=LABELS.reduce((x,[re,to])=>x.replace(re,to),String(t));
+  return out.charAt(0).toUpperCase()+out.slice(1);
+ }
  /* static page text: text nodes and labelling attributes whose whole English wording is in the tables */
  const ATTRS=['aria-label','title','placeholder','data-l','alt'];
  function dom(root){
@@ -67,7 +90,7 @@ const I18N=(()=>{
   tr,
   /* one or many of something ({n}); French counts 0 and 1 as singular */
   tn:(n,one,many,v)=>tr((fr?Math.abs(n)<2:n===1)?one:many,{n,...v}),
-  san,dom,set,opening
+  san,dom,set,opening,label
  };
 })();
 const tr=I18N.tr;

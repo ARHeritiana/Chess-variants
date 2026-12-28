@@ -15,7 +15,7 @@ const lnA=u=>{const a=lnXY(u),b=lnXY(u.slice(2));return[a[0],a[1],b[0],b[1]]};
 function withM(md,fn){const m0=mode;mode=md;try{return fn()}finally{mode=m0}}
 const lnLegal=P=>withM(LN.m,()=>legal(P)),lnCheck=P=>withM(LN.m,()=>check(P,P.t==='w'));
 const lnSAN=(P,m)=>{const L=lnLegal(P),Q=apply(P,m),ck=lnCheck(Q);return san(P,m,L)+(ck?(lnLegal(Q).length?'+':'#'):'')};
-const NM={flat:tr('Classical')},mName=k=>NM[k]||(MODES[k]&&MODES[k].name)||k;
+const NM={flat:tr('Classical')},mName=k=>NM[k]||(MODES[k]&&tr(MODES[k].name))||k;
 const STAR=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ───────── hooks used by app.js ───────── */

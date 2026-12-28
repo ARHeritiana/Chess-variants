@@ -55,7 +55,7 @@ function openReview(){
  if(POS.length!==mlog.length+1)return;
  closeMenu();if(pend)cancelPromo();
  const st=$r('st');
- RV.saved={txt:st.textContent,cls:st.className};
+ RV.saved={txt:stEn(st),cls:st.className};
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
  if(RV.pickGid!==gid)RV.eng=RV.def;/* another engine picked inside a review holds for that game only */
@@ -70,7 +70,7 @@ function closeReview(){
  RV.resume=RV.data?{gid:RV.gid,i:RV.i,stage:RV.stage}:null;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
  rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
- const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
+ const st=$r('st');stSet(st,RV.saved.txt);st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
 }
 function rvButtons(){

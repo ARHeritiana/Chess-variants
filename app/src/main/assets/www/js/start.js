@@ -44,15 +44,15 @@ const NAV=(()=>{
  function cont(){
   const b=$('cont');if(!b)return;
   const any=typeof sans!=='undefined'&&sans.length>0;b.hidden=!any;if(!any)return;
-  b.innerHTML='<span><b>'+(over?tr('Back to the last game'):tr('Continue your game'))+'</b><small>'+MODES[mode].name+' \u00b7 '+tr('move {n}',{n:Math.floor((sans.length-1)/2)+1})+'</small></span>'+(typeof ico==='function'?ico('play'):'');
+  b.innerHTML='<span><b>'+(over?tr('Back to the last game'):tr('Continue your game'))+'</b><small>'+tr(MODES[mode].name)+' \u00b7 '+tr('move {n}',{n:Math.floor((sans.length-1)/2)+1})+'</small></span>'+(typeof ico==='function'?ico('play'):'');
  }
  $('cont').addEventListener('click',()=>{sM=mode;stg();from=null;hide()});
 
  /* ───── which game: the button at the top right opens the side menu of variants from its side ───── */
  const guest=()=>typeof LAN!=='undefined'&&LAN.role==='join'&&typeof sO!=='undefined'&&sO==='n';
  function chip(){
-  sw.innerHTML='<span>'+MODES[sM].name+'</span><i aria-hidden="true">\u25be</i>';
-  sw.setAttribute('aria-label',tr('Game: {name}. Change',{name:MODES[sM].name}));sw.disabled=guest();
+  sw.innerHTML='<span>'+tr(MODES[sM].name)+'</span><i aria-hidden="true">\u25be</i>';
+  sw.setAttribute('aria-label',tr('Game: {name}. Change',{name:tr(MODES[sM].name)}));sw.disabled=guest();
  }
  const first=t=>String(t||'').replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
  function item(k,name,sub){
@@ -61,7 +61,7 @@ const NAV=(()=>{
  function variants(){
   const seen=new Set(),group=g=>{
    const keys=g.keys.filter(k=>MODES[k]);keys.forEach(k=>seen.add(k));if(!keys.length)return'';
-   const items=keys.map(k=>item(k,g.sub?g.sub[k]:MODES[k].name,g.sub?'':k==='flat'?tr('Standard chess.'):first(MODES[k].info))).join('');
+   const items=keys.map(k=>item(k,g.sub?g.sub[k]:tr(MODES[k].name),g.sub?'':k==='flat'?tr('Standard chess.'):first(tr(MODES[k].info)))).join('');
    if(g.sub)return'<details class="vds"'+(keys.includes(sM)?' open':'')+'><summary>'+g.title+'</summary>'+items+'</details>';
    return(g.title?'<div class="lb">'+g.title+'</div>':'')+items;
   };

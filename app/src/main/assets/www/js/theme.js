@@ -85,9 +85,9 @@ function palOf(t,dark){
   P.glow='rgba('+P.accrgb+',.5)';
   return P;
 }
-const SHN={bottom:'slide-up sheet',modal:'pop-up card',drawer:'side drawer',drawerL:'index drawer',top:'drop-down panel',full:'full-screen takeover'};
+const SHN={bottom:tr('slide-up sheet'),modal:tr('pop-up card'),drawer:tr('side drawer'),drawerL:tr('index drawer'),top:tr('drop-down panel'),full:tr('full-screen takeover')};
 const MVN={glide:'gliding',arc:'hopping',spring:'springy',snap:'snappy',float:'floating'};
-const descr=t=>t.f.d+' · '+SHN[t.v.sheet]+' · '+MVN[t.m.move==='arc'?'glide':t.m.move]+' pieces'; // the hop is now a choice in Settings > Piece movement
+const descr=t=>t.f.d+' · '+SHN[t.v.sheet]+' · '+tr('{move} pieces',{move:tr(MVN[t.m.move==='arc'?'glide':t.m.move])}); // the hop is now a choice in Settings > Piece movement
 const FB="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 const stackU=t=>"'"+t.f.u+"',"+FB, stackD=t=>"'"+t.f.d+"',"+(t.f.serif?'Georgia,serif':FB);
 
@@ -142,7 +142,7 @@ function themeCore(id){
   if(NA)try{NA.setBars(P.bg,P.dk)}catch(e){}
   try{localStorage.setItem('cos_theme',theme)}catch(e){}
   document.querySelectorAll('#thg .opt').forEach(b=>b.classList.toggle('on',b.id==='th_'+theme));
-  const se=document.getElementById('s_theme');if(se)se.innerHTML=ddsum(sw5(t.sw),'Theme',t.name);
+  const se=document.getElementById('s_theme');if(se)se.innerHTML=ddsum(sw5(t.sw),tr('Theme'),tr(t.name));
   // webfonts are local; redraw canvas once they are ready
   const need=['400 16px "'+f.u+'"','700 16px "'+f.u+'"',f.dw+' 20px "'+f.d+'"','500 16px "'+f.m+'"'];
   if(document.fonts)Promise.all(need.map(x=>document.fonts.load(x))).then(()=>{BGC=null;if(typeof s!=='undefined'&&s){draw();renderList();if(typeof moveInd==='function')moveInd()}}).catch(()=>{});
