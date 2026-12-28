@@ -63,7 +63,7 @@ html.nav #toast{bottom:calc(var(--navh) + 16px)}
 
 /* ── saved games: the row is the button, the rest behind ⋯ ── */
 .hr{flex-wrap:wrap}
-.hr button.hm{align-items:flex-start;text-align:left;min-height:56px;padding:6px 8px;border:0;background:transparent;box-shadow:none;--bbg:transparent}
+.hr button.hm{align-items:flex-start;text-align:left;min-height:56px;padding:6px 8px;font-size:14px;border:0;background:transparent;box-shadow:none;--bbg:transparent}
 .hr button.hmore{width:48px;min-height:48px;padding:0;font-size:20px}
 .hr .hx{display:flex;flex-basis:100%;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .hr .hx[hidden]{display:none}
