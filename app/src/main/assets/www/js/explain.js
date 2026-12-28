@@ -184,6 +184,138 @@ const Explain=(()=>{
   if(won.length===1&&lost.length===1&&lost[0]==='r'&&'bn'.includes(won[0]))return'the exchange';
   return'material';
  }
+ /* ── named mates and sacrifices ──
+    The shapes are those of ordinary chess, so they are named on the classical board only (the back rank on every surface).
+    A name is given only when the board shows the whole shape; anything else stays a plain mate. */
+ const NAMED={scholar:'Scholar’s mate',fool:'Fool’s mate',smothered:'a smothered mate',arabian:'an Arabian mate',hook:'a hook mate',
+  anastasia:'Anastasia’s mate',epaulette:'an epaulette mate',swallow:'a swallow’s tail mate',dovetail:'a dovetail mate',
+  boden:'Boden’s mate',bishops:'a two-bishop mate',ladder:'a ladder mate',back:'a back-rank mate',double:'a mate by double check'};
+ const inside=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
+ /* does the piece on (x,y) attack or protect (tx,ty)? gen() leaves out squares holding a piece of its own side, so the
+    square is emptied first */
+ const eyes=(P,x,y,tx,ty)=>(x!==tx||y!==ty)&&gen({...P,b:P.b.map((p,i)=>i===ty*8+tx?null:p)},x,y,true).some(([a,b])=>a===tx&&b===ty);
+ /* which mate move m from P delivers: a key of NAMED, or '' */
+ function matePattern(P,m){
+  const Q=apply(P,m);if(!mated(Q))return'';
+  if(mode!=='flat')return backRank(P,m,Q)?'back':'';
+  /* (the variants keep their simpler back-rank rule: a rook or queen on the far rank) */
+  const w=P.t==='w',k=Q.b.indexOf(w?'k':'K'),kx=k%8,ky=k>>3,
+   byMe=p=>!!p&&white(p)===w,its=(x,y)=>inside(x,y)&&!!at(Q,x,y)&&!byMe(at(Q,x,y));/* a piece of the mated side */
+  /* the board without the mated king, to see which squares each piece covers through it */
+  const N={...Q,b:Q.b.map((p,i)=>i===k?null:p)};
+  const mine=[];for(let i=0;i<64;i++)if(byMe(Q.b[i]))mine.push({x:i%8,y:i>>3,t:Q.b[i].toLowerCase()});
+  const checkers=mine.filter(a=>gen(Q,a.x,a.y,true).some(([x,y])=>x===kx&&y===ky));if(!checkers.length)return'';
+  const near=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if((dx||dy)&&inside(kx+dx,ky+dy))near.push([kx+dx,ky+dy]);
+  const own=near.filter(([x,y])=>its(x,y)),free=near.filter(([x,y])=>!its(x,y));
+  const c=checkers[0],one=checkers.length===1,dx=c.x-kx,dy=c.y-ky,adj=Math.max(Math.abs(dx),Math.abs(dy))===1,
+   corner=(kx===0||kx===7)&&(ky===0||ky===7),edge=kx===0||kx===7||ky===0||ky===7,
+   home=w?0:7,dir=w?1:-1,/* the mated side's back rank, and the way towards the board from it */
+   has=(x,y,t)=>inside(x,y)&&!!at(Q,x,y)&&at(Q,x,y).toLowerCase()===t,
+   guards=(a,x,y)=>a!==c&&eyes(Q,a.x,a.y,x,y);
+  if(one&&c.t==='q'&&kx===4&&ky===home){
+   /* the king has not moved: the two four-move (or two-move) mates */
+   if(c.x===5&&c.y===home+dir&&!!at(P,m.tx,m.ty)&&own.length>=2&&mine.some(a=>a.t==='b'&&guards(a,c.x,c.y)))return'scholar';
+   if(c.x===7&&c.y===home+3*dir&&its(3,home)&&has(3,home,'q')&&has(5,home,'b')&&has(3,home+dir,'p')&&has(4,home+dir,'p')&&!at(Q,5,home+dir)&&!at(Q,6,home+2*dir))return'fool';
+  }
+  if(one&&c.t==='n'&&!free.length)return'smothered';
+  if(one&&c.t==='r'&&adj&&(!dx||!dy)){
+   const knights=mine.filter(a=>a.t==='n'&&guards(a,c.x,c.y));
+   if(corner&&knights.length)return'arabian';
+   if(!corner&&knights.some(n=>mine.some(a=>a.t==='p'&&eyes(Q,a.x,a.y,n.x,n.y))))return'hook';
+  }
+  if(one&&(c.t==='r'||c.t==='q')&&(kx===0||kx===7)&&c.x===kx&&!corner){
+   const i=kx?6:1,knights=mine.filter(a=>a.t==='n');
+   const sides=[[i,ky-1],[i,ky+1]],covered=([x,y])=>knights.some(n=>eyes(Q,n.x,n.y,x,y));
+   if(its(i,ky)&&sides.every(q=>its(...q)||covered(q))&&sides.some(q=>!its(...q)&&covered(q)))return'anastasia';
+  }
+  if(one&&c.t==='q'){
+   if(!dx&&Math.abs(dy)>=2&&(ky===0||ky===7)&&has(kx-1,ky,'r')&&its(kx-1,ky)&&has(kx+1,ky,'r')&&its(kx+1,ky))return'epaulette';
+   if(adj&&!edge){
+    if(dx&&dy&&its(kx-dx,ky)&&its(kx,ky-dy))return'dovetail';
+    if(!dx&&its(kx-1,ky-dy)&&its(kx+1,ky-dy))return'swallow';
+    if(!dy&&its(kx-dx,ky-1)&&its(kx-dx,ky+1))return'swallow';
+   }
+  }
+  if(one&&c.t==='b'&&own.length>=2){
+   const covers=(a,[x,y])=>eyes(N,a.x,a.y,x,y),other=mine.find(a=>a!==c&&a.t==='b'&&(a.x+a.y)%2!==(c.x+c.y)%2&&free.some(q=>covers(a,q)&&!covers(c,q)));
+   /* Boden's bishops fire from both sides of the king; from the same side it is the plain two-bishop mate */
+   if(other&&!mine.some(a=>a.t!=='b'&&free.some(q=>covers(a,q))))return(c.x-kx)*(other.x-kx)<0?'boden':'bishops';
+  }
+  if(one&&(c.t==='r'||c.t==='q')&&!adj){
+   /* along an edge: does the king's own army shut it in (back rank: every square in front of it holds one of its own
+      pieces), or does a second heavy piece cover the next line (ladder)? */
+   const line=(ky===0||ky===7)&&c.y===ky?{off:free.filter(q=>q[1]!==ky),front:near.filter(q=>q[1]!==ky)}
+    :(kx===0||kx===7)&&c.x===kx?{off:free.filter(q=>q[0]!==kx),front:near.filter(q=>q[0]!==kx)}:null;
+   if(line){
+    if(line.off.length===line.front.length&&mine.some(a=>a!==c&&(a.t==='r'||a.t==='q')&&line.front.every(([x,y])=>eyes(N,a.x,a.y,x,y))))return'ladder';
+    if(ky===home&&c.y===ky&&!line.off.length)return'back';
+   }
+  }
+  if(checkers.length>1)return'double';
+  return'';
+ }
+ /* the mate an engine line ends in: line starts with the mating side's move */
+ function lineMate(P,line){
+  let cur=P;
+  for(let i=0;i<(line||[]).length;i++){
+   const m=find(cur,line[i]);if(!m)break;
+   const Q=apply(cur,m);
+   if(mated(Q))return i%2?'':matePattern(cur,m);
+   cur=Q;
+  }
+  return'';
+ }
+ /* a well-known sacrifice that move m from P is, on the classical board: 'greek', 'f7', 'liver', 'queen', 'exchange' or '' */
+ function sacrifice(P,m){
+  if(mode!=='flat')return'';
+  const p=at(P,m.fx,m.fy);if(!p)return'';
+  const t=p.toLowerCase(),w=white(p),Q=apply(P,m),v=taken(P,m),home=w?0:7,second=w?1:6,
+   K=w?'k':'K',king=(x,y)=>at(Q,x,y)===K,
+   /* the king can take the piece that has just given check on it */
+   kingTakes=()=>legal(Q).find(r=>r.tx===m.tx&&r.ty===m.ty&&at(Q,r.fx,r.fy)===K);
+  if(t==='b'&&v&&v.toLowerCase()==='p'&&m.ty===second&&gives(Q)){
+   const r=kingTakes();if(!r)return'';
+   /* the Greek gift: Bxh7+ on the castled king, with a knight ready to check from g5 once the king has taken */
+   if(m.tx===7&&king(6,home)){
+    const R=apply(Q,r);
+    if(legal(R).some(n=>at(R,n.fx,n.fy).toLowerCase()==='n'&&n.tx===6&&n.ty===(w?3:4)&&gives(apply(R,n))))return'greek';
+    return'';
+   }
+   if(m.tx===5)return'f7';
+   return'';
+  }
+  if(w&&t==='n'&&v==='p'&&m.tx===5&&m.ty===1&&at(Q,4,0)==='k'&&at(Q,2,4)==='B'&&at(Q,3,3)==='n')return'liver';
+  if(t==='q'||t==='r'){
+   const reply=captures(Q).some(r=>r.tx===m.tx&&r.ty===m.ty);if(!reply)return'';
+   const swing=(v?val(v):0)-see(Q,m.tx,m.ty,0);
+   if(t==='q'&&swing<=-3)return'queen';
+   if(t==='r'&&v&&'bn'.includes(v.toLowerCase())&&swing<0)return'exchange';
+  }
+  return'';
+ }
+ const SAC={greek:'the Greek gift sacrifice',f7:'a bishop sacrifice on f7',liver:'the Fried Liver Attack',queen:'a queen sacrifice',exchange:'an exchange sacrifice'};
+ /* what is worth naming about a move, as sentences for the review card.
+    In: P, m, c (the move's grade, 0 best .. 5 blunder), best (the engine's move, or null), reply (its move after m, or null),
+    S (a move's notation -> the words shown). A queen or exchange sacrifice is only called one when the move was good;
+    otherwise it is just a loss, and why() says so. */
+ function names(I){
+  const{P,c}=I,S=I.S||(x=>x),m=find(P,I.m);if(!m)return[];
+  const Q=apply(P,m),out=[],cap=x=>x.charAt(0).toUpperCase()+x.slice(1),
+   said=(X,mv)=>{const L=legal(X),Y=apply(X,mv);return S(san(X,mv,L)+(gives(Y)?(legal(Y).length?'+':'#'):''))};
+  const mate=matePattern(P,m);
+  if(mate)return[cap(NAMED[mate])+'!'];
+  const own=sacrifice(P,m),sound=c<=1,big=own==='greek'||own==='f7'||own==='liver';
+  if(own&&(sound||big))out.push('That is '+SAC[own]+(c>=3?', but here it does not work.':'.'));
+  const best=I.best&&find(P,I.best);
+  if(best&&!same(best,m)&&c>=2&&!own){
+   const s=sacrifice(P,best);
+   if(s)out.push(cap(said(P,best))+' was '+SAC[s]+'.');
+  }
+  const r=I.reply&&c>=3&&find(Q,I.reply);
+  if(r){const s=sacrifice(Q,r);if(s&&s!=='queen'&&s!=='exchange')out.push('That allows '+SAC[s]+': '+said(Q,r)+'.')}
+  return out;
+ }
+
  /* What the move allowed and what it missed. In: {P, m, prev:{P,m}|null, best, bestLine, replyLine,
     drop: how much the engine's score fell for the mover (centipawns, null if unknown),
     mateBefore: moves to mate the mover had (engine), mateAfter: moves to mate the opponent now has (engine),
@@ -200,15 +332,15 @@ const Explain=(()=>{
   /* mates */
   const ownMate1=(best&&mated(apply(P,best))&&best)||L.find(x=>mated(apply(P,x)));
   let missedMate=null;
-  if(ownMate1){const O=apply(P,ownMate1);missedMate={side:'miss',kind:'mate',n:1,back:backRank(P,ownMate1,O),moves:sans_([{P,m:ownMate1,Q:O}])}}
-  else if(I.mateBefore&&!I.mating&&best&&!isBest)missedMate={side:'miss',kind:'mate',n:I.mateBefore,moves:sans_([{P,m:best,Q:apply(P,best)}])};
+  if(ownMate1){const O=apply(P,ownMate1),pattern=matePattern(P,ownMate1);missedMate={side:'miss',kind:'mate',n:1,pattern,back:pattern==='back',moves:sans_([{P,m:ownMate1,Q:O}])}}
+  else if(I.mateBefore&&!I.mating&&best&&!isBest)missedMate={side:'miss',kind:'mate',n:I.mateBefore,pattern:lineMate(P,I.bestLine),moves:sans_([{P,m:best,Q:apply(P,best)}])};
   if(!reply.length)return missedMate?[missedMate,...out]:out;
   let allowMate=null;
   if(!I.lost){
    const r1=reply.find(x=>mated(apply(Q,x)));
-   if(r1){const O=apply(Q,r1);allowMate={side:'allow',kind:'mate',n:1,back:backRank(Q,r1,O),moves:sans_([{P:Q,m:r1,Q:O}])}}
+   if(r1){const O=apply(Q,r1),pattern=matePattern(Q,r1);allowMate={side:'allow',kind:'mate',n:1,pattern,back:pattern==='back',moves:sans_([{P:Q,m:r1,Q:O}])}}
    else if(I.mateAfter){const r=I.replyLine&&I.replyLine[0]&&find(Q,I.replyLine[0],reply);
-    allowMate={side:'allow',kind:'mate',n:I.mateAfter,moves:r?sans_([{P:Q,m:r,Q:apply(Q,r)}]):[]}}
+    allowMate={side:'allow',kind:'mate',n:I.mateAfter,pattern:lineMate(Q,I.replyLine),moves:r?sans_([{P:Q,m:r,Q:apply(Q,r)}]):[]}}
   }
   if(allowMate)out.push(allowMate);
   if(missedMate)out.push(missedMate);
@@ -321,22 +453,30 @@ const Explain=(()=>{
    material:['{who} missed a chance to win {what}: {mv}.','That misses {mv}, which wins {what}.','{mv} would have won {what}.']},
   stalemate:['That is stalemate, so the game is only a draw.','Stalemate! The win has slipped away.']
  };
+ /* mates with a name ({p}): one move away, or {n} moves */
+ const SHAPE={
+  miss:{one:['{who} missed {p}: {mv}.','There was {p} on the board: {mv}.','{mv} was {p}.'],
+   more:['{who} missed {p} in {n}, starting with {mv}.','There was {p} in {n}, beginning with {mv}.']},
+  allow:{one:['That walks into {p}: {mv}.','That allows {p}: {mv}.'],
+   more:['That allows {p} in {n}, starting with {mv}.','Now there is {p} in {n}: {mv} starts it.']}
+ };
  /* the sentence for a finding. S turns a move's notation into the words shown (or spoken); list joins several moves.
     o: {v: which wording (the ply, so a position keeps its words and the next move gets others), who} */
  function text(f,S,list,spoken,o){
   S=S||(x=>x);list=list||' ';o=o||{};
   const mv=f.moves&&f.moves.length?f.moves.map(S).join(list):'',side=SAY[f.side];
   let L=SAY[f.kind],end='';
-  if(f.kind==='mate')L=f.n===1?side[f.back?'backmate':'mate']:mv?side.mateN:[side===SAY.miss?'{who} missed a mate in {n}.':'That allows mate in {n}.'];
+  if(f.kind==='mate'&&f.pattern&&mv&&!(f.back&&f.n===1))L=SHAPE[f.side][f.n===1?'one':'more'];
+  else if(f.kind==='mate')L=f.n===1?side[f.back?'backmate':'mate']:mv?side.mateN:[side===SAY.miss?'{who} missed a mate in {n}.':'That allows mate in {n}.'];
   else if(f.kind==='cheap'&&f.a==='rook'&&(f.b==='bishop'||f.b==='knight'))L=SAY.exchange;
   else if(!L)L=side[f.kind];
   if(!L)return'';
   if(!spoken&&(f.kind==='hang'||f.kind==='leave'||f.kind==='pawn'))end=' '+mv+' takes it.';
   else if(!spoken&&f.kind==='cheap')end=' '+mv+' does it.';
-  const out=L[(o.v||0)%L.length].replace(/\{(\w+)\}/g,(_,k)=>k==='mv'?mv:k==='who'?o.who||'You':k==='sq'?f.on:f[k]);
+  const out=L[(o.v||0)%L.length].replace(/\{(\w+)\}/g,(_,k)=>k==='mv'?mv:k==='who'?o.who||'You':k==='sq'?f.on:k==='p'?NAMED[f.pattern]:f[k]);
   return out.charAt(0).toUpperCase()+out.slice(1)+end;
  }
- return{why,extend,text,material,playOut,captures,quiet,see,motif,find};
+ return{why,extend,text,material,playOut,captures,quiet,see,motif,find,names,matePattern,sacrifice,NAMED};
 })();
 /* the verdict on a move by its grade (0 best .. 5 blunder). Up to "good", alt (the engine's move, when it differs) is part of
    the sentence; from an inaccuracy on the verdict stands alone and Explain.better says what to play, after the reason. */

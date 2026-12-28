@@ -55,7 +55,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  hint:'dots',crd:'hash',aq:'zap',vw:'eye',flip:'updown',fp:'rotate',mst:'layout',anm:'sparkle',snd:'volume',hap:'vibrate',
  voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'play',
- coach:'chat',xpOpen:'compass',
+ coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={mn:'menu',mx:'x'};
@@ -74,6 +74,7 @@ function icoAll(){
  document.querySelectorAll('#tabs>button[data-t]').forEach(b=>icoPut(b,ICO_TAB[b.dataset.t]));
  document.querySelectorAll('details.sec[data-k]>summary').forEach(s=>icoPut(s,ICO_SEC[s.parentNode.dataset.k]));
  document.querySelectorAll('#lnL>button').forEach(b=>icoPut(b,'book'));
+ document.querySelectorAll('#lnTr>button').forEach(b=>icoPut(b,'alert'));
  document.querySelectorAll('#lnD>button,#lnV>button').forEach(b=>icoPut(b,'target'));
  document.querySelectorAll('#hl button[data-a="d"]').forEach(b=>{if(!b.querySelector('.ico'))b.innerHTML=ico('trash')});
 }

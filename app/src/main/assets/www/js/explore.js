@@ -76,6 +76,7 @@ function xpInfo(){
 }
 function xpPanel(){
  if(!XP.on)return;
+ if(typeof repXp==='function')repXp();
  const P=xpPos(),I=xpInfo(),card=$x('xpN'),list=$x('xpList'),lb=$x('xpL'),cap=$x('xpCap');
  segSet('xpM',XP.m);
  /* the name card */
@@ -129,8 +130,8 @@ async function xpEngine(P){
 }
 
 /* ───── open and close ───── */
-function xpAllowed(){return !XP.on&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
-function xpSync(){const b=$x('xpOpen');if(b)b.disabled=!xpAllowed()}
+function xpAllowed(){return !XP.on&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
+function xpSync(){const b=$x('xpOpen');if(b)b.disabled=!xpAllowed();if(typeof repSync==='function')repSync()}
 function openExplorer(){
  if(!xpAllowed())return;
  closeMenu();if(pend)cancelPromo();if(typeof lnClose==='function')lnClose();/* a lesson or drill gives the board back */

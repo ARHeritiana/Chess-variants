@@ -30,5 +30,10 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
 - Classical puzzles (www/js/puzzles-data.js) and the positions of the lessons and endgame drills (www/js/learn-data.js):
   from the Lichess puzzle and standard game databases (database.lichess.org), released under CC0 1.0 (public domain).
   Each entry names its puzzle or game.
+- Opening-trap lessons (in www/js/learn-data.js): the lines are well-known opening theory, following the names and moves of
+  lichess chess-openings (CC0) where it lists them; positions were checked with Stockfish. Lesson texts are original.
+- Mate names in game review (www/js/explain.js): written for this app. The definitions were compared with those of
+  lichess-puzzler's tagger (github.com/ornicar/lichess-puzzler, AGPL-3.0; none of its code is included) and tested against
+  the themes of the Lichess puzzle database (CC0); the test positions in tools/app-tests/explain.js come from that database.
 - Game phases (www/js/phases.js): the rule for where the middlegame and endgame begin is a port of Divider.scala from
   scalachess (github.com/lichess-org/scalachess), MIT licence, copyright (c) 2012-2025 Thibault Duplessis.

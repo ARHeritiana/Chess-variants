@@ -2,9 +2,11 @@
    Every position, move and claim here is checked against the app's own move rules by tools/learn-tests/check.js,
    and the drills' results and par (fewest moves that win) by its endgame tables, so keep that test passing after an edit.
 
-   Every position comes from the Lichess databases (database.lichess.org, released under CC0): src names it, as a puzzle
+   The rules and endgame positions come from the Lichess databases (database.lichess.org, released under CC0): src names it, as a puzzle
    (lichess.org/training/ID, the position after the opponent's first move) or a game (lichess.org/ID#ply, after that many half-moves).
    Nothing is fetched from there by the app.
+   A lesson with group 'traps' is listed under Opening traps; its steps have line (the moves from the start, checked to give
+   fen) and last (highlighted) instead of src.
    Lesson step: t text · fen position (side to move = the learner) · show square(s) whose moves are drawn as dots
    · hl squares to highlight · arrow 'e2e4' on a text step · a task is a step with ok (accepted moves, UCI) or goal ('mate' | 'check')
    · no {uci: reply for that wrong move} · done text once solved · reply the other side's answer, played after a solved task.
@@ -59,6 +61,76 @@ lessons:[
  {t:'**Stalemate:** the side to move is not in check but has no legal move. The game is a draw at once. Here Black has no move.',fen:'8/8/8/8/B7/6Q1/4K3/7k b - - 0 1',hl:['h1'],src:'lichess.org/x808ej77#117'},
  {t:'A win can turn into a stalemate by accident. Checkmate in one move, and **be careful not to stalemate**.',fen:'8/8/8/8/8/5K2/2Q5/7k w - - 0 1',goal:'mate',src:'lichess.org/ad5yuy8i#170'},
  {t:'Other draws:\n- **Repetition:** the same position three times (you may claim it). Five times ends the game.\n- **Fifty moves** each with no capture and no pawn move (you may claim it). 75 ends the game.\n- **Too little material** to mate, such as king against king, or king and one bishop or knight against king.',fen:'8/8/8/8/7k/4K3/5N2/8 w - - 0 1',src:'lichess.org/4lr189k7#96'}
+]},
+/* ───── opening traps: each position is the start position with the moves in `line` played (the opening names and
+   lines follow lichess-org/chess-openings, CC0, where they name them; every move was looked at with Stockfish).
+   last: the move just made, highlighted on the board. ───── */
+{id:'scholar',m:'flat',group:'traps',title:'Scholar’s mate, and how to stop it',steps:[
+ {t:'**Scholar’s mate** is a four-move attack on **f7**, the square only the king defends.\nAfter 1.e4 e5 2.Bc4 Nc6, bring your queen out so that it aims at f7 too.',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 2 3',line:'e4 e5 Bc4 Nc6',last:'b8c6',ok:['d1h5','d1f3'],done:'Queen and bishop now both point at f7. It only works if Black misses the threat.'},
+ {t:'Black played 3…Nf6??, attacking your queen but forgetting about f7. Checkmate.',fen:'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',line:'e4 e5 Bc4 Nc6 Qh5 Nf6',last:'g8f6',goal:'mate',done:'**Scholar’s mate**: the queen takes f7, and the bishop protects her.'},
+ {t:'Now you are Black. White threatens Qxf7 mate. Stop it **and** chase the queen.',fen:'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',line:'e4 e5 Bc4 Nc6 Qh5',last:'d1h5',ok:['g7g6'],no:{g8f6:'That allows Qxf7, checkmate.',d8e7:'That defends f7. There is a move that also attacks the queen.',d8f6:'That defends f7. There is a move that also attacks the queen.'},done:'The queen has to move again.'},
+ {t:'The queen went to f3 and threatens f7 again. Block her path and develop a piece.',fen:'r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4',line:'e4 e5 Bc4 Nc6 Qh5 g6 Qf3',last:'h5f3',ok:['g8f6'],no:{d8e7:'That holds too, but develop the knight: it stands in the queen’s way.',d8f6:'That holds too, but develop the knight: it stands in the queen’s way.'},done:'The attack is over. White has moved the queen twice while you developed.'}
+]},
+{id:'liver',m:'flat',group:'traps',title:'The Fried Liver Attack',steps:[
+ {t:'This is the **Two Knights Defence**. Your bishop already looks at f7. Attack it a second time.',fen:'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',line:'e4 e5 Nf3 Nc6 Bc4 Nf6',last:'g8f6',ok:['f3g5'],done:'Two pieces on f7. Black’s best answer is 4…d5.'},
+ {t:'Black took back with 5…Nxd5?, the move the **Fried Liver** punishes. Sacrifice the knight on f7.',fen:'r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6',line:'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5',last:'f6d5',ok:['g5f7'],done:'The knight forks queen and rook, so the king has to take it.',reply:'e8f7'},
+ {t:'Give a check that also attacks the knight on d5 again.',fen:'r1bq1b1r/ppp2kpp/2n5/3np3/2B5/8/PPPP1PPP/RNBQK2R w KQ - 0 7',line:'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7',last:'e8f7',ok:['d1f3'],done:'To keep the knight, the king has to walk into the middle of the board.',reply:'f7e6'},
+ {t:'The d5 knight is pinned by your bishop. Bring one more piece to attack it.',fen:'r1bq1b1r/ppp3pp/2n1k3/3np3/2B5/5Q2/PPPP1PPP/RNB1K2R w KQ - 2 8',line:'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3+ Ke6',last:'f7e6',ok:['b1c3'],done:'You are a piece down, but the black king is stuck in the middle and the attack is very strong.'},
+ {t:'Now you are Black. Do **not** take back on d5. Hit the bishop instead.',fen:'r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5',line:'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5',last:'e4d5',ok:['c6a5'],no:{f6d5:'That runs into the Fried Liver: White sacrifices on f7.'},done:'**5…Na5** is the usual answer. Black gives a pawn and gets quick development.'}
+]},
+{id:'fool',m:'flat',group:'traps',title:'Fool’s mate',steps:[
+ {t:'The shortest possible game. White has moved the f- and g-pawns and opened the way to the king. Checkmate.',fen:'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2',line:'f3 e5 g4',last:'g2g4',goal:'mate',done:'**Fool’s mate**: mate on move two. Moving the f-pawn early is risky.'},
+ {t:'The same idea works for White. Black weakened the king in the same way. Checkmate.',fen:'rnbqkbnr/ppppp2p/5p2/6p1/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3',line:'e4 g5 d4 f6',last:'f7f6',goal:'mate',done:'The queen uses the open diagonal to the king.'}
+]},
+{id:'legal',m:'flat',group:'traps',title:'Légal’s trap',steps:[
+ {t:'Black’s bishop pins your f3 knight against your queen. Here the pin is not real: take the e5 pawn and leave the queen.',fen:'rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5',line:'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6',last:'g7g6',ok:['f3e5'],done:'If Black takes the queen, you mate. Black should take the knight instead.',reply:'g4d1'},
+ {t:'Black took the queen. Your three small pieces now mate. Start with a check.',fen:'rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P3/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 6',line:'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1',last:'g4d1',ok:['c4f7'],done:'The king has only one square.',reply:'e8e7'},
+ {t:'Finish the job.',fen:'rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 1 7',line:'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7',last:'e8e7',goal:'mate',done:'**Légal’s mate**: two knights and a bishop, with no queen.'},
+ {t:'Now you are Black. The pinned knight has jumped. Don’t take the queen: take the knight.',fen:'rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5',line:'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5',last:'f3e5',ok:['d6e5'],no:{g4d1:'That takes the queen and gets mated: Bxf7+ and then Nd5.'},done:'White wins a pawn back with Qxg4, but you are still in the game.'}
+]},
+{id:'shilling',m:'flat',group:'traps',title:'The Blackburne Shilling trap',steps:[
+ {t:'You are Black. Set the bait of the **Blackburne Shilling** gambit: move the knight to d4 and leave e5 unprotected.',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',line:'e4 e5 Nf3 Nc6 Bc4',last:'f1c4',ok:['c6d4'],done:'It is a trick, not a good move: White does well by not taking e5.',reply:'f3e5'},
+ {t:'White grabbed the pawn with 4.Nxe5?. Attack the knight and the g2 pawn at once.',fen:'r1bqkbnr/pppp1ppp/8/4N3/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4',line:'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5',last:'f3e5',ok:['d8g5'],done:'White’s knight and g-pawn are both hanging.',reply:'e5f7'},
+ {t:'White forks queen and rook with 5.Nxf7??. Ignore it and take g2.',fen:'r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5',line:'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7',last:'e5f7',ok:['g5g2'],done:'The h1 rook must run.',reply:'h1f1'},
+ {t:'Take the e4 pawn with check.',fen:'r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQKR2 b Qkq - 1 6',line:'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1',last:'h1f1',ok:['g2e4'],done:'White must put a piece in the way.',reply:'c4e2'},
+ {t:'Now finish: checkmate in one.',fen:'r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7',line:'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2',last:'c4e2',goal:'mate',done:'A **smothered mate**: the white king is shut in by its own pieces.'},
+ {t:'Now you are White. Don’t take on e5. Deal with the knight on d4, or simply castle.',fen:'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',line:'e4 e5 Nf3 Nc6 Bc4 Nd4',last:'c6d4',ok:['f3d4','c2c3','e1g1'],no:{f3e5:'That is the trap: Black answers Qg5.'},done:'White is better: the bait is refused.'}
+]},
+{id:'englund',m:'flat',group:'traps',title:'The Englund Gambit trap',steps:[
+ {t:'1.d4 e5 is the **Englund Gambit**. You are Black: give a check that also attacks b2.',fen:'r1b1kbnr/ppppqppp/2n5/4P3/5B2/5N2/PPP1PPPP/RN1QKB1R b KQkq - 4 4',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4',last:'c1f4',ok:['e7b4'],done:'White has to block the check.',reply:'f4d2'},
+ {t:'Take the pawn on b2. It is a risk: it pays off only if White goes wrong.',fen:'r1b1kbnr/pppp1ppp/2n5/4P3/1q6/5N2/PPPBPPPP/RN1QKB1R b KQkq - 6 5',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2',last:'f4d2',ok:['b4b2'],done:'The rook on a1 is attacked. The natural 6.Bc3 is a mistake.',reply:'d2c3'},
+ {t:'White attacks your queen with 6.Bc3??. Pin that bishop.',fen:'r1b1kbnr/pppp1ppp/2n5/4P3/8/2B2N2/PqP1PPPP/RN1QKB1R b KQkq - 1 6',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3',last:'d2c3',ok:['f8b4'],done:'The bishop cannot move and your queen is safe.',reply:'d1d2'},
+ {t:'Trade on c3 to keep the attack.',fen:'r1b1k1nr/pppp1ppp/2n5/4P3/1b6/2B2N2/PqPQPPPP/RN2KB1R b KQkq - 3 7',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2',last:'d1d2',ok:['b4c3'],done:'White takes back with the queen.',reply:'d2c3'},
+ {t:'Checkmate in one.',fen:'r1b1k1nr/pppp1ppp/2n5/4P3/8/2Q2N2/PqP1PPPP/RN2KB1R b KQkq - 0 8',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3',last:'d2c3',goal:'mate',done:'The back rank was never defended.'},
+ {t:'Now you are White. Block the attack on the a1 rook the right way.',fen:'r1b1kbnr/pppp1ppp/2n5/4P3/8/5N2/PqPBPPPP/RN1QKB1R w KQkq - 0 6',line:'d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2',last:'b4b2',ok:['b1c3'],no:{d2c3:'That is the trap: Black pins with Bb4.'},done:'**6.Nc3** defends, and White keeps the better game.'}
+]},
+{id:'noah',m:'flat',group:'traps',title:'The Noah’s Ark trap',steps:[
+ {t:'A **Ruy Lopez**. You are Black, and White took back with the queen, 8.Qxd4??. Your pawns can trap the b3 bishop. Start by hitting the queen.',fen:'r1bqkbnr/2p2ppp/p2p4/1p6/3QP3/1B6/PPP2PPP/RNB1K2R b KQkq - 0 8',line:'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4',last:'d1d4',ok:['c7c5'],done:'The queen has to move.',reply:'d4d5'},
+ {t:'Block the check and keep attacking the queen.',fen:'r2qkbnr/5ppp/p1Qpb3/1pp5/4P3/1B6/PPP2PPP/RNB1K2R b KQkq - 3 10',line:'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+',last:'d5c6',ok:['e6d7'],done:'Again the queen must move.',reply:'c6d5'},
+ {t:'Now close the trap on the bishop.',fen:'r2qkbnr/3b1ppp/p2p4/1ppQ4/4P3/1B6/PPP2PPP/RNB1K2R b KQkq - 5 11',line:'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5',last:'c6d5',ok:['c5c4'],done:'The b3 bishop has no square left: the **Noah’s Ark trap**.'},
+ {t:'Now you are White. Do **not** take on d4 with the queen.',fen:'r1bqkbnr/2p2ppp/p2p4/1p6/3pP3/1B6/PPP2PPP/RNBQK2R w KQkq - 0 8',line:'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4',last:'e5d4',ok:['b3d5','c2c3'],no:{d1d4:'That is the trap: c5, and the b3 bishop gets caught.'},done:'White keeps both bishops and gets the pawn back or good play for it.'}
+]},
+{id:'elephant',m:'flat',group:'traps',title:'The Elephant trap',steps:[
+ {t:'A **Queen’s Gambit**. You are Black. White grabbed d5, trusting that your f6 knight is pinned to the queen. Take the knight anyway.',fen:'r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6',line:'d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5',last:'c3d5',ok:['f6d5'],done:'White takes your queen, but not for long.',reply:'g5d8'},
+ {t:'Win the queen back: give a check.',fen:'r1bBkb1r/pppn1ppp/8/3n4/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 7',line:'d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8',last:'g5d8',ok:['f8b4'],done:'White has only the queen to block with.',reply:'d1d2'},
+ {t:'Take the queen, with check.',fen:'r1bBk2r/pppn1ppp/8/3n4/1b1P4/8/PP1QPPPP/R3KBNR b KQkq - 2 8',line:'d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2',last:'d1d2',ok:['b4d2'],no:{e8d8:'That is good too, but first take the queen with check.'},done:'Now one more capture.',reply:'e1d2'},
+ {t:'Take the last white bishop.',fen:'r1bBk2r/pppn1ppp/8/3n4/3P4/8/PP1KPPPP/R4BNR b kq - 0 9',line:'d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2',last:'e1d2',ok:['e8d8'],done:'You are a piece for a pawn ahead: the **Elephant trap**.'}
+]},
+{id:'lasker',m:'flat',group:'traps',title:'The Lasker trap',steps:[
+ {t:'The **Albin Countergambit**. You are Black, and White played the natural 4.e3?. Give a check.',fen:'rnbqkbnr/ppp2ppp/8/4P3/2Pp4/4P3/PP3PPP/RNBQKBNR b KQkq - 0 4',line:'d4 d5 c4 e5 dxe5 d4 e3',last:'e2e3',ok:['f8b4'],done:'White blocks with the bishop.',reply:'c1d2'},
+ {t:'Leave your bishop where it is and take on e3.',fen:'rnbqk1nr/ppp2ppp/8/4P3/1bPp4/4P3/PP1B1PPP/RN1QKBNR b KQkq - 2 5',line:'d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2',last:'c1d2',ok:['d4e3'],done:'If White takes your bishop, watch the pawn.',reply:'d2b4'},
+ {t:'Push into f2 with check.',fen:'rnbqk1nr/ppp2ppp/8/4P3/1BP5/4p3/PP3PPP/RN1QKBNR b KQkq - 0 6',line:'d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4',last:'d2b4',ok:['e3f2'],done:'The king cannot take: your queen would take White’s.',reply:'e1e2'},
+ {t:'Take the g1 knight, and choose your new piece with care: it must give check.',fen:'rnbqk1nr/ppp2ppp/8/4P3/1BP5/8/PP2KpPP/RN1Q1BNR b kq - 1 7',line:'d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2',last:'e1e2',ok:['f2g1n'],no:{'f2g1q':'A queen gives no check, so White has time. Promote to a knight.'},done:'An **underpromotion**: a new knight, with check. Black is winning.'}
+]},
+{id:'siberian',m:'flat',group:'traps',title:'The Siberian trap',steps:[
+ {t:'The **Smith-Morra Gambit**. You are Black with an extra pawn. Set the trap: bring the f6 knight forward, aiming at h2.',fen:'r1b1kb1r/ppqp1ppp/2n1pn2/8/2B1P3/2N2N2/PP2QPPP/R1B2RK1 b kq - 5 8',line:'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2',last:'d1e2',ok:['f6g4'],done:'White often chases it with 9.h3??.',reply:'h2h3'},
+ {t:'Don’t retreat. Attack the f3 knight, which guards h2, and the queen with it.',fen:'r1b1kb1r/ppqp1ppp/2n1p3/8/2B1P1n1/2N2N1P/PP2QPP1/R1B2RK1 b kq - 0 9',line:'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3',last:'h2h3',ok:['c6d4'],done:'If White takes on d4, you mate on h2. If White takes your g4 knight, you win the queen.',reply:'f3d4'},
+ {t:'Checkmate in one.',fen:'r1b1kb1r/ppqp1ppp/4p3/8/2BNP1n1/2N4P/PP2QPP1/R1B2RK1 b kq - 0 10',line:'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3 Nd4 Nxd4',last:'f3d4',goal:'mate',done:'The knight and queen together mate on h2.'}
+]},
+{id:'carosmother',m:'flat',group:'traps',title:'A smothered mate in the Caro-Kann',steps:[
+ {t:'A **Caro-Kann**. Set the trap: put your queen in front of your own king, on the e-file.',fen:'r1bqkbnr/pp1npppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR w KQkq - 1 5',line:'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7',last:'b8d7',ok:['d1e2'],done:'Black’s e7 pawn may soon be pinned. The natural 5…Ngf6?? loses at once.',reply:'g8f6'},
+ {t:'Checkmate in one.',fen:'r1bqkb1r/pp1npppp/2p2n2/8/3PN3/8/PPP1QPPP/R1B1KBNR w KQkq - 3 6',line:'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6',last:'g8f6',goal:'mate',done:'A **smothered mate**: the e7 pawn is pinned by your queen, and Black’s own pieces surround the king.'},
+ {t:'Now you are Black. Develop without allowing the mate on d6.',fen:'r1bqkbnr/pp1npppp/2p5/8/3PN3/8/PPP1QPPP/R1B1KBNR b KQkq - 2 5',line:'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2',last:'d1e2',ok:['d7f6','e7e6','d7b6'],no:{g8f6:'That allows Nd6, checkmate.'},done:'No mate: the d6 square is no longer a problem.'}
 ]}
 ],
 drills:[

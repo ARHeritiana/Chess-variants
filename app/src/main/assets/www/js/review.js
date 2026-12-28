@@ -416,18 +416,21 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  /* the comment: the verdict (or what makes a forced, great or brilliant move), what was wrong, and from an inaccuracy on the move to play instead. The ply picks the wording */
  const special={forced:'The only legal move.',great:'A great move: no other was nearly as good.',brilliant:'A brilliant move: the best one, and it sacrifices a piece.'}[t];
  const v=pl,pend_=why===undefined,reasons=(why||[]).map(f=>Explain.text(f,null,null,false,{v,who:rvWho(P)})),wv=rvWhyVoice(why,P,v);
+ /* a named mate or sacrifice (explain.js). Maia's likely move is not a better one, so it is not spoken of as one */
+ const names=(S)=>{try{return Explain.names({P,m:mv,c:t==='forced'?0:g.c,best:eg==='mj'?null:bm,reply:eg==='mj'?null:e1.best,S})}catch(e){console.error(e);return[]}},
+  named=names(x=>'<b>'+x+'</b>');
  const comment=(alt)=>{
   const bad=c>=3,lead=special||Explain.verdict(c,v,!bad&&alt?'<b>'+alt+'</b>':'');
-  return'<div class="rl why">'+lead+(pend_&&bad?' <span class="dim">Looking for the reason…</span>':reasons.length?' '+reasons.join(' '):'')+'</div>'+
+  return'<div class="rl why">'+lead+(pend_&&bad?' <span class="dim">Looking for the reason…</span>':reasons.length?' '+reasons.join(' '):'')+(named.length?' '+named.join(' '):'')+'</div>'+
    (bad&&alt?'<div class="rl">'+Explain.better(c,v,'<b>'+alt+'</b>')+'</div>':'');
  };
  /* the same for the phone's voice, with the moves in words */
- const spoken=alt=>{const bad=c>=3,a=alt?rvSay(alt):'';return[special||Explain.verdict(c,v,bad?'':a),...wv.map(z=>z.say),bad&&a?Explain.better(c,v,a):''].filter(Boolean).join(' ')};
+ const spoken=alt=>{const bad=c>=3,a=alt?rvSay(alt):'';return[special||Explain.verdict(c,v,bad?'':a),...wv.map(z=>z.say),...names(rvSay),bad&&a?Explain.better(c,v,a):''].filter(Boolean).join(' ')};
  h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><b>'+num+sn+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?'White':'Black')+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
   if(real&&t!=='forced'){h+='<div class="rl">'+Math.round(ex.pp*100)+'% of Maia '+RV.ml+' players would play '+sn.replace(/[+#]$/,'')+'.</div>'}
   if(!t&&bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">The most likely move was <b>'+b+'</b> ('+Math.round((ex.bp||0)*100)+'%).</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
-  if(special||c>=3||reasons.length)h+=comment('');
+  if(special||c>=3||reasons.length||named.length)h+=comment('');
  }else{
   const alt=!t&&bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
   h+=comment(alt);
