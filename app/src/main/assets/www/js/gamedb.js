@@ -17,7 +17,7 @@ const GDB=(()=>{
     const r=indexedDB.open(DBN,1);
     r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('games',{keyPath:'id'});d.createObjectStore('an',{keyPath:'id'})};
     db=await req(r);
-    for(const g of await req(db.transaction('games').objectStore('games').getAll()))put0(g);
+    for(const g of await req(db.transaction('games').objectStore('games').getAll())){L.push(g);keys.set(g.key,g.id)}
    }catch(e){db=null;console.warn('no database: '+(e&&e.message))}
    changed();
   })();

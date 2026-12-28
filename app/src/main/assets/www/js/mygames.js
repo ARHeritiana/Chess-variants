@@ -10,7 +10,7 @@ const MG=(()=>{
  document.body.appendChild(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let tab='list',shown=40,ret=false,msg='',guessNo='';
+ let tab='list',shown=40,ret=false,msg='',guessNo='',engWas=null;
  const F={q:'',color:'',speed:'',src:'',days:0,opening:''};
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -33,10 +33,10 @@ const MG=(()=>{
   const q=F.q.trim().toLowerCase();
   return GameStats.filter(GDB.all(),F).filter(g=>!q||(g.w+' '+g.b+' '+g.op+' '+g.eco).toLowerCase().includes(q)).sort((a,b)=>b.date-a.date||b.id-a.id);
  }
- function sel(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
- const filters=()=>'<div class="mgf">'+sel('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
-  sel('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+sel('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
-  sel('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']],'Period')+'</div>';
+ function chooser(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
+ const filters=()=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
+  chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
+  chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']],'Period')+'</div>';
  function analysisLine(){
   const p=AN.progress();if(!p.left)return p.total?'<div class="mgs">All '+p.total+' game'+(p.total===1?' is':'s are')+' analysed.</div>':'';
   const mins=p.secs>90?' \u00b7 about '+(p.secs>5400?Math.round(p.secs/3600)+' h':Math.round(p.secs/60)+' min')+' left':'';
@@ -134,12 +134,13 @@ const MG=(()=>{
   for(const d of body.querySelectorAll('.mgk'))if(open.includes(d.querySelector('summary span').textContent))d.open=true;
  }
  /* while games are being analysed only the progress line changes, so nothing jumps under the finger */
- let due=0;
+ let seen=-1;
  function progress(){
   if(el.hidden||tab==='imp')return;
   const s=body.querySelector('#mgS');if(s)s.innerHTML=analysisLine();
   const busyUI=document.activeElement&&body.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName);
-  if(tab==='list'&&!busyUI&&Date.now()-due>3000){due=Date.now();const l=body.querySelector('#mgL');if(l)l.innerHTML=rowsHTML()}
+  const done=AN.progress().done;
+  if(tab==='list'&&!busyUI&&done!==seen&&!body.querySelector('.armed')){seen=done;const l=body.querySelector('#mgL');if(l)l.innerHTML=rowsHTML()}
  }
  function show(t){
   if(typeof HOME!=='undefined'&&HOME.on)HOME.hide();
@@ -163,14 +164,14 @@ const MG=(()=>{
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
-  /* the analysis already made: the review opens at once */
-  if(an&&an.pos.length===list.length+1){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.eng='sf';RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
+  /* the analysis already made: the review opens at once (the engine chosen for reviews is put back afterwards) */
+  if(an&&an.pos.length===list.length+1){if(engWas==null)engWas=RV.eng;RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.eng='sf';RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
   openReview();ret=RV.on;
   if(ply&&RV.on){const go=()=>{if(!RV.on||curDb!==id)return;if(!RV.data)return setTimeout(go,200);rvStage('walk');viewTo(ply)};go()}
   return true;
  }
  /* the review was closed by hand: back to where the game was picked */
- function back(){if(ret&&!RV.on){ret=false;show()}}
+ function back(){if(RV.on)return;if(engWas!=null){RV.eng=engWas;engWas=null}if(ret){ret=false;show()}}
  document.querySelectorAll('#rvX,.rvclose').forEach(b=>b.addEventListener('click',back));
 
  /* ───── games finished or imported elsewhere in the app ───── */

@@ -13,7 +13,11 @@ const AN=(()=>{
  const flat=f=>{const m=mode;mode='flat';try{return f()}finally{mode=m}};
 
  /* ───── may it run now? '' or the reason it waits ───── */
- function battery(){try{return NA&&NA.battery?JSON.parse(NA.battery()):null}catch(e){return null}}
+ let bat=null,batAt=0;
+ function battery(){
+  if(Date.now()-batAt>15000){batAt=Date.now();try{bat=NA&&NA.battery?JSON.parse(NA.battery()):null}catch(e){bat=null}}
+  return bat;
+ }
  function blocked(){
   const s=settings();
   if(!s.on)return'off';
@@ -124,7 +128,7 @@ const AN=(()=>{
   if(!GDB.get(g.id))return true;/* deleted meanwhile */
   await GDB.saveAn({id:g.id,q:g.lev&&!current.pos.length?'lichess':q,pos});
   g.st=summarize(g,P,MV,toReview(pos));
-  await GDB.save(g);
+  await GDB.save(g,true);/* quietly: tell() follows, and the list is not redrawn under the finger */
   return true;
  }
  async function run(){
@@ -140,7 +144,7 @@ const AN=(()=>{
     catch(e){
      console.warn('analysis of game '+g.id+': '+(e&&e.message||e));current=null;eng=null;
      if(e&&e.engine){dead=true;if(g.lev){g.lev=null;await GDB.save(g,true)}}
-     else{g.fail=(g.fail||0)+1;await GDB.save(g)}
+     else{g.fail=(g.fail||0)+1;await GDB.save(g,true)}
     }
     tell();
     await new Promise(r=>setTimeout(r,20));
@@ -154,11 +158,11 @@ const AN=(()=>{
   const{P,MV}=positions(g);if(d.ev.length!==P.length)return;
   const uciM=m=>m?sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''):'';
   const pos=d.ex.map((x,i)=>x.term?[x.term]:[x.cp==null?null:x.cp,x.mate==null?null:x.mate,uciM(d.best[i]),(x.pv||[]).join(' ')]);
-  await GDB.saveAn({id,q:'review',pos});g.st=summarize(g,P,MV,toReview(pos));await GDB.save(g);tell();
+  await GDB.saveAn({id,q:'review',pos});g.st=summarize(g,P,MV,toReview(pos));await GDB.save(g,true);tell();
  }
  function start(){
   GDB.onChange(()=>kick());
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')kick();else if(eng&&current)eng.stop()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){batAt=0;kick()}});
   setInterval(()=>{if(!running&&queue().some(g=>!dead||g.lev))kick()},5000);/* it waited: see whether the reason has gone */
   setTimeout(kick,1500);
  }
