@@ -29,7 +29,7 @@ const HOME=(()=>{
    h+=card('play',I('play'),'Play','On the board, on two devices, or against an engine.');
    h+=card('puzzles',I('puzzle'),'Puzzles','Tactics to solve on '+MODES[sM].name+'.');
    h+=card('learn',I('cap'),'Learn','Lessons and endgame drills.');
-   if(sM==='flat')h+=card('games',I('chart'),'My games and stats','Import, analyse, and see where you win and lose.');
+   if(sM==='flat')h+=card('games',I('chart'),'My games and stats','Import games, yours or any player\u2019s, and see where they win and lose.');
    h+=card('lib',I('book'),'Library','Saved games and importing a game.');
    h+=card('set',I('sliders'),'Settings','Look, sound, board and more.');
    h+='<button class="hback" data-k="back">Back</button>';

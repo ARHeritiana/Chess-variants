@@ -180,16 +180,22 @@ const Online=(()=>{
    t.dup?t.dup+' already there.':'',t.skip?n(t.skip,'game')+' of other variants left out.':'',t.bad?n(t.bad,'game')+' could not be read.':''].filter(Boolean).join(' ');
  }
  /* chess.com or Lichess, remembering how far it got so that the next time only newer games are fetched */
- function site(kind,user,max,say){
+ /* mine: true when the username is yours, false when it is another player's, nothing to leave that as it is */
+ function site(kind,user,max,say,mine){
   const u=cleanUser(user);
-  if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:'Type your '+(kind==='cc'?'chess.com':'Lichess')+' username.'});
+  if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:'Type a '+(kind==='cc'?'chess.com':'Lichess')+' username.'});
   return run(async tally=>{
-   const me=GDB.me(),key='cos_sync_'+kind+'_'+u.toLowerCase();
-   me[kind]=u;GDB.setMe(me);await GDB.retag();
+   const key='cos_sync_'+kind+'_'+u.toLowerCase();
+   if(mine){
+    const me=GDB.me();if(me[kind]&&Players.norm(me[kind])!==Players.norm(u))me.names.push(me[kind]);/* a second account of yours keeps the first */
+    me[kind]=u;GDB.setMe(me);Players.claim([u]);await GDB.retag();
+   }else if(mine===false&&Players.isMine(u)){Players.unclaim([u]);await GDB.retag()}
    let last={};try{last=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
    /* asking for no more than last time: only what is new since then */
    const covered=last.at&&(last.max===0||max&&max<=last.max),at=Date.now();
-   await(kind==='cc'?chesscom:lichess)({user:u,max,since:covered?last.at-2*864e5:0},say,tally);
+   try{await(kind==='cc'?chesscom:lichess)({user:u,max,since:covered?last.at-2*864e5:0},say,tally)}
+   catch(e){if(tally.added+tally.dup)Players.addAccount(kind,u);throw e}
+   Players.addAccount(kind,u);
    try{localStorage.setItem(key,JSON.stringify({at,max}))}catch(e){}
   });
  }

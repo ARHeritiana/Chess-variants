@@ -1,17 +1,21 @@
-/* My games: the screen for every classical game on the phone. Games (the list, newest first), Stats (gamestats.js) and
-   Import (chess.com, Lichess, PGN files, your names and the analysis settings). Opening a game puts it on the board in
-   Game review with its analysis. Loaded after gamedb.js, online.js, analyser.js and gamestats.js. */
+/* My games: the screen for every classical game on the phone. Games (the list, newest first), Players (players.js: each
+   player's own games and stats), Stats (yours, gamestats.js) and Import (chess.com, Lichess, PGN files, your names and
+   the analysis settings). Opening a game puts it on the board in Game review with its analysis. Loaded after gamedb.js,
+   players.js, online.js, analyser.js and gamestats.js. */
 const MG=(()=>{
  const R=document.documentElement,el=document.createElement('div');
  el.id='mg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','mgT');el.hidden=true;
  el.innerHTML='<div class="mgh"><h2 id="mgT">My games</h2><button id="mgX" aria-label="Close my games">Close</button></div>'+
-  '<div class="sg" id="mgTabs" role="tablist"><button data-t="list">Games</button><button data-t="stats">Stats</button><button data-t="imp">Import</button></div>'+
+  '<div class="sg" id="mgTabs" role="tablist"><button data-t="list">Games</button><button data-t="players">Players</button><button data-t="stats">My stats</button><button data-t="imp">Import</button></div>'+
   '<div id="mgB"></div>';
  document.body.appendChild(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let tab='list',shown=40,ret=false,msg='',guessNo='',engWas=null;
- const F={q:'',color:'',speed:'',src:'',days:0,opening:''};
+ let tab='list',shown=40,ret=false,msg='',engWas=null,last='';
+ /* cur: a name of the player whose page is open; sub: their games or their stats; pq: the search among players */
+ let cur='',sub='games',pq='',pshown=60;
+ const blank=()=>({q:'',color:'',speed:'',src:'',days:0,opening:''});
+ let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
  const when=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
@@ -29,23 +33,28 @@ const MG=(()=>{
   return'<div class="mgrow" data-id="'+g.id+'"><button class="mgo">'+badge(g)+'<span class="mgm"><b>'+esc(who(g))+'</b><small>'+esc([SPEED[g.speed]||'',when(g.date),SRC[g.src]].filter(Boolean).join(' \u00b7 '))+'</small>'+
    (g.op?'<small>'+esc(g.op)+'</small>':'')+'</span><span class="mga"><b>'+a+'</b>'+(g.st?'<small>accuracy</small>':'')+'</span></button><button class="mgd" aria-label="Delete this game">\u2715</button></div>';
  }
+ /* the players, worked out once for each redraw or tap (fresh() forgets them) */
+ let memo=null;
+ const players=()=>memo||(memo=Players.list(GDB.all())),fresh=()=>{memo=null};
+ const player=()=>tab==='players'&&cur?Players.find(players(),cur):null;
+ const games=()=>{const p=player();return p?p.games:GDB.all()};
  function matching(){
   const q=F.q.trim().toLowerCase();
-  return GameStats.filter(GDB.all(),F).filter(g=>!q||(g.w+' '+g.b+' '+g.op+' '+g.eco).toLowerCase().includes(q)).sort((a,b)=>b.date-a.date||b.id-a.id);
+  return GameStats.filter(games(),F).filter(g=>!q||(g.w+' '+g.b+' '+g.op+' '+g.eco).toLowerCase().includes(q)).sort((a,b)=>b.date-a.date||b.id-a.id);
  }
  function chooser(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
  const filters=()=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
   chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']],'Period')+'</div>';
  function analysisLine(){
-  const p=AN.progress();if(!p.left)return p.total?'<div class="mgs">All '+p.total+' game'+(p.total===1?' is':'s are')+' analysed.</div>':'';
+  const P=player(),p=AN.progress(P&&P.games);if(!p.left)return p.total?'<div class="mgs">All '+p.total+' game'+(p.total===1?' is':'s are')+' analysed.</div>':'';
   const mins=p.secs>90?' \u00b7 about '+(p.secs>5400?Math.round(p.secs/3600)+' h':Math.round(p.secs/60)+' min')+' left':'';
   const why={off:'Automatic analysis is off.',battery:'Paused: the battery is under 20%. Plug the phone in to go on.',charger:'Waiting for the charger.',playing:'Waiting while the computer is busy with your game.',engine:'Stockfish could not start.'}[p.why];
   return'<div class="mgs"><div class="rvb"><i style="width:'+(100*p.done/p.total)+'%"></i></div>'+p.done+' of '+p.total+' games analysed'+(why?'. '+why:mins+'. It goes on while the app is open.')+
    (p.why==='off'?' <button class="lnk" data-a="anon">Turn it on</button>':'')+'</div>';
  }
  function listHTML(){
-  if(!GDB.all().length)return'<div class="mge"><p>No games yet.</p><p>Bring yours in from chess.com, Lichess or a PGN file. Games you finish here are added by themselves.</p><button class="go" data-a="imp">Import games</button></div>';
+  if(!GDB.all().length)return'<div class="mge"><p>No games yet.</p><p>Bring games in from chess.com, Lichess or a PGN file. Games you finish here are added by themselves.</p><button class="go" data-a="imp">Import games</button></div>';
   return'<div id="mgS">'+analysisLine()+'</div><input id="mgQ" type="search" placeholder="Search a player or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters()+
    (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>';
  }
@@ -64,12 +73,15 @@ const MG=(()=>{
   const v=points.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),W=100,H=28,t0=points[0][0],dt=points[points.length-1][0]-t0||1;
   return'<svg class="mgsp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" points="'+points.map(p=>((p[0]-t0)/dt*W).toFixed(1)+','+(H-2-(hi>lo?(p[1]-lo)/(hi-lo):.5)*(H-4)).toFixed(1)).join(' ')+'"/></svg>';
  }
- function statsHTML(){
-  const all=GDB.all();
-  if(!all.some(g=>g.you))return'<div class="mge"><p>No games of yours yet.</p><p>Import your games, or finish one here against the computer. For PGN files, tell the app your name under Import.</p><button class="go" data-a="imp">Import games</button></div>';
-  const S=GameStats.compute(GameStats.filter(all,F)),T=S.total;
-  let h=analysisLine()+filters();
-  if(!T.n)return h+'<div class="cap">No finished game of yours matches these filters.</div>';
+ /* them: nothing for your own stats, else the stats are another player's */
+ function statsHTML(them){
+  const all=games(),s=(you,they)=>them?they:you;
+  if(!them&&!all.some(g=>g.you))return'<div class="mge"><p>No games of yours yet.</p><p>Import your games, or finish one here against the computer. For PGN files, tell the app your name under Import. Other players\u2019 stats are under Players.</p><button class="go" data-a="imp">Import games</button></div>';
+  const S=GameStats.compute(GameStats.filter(all,F),!!them),T=S.total;
+  const byId=new Map(all.map(g=>[g.id,g]));
+  /* on a player's page the progress line is already above */
+  let h=(them||cur&&tab==='players'?'':analysisLine())+filters();
+  if(!T.n)return h+'<div class="cap">No finished game of '+s('yours','theirs')+' matches these filters.</div>';
   h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b),'The percentage is your score: a win counts 1, a draw a half.');
   const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
@@ -79,14 +91,14 @@ const MG=(()=>{
     'From '+S.analysed+' analysed game'+(S.analysed===1?'':'s')+'.');
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=card('What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+label+'</span><b>'+x.n+'</b><small>in '+pct(100*x.games/S.analysed)+' of games</small></summary>'+
-    (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=GDB.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+', move '+((e.j>>1)+1)+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
-    (S.lowClock?'<p class="dim">'+S.lowClock+' mistake'+(S.lowClock===1?' was':'s were')+' made with under a tenth of your time left.</p>':''),'Tap a line for examples from your games.');
+    (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+', move '+((e.j>>1)+1)+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
+    (S.lowClock?'<p class="dim">'+S.lowClock+' mistake'+(S.lowClock===1?' was':'s were')+' made with under a tenth of '+s('your','their')+' time left.</p>':''),'Tap a line for examples from '+s('your','their')+' games.');
    const c=S.convert,v=S.save;
-   if(c.n||v.n)h+=card('Winning and losing positions',(c.n?'<p>Clearly winning in <b>'+c.n+'</b> game'+(c.n===1?'':'s')+': you won <b>'+pct(100*c.won/c.n)+'</b>.</p>':'')+(v.n?'<p>Clearly lost in <b>'+v.n+'</b> game'+(v.n===1?'':'s')+': you saved <b>'+pct(100*v.saved/v.n)+'</b> with a draw or a win.</p>':''));
+   if(c.n||v.n)h+=card('Winning and losing positions',(c.n?'<p>Clearly winning in <b>'+c.n+'</b> game'+(c.n===1?'':'s')+': '+s('you','they')+' won <b>'+pct(100*c.won/c.n)+'</b>.</p>':'')+(v.n?'<p>Clearly lost in <b>'+v.n+'</b> game'+(v.n===1?'':'s')+': '+s('you','they')+' saved <b>'+pct(100*v.saved/v.n)+'</b> with a draw or a win.</p>':''));
   }
   for(const col of['w','b']){
    const L=S.openings[col].slice(0,8);
-   if(L.length)h+=card('Your openings as '+(col==='w'?'White':'Black'),L.map(o=>line(o.name,o,'data-op="'+esc(o.name)+'" data-c="'+col+'"')).join(''));
+   if(L.length)h+=card(s('Your','Their')+' openings as '+(col==='w'?'White':'Black'),L.map(o=>line(o.name,o,'data-op="'+esc(o.name)+'" data-c="'+col+'"')).join(''));
   }
   const how=(r,title)=>{const e=Object.entries(S.ends[r]).sort((a,b)=>b[1]-a[1]),n=T[r];return n?'<p><b>'+title+' '+n+'</b><br><span class="dim">'+e.map(([k,v])=>(HOW[k]||k)+' '+pct(100*v/n)).join(' \u00b7 ')+'</span></p>':''};
   h+=card('How games end',how('w','Won')+how('l','Lost')+how('d','Drawn'));
@@ -96,17 +108,70 @@ const MG=(()=>{
   return h;
  }
 
+ /* ───── players: everybody in the games, each with their own list and stats ───── */
+ const matchP=L=>{const q=pq.trim().toLowerCase();return q?L.filter(p=>p.names.concat(p.me?['you']:[]).some(n=>n.toLowerCase().includes(q))):L};
+ function playerRows(L){
+  const M=matchP(L);
+  return(M.length?'<div class="cap">'+M.length+' player'+(M.length===1?'':'s')+'</div>':'<div class="cap">No player has that name.</div>')+
+   (M.length?'<div class="mgc">'+M.slice(0,pshown).map(p=>{const n=p.w+p.d+p.l;
+    return'<button class="mgt mgp" data-pl="'+esc(p.name)+'"><span class="mgn">'+esc(p.name+(p.me&&p.name!=='You'?' (you)':''))+'<small>'+(p.names.length>1?'also '+esc(p.names.slice(1,3).join(', '))+' \u00b7 ':'')+p.n+' game'+(p.n===1?'':'s')+' \u00b7 '+p.w+'W '+p.d+'D '+p.l+'L'+(p.acc!=null?' \u00b7 accuracy '+pct(p.acc):'')+'</small>'+record({n,w:p.w,d:p.d,l:p.l})+'</span><b>'+(n?pct(100*(p.w+p.d/2)/n):'')+'</b></button>'}).join('')+'</div>':'')+
+   (M.length>pshown?'<button class="go" data-a="pmore">Show more</button>':'');
+ }
+ function playersHTML(L){
+  if(!L.length)return'<div class="mge"><p>No players yet.</p><p>Import any player by username from chess.com or Lichess, or a PGN file: everybody in it gets their own games and stats.</p><button class="go" data-a="imp">Import games</button></div>';
+  return'<input id="mgPQ" type="search" placeholder="Search a username or a name" aria-label="Search players" value="'+esc(pq)+'"><div id="mgPL">'+playerRows(L)+'</div>';
+ }
+ const SITE={cc:'chess.com',li:'Lichess'};
+ function playerHTML(p,L){
+  const others=L.filter(q=>q.name!==p.name||q.me!==p.me).sort((a,b)=>b.me-a.me||a.name.localeCompare(b.name));
+  return'<button class="lnk" data-a="plist">\u2039 All players</button><h3 class="mgpn">'+esc(p.name)+(p.me&&p.name!=='You'?' (you)':'')+'</h3>'+
+   (p.names.length>1?'<p class="dim">Also: '+esc(p.names.slice(1).join(', '))+'</p>':'')+
+   '<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
+   (p.accounts.length?'<div class="row mgup">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>New games from '+SITE[a.k]+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
+   '<details class="mgc mgman"><summary>Names of this player</summary>'+
+   '<p class="dim">Join the usernames of one person, so their games and stats are counted together.</p>'+
+   (others.length?'<select id="mgJoin" aria-label="Add another name of this player"><option value="">Same person as\u2026</option>'+others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+(q.me?' (you)':'')+' \u00b7 '+q.n+'</option>').join('')+'</select>':'')+
+   (p.names.length>1?'<div class="mgex">'+p.names.map(n=>'<button class="km" data-split="'+esc(n)+'">Separate '+esc(n)+'</button>').join('')+'</div>':'')+
+   '<div class="row">'+(p.me?(Players.known()?'<button data-a="pnotme">This is not me</button>':''):'<button data-a="pme">This is me</button>')+'</div></details>'+
+   '<div id="mgS">'+analysisLine()+'</div>'+
+   '<div class="sg mgsub" role="tablist"><button data-sub="games" class="'+(sub==='games'?'on':'')+'" aria-selected="'+(sub==='games')+'">Games</button><button data-sub="stats" class="'+(sub==='stats'?'on':'')+'" aria-selected="'+(sub==='stats')+'">Stats</button></div>'+
+   (sub==='stats'?statsHTML(p.me?'':p.name):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters()+
+    (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>');
+ }
+ /* a player's page has its own filters; the ones of the other tabs are put back on leaving it. Their games are analysed
+    before the others. */
+ function enter(name){
+  if(!mainF)mainF=F;
+  F=blank();cur=name;tab='players';sub='games';shown=40;msg='';fresh();
+  const p=player();AN.focus(p&&p.games.map(g=>g.id));
+  el.scrollTop=0;render();
+ }
+ function leave(){
+  if(mainF){F=mainF;mainF=null}
+  cur='';msg='';shown=40;AN.focus();
+ }
+ /* after the names changed: work out your side again and show the player that has this name now */
+ async function renamed(name){
+  await GDB.retag();cur=name;fresh();
+  const p=player();if(p)cur=p.name;AN.focus(p&&p.games.map(g=>g.id));render();
+ }
+
  /* ───── import and settings ───── */
  const maxSel=id=>'<select id="'+id+'" aria-label="How many games"><option value="100">Latest 100</option><option value="500" selected>Latest 500</option><option value="2000">Latest 2000</option><option value="0">All games</option></select>';
+ /* whose the typed username is: yours if it is one of yours, or if the app knows none of yours yet */
+ const looksMine=u=>!Players.known()||!!u&&Players.isMine(u);
+ const saidNo=()=>{try{return localStorage.getItem('cos_noguess')||''}catch(e){return''}};
  function impHTML(){
-  const me=GDB.me(),a=AN.settings(),guess=GDB.guessName(),dis=Online.busy?' disabled':'';
-  const site=(k,name,v)=>'<div class="mgc"><h3>'+name+'</h3><input id="mg_'+k+'" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your '+name+' username" aria-label="'+name+' username" value="'+esc(v)+'">'+
+  const me=GDB.me(),a=AN.settings(),guess=Players.known()?'':GDB.guessName(),dis=Online.busy?' disabled':'';
+  const site=(k,name,v)=>'<div class="mgc"><h3>'+name+'</h3><input id="mg_'+k+'" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Any player\u2019s '+name+' username" aria-label="'+name+' username" value="'+esc(v)+'">'+
+   '<label class="mgme"><input type="checkbox" id="mg_'+k+'me"'+(looksMine(v)?' checked':'')+'> This is my account</label>'+
    '<div class="row">'+maxSel('mg_'+k+'n')+'<button data-a="'+k+'"'+dis+'>Import</button></div></div>';
   return'<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
-   (guess&&guess!==guessNo?'<div class="mgc"><p>Most of these games are by <b>'+esc(guess)+'</b>. Is that you?</p><div class="row"><button data-a="isme" data-n="'+esc(guess)+'">Yes, that is me</button><button data-a="notme" data-n="'+esc(guess)+'">No</button></div></div>':'')+
+   (last&&!Online.busy?'<button class="go" data-pl="'+esc(last)+'">See the games and stats of '+esc(last)+'</button>':'')+
+   (guess&&guess!==saidNo()?'<div class="mgc"><p>Most of these games are by <b>'+esc(guess)+'</b>. Is that you?</p><div class="row"><button data-a="isme" data-n="'+esc(guess)+'">Yes, that is me</button><button data-a="notme" data-n="'+esc(guess)+'">No</button></div></div>':'')+
    site('cc','chess.com',me.cc)+site('li','Lichess',me.li)+
    '<div class="mgc"><h3>PGN file</h3><p class="dim">A .pgn file of any size, or a .zip of them.</p><div class="row"><button data-a="file"'+dis+'>Choose a file</button></div><input id="mgFile" type="file" accept=".pgn,.txt" hidden></div>'+
-   '<div class="mgc"><h3>Your names</h3><p class="dim">As they appear in your PGN files, separated by commas. This is how the app knows which side you played.</p><input id="mg_names" type="text" autocomplete="off" spellcheck="false" aria-label="Your names" value="'+esc(me.names.join(', '))+'"><div class="row"><button data-a="names">Save</button></div></div>'+
+   '<div class="mgc"><h3>Your names</h3><p class="dim">Your usernames and your name as PGN files write it, separated by commas. This is how the app knows which games are yours.</p><input id="mg_names" type="text" autocomplete="off" spellcheck="false" aria-label="Your names" value="'+esc([...new Set([...me.names,me.cc,me.li].filter(Boolean))].join(', '))+'"><div class="row"><button data-a="names">Save</button></div></div>'+
    '<div class="mgc"><h3>Automatic analysis</h3><p class="dim">Stockfish analyses every game, newest first, while the app is open. It pauses when the battery is low.</p><div class="list">'+
    '<button data-a="an_on"><span>Analyse every game</span><b class="sw'+(a.on?' on':'')+'">'+(a.on?'On':'Off')+'</b></button>'+
    '<button data-a="an_q"><span>Depth</span><b class="sw on">'+(a.q==='quick'?'Quick':'Better, slower')+'</b></button>'+
@@ -128,30 +193,38 @@ const MG=(()=>{
  /* ───── showing ───── */
  function render(){
   if(el.hidden)return;
+  fresh();
   for(const b of el.querySelectorAll('#mgTabs button')){const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-  const open=[...body.querySelectorAll('.mgk[open] summary span')].map(x=>x.textContent);
-  body.innerHTML=tab==='list'?listHTML():tab==='stats'?statsHTML():impHTML();
+  const open=[...body.querySelectorAll('.mgk[open] summary span')].map(x=>x.textContent),man=!!body.querySelector('.mgman[open]');
+  body.innerHTML=tab==='list'?listHTML():tab==='players'?pageHTML():tab==='stats'?statsHTML():impHTML();
   for(const d of body.querySelectorAll('.mgk'))if(open.includes(d.querySelector('summary span').textContent))d.open=true;
+  const m=body.querySelector('.mgman');if(m&&man)m.open=true;
+ }
+ function pageHTML(){
+  const L=players(),p=cur&&Players.find(L,cur);
+  if(cur&&!p)leave();/* their last game is gone */
+  return p?playerHTML(p,L):playersHTML(L);
  }
  /* while games are being analysed only the progress line changes, so nothing jumps under the finger */
  let seen=-1;
  function progress(){
   if(el.hidden||tab==='imp')return;
+  fresh();
   const s=body.querySelector('#mgS');if(s)s.innerHTML=analysisLine();
   const busyUI=document.activeElement&&body.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName);
   const done=AN.progress().done;
-  if(tab==='list'&&!busyUI&&done!==seen&&!body.querySelector('.armed')){seen=done;const l=body.querySelector('#mgL');if(l)l.innerHTML=rowsHTML()}
+  if(body.querySelector('#mgL')&&!busyUI&&done!==seen&&!body.querySelector('.armed')){seen=done;const l=body.querySelector('#mgL');if(l)l.innerHTML=rowsHTML()}
  }
  function show(t){
   if(typeof HOME!=='undefined'&&HOME.on)HOME.hide();
   if(typeof closeMenu==='function')closeMenu();
-  if(t)tab=t;ret=false;el.hidden=false;R.classList.add('mg');
+  if(t){tab=t;if(cur)leave()}ret=false;el.hidden=false;R.classList.add('mg');
   GDB.ready().then(render);render();
  }
  function hide(){el.hidden=true;R.classList.remove('mg');if(typeof tk!=='undefined')tk=Date.now()}
 
  /* ───── a game on the board ───── */
- async function open(id,ply){
+ async function open(id,ply,side){
   const g=GDB.get(id);if(!g)return false;
   const an=await GDB.getAn(id);
   leaveScreens();
@@ -160,7 +233,7 @@ const MG=(()=>{
   let list;try{let st=s;list=g.uci.split(' ').map(u=>{const m=GDB.fromUci(st,u);st=apply(st,m);return{fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr}})}catch(e){list=null}
   if(!list||!replayMoves(list)){newGame();return false}
   PNAMES=pgnPlayers({White:g.w,Black:g.b,WhiteElo:g.we,BlackElo:g.be});
-  archived=true;curArchId=null;curDb=id;sel=null;ANIM=null;FXL=[];mf=g.you==='b';tk=Date.now();
+  archived=true;curArchId=null;curDb=id;sel=null;ANIM=null;FXL=[];mf=(side||g.you)==='b';tk=Date.now();
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
@@ -201,39 +274,62 @@ const MG=(()=>{
  /* ───── taps ───── */
  el.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  fresh();
   if(b.id==='mgX')return hide();
-  if(b.dataset.t){tab=b.dataset.t;shown=40;el.scrollTop=0;return render()}
+  if(b.dataset.t){if(cur)leave();if(b.dataset.t!=='imp')last='';tab=b.dataset.t;shown=40;pshown=60;el.scrollTop=0;return render()}
+  if(b.dataset.pl!=null){last='';return enter(b.dataset.pl)}
+  if(b.dataset.sub){sub=b.dataset.sub;return render()}
+  if(b.dataset.split!=null){const p=player();if(!p)return;const rest=p.names.find(n=>n!==b.dataset.split)||'';Players.split(p,b.dataset.split);return renamed(rest)}
+  const side=id=>{const g=games().find(x=>x.id===id);return g&&cur?g.you:''};
   const row=b.closest('.mgrow');
   if(row){
    const id=+row.dataset.id;
    if(b.classList.contains('mgd'))return arm(b,'Delete?',()=>GDB.remove([id]).then(render));
-   return guardGo(b,()=>open(id));
+   return guardGo(b,()=>open(id,0,side(id)));
   }
-  if(b.dataset.g)return guardGo(b,()=>open(+b.dataset.g,+b.dataset.p));
-  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';tab='list';shown=40;el.scrollTop=0;return render()}
+  if(b.dataset.g)return guardGo(b,()=>open(+b.dataset.g,+b.dataset.p,side(+b.dataset.g)));
+  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';if(cur)sub='games';else tab='list';shown=40;el.scrollTop=0;return render()}
   const a=b.dataset.a;
   if(a==='imp'){tab='imp';render()}
   else if(a==='more'){shown+=60;body.querySelector('#mgL').innerHTML=rowsHTML()}
   else if(a==='noop'){F.opening='';F.color='';render()}
   else if(a==='cc'||a==='li'){
-   const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value;msg='';
-   finish(Online.site(a,u,n,say));
+   const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value,mine=body.querySelector('#mg_'+a+'me').checked;msg='';last='';
+   const run=Online.site(a,u,n,say,mine);
+   finish(run.then(t=>{if(t&&(!t.error||t.added+t.dup))last=Online.cleanUser(u);return t}));
   }
+  else if(a==='upd'){const p=player();if(p){msg='';finish(Online.site(b.dataset.k,b.dataset.u,500,say,p.me?true:undefined).then(t=>{fresh();const q=player();if(q)AN.focus(q.games.map(g=>g.id));return t}))}}
+  else if(a==='plist'){leave();el.scrollTop=0;render()}
+  else if(a==='pmore'){pshown+=100;body.querySelector('#mgPL').innerHTML=playerRows(players())}
+  else if(a==='pme'){const p=player();if(p){Players.claim(p.names);renamed(p.name)}}
+  else if(a==='pnotme'){const p=player();if(p){const n=p.names[0]||'';Players.unclaim(p.names);renamed(n)}}
   else if(a==='file')file();
   else if(a==='stop')Online.stop();
-  else if(a==='isme'){const m=GDB.me();m.names.push(b.dataset.n);GDB.setMe(m);GDB.retag().then(render)}
-  else if(a==='notme'){guessNo=b.dataset.n;render()}
-  else if(a==='names'){const m=GDB.me();m.names=body.querySelector('#mg_names').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,10);GDB.setMe(m);GDB.retag().then(n=>{msg=n?'Saved: '+n+' game'+(n===1?'':'s')+' updated.':'Saved.';render()})}
+  else if(a==='isme'){Players.claim([b.dataset.n]);GDB.retag().then(render)}
+  else if(a==='notme'){try{localStorage.setItem('cos_noguess',b.dataset.n)}catch(e){}render()}
+  else if(a==='names'){
+   const L=body.querySelector('#mg_names').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30),S=new Set(L.map(Players.norm)),m=GDB.me();
+   m.names=L;if(!S.has(Players.norm(m.cc)))m.cc='';if(!S.has(Players.norm(m.li)))m.li='';GDB.setMe(m);Players.claim(L);
+   GDB.retag().then(n=>{msg=n?'Saved: '+n+' game'+(n===1?'':'s')+' updated.':'Saved.';render()})}
   else if(a==='anon'){AN.set({on:true});render()}
   else if(a==='an_on'){AN.set({on:!AN.settings().on});render()}
   else if(a==='an_q'){AN.set({q:AN.settings().q==='quick'?'better':'quick'});render()}
   else if(a==='an_c'){AN.set({charging:!AN.settings().charging});render()}
  });
- el.addEventListener('input',e=>{if(e.target.id==='mgQ'){F.q=e.target.value;shown=40;body.querySelector('#mgL').innerHTML=rowsHTML()}});
- el.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){F[f]=f==='days'?+e.target.value:e.target.value;shown=40;e.target.blur();render()}});
+ el.addEventListener('input',e=>{
+  if(e.target.id==='mgQ'){F.q=e.target.value;shown=40;body.querySelector('#mgL').innerHTML=rowsHTML()}
+  else if(e.target.id==='mgPQ'){pq=e.target.value;pshown=60;body.querySelector('#mgPL').innerHTML=playerRows(players())}
+  /* the box follows the name typed, until it is touched */
+  else if(/^mg_(cc|li)$/.test(e.target.id)){const c=body.querySelector('#'+e.target.id+'me');if(c&&!c.dataset.set)c.checked=looksMine(e.target.value.trim())}
+ });
+ el.addEventListener('change',e=>{
+  const f=e.target.dataset.f;if(f){F[f]=f==='days'?+e.target.value:e.target.value;shown=40;e.target.blur();render()}
+  else if(e.target.type==='checkbox')e.target.dataset.set='1';
+  else if(e.target.id==='mgJoin'&&e.target.value){const L=players(),p=Players.find(L,cur),q=Players.find(L,e.target.value);if(p&&q){Players.join(p,q);e.target.blur();renamed(p.name)}}
+ });
  const prevBack=window.__back;
  window.__back=()=>{
-  if(!el.hidden){if(tab!=='list'){tab='list';render()}else hide();return true}
+  if(!el.hidden){if(cur){leave();render()}else if(tab!=='list'){tab='list';render()}else hide();return true}
   const wasOn=typeof RV!=='undefined'&&RV.on,r=prevBack?prevBack():false;
   if(wasOn&&!RV.on)back();
   return r;
