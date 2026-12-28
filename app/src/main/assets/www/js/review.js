@@ -682,7 +682,7 @@ function rvBdUpdate(){
 }
 /* the breakdown of every position of the game, worked out as the review opens, so it is there when a position is shown */
 function rvBdAhead(){
- if(RV.bd!=='on'||mode!=='flat'||!RV.on)return;
+ if(RV.bd!=='on'||!stdBoard(mode)||!RV.on)return;
  RV.POS.forEach((P,i)=>Breakdown.eval(SF.toFen(P,i+startPly)).catch(()=>{}));
 }
 /* The panel under the controls: the best lines (and win / draw / loss, if chosen in Settings) up front, everything else the

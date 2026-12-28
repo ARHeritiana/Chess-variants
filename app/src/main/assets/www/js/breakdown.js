@@ -7,19 +7,23 @@ const Breakdown=(()=>{
  function kill(why){const p=[...pending.values()];pending.clear();try{w&&w.terminate()}catch(e){}w=null;for(const q of p)q.rej(new Error(why))}
  /* the engine's table -> {check:true}, {special:true} or {rows:[[name,mg,eg]], total:[mg,eg], short} in pawns, White minus
     Black. The engine skips work it does not need: some endgames are judged by a rule of their own (no parts at all:
-    special), and a lopsided position is settled after a few parts (short: the rest were not worked out). */
+    special), and a lopsided position is settled after a few parts (short: the rest were not worked out). A part was
+    worked out if any figure on its line, White's, Black's or the difference, is not zero: in a level position (the
+    start of a game) every difference is zero but the parts are there. */
  function parse(text){
   if(/\(in check\)/.test(text))return{check:true};
-  const rows=[];let total=null;
+  const rows=[],used=new Set();let total=null;
   for(const line of String(text).split('\n')){
-   const m=/^\|\s*([A-Za-z][A-Za-z ]*?)\s*\|[^|]*\|[^|]*\|\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\|/.exec(line);
-   if(!m)continue;const v=[+m[2],+m[3]];
-   if(m[1]==='Total')total=v;else if(m[1]!=='Variant')rows.push([NAMES[m[1]]||m[1],...v]);
+   const m=/^\|\s*([A-Za-z][A-Za-z ]*?)\s*\|([^|]*)\|([^|]*)\|\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\|/.exec(line);
+   if(!m)continue;const v=[+m[4],+m[5]];
+   if(m[1]==='Total'){total=v;continue}
+   if(m[1]==='Variant')continue;
+   const row=[NAMES[m[1]]||m[1],...v];rows.push(row);
+   if(/[1-9]/.test(m[2]+m[3]+m[4]+m[5]))used.add(row);
   }
   if(!total||!rows.length)throw new Error('no table in the answer');
-  const zero=r=>!r[1]&&!r[2];
-  if(rows.every(zero))return{special:true};
-  if(rows.filter(r=>r[0]==='Mobility'||r[0]==='King safety').every(zero))return{rows:rows.filter(r=>!zero(r)),total,short:true};
+  if(!used.size)return{special:true};
+  if(!rows.some(r=>used.has(r)&&(r[0]==='Mobility'||r[0]==='King safety')))return{rows:rows.filter(r=>used.has(r)),total,short:true};
   return{rows,total,short:false};
  }
  const get=fen=>cache.get(fen)||null;
