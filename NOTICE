@@ -30,3 +30,5 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
 - Classical puzzles (www/js/puzzles-data.js) and the positions of the lessons and endgame drills (www/js/learn-data.js):
   from the Lichess puzzle and standard game databases (database.lichess.org), released under CC0 1.0 (public domain).
   Each entry names its puzzle or game.
+- Game phases (www/js/phases.js): the rule for where the middlegame and endgame begin is a port of Divider.scala from
+  scalachess (github.com/lichess-org/scalachess), MIT licence, copyright (c) 2012-2025 Thibault Duplessis.
