@@ -25,6 +25,14 @@ const impossible=(m,P)=>{
  if(R.check(m,P,P.t==='w')){let k=0;for(let i=0;i<64;i++){const x=P.b[i];if(!x||/k/i.test(x)||W(x)===(P.t==='w'))continue;const b=P.b.slice();b[i]=null;if(!R.check(m,{...P,b},P.t==='w'))k++}if(k>2)why.push('more than two pieces give check')}
  return why;
 };
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+/* a step with `line` (opening traps): the FEN must be what those moves lead to from the start, and `last` the last of them */
+const replay=(m,line)=>{let P=R.fen(START).s,last='';for(const san of line.split(' ')){
+  const hit=allU(m,P).filter(u=>{const mv=R.find(m,P,u),Q=R.apply(P,mv),L=R.legal(m,P);let s=R.with(m,()=>R.c.san(P,mv,L));
+   return s.replace(/[+#]$/,'')===san.replace(/[+#]$/,'')});
+  if(hit.length!==1)return null;P=R.apply(P,R.find(m,P,hit[0]));last=hit[0]}
+ return{P,last}};
+const same=(a,b)=>a.b.join()===b.b.join()&&a.t===b.t&&a.c===b.c&&(a.ep?a.ep.sq.join():'')===(b.ep?b.ep.sq.join():'');
 const ids=new Set();
 for(const ls of L.lessons){
  ok(!ids.has(ls.id),'duplicate id '+ls.id);ids.add(ls.id);
@@ -32,6 +40,7 @@ for(const ls of L.lessons){
   const tag=ls.id+' step '+(i+1),m=ls.m,f=R.fen(st.fen);
   ok(!!f,tag+': bad FEN');if(!f)return;const P=f.s;
   for(const w of impossible(m,P))ok(false,tag+': impossible position: '+w);
+  if(ls.group==='traps'){const r=st.line&&replay(m,st.line);ok(!!r,tag+': line cannot be played');if(r){ok(same(r.P,P),tag+': FEN is not the position after the line');ok(st.last===r.last,tag+': last is '+r.last)}}
   ok(st.t&&st.t.length<=480,tag+': text missing or longer than the lesson card fits');
   if(st.show){const [x,y]=xy(st.show),p=P.b[y*8+x];ok(p&&((p<'a')===(P.t==='w')),tag+': no piece of the side to move on '+st.show);ok(R.legal(m,P).some(a=>a.fx===x&&a.fy===y),tag+': '+st.show+' has no moves')}
   for(const q of st.hl||[]){const [x,y]=xy(q);ok(x>=0&&x<8&&y>=0&&y<8,tag+': bad square '+q)}

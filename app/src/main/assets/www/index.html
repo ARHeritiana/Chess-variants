@@ -48,10 +48,11 @@
 </div>
 <div class="pane" id="p_learn" hidden>
 <div class="lb">Lessons</div><div class="list" id="lnL"></div>
+<div class="lb">Opening traps</div><div class="list" id="lnTr"></div>
 <div class="lb">Endgame drills</div><div class="list" id="lnD"></div>
 <div class="lb">Drills on the other surfaces</div><div class="list" id="lnV"></div>
 <div class="cap" id="lnMsg"></div>
-<details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
+<details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li><b>Opening traps</b> show how each trap works, and how not to fall into it.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
 </div>
 <div class="pane" id="p_lib" hidden>
 <div class="list" style="margin-bottom:10px"><button id="mgOpen">My games and stats</button></div>
@@ -104,6 +105,24 @@
 <div class="lb" id="xpL">Book moves</div>
 <div class="xpl" id="xpList"></div>
 <div class="cap" id="xpCap"></div>
+<div id="xpSv" hidden><div class="rpsv"><button id="xpSvw">Save as my White line</button><button id="xpSvb">Save as my Black line</button></div><div class="cap" id="xpSvMsg" role="status" hidden></div></div>
+</div>
+<div class="rv xp rp" id="rp" hidden>
+<div class="rvh"><b>My repertoire</b><div class="rvhb"><button id="rpF" aria-label="Flip board">Flip board</button><button id="rpX" aria-label="Close my repertoire">Close</button></div></div>
+<div id="rpHome">
+<div class="rpsv"><button id="rpDrW">Drill my White lines</button><button id="rpDrB">Drill my Black lines</button></div>
+<div class="lb">My lines</div>
+<div class="list" id="rpList"></div>
+<div class="lb">Add lines</div>
+<div class="sg" id="rpSide" role="group" aria-label="The side you play"><button data-v="w">I play White</button><button data-v="b">I play Black</button></div>
+<textarea id="rpPgn" rows="3" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste moves or a PGN, variations included: 1. e4 c5 2. Nf3 (2. Nc3 Nc6) d6"></textarea>
+<div class="rpsv rp3"><button id="rpAdd">Add</button><button id="rpPaste">Paste</button><button id="rpBoard">Play it on the board</button></div>
+<div class="cap" id="rpMsg" role="status"></div>
+</div>
+<div id="rpDrill" hidden>
+<div class="xpc" id="rpC" aria-live="polite"></div>
+<div class="rpsv rp4"><button id="rpBack">My lines</button><button id="rpHint">Hint</button><button id="rpRetry">Restart</button><button id="rpNext">Next</button></div>
+</div>
 </div>
 <div class="rv" id="rv" hidden>
 <div class="rvh"><b>Game review</b><div class="rvhb"><button class="rvflip" aria-label="Flip board">Flip board</button><button id="rvX" aria-label="Close review">Close</button></div></div>
@@ -165,6 +184,7 @@
 <script src="js/openings-data.js"></script>
 <script src="js/openings-notes.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/repertoire.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/puzzles.js"></script>
 <script src="js/qr.js"></script>

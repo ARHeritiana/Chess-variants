@@ -38,10 +38,41 @@ is('missed discovered check',T('flat','4k3/8/8/8/4N3/8/q7/4RK2 w - - 0 1','f1g1'
 is('a tactic with no name is shown as its moves',T('flat','3rk3/8/8/3B4/1b6/2N5/1P6/6K1 w - - 0 1','g1h1','d5b3 e8e7','b4c3 b2c3 d8d5'),'That loses a knight: Bxc3 bxc3 Rxd5.');
 /* ───── mates and stalemate ───── */
 is('missed mate',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a8','g8f8'),'You missed a back-rank mate: Ra8#.');
-is('allowed mate',T('flat','rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2','g2g4','b1c3','d8h4'),'That walks into checkmate: Qh4#.');
+is('allowed mate',T('flat','rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2','g2g4','b1c3','d8h4'),'That walks into Fool’s mate: Qh4#.');
 is('mate in two from the engine',T('flat','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','e1e2','a1a7','g8f8',{mateBefore:2}),'You missed a back-rank mate: Ra8#.');
 is('mate in three from the engine',T('flat','4k3/8/8/8/8/8/8/R3K2R w - - 0 1','e1e2','h1h7','e8d8',{mateBefore:3}),'You missed a mate in 3, starting with Rh7.');
 is('stalemate',T('flat','7k/8/8/6Q1/8/8/8/4K3 w - - 0 1','g5g6','g5e7','',{drop:900}),'That is stalemate, so the game is only a draw.');
+/* ───── named mates (real positions from Lichess puzzles, CC0) and sacrifices ───── */
+const pat=(fen,u,md)=>ev(`(()=>{mode='${md||'flat'}';const P=P0('${fen}'),r=Explain.matePattern(P,uci(P,'${u}'));mode='flat';return r})()`);
+const named=(name,fen,u,want,md)=>{const got=pat(fen,u,md);ok(name+': '+(got||'(plain mate)'),got===want,got)};
+named('smothered (lichess.org/training/3A6M0)','8/6pk/4R2p/1P6/4p3/7n/6PP/6RK b - - 0 1','h3f2','smothered');
+named('back (lichess.org/training/0jMty)','8/6k1/8/8/8/8/5PPP/3rR1K1 b - - 0 1','d1e1','back');
+named('hook (lichess.org/training/6YizC)','8/8/5pk1/6n1/5RRK/r7/8/8 b - - 0 1','a3h3','hook');
+named('swallow (lichess.org/training/13JLZ)','8/8/6K1/7Q/5k2/4q1p1/8/8 w - - 0 1','h5f5','swallow');
+named('ladder (lichess.org/training/04JIt)','8/pR6/2p2k2/2P5/1P1N4/8/7r/r1N2K2 b - - 0 1','a1c1','ladder');
+named('arabian (lichess.org/training/0xZ1n)','8/8/3Q4/8/5pk1/5nr1/8/7K b - - 0 1','g3g1','arabian');
+named('double (lichess.org/training/9n4jk)','2r4k/7p/2b2R2/3p2R1/2rB2P1/2b2PKP/8/8 w - - 0 1','f6f8','double');
+named('fool (lichess.org/training/0266v)','rnbqkb1r/ppppp2p/8/7p/2PPp3/8/PP3PP1/RNBQKBN1 w Qkq - 0 1','d1h5','fool');
+named('dovetail (lichess.org/training/6VMX7)','8/8/1Q6/PK6/8/3k4/q7/8 b - - 0 1','a2c4','dovetail');
+named('anastasia (lichess.org/training/9hJCT)','7r/8/7R/2kp4/4n1RK/8/8/8 b - - 0 1','h8h6','anastasia');
+named('boden (lichess.org/training/8ShOp)','6kb/7p/4b1pB/1p1B2P1/8/3pK3/8/8 w - - 0 1','d5e6','boden');
+named('scholar (lichess.org/training/02Wf7)','r2qkbr1/pp1bpp1p/3p4/3Qp3/2B5/2N5/PPP2P1P/2KR3R w q - 0 1','d5f7','scholar');
+named('bishops (lichess.org/training/MH9G7)','8/8/8/k7/pp4rB/8/2K5/5B2 w - - 0 1','h4d8','bishops');
+named('epaulette (lichess.org/training/1Gje4)','8/1p2Q1pk/6r1/8/1P2p3/P3Pq2/8/3RKR2 b - - 0 1','f3e3','epaulette');
+named('a mate with no special shape stays plain','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','a1a8','back');
+const nm=(fen,u,c,extra)=>ev(`(()=>{const P=P0('${fen}'),m=uci(P,'${u}'),Q=apply(P,m),x=${JSON.stringify(extra||{})};return Explain.names({P,m,c:${c},best:x.best?uci(P,x.best):null,reply:x.reply?uci(Q,x.reply):null}).join(' ')})()`);
+const says=(name,got,want)=>ok(name+': '+(got||'(nothing)'),got===want,got);
+const gg='rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 7',liver='r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6';
+says('the Greek gift',nm(gg,'d3h7',0),'That is the Greek gift sacrifice.');
+says('a Greek gift that fails',nm(gg,'d3h7',5),'That is the Greek gift sacrifice, but here it does not work.');
+says('the Greek gift missed',nm(gg,'e1g1',3,{best:'d3h7'}),'Bxh7+ was the Greek gift sacrifice.');
+says('a move close to best says nothing about it',nm(gg,'e1g1',1,{best:'d3h7'}),'');
+says('the Fried Liver',nm(liver,'g5f7',0),'That is the Fried Liver Attack.');
+says('allowing the Fried Liver',nm('r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5','f6d5',4,{reply:'g5f7'}),'That allows the Fried Liver Attack: Nxf7.');
+says('an exchange sacrifice',nm('2r1k3/pp3ppp/8/8/8/2N5/PP3PPP/4K3 b - - 0 1','c8c3',0),'That is an exchange sacrifice.');
+says('a plain exchange of rooks is nothing',nm('2r1k3/pp3ppp/8/8/8/2R5/PP3PPP/4K3 b - - 0 1','c8c3',0),'');
+says('a queen sacrifice (Philidor’s legacy)',nm('5r1k/6pp/7N/3Q4/8/8/5PPP/6K1 w - - 0 1','d5g8',0),'That is a queen sacrifice.');
+is('the smothered mate that follows it',T('flat','5r1k/6pp/7N/3Q4/8/8/5PPP/6K1 w - - 0 1','h2h3','d5g8 f8g8 h6f7','f8e8',{mateBefore:2}),'You missed a smothered mate in 2, starting with Qg8+.');
 /* ───── staying quiet ───── */
 is('an even trade is not a hung piece',T('flat','4k3/8/5p2/4n3/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2 e8d7','f6e5'),);
 is('nothing without the engine agreeing',T('flat','4k3/8/5p2/8/8/5N2/8/4K3 w - - 0 1','f3e5','e1d2','f6e5',{drop:40}),);

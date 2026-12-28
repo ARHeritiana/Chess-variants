@@ -34,3 +34,18 @@ body.exm .mv{margin-top:4px}
 .coach.good b{color:#2e9e5b}
 .coach span{flex:1;min-width:0}
 .coach.away,body.exm .coach,body.rvm .coach{display:none}
+/* ───────── My repertoire (repertoire.js) ───────── */
+#rpHome,#rpDrill,#xpSv{display:flex;flex-direction:column;gap:6px}
+#rpHome[hidden],#rpDrill[hidden],#xpSv[hidden]{display:none!important}
+.rpsv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rpsv.rp3{grid-template-columns:1fr 1fr 2fr}
+.rpsv.rp4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rpsv button{min-height:44px;padding:4px 6px;font-size:13px}
+.rpsv button:disabled{opacity:.4}
+.rprow{display:flex;gap:6px;align-items:stretch}
+.rprow>.lnr{flex:1;min-width:0}
+.rprow .lnrt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .rprow .rpdel{flex:none;min-width:44px;justify-content:center;padding:4px 8px;font-size:13px}
+#rpPgn{box-sizing:border-box}
+#rpC p{margin:4px 0 0}
+#rpC .lnf{font-weight:600}#rpC .lnf.ok{color:#2e9e5b}#rpC .lnf.bad{color:#d9534f}

@@ -45,18 +45,18 @@ function lnRow(host,title,sub,right,fn,off){
  b.onclick=fn;host.appendChild(b);
 }
 function lnList(){
- const L=$l('lnL'),D=$l('lnD'),V=$l('lnV');if(!L)return;
- const off=!lnAllowed();L.innerHTML='';D.innerHTML='';V.innerHTML='';
+ const L=$l('lnL'),T=$l('lnTr'),D=$l('lnD'),V=$l('lnV');if(!L)return;
+ const off=!lnAllowed();L.innerHTML='';if(T)T.innerHTML='';D.innerHTML='';V.innerHTML='';
 /* only what fits the player's choice (Classical, or the one variant picked in the Play tab) */
  const w=typeof sM!=='undefined'&&MODES[sM]?sM:'flat';
  LEARN.lessons.forEach((x,i)=>{if(x.m!==w)return;const p=LP.l[x.id]||{},n=x.steps.length;
-  lnRow(L,x.title,n+' steps',p.done?'Done ✓':p.i>0?(p.i+1)+' of '+n:'',()=>lnOpen('lesson',i),off)});
+  lnRow(x.group==='traps'&&T?T:L,x.title,n+' steps',p.done?'Done ✓':p.i>0?(p.i+1)+' of '+n:'',()=>lnOpen('lesson',i),off)});
  LEARN.drills.forEach((x,i)=>{if(x.m!==w)return;const p=LP.d[x.id]||{};
   lnRow(D,x.title,lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
  V.hidden=true;if(V.previousElementSibling&&V.previousElementSibling.classList.contains('lb'))V.previousElementSibling.hidden=true;
  /* a board with no lessons or drills shows no empty headings, only the line below */
- for(const H of[L,D])if(H.previousElementSibling&&H.previousElementSibling.classList.contains('lb'))H.previousElementSibling.hidden=!H.childElementCount;
- const none=!L.childElementCount&&!D.childElementCount;
+ for(const H of[L,T,D].filter(Boolean))if(H.previousElementSibling&&H.previousElementSibling.classList.contains('lb'))H.previousElementSibling.hidden=!H.childElementCount;
+ const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
  $l('lnMsg').textContent=none?'There are no lessons or drills for this board yet. The Classical board has them.':off?(net&&!over?'Learn opens after the game on two devices ends.':'Learn opens once the computer has made its move.'):'';
 }
 const lnGoalTxt=x=>x.goal==='mate'?'Checkmate in '+x.par+' moves or fewer for three stars':x.goal==='promote'?'Make a queen':'Hold the draw';
@@ -112,7 +112,7 @@ const PRAISE=['Correct.','Well done.','Exactly.','That’s it.','Right.'];
 function lnStep(i){
  LN.tok++;LN.busy=false;LN.anim=null;
  const it=LN.it,st=it.steps[i];LN.i=i;LN.fin=false;LN.hint=0;
- const p=parseFEN(st.fen);lnSet(p.s);LN.side=p.s.t;LN.last=null;
+ const p=parseFEN(st.fen);lnSet(p.s);LN.side=p.s.t;LN.last=st.last?lnA(st.last):null;
  LN.solved=!(st.ok||st.goal);LN.arrow=st.arrow?lnA(st.arrow):null;LN.hl=st.hl?st.hl.map(lnXY):null;LN.marks=null;
  if(st.show){const f=lnXY(st.show),P=LN.s;LN.marks={from:f,to:lnLegal(P).filter(m=>m.fx===f[0]&&m.fy===f[1]).map(m=>[m.tx,m.ty,!!(P.b[m.ty*8+m.tx]||m.k==='e')])}}
  lnSay('');
@@ -144,7 +144,7 @@ function lnLessonMove(m){
   else w=st.wrong||'Not quite.';
  }
  lnSay(w+' Try again.','bad');LN.busy=true;lnRender();draw();
- const tok=LN.tok;setTimeout(()=>{if(tok!==LN.tok)return;LN.busy=false;lnUndoAnim(P,m);lnRender();draw()},d+1300);
+ const tok=LN.tok;setTimeout(()=>{if(tok!==LN.tok)return;LN.busy=false;lnUndoAnim(P,m);if(st.last)LN.last=lnA(st.last);lnRender();draw()},d+1300);
 }
 function lnLessonHint(){
  const st=lnStepO();if(LN.solved||LN.busy)return;

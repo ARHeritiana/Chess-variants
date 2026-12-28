@@ -54,7 +54,7 @@ async function pzOpen(set){
  if(set)PZST.set=set;if(PZST.set!=='mine')PZST.set=pzW();pzSave();
  closeMenu();if(pend)cancelPromo();
  if(typeof lnClose==='function')try{lnClose()}catch(e){}/* a lesson or drill in progress (learn.js) makes way */
- if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) */
+ if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) or the repertoire */
  PZ.on=true;PZ.sets=false;PZ.flip=false;sel=null;HINT=null;
  document.body.classList.add('pzm');$p('pz').hidden=false;
  pzCard('<div class="pzh"><b>Loading puzzles…</b></div>');pzBtns();
