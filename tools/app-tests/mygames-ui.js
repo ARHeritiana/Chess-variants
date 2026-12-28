@@ -1,5 +1,7 @@
 /* My games in a simulated page (jsdom): the start screen's card, the list, stats and import tabs, a game analysed from
-   Lichess's own analysis (no engine needed), opening it in Game review and coming back. Layout is not checked.
+   Lichess's own analysis (no engine needed), opening it in Game review and coming back; who is listed under Players,
+   analysis on request with its Stop button, and a file picked through a stand-in for the Android bridge. Layout is not
+   checked.
    Run: node tools/app-tests/mygames-ui.js   (needs jsdom: npm i jsdom, or NODE_PATH pointing at it) */
 const fs=require('fs'),path=require('path');
 const {JSDOM,VirtualConsole,ResourceLoader}=require('jsdom');
@@ -23,6 +25,11 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
    w.AudioContext=undefined;w.fetch=()=>Promise.reject(new Error('offline'));
    w.Element.prototype.setPointerCapture=()=>{};w.Element.prototype.scrollIntoView=()=>{};
    w.localStorage.setItem('cos_me',JSON.stringify({names:['alice'],cc:'',li:''}));
+   /* what Importer.java does with a picked file: a piece of text, then the end once the page has taken it */
+   const bridge={pickPgn:id=>setTimeout(()=>w.__imp('data',JSON.stringify({id,text:w.pickedFile})),5),
+    netNext:id=>setTimeout(()=>w.__imp('end',JSON.stringify({id,status:200})),5),netStop:()=>{},
+    netGet:undefined,battery:()=>'{"level":90,"charging":false}',systemDark:()=>false,appVersion:()=>'test',menuState:()=>{},paste:()=>''};
+   w.NativeApp=new Proxy(bridge,{get:(t,k)=>k in t?t[k]:()=>{}});
   }});
  const w=dom.window,ev=x=>w.eval(x);
  const until=async(x,ms=20000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>ms)throw new Error('timeout: '+x);await wait(20)}};
@@ -63,10 +70,12 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  /* players */
  ev('MG.show("list")');click('#mgTabs [data-t="players"]');
  const rows=()=>[...w.document.querySelectorAll('#mg [data-pl]')].map(x=>x.dataset.pl);
- ok(rows()[0]==='alice'&&rows().includes('Zed')&&rows().includes('bob'),'every player is listed, you first',rows());
- const q=$('#mgPQ');q.value='ze';q.dispatchEvent(new w.Event('input',{bubbles:true}));
- ok(rows().join()==='Zed','players can be searched',rows());
- click('#mg [data-pl="Zed"]');
+ ok(rows().join()==='alice','only you are listed, not your opponents',rows());
+ click('#mg [data-pl="alice"]');click('#mg [data-sub="opp"]');
+ const opps=()=>[...w.document.querySelectorAll('#mg [data-opp]')].map(x=>x.dataset.opp).sort();
+ ok(opps().join()==='Zed,bob','your opponents are listed under you',opps());
+ click('#mg [data-opp="Zed"]');
+ ok(/Not one of your players/.test(text()),'an opponent has a page of their own',text().slice(0,300));
  ok($('#mg .mgpn').textContent==='Zed'&&w.document.querySelectorAll('#mg .mgrow').length===1&&/vs alice/.test(text())&&/Lost/.test(text()),'a player has their own games, seen from their side',text().slice(0,400));
  /* newest first, with filters */
  await ev(`GDB.add(GDB.fromPGN('[White "Zed"]\\n[Black "carl"]\\n[Date "2024.03.05"]\\n\\n1. d4 d5 1-0').recs)`);await wait(100);
@@ -90,12 +99,49 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  click('#mg [data-split="bob"]');await wait(100);
  ok(w.document.querySelectorAll('#mg .mgrow').length===1,'and separated');
  ev('window.__back()');
- ok(ev('MG.on')&&!!$('#mgPQ'),'back goes to the player list');
+ ok(ev('MG.on')&&$('#mg .mgpn').textContent==='alice','back goes to the player whose opponent this was',text().slice(0,200));
+ ev('window.__back()');
+ ok(ev('MG.on')&&!!$('#mgPQ'),'then to the player list');
  click('#mgTabs [data-t="imp"]');
  const box=$('#mg_cc'),mine=$('#mg_ccme');box.value='someoneelse';box.dispatchEvent(new w.Event('input',{bubbles:true}));
  ok(!mine.checked,'a username that is not yours is not marked as yours');
  box.value='Alice';box.dispatchEvent(new w.Event('input',{bubbles:true}));
  ok(mine.checked,'yours is');
+ click('#mgX');
+
+ /* a file through the Android bridge: the name in every game is its owner, and only they are listed */
+ ev('MG.show("imp")');
+ const game=(a,b,m)=>'[Event "x"]\n[White "'+a+'"]\n[Black "'+b+'"]\n\n'+m+' *\n\n';
+ w.pickedFile=game('dora','eve','1. d4 d5')+game('fred','dora','1. c4 e5')+game('dora','gus','1. e4 c5 2. Nf3 d6');
+ click('#mg [data-a="file"]');await until("GDB.all().some(g=>g.w==='fred')&&!Online.busy");await wait(100);
+ ok(/Analyse the games of dora/.test(text()),'after a file, the app asks whether to analyse its owner\u2019s games',text().slice(0,600));
+ /* a file that does not say: the app asks whose it is */
+ w.pickedFile=game('hal','ida','1. b3 e5');
+ click('#mg [data-a="file"]');await until("GDB.all().some(g=>g.w==='hal')&&!Online.busy");await wait(100);
+ ok(!!$('#mg .mgwho')&&w.document.querySelectorAll('#mg [data-own]').length===2,'an unclear file asks whose games it holds',text().slice(0,600));
+ click('#mg [data-own="ida"]');click('#mg [data-a="own"]');await wait(50);
+ ok($('#mg .mgpn').textContent==='ida'&&!$('#mg .mgwho'),'the ticked player is listed and opened',text().slice(0,200));
+ click('#mgTabs [data-t="players"]');
+ ok(rows().sort().join()==='alice,dora,ida','opponents from the files are not listed',rows());
+
+ /* analysis: only when asked, chosen games or all, with Stop */
+ ev("var slow=createSF;createSF=()=>({init:async()=>{},stop(){},search:async()=>{await new Promise(r=>setTimeout(r,40));return{best:'',cp:0,mate:null,pv:[]}}})");
+ await wait(200);
+ ok(ev("GDB.all().filter(g=>g.w==='dora'||g.b==='dora').every(g=>!g.st)")&&ev('AN.list().length')===0,'nothing was analysed by itself');
+ click('#mg [data-pl="dora"]');
+ click('#mg [data-a="an_pick"]');
+ ok(w.document.querySelectorAll('#mg .mgtick').length===3&&$('#mg [data-a="pgo"]').disabled,'games can be chosen',text().slice(0,300));
+ click('#mg .mgo');
+ ok(/Analyse selected \(1\)/.test(text()),'one is ticked',text().slice(0,300));
+ click('#mg [data-a="pgo"]');await until('AN.list().length===0');
+ ok(ev("GDB.all().filter(g=>(g.w==='dora'||g.b==='dora')&&g.st).length")===1,'only the chosen game is analysed');
+ click('#mg [data-a="an_all"]');
+ ok(!!$('#mgJ .mgjob [data-a="jstop"]')&&/dora/.test($('#mgJ').textContent),'all the rest can be asked for, with a Stop button',$('#mgJ').textContent);
+ click('#mgTabs [data-t="list"]');
+ ok(!!$('#mgJ [data-a="jstop"]'),'the Stop button stays on the other tabs');
+ click('#mgJ [data-a="jstop"]');await wait(300);
+ ok(ev('AN.list().length')===0&&!$('#mgJ .mgjob')&&ev("GDB.all().filter(g=>(g.w==='dora'||g.b==='dora')&&g.st).length")===1,'Stop halts at once and keeps what was finished');
+ ev('createSF=slow');
  click('#mgX');
 
  ok(!errs.length,'no script errors',errs.slice(0,5));

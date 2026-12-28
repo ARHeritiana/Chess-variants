@@ -134,7 +134,7 @@ const Online=(()=>{
    const parts=text.split(/\n(?=\[Event )/);
    for(let i=0;i<parts.length;i+=25){
     check();const R=GDB.fromPGN(parts.slice(i,i+25).join('\n'));
-    tally.bad+=R.bad;tally.skip+=R.skip;await addAll(R.recs,tally);
+    tally.bad+=R.bad;tally.skip+=R.skip;if(tally.pairs)for(const r of R.recs)tally.pairs.push([r.w,r.b]);await addAll(R.recs,tally);
     say(I18N.tn(tally.added+tally.dup,'Reading: {n} game…','Reading: {n} games…'));await pause(0);
    }
   }
@@ -167,7 +167,7 @@ const Online=(()=>{
  let running=false;
  async function run(job){
   if(running)return null;running=true;cancelled=false;
-  const tally={added:0,dup:0,bad:0,skip:0};
+  const tally={added:0,dup:0,bad:0,skip:0,pairs:[]};
   try{await GDB.ready();tally.done=await job(tally)!==false}
   catch(e){if(e instanceof Stop)tally.stopped=true;else tally.error=e&&e.message==='Failed to fetch'?tr('No connection. Check the internet and try again.'):tr(String(e&&e.message||e))}
   finally{running=false}

@@ -54,3 +54,20 @@ html.mg{overflow:hidden}
 #mg h3.mgmonth{margin:12px 0 6px}
 #mg .mgc>button.mgp:first-child{border-top:0}
 .mgp .mgn{overflow-wrap:anywhere}
+.mgjob .mgjr{display:flex;align-items:center;gap:8px}
+.mgjob .mgjr>span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.mgjob small{color:var(--muted)}
+.mgjob .rvb{margin:6px 0 0}
+#mg .mgjob button{min-height:44px;padding:8px 16px;flex:none}
+#mg .mgup button:disabled,#mg .mgo:disabled{opacity:.45}
+#mg .mgpick{position:sticky;top:-10px;z-index:1;background:var(--bg);padding:6px 0;margin-bottom:4px}
+#mg .mgo.on{border-color:var(--accent)}
+.mgtick{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700}
+#mg .mgo.on .mgtick{border-color:var(--accent);color:var(--accent)}
+.mgnames{max-height:40vh;overflow-y:auto;margin-bottom:8px}
+.mgnames span{min-width:0;overflow-wrap:anywhere}
+.mgopp{display:flex;align-items:center;gap:8px;border-top:var(--bw) solid var(--line)}
+.mgopp:first-child{border-top:0}
+#mg .mgopp button.mgp{flex:1;min-width:0;border-top:0}
+#mg .mgopp>button:not(.mgp){flex:none;min-height:40px}
+#mg .mgask .row,#mg .mgwho .row{flex-wrap:wrap}

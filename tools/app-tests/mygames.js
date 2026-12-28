@@ -83,11 +83,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok('a Lichess game',lr.src==='lichess'&&lr.you==='b'&&lr.res==='0-1'&&lr.end==='mate'&&lr.uci==='f2f3 e7e5 g2g4 d8h4'&&lr.clk.join()==='180,180,170,175',lr);
  await ev(`GDB.add([Online.liRecord(${JSON.stringify(li)})])`);
 
- /* the analysis */
- ev('AN.kick()');
+ /* the analysis: nothing starts by itself */
+ ev('AN.kick()');await wait(300);
+ ok('nothing is analysed until asked (Lichess analyses, which cost nothing, are taken)',ev('asked')===0&&ev(`GDB.all().filter(g=>g.st).map(g=>g.src).join()`)==='lichess'&&ev('AN.list().length')===0,[ev('asked'),ev(`GDB.all().filter(g=>g.st).length`)]);
+ ev(`AN.request('all',{name:'all'},GDB.all().map(g=>g.id))`);
  for(let i=0;i<600&&ev('AN.progress().left');i++)await wait(50);
  const all=ev('GDB.all()');
- ok('every game gets analysed',ev('AN.progress().left')===0&&all.every(g=>g.st),ev('AN.progress()'));
+ ok('every game asked for gets analysed, and the request is done',ev('AN.list().length')===0&&ev('AN.progress().left')===0&&all.every(g=>g.st),ev('AN.progress()'));
  ok('opening positions shared by games are asked once',ev('asked')<all.reduce((n,g)=>n+g.n+1,0)/2,ev('asked'));
  const z=ev(`GDB.all().find(g=>g.w==='Zed')`),an=await ev(`GDB.getAn(${z.id})`);
  ok('Lichess analysis is used without the engine',an.q==='lichess'&&an.pos.length===5&&an.pos[4][0]==='0\u20131'&&an.pos[2][2]==='b1c3',an);
@@ -111,24 +113,62 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok('filters by year and by result',ids({days:'y2025'})==='1'&&ids({res:'l'})==='2'&&ids({res:'w'})==='1'&&ids({days:0})==='1,2,3',[ids({days:'y2025'}),ids({res:'l'})]);
  ok('openings group variations',M.openings.b.length===1&&M.openings.b[0].name==='Sicilian Defense',M.openings);
  ok('nothing is claimed from a few games',ev(`(o=>o.good.length+o.bad.length)(GameStats.compute(${JSON.stringify(many2.slice(0,3))}).insights)`)===0);
- /* players: everybody in the games, seen from their own side */
- const names=()=>ev('Players.list(GDB.all()).map(p=>p.name+(p.me?"*":""))');
+ /* players: only you, imported usernames, file owners and those who played here are listed */
+ const names=()=>ev('Players.list(GDB.all()).filter(p=>p.listed).map(p=>p.name+(p.me?"*":""))');
+ const pl=n=>`Players.find(Players.list(GDB.all()),'${n}')`;
  let P=ev('Players.list(GDB.all())');
- ok('you come first and every name is a player',P[0].me&&P[0].name==='alice'&&P[0].n===63&&ev(`!!Players.find(Players.list(GDB.all()),'BOB')&&!!Players.find(Players.list(GDB.all()),'p59')`),[P[0].name,P[0].n,P.length]);
- const bob=ev(`Players.find(Players.list(GDB.all()),'bob')`);
+ ok('only you are listed so far; the others are there but not listed',names().join()==='alice*'&&P[0].n===63&&ev(`!!${pl('BOB')}&&!${pl('BOB')}.listed&&!!${pl('p59')}`),[names(),P[0].n,P.length]);
+ let O=ev(`Players.opponents(${pl('alice')},Players.list(GDB.all()))`);
+ ok('your opponents are under you, with your results against them',O.length===63&&O.find(o=>o.name==='bob').w===1&&O.find(o=>o.name==='carol').l===1,[O.length,O.slice(0,3)]);
+ const bob=ev(pl('bob'));
  ok('a game between two players is under both, from each side',bob.n===1&&bob.games[0].you==='b'&&bob.l===1&&bob.w===0&&P[0].games.some(g=>g.id===bob.games[0].id&&g.you==='w'),bob);
  ok('stored games are not changed by that',ev(`GDB.all().find(g=>g.b==='bob').you`)==='w');
- ev(`Players.join(Players.find(Players.list(GDB.all()),'carol'),Players.find(Players.list(GDB.all()),'Zed'))`);await ev('GDB.retag()');
- let cz=ev(`Players.find(Players.list(GDB.all()),'zed')`);
+ ev(`Players.join(${pl('carol')},${pl('Zed')})`);await ev('GDB.retag()');
+ let cz=ev(pl('zed'));
  ok('two usernames joined make one player',cz.n===2&&cz.names.sort().join()==='Zed,carol'&&cz.w===1&&cz.l===1,[cz.n,cz.names,cz.w,cz.l]);
- ev(`Players.split(Players.find(Players.list(GDB.all()),'zed'),'Zed')`);await ev('GDB.retag()');
- ok('and can be separated',ev(`Players.find(Players.list(GDB.all()),'carol').n`)===1&&ev(`Players.find(Players.list(GDB.all()),'zed').n`)===1,names().slice(0,6));
- ev(`Players.join(Players.find(Players.list(GDB.all()),'alice'),Players.find(Players.list(GDB.all()),'bob'))`);await ev('GDB.retag()');
+ ev(`Players.split(${pl('zed')},'Zed')`);await ev('GDB.retag()');
+ ok('and can be separated',ev(`${pl('carol')}.n`)===1&&ev(`${pl('zed')}.n`)===1);
+ ev(`Players.join(${pl('alice')},${pl('bob')})`);await ev('GDB.retag()');
  let me=ev('Players.list(GDB.all())[0]');
  ok('a name joined to yours is yours; a game between two of your names counts for neither side',me.me&&me.keys.has('bob')&&ev(`GDB.all().find(g=>g.b==='bob').you`)===''&&me.games.find(g=>g.b==='bob').you==='',[me.names]);
  ev(`Players.unclaim(['bob'])`);await ev('GDB.retag()');
- ok('and can be taken back',ev(`Players.find(Players.list(GDB.all()),'bob').me`)===false&&ev(`GDB.all().find(g=>g.b==='bob').you`)==='w');
+ ok('and can be taken back',ev(`${pl('bob')}.me`)===false&&ev(`GDB.all().find(g=>g.b==='bob').you`)==='w');
  ok('the computer is not a player',ev(`Players.list([{id:1,w:'You',b:'Stockfish (1500)',res:'1-0',n:9,you:'w'},{id:2,w:'Maia 1100',b:'Anonymous',res:'1-0',n:9,you:''}]).map(p=>p.name).join()`)==='You');
+ ok('somebody who played on this phone is listed',ev(`Players.list([{id:1,w:'Rado',b:'Hery',res:'1-0',n:9,you:'',src:'app'}]).every(p=>p.listed)`)===true);
+
+ /* whose games a file holds */
+ const pairs=x=>JSON.stringify(x);
+ ok('one name in every game is the owner',ev(`Players.whose(${pairs([['dora','e1'],['e2','dora'],['dora','e3']])}).owner`)==='dora');
+ ok('no one name in every game: ask, the most frequent first',ev(`Players.whose(${pairs([['s1','x'],['s1','y'],['s2','z']])}).ask.join()`)==='s1,s2,x,y,z'&&ev(`Players.whose(${pairs([['f','g']])}).ask.join()`)==='f,g');
+ ok('nothing to ask about your own games, or about a listed player\'s',ev(`Players.whose(${pairs([['alice','x'],['y','z'],['alice','w']].slice(0,1))})`)===null&&ev(`Players.whose(${pairs([['x','alice'],['alice','y']])})`)===null);
+ ev(`Players.took(${pairs([['dora','e1'],['e2','dora']])})`);
+ ev(`Players.took(${pairs([['s1','x'],['s2','z']])})`);
+ ok('an owner is followed; a question waits',ev(`Players.whose(${pairs([['dora','q'],['q2','dora']])})`)===null&&ev('Players.pending().join()')==='s1,s2,x,z',ev('Players.pending()'));
+ ev(`Players.answer(['s1'])`);ok('the answer lists the ticked ones and ends the question',ev('Players.pending().length')===0&&ev(`Players.whose(${pairs([['s1','x']])})`)===null);
+
+ /* a library from before: the files already imported are asked about, once */
+ await ev(`GDB.add(GDB.fromPGN('[White "f"]\\n[Black "g"]\\n\\n1. d4 d5 *\\n\\n[White "h"]\\n[Black "i"]\\n\\n1. e4 e5 *').recs)`);
+ const n1=ev('GDB.all().length');
+ ev(`localStorage.removeItem('cos_players')`);ev('Players.upgrade(GDB.all())');
+ ok('an older library is asked about, without its games changing',ev('Players.pending().join()')==='f,g,h,i'&&ev('GDB.all().length')===n1,ev('Players.pending()'));
+ ev(`Players.answer([])`);ev('Players.upgrade(GDB.all())');ok('and only once',ev('Players.pending().length')===0);
+ await ev(`GDB.remove(GDB.all().filter(g=>g.w==='f'||g.w==='h').map(g=>g.id))`);
+
+ /* each request stops by itself */
+ await ev(`GDB.add(GDB.fromPGN(${JSON.stringify(Array.from({length:6},(_,i)=>`[White "slow${i}"]\n[Black "other${i}"]\n\n1. a3 a6 2. b3 b6 3. c3 c6 4. d3 d6 5. e3 e6 6. f3 f6 7. g3 g6 8. h3 h6 *\n`).join('\n'))}).recs)`);
+ ev(`var slow=createSF;createSF=()=>({init:async()=>{},stop(){},search:async f=>{await new Promise(r=>setTimeout(r,15));asked++;return{best:'',cp:0,mate:null,pv:[]}}})`);
+ const slowIds=(a,b)=>ev(`GDB.all().filter(g=>/^slow[${a}-${b}]$/.test(g.w)).map(g=>g.id)`);
+ ev(`AN.set({q:'better'})`);
+ ev(`AN.request('one',{name:'one'},${JSON.stringify(slowIds(0,2))})`);ev(`AN.request('two',{name:'two'},${JSON.stringify(slowIds(3,5))})`);
+ ok('two requests, the latest first',ev('AN.list().map(j=>j.key+j.total).join()')==='two3,one3',ev('AN.list()'));
+ for(let i=0;i<400&&ev('AN.list()[0].done')<1;i++)await wait(5);
+ ev(`AN.stop('two')`);const kept=ev('AN.list().length');
+ for(let i=0;i<800&&ev('AN.list().length');i++)await wait(10);
+ const done=ev(`GDB.all().filter(g=>/^slow/.test(g.w)&&g.st).map(g=>g.w)`);
+ ok('stopping one keeps what it finished and leaves the other running',kept===1&&done.filter(w=>+w[4]<3).length===3&&done.filter(w=>+w[4]>2).length>=1&&done.filter(w=>+w[4]>2).length<3,done);
+ await ev(`GDB.remove(GDB.all().filter(g=>/^slow/.test(g.w)).map(g=>g.id))`);
+ ev(`AN.request('three',{name:'x'},[])`);ok('nothing to do makes no request',ev('AN.list().length')===0);
+
  const T=ev(`GameStats.compute(${JSON.stringify(many2)},true)`),other=[...T.insights.good,...T.insights.bad].join(' | ');
  ok('another player\'s stats do not say "you"',/Their best phase/.test(other)&&!/\b(you|your)\b/i.test(other),other);
 
@@ -137,7 +177,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   return Promise.resolve({ok:true,status:200,body:{getReader(){let sent=false;return{read:async()=>sent?{done:true}:(sent=true,{done:false,value:Buffer.from(line)})}}}})};
  let tl=await ev(`Online.site('li','Magnus',100,()=>{},false)`);
  ok('another player is imported as themself',tl.added===1&&ev('GDB.me().li')===''&&ev(`GDB.all().find(g=>g.w==='Magnus').you`)===''&&ev(`Players.find(Players.list(GDB.all()),'magnus').accounts.length`)===1,[tl,ev('GDB.me()')]);
- ok('and listed right after you',names()[1]==='Magnus',names().slice(0,3));
+ ok('and listed, unlike their opponent',names().includes('Magnus')&&!names().includes('Zed'),names());
  tl=await ev(`Online.site('li','second',100,()=>{},true)`);
  ok('an account marked as yours is yours',ev('GDB.me().li')==='second'&&ev(`GDB.all().find(g=>g.w==='second').you`)==='w'&&ev('Players.list(GDB.all())[0].keys.has("second")'),[tl,ev('GDB.me()')]);
 
