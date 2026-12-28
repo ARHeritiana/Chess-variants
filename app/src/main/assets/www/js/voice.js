@@ -1,6 +1,6 @@
 /* Spoken commentary (Settings > Voice). Off by default: nothing is spoken until a voice is chosen.
    - Kokoro: short remarks recorded once with Kokoro-82M (tools/voice/render.py) and shipped as clips in voice/<voice>/
-     (Opus, about 0.7 MB per voice). No model runs on the phone, so a remark starts at once and works offline.
+     (Opus, about 0.7 MB per voice). In French, the one French voice (ff_siwis), with the remarks of fr-voice.js. No model runs on the phone, so a remark starts at once and works offline.
      A move is spoken by joining clips: "knight takes" + "f7" + "check".
      Live voice (a test, Settings > Voice > Kokoro): Kokoro itself runs on the phone (LiveVoice.java, after a one-time
      download of about 80 MB), so the review's whole comments are read in the Kokoro voice, as the phone voice reads
@@ -11,9 +11,23 @@
    computer chats a little (a gift, a good move, a capture, the result). Every remark has several wordings, used in
    turn, so the same sentence does not come back again and again. Loaded after app.js and review.js. */
 const PIECE_WORDS={K:'King',Q:'Queen',R:'Rook',B:'Bishop',N:'Knight'};
+/* French words for the pieces, with the feminine ones */
+const PIECE_FR={K:'roi',Q:'dame',R:'tour',B:'fou',N:'cavalier'};
+const cap1=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* the same in French: "Cavalier prend g4, échec" */
+function sanWordsFr(s){
+ const ck=/#$/.test(s)?', échec et mat':/\+$/.test(s)?', échec':'';s=s.replace(/[+#]$/,'');
+ if(s==='O-O')return 'Petit roque'+ck;
+ if(s==='O-O-O')return 'Grand roque'+ck;
+ const m=/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([QRBN]))?$/.exec(s);
+ if(!m)return s+ck;
+ const who=m[1]?cap1(PIECE_FR[m[1]]):'',to=m[5],pr=m[6]?', promotion en '+PIECE_FR[m[6]]:'';
+ return(m[4]?(who||'Pion')+' prend '+to:who?who+' '+to:to)+pr+ck;
+}
 /* "Nxg4+" -> "Knight takes g4, check" (the phone voice) */
 function sanWords(s){
  s=String(s||'').replace(/[!?]+$/,'');
+ if(I18N.fr)return sanWordsFr(s);
  const ck=/#$/.test(s)?', checkmate':/\+$/.test(s)?', check':'';s=s.replace(/[+#]$/,'');
  if(s==='O-O')return 'Castles short'+ck;
  if(s==='O-O-O')return 'Castles long'+ck;
@@ -49,7 +63,7 @@ const Voice=(()=>{
  const lv=()=>+V.lv,rate=()=>+V.rate,vol=()=>+V.vol;
  /* the live voice's pack, as the app reports it: st none|downloading|unpacking|ready|failed|unsupported */
  const LV={st:NB&&NB.liveSpeak?'?':'unsupported',why:'',done:0,total:0,size:0};
- const liveOn=()=>V.mode==='kokoro'&&V.live&&LV.st==='ready'&&!!(NB&&NB.liveSpeak);
+ const liveOn=()=>!I18N.fr&&V.mode==='kokoro'&&V.live&&LV.st==='ready'&&!!(NB&&NB.liveSpeak);
  /* the whole comment as words (phone voice, live voice), or Kokoro's recordings */
  const words=()=>V.mode==='phone'||liveOn();
  const LIVE_WAIT=3000;/* ms: what the live voice has not started saying by then is said with the recordings */
@@ -63,7 +77,7 @@ const Voice=(()=>{
   let b=bags[cat];
   if(!b||!b.q.length){const q=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
    if(b&&n>1&&q[0]===b.last)q.push(q.shift());b=bags[cat]={q,last:b?b.last:-1}}
-  const i=b.q.shift();b.last=i;return{ids:[cat+'-'+i],t:L[i]};
+  const i=b.q.shift();b.last=i;return{ids:[cat+'-'+i],t:I18N.fr&&VBANK_FR.lines[cat]&&VBANK_FR.lines[cat][i]||L[i]};
  }
  /* a move in SAN: "Nxf7+" -> knight takes, f7, check; "e4" -> e4; "O-O" -> castles kingside; "e8=Q" -> e8, promoting to a queen */
  function move(sn){
@@ -77,7 +91,8 @@ const Voice=(()=>{
 
  /* ── playing: an <audio> element per clip (speed without a pitch change), or Web Audio if this WebView cannot ── */
  const P={tok:0,prio:0,tm:0,cur:null,next:null,wa:false,el:new Map(),buf:new Map(),until:0};
- const url=id=>'voice/'+V.name+'/'+id+'.ogg';
+ /* Kokoro has one French voice; the five speakers to choose from are English ones */
+ const url=id=>'voice/'+(I18N.fr?VBANK_FR.voice:V.name)+'/'+id+'.ogg';
  function el(id){
   const u=url(id);let a=P.el.get(u);
   if(!a){a=new Audio();a.preload='auto';a.src=u;P.el.set(u,a);if(P.el.size>60)P.el.delete(P.el.keys().next().value)}
@@ -160,8 +175,8 @@ const Voice=(()=>{
  function speak(t,tok){
   if(tok!==P.tok)return;
   const ms=t.split(/\s+/).length*400/rate()+300;P.until=now()+ms;setTimeout(()=>{if(tok===P.tok)done(tok)},ms);
-  if(NB&&NB.ttsSpeakAt)NB.ttsSpeakAt(t,rate(),vol());
-  else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=rate();u.volume=vol();speechSynthesis.speak(u)}catch(e){}}
+  if(NB&&NB.ttsSpeakAt){if(NB.ttsLanguage)NB.ttsLanguage(I18N.lang);NB.ttsSpeakAt(t,rate(),vol())}
+  else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang=I18N.fr?'fr-FR':'en-GB';u.rate=rate();u.volume=vol();speechSynthesis.speak(u)}catch(e){}}
  }
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')stop()});
  function active(kind){
@@ -196,7 +211,7 @@ const Voice=(()=>{
     if(wd&&o.say)out.push({ids:[],t:o.say});
     else{
      /* a forced move gets no praise; Kokoro has only "best move" for a great or brilliant one */
-     if(star&&wd)out.push({ids:[],t:'A '+o.tag+' move.'});
+     if(star&&wd)out.push({ids:[],t:tr('A {tag} move.',{tag:tr(o.tag)})});
      else if(o.tag!=='forced')out.push(line(['rv_best','rv_excellent','rv_good','rv_inacc','rv_mistake','rv_blunder'][c]));
      /* the reason (explain.js): the phone voice reads the sentence; Kokoro says it where there is a recording for it */
      const phone=wd,why=(o.why||[]).filter(f=>phone||f.clips),told=(side,kind)=>phone&&why.some(f=>f.side===side&&(!kind||f.kind===kind));
@@ -252,8 +267,8 @@ const Voice=(()=>{
  const VAL={p:1,n:3,b:3,r:5,q:9};
  /* a coach hint (js/coach.js) as clips: the phone voice reads the hint's own words, Kokoro a recorded version of it */
  const CP={pawn:'p',knight:'n',bishop:'b',rook:'r',queen:'q'};
- function hint(t){
-  t=String(t||'').trim();if(!t)return null;
+ function hint(h){
+  const say=String(h&&h.text!=null?h.text:h||'').trim(),t=String(h&&h.en!=null?h.en:say).trim();if(!t)return null;
   const und=/ Undo takes it back\.$/.test(t)?['co_undo-0']:[];let r,ids=null;
   if(r=/^The computer threatens mate in one on ([a-h][1-8])\./.exec(t))ids=['co_threat-0','sq-'+r[1]];
   else if(r=/^Your (\w+) on ([a-h][1-8]) is attacked/.exec(t))ids=CP[r[1]]&&['co_hang_'+CP[r[1]]+'-0','sq-'+r[2],'co_hang2-0'];
@@ -261,7 +276,7 @@ const Voice=(()=>{
   else if(/^You had a mate in one there\./.test(t))ids=['co_mmate-0'];
   else if(r=/^That move leaves your (\w+) on ([a-h][1-8]) open to capture\./.exec(t))ids=CP[r[1]]&&['co_hung_'+CP[r[1]]+'-0','sq-'+r[2],'co_hung2-0',...und];
   else if(r=/^You could have won the (\w+) on ([a-h][1-8])\./.exec(t))ids=CP[r[1]]&&['co_miss_'+CP[r[1]]+'-0','sq-'+r[2]];
-  return{ids:ids||[],t};/* a hint with no recording is only read by the phone voice */
+  return{ids:ids||[],t:say};/* a hint with no recording is only read by the phone voice */
  }
  const hints=()=>typeof coachTake==='function'?coachTake().map(hint).filter(Boolean):[];
  /* after every move of a game (doMove). bot: the computer moved; q: what it took; kind: move|cap|castle|promo;
@@ -304,7 +319,7 @@ const Voice=(()=>{
  /* ── events from the app (the phone voice) ── */
  window.__voice=(type,data)=>{
   let d={};try{d=JSON.parse(data||'{}')}catch(e){}
-  if(type==='phone'){V.phone=!!d.ok;V.err=d.ok?'':'This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.'}
+  if(type==='phone'){V.phone=!!d.ok;V.err=d.ok?'':tr('This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.')}
   if(type==='liveStart'||type==='liveEnd'){liveEvent(type,d);return}
   if(type==='live'){const was=LV.st;Object.assign(LV,d);if(was==='ready'&&LV.st!=='ready'&&P.cur&&P.cur.live)liveFallback(P.cur)}
   ui();
@@ -334,43 +349,45 @@ const Voice=(()=>{
 {
  const $v=id=>document.getElementById(id);
  if($v('vo')&&typeof segSet==='function'){
-  const fill=(id,list)=>{const g=$v(id);for(const [v,n] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=n.split(' (')[0];b.title=n;b.setAttribute('aria-label',n);g.appendChild(b)}};
+  const fill=(id,list)=>{const g=$v(id);for(const [v,n] of list){const b=document.createElement('button');b.dataset.v=v;b.textContent=tr(n.split(' (')[0]);b.title=n;b.setAttribute('aria-label',n);g.appendChild(b)}};
   fill('vov',Voice.NAMES);fill('volv',Voice.LEVELS);fill('vor',Voice.RATES);fill('vovo',Voice.VOLS);
   const render=()=>{
    const V=Voice.V,on=V.mode!=='off';
    segSet('vo',V.mode,v=>v==='phone'&&!Voice.hasPhone());
    $v('vok').hidden=V.mode!=='kokoro';$v('voa').hidden=!on;$v('voo').hidden=!on;
+   const who=$v('vov').parentElement;if(I18N.fr&&who)who.hidden=true;/* one French voice: nothing to choose */
    segSet('vov',V.name);segSet('volv',V.lv);segSet('vor',V.rate);segSet('vovo',V.vol);
-   $v('vomsg').textContent=V.err||(V.mode==='kokoro'?'Recorded with Kokoro, a natural English voice. Built in and works offline.'
-    :V.mode==='phone'?'Uses this phone’s own speech engine (Android settings, Text-to-speech).':'');
-   swr($v('voe'),'Speak in game review',V.rev?'On':'Off',V.rev);
-   swr($v('vog'),'Speak in games against the computer',V.game?'On':'Off',V.game);
-   $v('vot').innerHTML='<span>Hear a sample</span><b class="sw">▶</b>';
+   $v('vomsg').textContent=V.err||(V.mode==='kokoro'?tr('Recorded with Kokoro, a natural English voice. Built in and works offline.')
+    :V.mode==='phone'?tr('Uses this phone’s own speech engine (Android settings, Text-to-speech).'):'');
+   swr($v('voe'),tr('Speak in game review'),tr(V.rev?'On':'Off'),V.rev);
+   swr($v('vog'),tr('Speak in games against the computer'),tr(V.game?'On':'Off'),V.game);
+   $v('vot').innerHTML='<span>'+tr('Hear a sample')+'</span><b class="sw">▶</b>';
    live();
   };
   /* the live voice (a test): download, on/off, remove */
-  const MB=n=>Math.round(n/1048576)+' MB';
+  const MB=n=>tr('{n} MB',{n:Math.round(n/1048576)});
   const live=()=>{
    const L=Voice.LV,b=$v('vlb'),x=$v('vlx'),m=$v('vlmsg');if(!b)return;
-   const T='Live voice (test)';x.hidden=true;b.disabled=false;
+   const T=tr('Live voice (test)');x.hidden=true;b.disabled=false;
+   b.hidden=I18N.fr;m.hidden=I18N.fr;if(I18N.fr)return;/* Kokoro reads English only here */
    if(L.st==='?'){L.st='checking';Voice.liveState()}
-   if(L.st==='checking'){swr(b,T,'Checking…',false);b.disabled=true;m.textContent='';return}
-   if(L.st==='unsupported'||!L.st){swr(b,T,'Not available',false);b.disabled=true;m.textContent=L.why||'';return}
-   if(L.st==='downloading'){swr(b,T,L.total?Math.round(100*L.done/L.total)+'%':'Starting…',false);b.disabled=true;
-    x.hidden=false;x.innerHTML='<span>Cancel the download</span>';m.textContent='Downloading the live voice ('+(L.total?MB(L.total):'about 80 MB')+'). You can keep using the app.';return}
-   if(L.st==='unpacking'){swr(b,T,'Setting up…',false);b.disabled=true;m.textContent='Checking and unpacking the live voice.';return}
-   if(L.st==='ready'){swr(b,T,Voice.V.live?'On':'Off',Voice.V.live);
-    x.hidden=false;x.innerHTML='<span>Remove the live voice</span><b class="sw">'+MB(L.size)+'</b>';
-    m.textContent='Kokoro runs on this phone and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.';return}
-   swr(b,T,L.st==='failed'?'Try again':'Download',false);
-   m.textContent=(L.st==='failed'&&L.why?L.why+' ':'')+'A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.';
+   if(L.st==='checking'){swr(b,T,tr('Checking…'),false);b.disabled=true;m.textContent='';return}
+   if(L.st==='unsupported'||!L.st){swr(b,T,tr('Not available'),false);b.disabled=true;m.textContent=L.why?tr(L.why):'';return}
+   if(L.st==='downloading'){swr(b,T,L.total?Math.round(100*L.done/L.total)+'%':tr('Starting…'),false);b.disabled=true;
+    x.hidden=false;x.innerHTML='<span>'+tr('Cancel the download')+'</span>';m.textContent=tr('Downloading the live voice ({size}). You can keep using the app.',{size:L.total?MB(L.total):tr('about 80 MB')});return}
+   if(L.st==='unpacking'){swr(b,T,tr('Setting up…'),false);b.disabled=true;m.textContent=tr('Checking and unpacking the live voice.');return}
+   if(L.st==='ready'){swr(b,T,tr(Voice.V.live?'On':'Off'),Voice.V.live);
+    x.hidden=false;x.innerHTML='<span>'+tr('Remove the live voice')+'</span><b class="sw">'+MB(L.size)+'</b>';
+    m.textContent=tr('Kokoro runs on this phone and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.');return}
+   swr(b,T,tr(L.st==='failed'?'Try again':'Download'),false);
+   m.textContent=(L.st==='failed'&&L.why?tr(L.why)+' ':'')+tr('A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
   };
   $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')Voice.liveDownload()};
   let sure=0;/* removing takes a second tap */
   $v('vlx').onclick=()=>{const L=Voice.LV,x=$v('vlx');
    if(L.st==='downloading'){Voice.liveCancel();return}
    if(L.st!=='ready')return;
-   if(Date.now()-sure>4000){sure=Date.now();x.innerHTML='<span>Tap again to remove the live voice</span>';setTimeout(()=>{if(Date.now()-sure>=4000)live()},4100);return}
+   if(Date.now()-sure>4000){sure=Date.now();x.innerHTML='<span>'+tr('Tap again to remove the live voice')+'</span>';setTimeout(()=>{if(Date.now()-sure>=4000)live()},4100);return}
    sure=0;Voice.liveDelete()};
   Voice.onChange(render);
   segOn('vo',v=>{const was=Voice.V.mode;Voice.setMode(v);if(v!=='off'&&v!==was)Voice.sample()});

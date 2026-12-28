@@ -207,6 +207,14 @@ public class MainActivity extends Activity {
     }
     /* ───────── the phone voice (Settings > Voice > Phone; www/js/voice.js). The Kokoro voice is recorded clips in assets. ───────── */
     private float ttsRate = 1f, ttsVol = 1f;
+    private String ttsLang = "en";
+    /** The app's language: French, or British (else American) English. A phone without French voice data keeps English. */
+    private void ttsApplyLanguage() {
+        try {
+            if ("fr".equals(ttsLang) && tts.setLanguage(java.util.Locale.FRANCE) >= 0) return;
+            if (tts.setLanguage(java.util.Locale.UK) < 0) tts.setLanguage(java.util.Locale.US);
+        } catch (Exception ignored) {}
+    }
     private void ttsGo(String text) {
         try { tts.setSpeechRate(ttsRate); } catch (Exception ignored) {}
         Bundle p = new Bundle(); p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, ttsVol);
@@ -226,7 +234,7 @@ public class MainActivity extends Activity {
                         if (destroyed) return;
                         if (st != TextToSpeech.SUCCESS) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); return; }
                         ttsState = 2;
-                        try { int r = tts.setLanguage(java.util.Locale.UK); if (r < 0) tts.setLanguage(java.util.Locale.US); } catch (Exception ignored) {}
+                        ttsApplyLanguage();
                         call("__voice", "phone", "{\"ok\":true}");
                         if (ttsPending != null) { ttsGo(ttsPending); ttsPending = null; }
                     }});
@@ -506,6 +514,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void updDownload() { updater().download(); }
         @JavascriptInterface public void updInstall() { runOnUiThread(new Runnable() { public void run() { updater().install(); } }); }
         /** rate 0.5..2 (1 normal), volume 0..1 */
+        @JavascriptInterface public void ttsLanguage(final String lang) {
+            runOnUiThread(new Runnable() { public void run() {
+                String l = "fr".equals(lang) ? "fr" : "en";
+                if (l.equals(ttsLang)) return;
+                ttsLang = l;
+                if (ttsState == 2) ttsApplyLanguage();
+            }});
+        }
         @JavascriptInterface public void ttsSpeakAt(final String text, final float rate, final float vol) {
             if (text == null) return;
             final String t = text.length() > 600 ? text.substring(0, 600) : text;

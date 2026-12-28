@@ -118,31 +118,31 @@ const opgSetups=()=>opgLoad('openings-setups.js',()=>typeof OPEN_SETUPS!=='undef
 const opgGamesOf=(D,name)=>{const fam=opgFamily(name);return D[name]?{list:D[name],of:name}:D[fam]?{list:D[fam],of:fam}:null};
 
 /* ───────── the setup in words ───────── */
-const OPG_PIECE={N:['Knight','Knights'],B:['Bishop','Bishops'],R:['Rook','Rooks'],Q:['Queen','Queen']};
+const OPG_PIECE={N:[tr('Knight'),tr('Knights')],B:[tr('Bishop'),tr('Bishops')],R:[tr('Rook'),tr('Rooks')],Q:[tr('Queen'),tr('Queen')]};
 function opgSideLines(x,black){
  const out=[],[sh,lo]=x.c,dots=black?'…':'';
- const castle=sh+lo<25?'Often not castled by move 12 ('+(100-sh-lo)+'%).':lo>=sh?'Castles long '+lo+'%, short '+sh+'%.':'Castles short '+sh+'%'+(lo>=8?', long '+lo+'%':'')+'.';
- out.push(['King',castle]);
+ const castle=sh+lo<25?tr('Often not castled by move 12 ({p}%).',{p:100-sh-lo}):lo>=sh?tr('Castles long {lo}%, short {sh}%.',{lo,sh}):tr('Castles short {sh}%',{sh})+(lo>=8?tr(', long {lo}%',{lo}):'')+'.';
+ out.push([tr('King'),castle]);
  for(const t of['N','B','R','Q']){
   const a=x.p.filter(p=>p[0]===t);if(!a.length)continue;
-  out.push([OPG_PIECE[t][a.length>1?1:0],a.map(p=>p[1]+' ('+p[2]+'%)').join(', ')]);
+  out.push([tr(OPG_PIECE[t][a.length>1?1:0]),a.map(p=>p[1]+' ('+p[2]+'%)').join(', ')]);
  }
- if(x.br.length)out.push(['Pawn breaks',x.br.map(b=>dots+b[0]+' ('+b[1]+'%, about move '+b[2]+')').join(', ')]);
- if(x.rt.length)out.push(['Knight routes',x.rt.map(r=>r[0].split('-').join(' → ')+' ('+r[1]+'%)').join(', ')]);
+ if(x.br.length)out.push([tr('Pawn breaks'),x.br.map(b=>dots+b[0]+' ('+tr('{p}%, about move {n}',{p:b[1],n:b[2]})+')').join(', ')]);
+ if(x.rt.length)out.push([tr('Knight routes'),x.rt.map(r=>r[0].split('-').join(' → ')+' ('+r[1]+'%)').join(', ')]);
  return out;
 }
 /* a page's own setup, else its family's */
 const opgSetupOf=(D,name)=>{const fam=opgFamily(name);return D[name]?{...D[name],of:name}:D[fam]?{...D[fam],of:fam}:null};
 function opgSetupPanel(host){
  const x=OPG.setup;
- if(x.of!==OPG.name)opgEl(host,'div','opgOf','Too few games for this line alone, so this is the '+x.of+' as a whole.');
- const sh=opgEl(host,'p','opgPlan');opgEl(sh,'b','','Pawn structure: ');
- sh.appendChild(document.createTextNode(x.shapes.map(s=>s[0]+' ('+s[1]+'%)').join(', ')+'.'));
+ if(x.of!==OPG.name)opgEl(host,'div','opgOf',tr('Too few games for this line alone, so this is the {name} as a whole.',{name:I18N.opening(x.of)}));
+ const sh=opgEl(host,'p','opgPlan');opgEl(sh,'b','',tr('Pawn structure: '));
+ sh.appendChild(document.createTextNode(x.shapes.map(s=>tr(s[0])+' ('+s[1]+'%)').join(', ')+'.'));
  for(const [who,d,black] of[['White',x.w,false],['Black',x.b,true]]){
-  opgEl(host,'div','opgWho',who);const ul=opgEl(host,'ul','opgSet');
-  for(const [k,v] of opgSideLines(d,black)){const li=opgEl(ul,'li');opgEl(li,'b','',k+': ');li.appendChild(document.createTextNode(v))}
+  opgEl(host,'div','opgWho',tr(who));const ul=opgEl(host,'ul','opgSet');
+  for(const [k,v] of opgSideLines(d,black)){const li=opgEl(ul,'li');opgEl(li,'b','',k+tr(': '));li.appendChild(document.createTextNode(v))}
  }
- opgEl(host,'div','opgSrc','Counted in '+x.n.toLocaleString('en')+' Lichess games between players rated 2000 and above. Percentages: games with that piece there after move 12, or with that break in the first 30 moves.');
+ opgEl(host,'div','opgSrc',tr('Counted in {n} Lichess games between players rated 2000 and above. Percentages: games with that piece there after move 12, or with that break in the first 30 moves.',{n:x.n.toLocaleString(I18N.locale)}));
 }
 /* which position the board shows */
 function opgSee(view){
@@ -150,8 +150,8 @@ function opgSee(view){
  document.body.classList.toggle('ops',OPG.view==='setup');
  segSet('opSee',OPG.view);
  const c=$op('opCap');if(c)c.textContent=OPG.view==='setup'
-  ?'A typical position after move 12, from a real game.'+(OPG.setup.key.length?' Marked: where the main pawn breaks and knights head ('+OPG.setup.key.join(', ')+').':'')
-  :'The opening’s own moves. Step through them with the arrows.';
+  ?tr('A typical position after move 12, from a real game.')+(OPG.setup.key.length?' '+tr('Marked: where the main pawn breaks and knights head ({squares}).',{squares:OPG.setup.key.join(', ')}):'')
+  :tr('The opening’s own moves. Step through them with the arrows.');
  draw();renderList();
 }
 /* the squares to mark on the typical position */
@@ -172,83 +172,83 @@ function opgList(){
  const host=$op('opRows');host.innerHTML='';
  const q=OPG.q.trim().toLowerCase();
  const fams=[...new Set(opgIndex().map(e=>e.fam))].sort((a,b)=>a.localeCompare(b));
- const row=(list,name)=>{const e=opgEntry(name);if(e)opgRow(list,name,opgMoves(e.line),e.eco,()=>opgShow(name))};
+ const row=(list,name)=>{const e=opgEntry(name);if(e)opgRow(list,I18N.opening(name),I18N.san(opgMoves(e.line)),e.eco,()=>opgShow(name))};
  if(q){
   const names=[...new Set(opgIndex().flatMap(e=>[e.fam,e.name.split(', ')[0]]))];
   const eco=/^[a-e]\d{1,2}$/.test(q)?opgIndex().filter(e=>e.eco.toLowerCase().startsWith(q)).map(e=>e.name.split(', ')[0]):[];
-  const hit=[...new Set([...names.filter(n=>n.toLowerCase().includes(q)),...eco])].sort((a,b)=>a.length-b.length||a.localeCompare(b));
+  const hit=[...new Set([...names.filter(n=>n.toLowerCase().includes(q)||I18N.opening(n).toLowerCase().includes(q)),...eco])].sort((a,b)=>a.length-b.length||a.localeCompare(b));
   const list=opgEl(host,'div','list');hit.slice(0,40).forEach(n=>row(list,n));
-  if(!hit.length)opgEl(host,'div','cap','No opening has that name.');
-  else if(hit.length>40)opgEl(host,'div','cap',(hit.length-40)+' more: type more of the name.');
+  if(!hit.length)opgEl(host,'div','cap',tr('No opening has that name.'));
+  else if(hit.length>40)opgEl(host,'div','cap',tr('{n} more: type more of the name.',{n:hit.length-40}));
   return;
  }
  /* the openings with plans, by White's first move */
  const main=Object.keys(OPEN_PLANS).filter(n=>fams.includes(n));
  const first=n=>opgEntry(n).line[0];
- for(const [title,test] of[['After 1.e4',u=>u==='e2e4'],['After 1.d4',u=>u==='d2d4'],['Other first moves',u=>u!=='e2e4'&&u!=='d2d4']]){
+ for(const [title,test] of[[tr('After 1.e4'),u=>u==='e2e4'],[tr('After 1.d4'),u=>u==='d2d4'],[tr('Other first moves'),u=>u!=='e2e4'&&u!=='d2d4']]){
   const g=main.filter(n=>test(first(n)));if(!g.length)continue;
-  opgEl(host,'div','lb',title);const list=opgEl(host,'div','list');g.forEach(n=>row(list,n));
+  opgEl(host,'div','lb',tr(title));const list=opgEl(host,'div','list');g.forEach(n=>row(list,n));
  }
- const b=opgEl(host,'button','opgAll',OPG.all?'Hide the full list':'All '+fams.length+' openings');
+ const b=opgEl(host,'button','opgAll',OPG.all?tr('Hide the full list'):tr('All {n} openings',{n:fams.length}));
  b.onclick=()=>{OPG.all=!OPG.all;opgList()};
  if(OPG.all){const list=opgEl(host,'div','list');fams.forEach(n=>row(list,n))}
 }
 function opgPage(){
  const name=OPG.name,e=opgEntry(name),host=$op('opPage');host.innerHTML='';
- const head=opgEl(host,'div','opgH');opgEl(head,'span','xpe',e.eco);opgEl(head,'b','',name);
- const note=openNote(name);if(note)opgEl(host,'p','opgNote',note);
+ const head=opgEl(host,'div','opgH');opgEl(head,'span','xpe',e.eco);opgEl(head,'b','',I18N.opening(name));
+ const note=openNote(name);if(note)opgEl(host,'p','opgNote',tr(note));
 
- const see=opgEl(host,'div','sg');see.id='opSee';see.setAttribute('role','group');see.setAttribute('aria-label','What the board shows');see.hidden=!OPG.setup;
- for(const [v,t] of[['setup','Typical setup'],['moves','Opening moves']]){const b=opgEl(see,'button','',t);b.dataset.v=v;b.onclick=()=>opgSee(v)}
+ const see=opgEl(host,'div','sg');see.id='opSee';see.setAttribute('role','group');see.setAttribute('aria-label',tr('What the board shows'));see.hidden=!OPG.setup;
+ for(const [v,t] of[['setup',tr('Typical setup')],['moves',tr('Opening moves')]]){const b=opgEl(see,'button','',tr(t));b.dataset.v=v;b.onclick=()=>opgSee(v)}
  const cap=opgEl(host,'div','opgOf');cap.id='opCap';
 
- opgEl(host,'div','lb','The setup');
+ opgEl(host,'div','lb',tr('The setup'));
  const set=opgEl(host,'div','opgBox');
- if(OPG.setup)opgSetupPanel(set);else opgEl(set,'div','cap','Loading…').id='opWait';
+ if(OPG.setup)opgSetupPanel(set);else opgEl(set,'div','cap',tr('Loading…')).id='opWait';
 
  const plans=opgPlans(name);
  if(plans){
-  opgEl(host,'div','lb','Plans');
-  if(plans.of!==name)opgEl(host,'div','opgOf','The usual plans in the '+plans.of+':');
-  for(const [who,t] of[['White',plans.w],['Black',plans.b]]){const p=opgEl(host,'p','opgPlan');opgEl(p,'b','',who+': ');p.appendChild(document.createTextNode(t))}
+  opgEl(host,'div','lb',tr('Plans'));
+  if(plans.of!==name)opgEl(host,'div','opgOf',tr('The usual plans in the {name}:',{name:I18N.opening(plans.of)}));
+  for(const [who,t] of[[tr('White'),plans.w],[tr('Black'),plans.b]]){const p=opgEl(host,'p','opgPlan');opgEl(p,'b','',who+tr(': '));p.appendChild(document.createTextNode(tr(t)))}
  }
 
- opgEl(host,'div','lb','Traps');
+ opgEl(host,'div','lb',tr('Traps'));
  const traps=opgEl(host,'div','list');traps.id='opTraps';
  for(const i of opgLessons(name)){const l=LEARN.lessons[i],p=typeof LP!=='undefined'&&LP.l[l.id]||{};
-  opgRow(traps,l.title,'Lesson · '+l.steps.length+' steps',p.done?'Done ✓':'',()=>opgLesson(i))}
- const none=opgEl(host,'div','cap');none.id='opNone';none.textContent='Loading positions…';
+  opgRow(traps,tr(l.title),tr('Lesson · {n} steps',{n:l.steps.length}),p.done?tr('Done ✓'):'',()=>opgLesson(i))}
+ const none=opgEl(host,'div','cap');none.id='opNone';none.textContent=tr('Loading positions…');
  opgGames().then(D=>{
   if(!OPG.on||OPG.name!==name||!traps.isConnected)return;
   const g=opgGamesOf(D,name);
-  if(g)opgRow(traps,'Positions from real games',(g.of===name?'Early tactics from this opening':'Early tactics from the '+g.of)+': find the move',String(g.list.length),()=>opgSolve(g));
-  none.textContent=traps.childElementCount?'':'No traps collected for this opening yet.';none.hidden=!!traps.childElementCount;
- },()=>{if(OPG.on&&OPG.name===name)none.textContent='The positions could not be loaded.'});
+  if(g)opgRow(traps,tr('Positions from real games'),(g.of===name?tr('Early tactics from this opening: find the move'):tr('Early tactics from the {name}: find the move',{name:I18N.opening(g.of)})),String(g.list.length),()=>opgSolve(g));
+  none.textContent=traps.childElementCount?'':tr('No traps collected for this opening yet.');none.hidden=!!traps.childElementCount;
+ },()=>{if(OPG.on&&OPG.name===name)none.textContent=tr('The positions could not be loaded.')});
 
  const subs=opgSubs(name);
  if(subs.length){
-  opgEl(host,'div','lb','Variations');const list=opgEl(host,'div','list');
-  subs.slice(0,OPG.more?subs.length:OPG_VARS).forEach(s=>opgRow(list,s.short,opgMoves(s.line),s.eco,()=>opgShow(s.name)));
-  if(subs.length>OPG_VARS){const b=opgEl(host,'button','opgAll',OPG.more?'Show fewer':'All '+subs.length+' variations');b.onclick=()=>{OPG.more=!OPG.more;opgPage();opgSee(OPG.view)}}
+  opgEl(host,'div','lb',tr('Variations'));const list=opgEl(host,'div','list');
+  subs.slice(0,OPG.more?subs.length:OPG_VARS).forEach(s=>opgRow(list,I18N.opening(s.name).split(/ : |, /).pop(),I18N.san(opgMoves(s.line)),s.eco,()=>opgShow(s.name)));
+  if(subs.length>OPG_VARS){const b=opgEl(host,'button','opgAll',OPG.more?tr('Show fewer'):tr('All {n} variations',{n:subs.length}));b.onclick=()=>{OPG.more=!OPG.more;opgPage();opgSee(OPG.view)}}
  }
 
  /* lines are there for those who want them, folded away */
  if(opgLines(name,'w').length||opgLines(name,'b').length){
   const d=opgEl(host,'details','dd more');d.open=OPG.lines;d.ontoggle=()=>{OPG.lines=d.open};
-  opgEl(d,'summary','','Practise the main lines');const sb=opgEl(d,'div','sb');
+  opgEl(d,'summary','',tr('Practise the main lines'));const sb=opgEl(d,'div','sb');
   const two=(cls,a,fa,b,fb)=>{const r=opgEl(sb,'div','rpsv '+cls);opgEl(r,'button','',a).onclick=fa;opgEl(r,'button','',b).onclick=fb};
-  two('opgDr','Drill as White',()=>opgDrill('w'),'Drill as Black',()=>opgDrill('b'));
-  two('opgSv','Save for White',()=>opgSave('w'),'Save for Black',()=>opgSave('b'));
-  const m=opgEl(sb,'div','cap','The other side’s moves are played for you. Saving puts the lines in My repertoire.');m.id='opMsg';m.setAttribute('role','status');
+  two('opgDr',tr('Drill as White'),()=>opgDrill('w'),tr('Drill as Black'),()=>opgDrill('b'));
+  two('opgSv',tr('Save for White'),()=>opgSave('w'),tr('Save for Black'),()=>opgSave('b'));
+  const m=opgEl(sb,'div','cap',tr('The other side’s moves are played for you. Saving puts the lines in My repertoire.'));m.id='opMsg';m.setAttribute('role','status');
  }
- opgEl(host,'button','opgAll','Open in the explorer').onclick=opgExplore;
+ opgEl(host,'button','opgAll',tr('Open in the explorer')).onclick=opgExplore;
 }
 /* list or page */
 function opgView(){
  const page=!!OPG.name;
  document.body.classList.toggle('opl',!page);
  $op('opList').hidden=page;$op('opPage').hidden=!page;$op('opF').hidden=!page;$op('opB').hidden=!page;
- $op('opB').textContent=page&&OPG.name!==opgFamily(OPG.name)?'Back':'All openings';
+ $op('opB').textContent=page&&OPG.name!==opgFamily(OPG.name)?tr('Back'):tr('All openings');
 }
 function opgShow(name){
  const e=opgEntry(name);if(!e)return;
@@ -260,7 +260,7 @@ function opgShow(name){
  const got=D=>{
   if(!OPG.on||OPG.name!==name||OPG.setup)return;
   OPG.setup=D&&opgSetupOf(D,name);
-  if(!OPG.setup){const w=$op('opWait');if(w)w.textContent=D?'Too few games from strong players to show a typical setup.':'The setup could not be loaded.';return}
+  if(!OPG.setup){const w=$op('opWait');if(w)w.textContent=D?tr('Too few games from strong players to show a typical setup.'):tr('The setup could not be loaded.');return}
   opgPage();opgSee('setup');
  };
  if(typeof OPEN_SETUPS!=='undefined')got(OPEN_SETUPS);else opgSetups().then(got,()=>got(null));
@@ -282,7 +282,7 @@ function opgLesson(i){const name=OPG.name;closeOpeningPages();lnOpen('lesson',i)
 function opgSolve(g){const name=OPG.name;closeOpeningPages();pzOpenList(g.list,g.of,()=>openOpeningPages(name))}
 function opgDrill(side){
  const name=OPG.name,ls=opgLines(name,side);
- if(!ls.length){const m=$op('opMsg');m.textContent='There is no line with a move for '+(side==='w'?'White':'Black')+'.';return}
+ if(!ls.length){const m=$op('opMsg');m.textContent=(side==='w'?tr('There is no line with a move for White.'):tr('There is no line with a move for Black.'));return}
  closeOpeningPages();repPractice(side,ls,()=>openOpeningPages(name));
 }
 function opgSave(side){
@@ -315,8 +315,8 @@ function opgGo(k){
 function opgMoveList(){
  if(OPG.view==='setup')return'';
  let h='';
- for(let j=0;j<OPG.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===OPG.k?' cur':'')+'" data-x="'+(j+1)+'">'+OPG.S[j]+'</span>'}
- return h||'<span class="mt">The opening’s moves appear here.</span>';
+ for(let j=0;j<OPG.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===OPG.k?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(OPG.S[j])+'</span>'}
+ return h||'<span class="mt">'+tr('The opening’s moves appear here.')+'</span>';
 }
 function opgStrip(){return{b:opgPos().b,caps:[]}}
 
@@ -349,8 +349,8 @@ function closeOpeningPages(){
 
 /* ───────── wiring ───────── */
 /* the button the explorer puts on a named position's card */
-const opgButton=()=>'<button class="opgGo" type="button">Opening page ›</button>';
-{const x=$op('xpOpen');if(x){const b=document.createElement('button');b.id='opOpen';b.textContent='Opening pages';x.parentNode.insertBefore(b,x);b.onclick=()=>openOpeningPages()}}
+const opgButton=()=>'<button class="opgGo" type="button">'+tr('Opening page ›')+'</button>';
+{const x=$op('xpOpen');if(x){const b=document.createElement('button');b.id='opOpen';b.textContent=tr('Opening pages');x.parentNode.insertBefore(b,x);b.onclick=()=>openOpeningPages()}}
 $op('opX').onclick=closeOpeningPages;
 $op('opB').onclick=opgBack;
 $op('opF').onclick=()=>flipView();

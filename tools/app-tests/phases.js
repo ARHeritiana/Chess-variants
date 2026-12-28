@@ -53,7 +53,7 @@ const box={innerHTML:''},base=stub(),own={getElementById:i=>i==='rvPh'?box:stub(
 const doc=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:base[k],set:()=>true});
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},Date,Math,JSON,Promise,Map,Set,WeakMap,Array,Object,String,Number,Float32Array,Int8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,TextDecoder,RegExp,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js'])
+for(const f of['i18n.js','fr-explain.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js'])
  vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 /* 1.e4 e5 2.Nf3 Nc6 3.Bc4 h6 4.Ng5?? hxg5 — the knight is simply taken */
 const html=vm.runInContext(`(()=>{mode='flat';vsAI=true;hw=true;

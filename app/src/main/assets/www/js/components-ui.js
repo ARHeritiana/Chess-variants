@@ -15,15 +15,15 @@
   const newer=()=>COMPONENTS.filter(c=>{const r=result(c);return r&&r.newer});
   function render(){
    const n=newer().length,seen=COMPONENTS.filter(result).length;
-   document.getElementById('compsum').textContent='Engines and data'+(waiting?' · checking…':n?' · '+n+' newer':seen?' · no newer found':'');
+   document.getElementById('compsum').textContent=tr('Engines and data')+(waiting?tr(' · checking…'):n?tr(' · {n} newer',{n}):seen?tr(' · no newer found'):'');
    document.getElementById('compl').innerHTML=COMPONENTS.map(c=>{const r=result(c),
-    say=!r?'not checked yet':r.err?'could not check':r.newer?'<b>newer: '+r.found+'</b>':'up to date';
-    return'<li><b>'+c.name+'</b> '+(c.kind==='commit'||c.kind==='release'||c.kind==='model'?'as of '+c.have:c.have)+' <span class="dim">('+c.use+')</span>: '+say+'</li>'}).join('');
+    say=!r?tr('not checked yet'):r.err?tr('could not check'):r.newer?'<b>'+tr('newer: {v}',{v:r.found})+'</b>':tr('up to date');
+    return'<li><b>'+c.name+'</b> '+(c.kind==='commit'||c.kind==='release'||c.kind==='model'?tr('as of {d}',{d:c.have}):c.have)+' <span class="dim">('+tr(c.use)+')</span>'+tr(': ')+say+'</li>'}).join('');
   }
   function banner(){
    const n=newer(),sig=n.map(c=>c.id+':'+result(c).found).join(),el=document.getElementById('updbar');
    if(!n.length||sig===S.seen||!el||!el.hidden)return;/* an app update's banner comes first */
-   updBar(n.length===1?'A newer '+n[0].name+' is out. It reaches the app with a later update.':'Newer versions of '+n.length+' engines or data sets are out. See Settings > Updates.',
+   updBar(n.length===1?tr('A newer {name} is out. It reaches the app with a later update.',{name:n[0].name}):tr('Newer versions of {n} engines or data sets are out. See Settings > Updates.',{n:n.length}),
     ['OK',()=>{S.seen=sig;save();updBar(null)}]);
   }
   window.__comp=(id,body,err)=>{

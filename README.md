@@ -47,6 +47,9 @@ Settings > Game review > Advanced settings > **Theme breakdown** (on by default,
 ## Newer versions of the parts
 `www/js/components.js` lists every outside piece (engines, networks, voice model and runtime, data sets, formulas taken from Lichess) with the version or date it was taken at. The app looks for newer ones with its own daily update check and lists them in Settings > Updates > *Engines and data*; the `Component updates` workflow does the same weekly and keeps one issue. Nothing updates itself: a newer part reaches phones with an app release. When you update a part, change its `have`. Not tracked: the built-in engine (ours), piece artwork, icons and fonts.
 
+## Languages
+English or French. The app follows the phone's language; Settings > Appearance > Language overrides it. English stays in the code, and `www/js/fr-*.js` hold the French, looked up by the English sentence (`i18n.js`). French shows piece letters R D T F C; PGN and FEN stay in the usual English notation. `node tools/app-tests/french.js` fails when a translated sentence has no French. Spoken French is either the phone's own voice or clips recorded with Kokoro's one French voice (`ff_siwis`, made by `tools/voice/render.py` from the `fr` block of `phrases.json`); the live voice is English only.
+
 ## Two devices (same Wi-Fi or hotspot)
 Play > Opponent > **2 devices**. One phone taps **Host a game** and chooses the surface, side and clock; the other joins:
 - **With the app**: Join a game lists the games hosted on the network (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows.

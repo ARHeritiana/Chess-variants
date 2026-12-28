@@ -7,7 +7,7 @@ function load(extra){
  const doc=stub();doc.getElementById=()=>stub();doc.querySelectorAll=()=>[];doc.querySelector=()=>stub();doc.createElement=()=>stub();doc.addEventListener=()=>{};doc.documentElement=stub();doc.fonts=undefined;
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,Float32Array,Int16Array,Uint16Array,Int32Array,Uint8Array,Int8Array,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js'].concat(extra||[]))vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js'].concat(extra||[]))vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  const ev=x=>vm.runInContext(x,c);
  /* rules under a surface: mode is the app's global, set only for the call */
  const R={c,ev,

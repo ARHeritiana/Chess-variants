@@ -7,7 +7,7 @@ function stub(){const f=function(){};return new Proxy(f,{get:(t,k)=>k===Symbol.t
 const doc=stub();doc.getElementById=()=>stub();doc.querySelectorAll=()=>[];doc.querySelector=()=>stub();doc.createElement=()=>stub();doc.addEventListener=()=>{};doc.documentElement=stub();doc.fonts=undefined;doc.body=stub();
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},dispatchEvent(){},CustomEvent:function(t,o){this.type=t;this.detail=o&&o.detail},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,Float32Array,Int8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','openings-data.js','openings-notes.js','explore.js','coach.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','openings-data.js','openings-notes.js','explore.js','coach.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 const ev=x=>vm.runInContext(x,c);let bad=0;
 const ok=(name,v)=>{console.log((v?'ok   ':'FAIL ')+name);if(!v)bad++};
 
@@ -35,7 +35,7 @@ ok('evaluation shown from White\'s side',ev("xpFmt(34,{t:'w'})")==='+0.3'&&ev("x
 ev('XP.on=false');
 
 /* ───── coach ───── */
-ev("var SAID=[];coachSay=(t,k,sq,n)=>SAID.push(k+': '+t);vsAI=true;hw=true;CO.on=true");
+ev("var SAID=[];coachSay=(t,k,sq,n)=>SAID.push(k+': '+t.text);vsAI=true;hw=true;CO.on=true");
 const pos=f=>`parseFEN('${f}').s`;
 /* Scholar's mate threat: White's queen and bishop on f7, Black to move: as Black, the coach warns */
 ok('mate threat seen',ev(`(()=>{hw=false;SAID=[];coPre(${pos('r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3')},5);hw=true;return SAID.join()})()`).startsWith('threat: The computer threatens mate in one on f7'));

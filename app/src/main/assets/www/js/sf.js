@@ -6,13 +6,13 @@ let w=null,ready=null,cur=null,chain=Promise.resolve();
 function init(){
  if(ready)return ready;
  ready=new Promise((res,rej)=>{
-  let st=0;const to=setTimeout(()=>{rej(new Error('Stockfish did not start'))},20000);
+  let st=0;const to=setTimeout(()=>{rej(new Error(tr('Stockfish did not start')))},20000);
   try{w=new Worker('js/sf/stockfish.js')}catch(e){clearTimeout(to);return rej(e)}
   w.onerror=e=>{clearTimeout(to);rej(new Error(e&&e.message||'worker error'))};
   w.onmessage=ev=>{
    const l=String(ev.data);
    if(st===0&&l==='uciok'){st=1;w.postMessage('setoption name Hash value 16');w.postMessage('isready')}
-   else if(st===1&&l==='readyok'){st=2;clearTimeout(to);w.onmessage=on;w.onerror=()=>crash('Stockfish stopped unexpectedly');res()}
+   else if(st===1&&l==='readyok'){st=2;clearTimeout(to);w.onmessage=on;w.onerror=()=>crash(tr('Stockfish stopped unexpectedly'));res()}
   };
   w.postMessage('uci');
  });
@@ -72,7 +72,7 @@ function detail(fen,opt){
  const run=()=>opt.stale&&opt.stale()?Promise.resolve(null):init().then(()=>new Promise((res,rej)=>{
   const c={res,rej,det:true,rows:[],lines:[],used:null,nnue:null,fin:null},mt=opt.movetime||1200,black=/ b /.test(fen);
   c.res=r=>{if(black)r.rows.forEach(x=>{x.mat=-x.mat;x.pos=-x.pos;x.tot=-x.tot});res(r)};/* the table is from the side to move's view */
-  c.t=setTimeout(()=>{try{w.postMessage('stop')}catch(e){}c.t2=setTimeout(()=>crash('Stockfish did not answer'),3000)},mt+8000);
+  c.t=setTimeout(()=>{try{w.postMessage('stop')}catch(e){}c.t2=setTimeout(()=>crash(tr('Stockfish did not answer')),3000)},mt+8000);
   cur=c;
   w.postMessage('setoption name UCI_LimitStrength value false');
   w.postMessage('setoption name MultiPV value '+(opt.multipv||3));
@@ -97,7 +97,7 @@ function search(fen,opt){
  opt=opt||{};
  const run=()=>init().then(()=>new Promise((res,rej)=>{
   const c={res,rej,cp:null,mate:null,pv:null};
-  c.t=setTimeout(()=>{try{w.postMessage('stop')}catch(e){}c.t2=setTimeout(()=>crash('Stockfish did not answer'),3000)},(opt.movetime||1000)+8000);
+  c.t=setTimeout(()=>{try{w.postMessage('stop')}catch(e){}c.t2=setTimeout(()=>crash(tr('Stockfish did not answer')),3000)},(opt.movetime||1000)+8000);
   cur=c;
   w.postMessage('setoption name UCI_LimitStrength value '+(opt.elo?'true':'false'));
   if(opt.elo)w.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,opt.elo)));

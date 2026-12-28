@@ -72,7 +72,7 @@
 <div class="row"><button id="impGo">Load</button><button id="impPaste">Paste</button></div><div class="cap" id="impMsg"></div>
 </div>
 <div class="pane" id="p_set" hidden>
-<details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
+<details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="srow"><span id="lgL">Language &middot; Langue</span><div class="sg" id="lg" role="group" aria-labelledby="lgL"><button data-v="auto">Auto</button><button data-v="en">English</button><button data-v="fr">Français</button></div></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
 <details class="dd sec" data-k="board"><summary>Board</summary><div class="sb list"><button id="hint"></button><button id="coach"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div></details>
 <details class="dd sec" data-k="analysis"><summary>Game review</summary><div class="sb">
 <div class="srow" id="rvr_def"><span id="rvs_defL">Default review engine</span><div class="sg" id="rvs_def" role="group" aria-labelledby="rvs_defL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button><button data-v="bi">Built-in</button></div><div class="cap scap" id="rvc_def"></div></div>
@@ -207,6 +207,13 @@
 <div class="lnc" id="lnC" aria-live="polite"></div>
 <div class="lnn"><button id="lnA"></button><button id="lnB"></button><button id="lnR"></button><button id="lnN" class="main"></button></div>
 </div>
+<script src="js/i18n.js"></script>
+<script src="js/fr-explain.js"></script>
+<script src="js/fr-lessons.js"></script>
+<script src="js/fr-openings.js"></script>
+<script src="js/fr-voice.js"></script>
+<script src="js/fr-ui.js"></script>
+<script src="js/fr-names.js"></script>
 <script src="js/pieces-classic.js"></script>
 <script src="js/pieces.js"></script>
 <script src="js/theme.js"></script>

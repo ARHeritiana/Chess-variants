@@ -22,7 +22,8 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
   Keep each font's licence text with it if you redistribute them separately.
 - Kokoro voice (Settings > Voice), recordings in www/voice/: spoken by the Kokoro-82M model and its voices
   (huggingface.co/hexgrad/Kokoro-82M, Apache-2.0), rendered with kokoro-onnx (github.com/thewh1teagle/kokoro-onnx, MIT)
-  by tools/voice/render.py. Only the audio is shipped; no model or phonemizer is in the APK.
+  by tools/voice/render.py. Only the audio is shipped; no model or phonemizer is in the APK. The French voice, ff_siwis,
+  was trained on the SIWIS French speech database (datashare.ed.ac.uk/handle/10283/2353), released under CC BY 4.0.
 - Live Kokoro voice (a test, Settings > Voice > Kokoro > Live voice): not in the APK but downloaded on request from the
   pre-release kokoro-live-1 (tools/voice/live-pack.py): the Kokoro-82M int8 model and voices as exported by kokoro-onnx
   (Apache-2.0 / MIT), the English lexicons and token list of sherpa-onnx's Kokoro package (github.com/k2-fsa/sherpa-onnx,

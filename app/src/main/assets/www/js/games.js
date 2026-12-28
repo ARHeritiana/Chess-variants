@@ -31,15 +31,15 @@ function pgnPlayers(t){
  const f=(n,e)=>n?n+(e?' ('+e+')':''):(e?'('+e+')':'');
  return{w:f(wn,we),b:f(bn,be),wn,bn,we,be};
 }
-function oppName(){return net?(net.peer||'Other device'):!vsAI?(PNAMES?(PNAMES.wn||'?')+' – '+(PNAMES.bn||'?'):'Two players'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
+function oppName(){return net?(net.peer||tr('Other device')):!vsAI?(PNAMES?(PNAMES.wn||'?')+' – '+(PNAMES.bn||'?'):tr('Two players')):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
 /* a game just ended: add it, or finish the unfinished saved game it was */
 function archiveGame(){
- const t=$g('st').textContent,res=/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2';
+ const t=resText(),res=/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2';
  const a=histRead();let r=curArchId&&a.find(x=>x.id===curArchId&&x.res==='*'&&!x.imp);/* imported text is never written over */
  if(r){a.splice(a.indexOf(r),1);delete r.g}else r={id:newId(a),opp:oppName(),mode,you:vsAI?(hw?'w':'b'):''};
  Object.assign(r,{pgn:pgn(),res,txt:t,n:sans.length,ms:movesSig(mlog)});
  curArchId=r.id;a.unshift(r);
- if(!histWrite(a))toast('Not enough room to save this game: delete some saved games.');
+ if(!histWrite(a))toast(tr('Not enough room to save this game: delete some saved games.'));
  histRender();
  if(typeof MG!=='undefined')MG.played(r);
 }
@@ -66,28 +66,28 @@ function histRender(){
  /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
- el.innerHTML=a.length?'':'<div class="cap">No saved '+(histAll?'':MODES[wd].name+' ')+'games yet.</div>';
+ el.innerHTML=a.length?'':'<div class="cap">'+(histAll?tr('No saved games yet.'):tr('No saved {board} games yet.',{board:tr(MODES[wd].name)}))+'</div>';
  for(const r of a){
-  const d=new Date(r.id),open=r.res==='*',w=open?'Unfinished':r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res;
+  const d=new Date(r.id),open=r.res==='*',w=open?'Unfinished':r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res,wl=tr(w);
   /* an unfinished game against the computer is continued, not reviewed: the computer may be to move */
   const review=!(open&&r.g&&r.g.o!=='h');
   const row=document.createElement('div');row.className='hr';
   /* a tap on the game opens its review (or goes on with it); the rest is behind ⋯ */
-  row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+w+'</b><span>'+String(r.opp||'').replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+MODES[of(r)].name:'')+'</span><small>'+Math.ceil(r.n/2)+' moves · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small></button>'+
-   '<button class="hmore" aria-label="More for this game" aria-expanded="false">\u22ef</button>'+
-   '<div class="hx" hidden>'+(review?'<button data-a="o">Open on the board</button>':'')+'<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>';
+  row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+wl+'</b><span>'+I18N.label(String(r.opp||'')).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+MODES[of(r)].name:'')+'</span><small>'+Math.ceil(r.n/2)+' '+tr('moves')+' · '+d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'})+'</small></button>'+
+   '<button class="hmore" aria-label="'+tr('More for this game')+'" aria-expanded="false">\u22ef</button>'+
+   '<div class="hx" hidden>'+(review?tr('<button data-a="o">Open on the board</button>'):'')+tr('<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>');
   row.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    if(b.classList.contains('hmore')){const x=row.querySelector('.hx');x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);return}
    if(b.dataset.a==='o')guardGo(b,()=>openSaved(r.id));
    else if(b.dataset.a==='r')guardGo(b,()=>{if(openSaved(r.id))openReview()});
-   else if(b.dataset.a==='c'){b.dataset.l='Copy PGN';cpt(r.pgn,b)}
-   else if(b.dataset.a==='d')arm(b,'Delete?',()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
+   else if(b.dataset.a==='c'){b.dataset.l=tr('Copy PGN');cpt(r.pgn,b)}
+   else if(b.dataset.a==='d')arm(b,tr('Delete?'),()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
   el.appendChild(row);
  }
  if(all.some(r=>of(r)!==wd)){const t=document.createElement('button');t.className='hall';
-  t.textContent=histAll?'Show only '+MODES[wd].name+' games':'Show games on the other boards too ('+hid+')';
+  t.textContent=histAll?tr('Show only {board} games',{board:tr(MODES[wd].name)}):tr('Show games on the other boards too ({n})',{n:hid});
   t.onclick=()=>{histAll=!histAll;histRender()};el.appendChild(t)}
 }
 
@@ -101,7 +101,7 @@ function pgnClean(t){
 /* Splits a paste into games: {tags, moves (main line only, as written), res, raw, err}. */
 function pgnGames(text){
  const s=pgnClean(text),games=[];let g=null,depth=0,i=0;
- const close=()=>{if(g&&depth>0&&!g.err)g.err='A variation opens with ( and is never closed.'};
+ const close=()=>{if(g&&depth>0&&!g.err)g.err=tr('A variation opens with ( and is never closed.')};
  const start=at=>{close();g={tags:Object.create(null),moves:[],res:'',at,end:at,numbered:false,err:''};games.push(g);depth=0};
  const TAG=/\[\s*([A-Za-z0-9_]+)\s+["“”„]((?:\\.|[^\\\n])*?)["“”]\s*\]/y,WORD=/[^\s{}()\[\];]+/y;
  const skipLine=()=>{const e=s.indexOf('\n',i);i=e<0?s.length:e+1};
@@ -113,7 +113,7 @@ function pgnGames(text){
    if(m){if(!g||g.moves.length||g.res||m[1] in g.tags)start(i);g.tags[m[1]]=m[2].replace(/\\(.)/g,'$1');i=TAG.lastIndex;g.end=i;continue}
    const e=s.indexOf(']',i),n=s.indexOf('\n',i);i=e>=0&&(n<0||e<n)?e+1:i+1;continue;
   }
-  if(c==='{'){const e=s.indexOf('}',i+1);if(e<0){if(!g)start(i);g.err='A comment opens with { and is never closed.';break}i=e+1;continue}
+  if(c==='{'){const e=s.indexOf('}',i+1);if(e<0){if(!g)start(i);g.err=tr('A comment opens with { and is never closed.');break}i=e+1;continue}
   if(c===';'||(c==='%'&&(i===0||s[i-1]==='\n'))){skipLine();continue}
   if(c==='('){
    const p=/^\(([QRBNqrbn])\)/.exec(s.slice(i,i+3)),k=g&&g.moves.length-1;/* e8(Q) */
@@ -175,27 +175,27 @@ function variantOf(v){
 /* why a FEN that reads well still cannot be a real position (null: it can). Uses the current surface's rules. */
 function posProblem(p){
  const b=p.s.b,n=f=>b.filter(c=>c&&f(c)).length;
- if(n(c=>c<'a')>16||n(c=>c>'a')>16||n(c=>c==='P')>8||n(c=>c==='p')>8)return 'There are too many pieces on the board.';
- if(check(p.s,p.s.t==='b'))return 'The side that is not to move is in check.';
+ if(n(c=>c<'a')>16||n(c=>c>'a')>16||n(c=>c==='P')>8||n(c=>c==='p')>8)return tr('There are too many pieces on the board.');
+ if(check(p.s,p.s.t==='b'))return tr('The side that is not to move is in check.');
  return null;
 }
 /* One game from pgnGames -> {mode, fen0, list, res, tags, raw, key}, or {err, at}. The board and game are not touched. */
 function readGame(g){
  if(g.err)return{err:g.err};
  const T=g.tags,M=variantOf(T.Variant);
- if(!M)return{err:'“'+String(T.Variant).slice(0,30)+'” games are not supported: this app plays standard chess, Fischer random, Cylinder and Bounce.'};
+ if(!M)return{err:tr('“{v}” games are not supported: this app plays standard chess, Fischer random, Cylinder and Bounce.',{v:String(T.Variant).slice(0,30)})};
  const m0=mode;mode=M;
  try{
   let fen0;const z=M==='frc';
-  if(T.FEN){const p=parseFEN(T.FEN,z);if(!p||posProblem(p))return{err:'The starting position in the PGN (FEN tag) is not a possible position.'};fen0=T.FEN}
+  if(T.FEN){const p=parseFEN(T.FEN,z);if(!p||posProblem(p))return{err:tr('The starting position in the PGN (FEN tag) is not a possible position.')};fen0=T.FEN}
   else if(z)fen0=START;/* a Chess960 game with no FEN tag is position 518 */
   const P=parseFEN(fen0||START,z);let st=P.s;const list=[];
   for(let i=0;i<g.moves.length;i++){
    const r=moveFromToken(st,legal(st),g.moves[i]);
-   if(!r.m){const pl=P.ply+i;return{err:'Could not read move '+((pl>>1)+1)+(pl%2?' for Black':' for White')+' ("'+g.moves[i].slice(0,12)+'"): '+(r.amb?'two different pieces could make it.':'it is not a legal move there.'),at:i}}
+   if(!r.m){const pl=P.ply+i;return{err:(pl%2?tr('Could not read move {n} for Black ("{m}"): {why}',{n:(pl>>1)+1,m:g.moves[i].slice(0,12),why:r.amb?tr('two different pieces could make it.'):tr('it is not a legal move there.')}):tr('Could not read move {n} for White ("{m}"): {why}',{n:(pl>>1)+1,m:g.moves[i].slice(0,12),why:r.amb?tr('two different pieces could make it.'):tr('it is not a legal move there.')})),at:i}}
    const m=r.m;list.push({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr});st=apply(st,m);
   }
-  if(!list.length&&!fen0)return{err:'No moves found in that PGN.',at:0};
+  if(!list.length&&!fen0)return{err:tr('No moves found in that PGN.'),at:0};
   const RES=/^(1-0|0-1|1\/2-1\/2)$/;
   let res=RES.test(g.res)?g.res:RES.test(T.Result)?T.Result:'*';
   if(!legal(st).length)res=check(st,st.t==='w')?(st.t==='w'?'0-1':'1-0'):'1/2-1/2';
@@ -203,7 +203,7 @@ function readGame(g){
   return{mode:M,fen0,list,res,tags:T,raw:g.raw,key};
  }finally{mode=m0}
 }
-const readSaved=r=>{const g=pgnGames(r.pgn)[0];return g?readGame(g):{err:'That saved game is empty.'}};
+const readSaved=r=>{const g=pgnGames(r.pgn)[0];return g?readGame(g):{err:tr('That saved game is empty.')}};
 
 /* ───────── import and open ───────── */
 function setMsg(t,bad){const e=$g('impMsg');if(e){e.textContent=t;e.className='cap'+(bad?' bad':'')}}
@@ -212,7 +212,7 @@ function toast(t){
  let e=$g('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.appendChild(e)}
  e.textContent=t;e.className='show';clearTimeout(e._to);e._to=setTimeout(()=>{e.className=''},4000);
 }
-const FULL='There is no room left on this phone for saved games. Delete some, then try again.';
+const FULL=tr('There is no room left on this phone for saved games. Delete some, then try again.');
 /* a review, lesson, puzzle or the opening explorer borrows the board: give it back before touching the game */
 function leaveScreens(){
  if(typeof RV!=='undefined'&&RV.on)closeReview();
@@ -237,7 +237,7 @@ function showRecord(r,g){
  g=g||readSaved(r);
  if(g.err)return impFail(g.err);
  mode=g.mode;vsAI=false;tc=0;newGame(g.fen0);
- if(!replayMoves(g.list)){newGame();return impFail('Could not replay that game.')}
+ if(!replayMoves(g.list)){newGame();return impFail(tr('Could not replay that game.'))}
  PNAMES=pgnPlayers(g.tags);
  archived=r.res!=='*';curArchId=r.id;sel=null;ANIM=null;FXL=[];tk=Date.now();
  status();
@@ -254,10 +254,10 @@ function openSaved(id){
  const kept=same?'':shelveGame();
  if(kept===null)return impFail(FULL);
  const r=histRead().find(x=>x.id===id);
- if(!r){histRender();return impFail('That game is no longer saved.')}
+ if(!r){histRender();return impFail(tr('That game is no longer saved.'))}
  if(!same&&!showRecord(r))return false;
  closeMenu();setMsg('');sfx('start');
- if(kept)toast('Your unfinished game is kept in Saved games.');
+ if(kept)toast(tr('Your unfinished game is kept in Saved games.'));
  return true;
 }
 /* pasted text that is one FEN (not a PGN): the completed FEN, or null when it is not one */
@@ -273,13 +273,13 @@ function loadFEN(f){
  /* a position belongs to the board the player is on */
  const M=typeof sM!=='undefined'&&MODES[sM]?sM:mode,m0=mode;mode=M;
  const p=f&&parseFEN(f,M==='frc'),why=p&&posProblem(p);mode=m0;
- if(!p)return impFail('That FEN is not complete or not valid.');
- if(why)return impFail('That position is not possible. '+why);
+ if(!p)return impFail(tr('That FEN is not complete or not valid.'));
+ if(why)return impFail(tr('That position is not possible.')+' '+why);
  leaveScreens();
  const kept=shelveGame();if(kept===null)return impFail(FULL);
  mode=M;side=p.s.t;newGame(f);saveGame();
  impTxt.value='';closeMenu();setMsg('');sfx('start');
- if(kept)toast('Your unfinished game is kept in Saved games.');
+ if(kept)toast(tr('Your unfinished game is kept in Saved games.'));
  return true;
 }
 /* several games in one paste: all go to the list, and the board is left alone */
@@ -290,26 +290,26 @@ function addMany(good,bad,note){
  if(good.some(g=>g.mode!==sM))histAll=true;
  histRender();impTxt.value='';
  const dup=good.length-added;
- setMsg((added?'Added '+added+' game'+(added>1?'s':'')+' to Saved games below.':'')+(dup?' '+dup+(dup>1?' were':' was')+' already there.':'')+(bad?' '+bad+' could not be read ('+note+')':''),bad?1:0);
+ setMsg((added?I18N.tn(added,'Added {n} game to Saved games below.','Added {n} games to Saved games below.'):'')+(dup?' '+I18N.tn(dup,'{n} was already there.','{n} were already there.'):'')+(bad?' '+tr('{n} could not be read ({why})',{n:bad,why:note}):''),bad?1:0);
  sfx('start');
  return true;
 }
 function importGame(text){
  const t=pgnClean(text).trim();
- if(!t)return impFail('Paste a PGN or a FEN first.');
- if(/^(https?:\/\/|www\.|lichess\.org\/|chess\.com\/)\S*$/i.test(t))return impFail('That is a link, and the app cannot fetch games from the web. Open the game there, copy its PGN and paste it here.');
+ if(!t)return impFail(tr('Paste a PGN or a FEN first.'));
+ if(/^(https?:\/\/|www\.|lichess\.org\/|chess\.com\/)\S*$/i.test(t))return impFail(tr('That is a link, and the app cannot fetch games from the web. Open the game there, copy its PGN and paste it here.'));
  const f=fenText(t);if(f!==null)return loadFEN(f);
- const all=pgnGames(t),games=all.slice(0,MAXIMP).map(readGame),good=games.filter(g=>!g.err),NOT='That is not a PGN or a FEN.';
+ const all=pgnGames(t),games=all.slice(0,MAXIMP).map(readGame),good=games.filter(g=>!g.err),NOT=tr('That is not a PGN or a FEN.');
  if(!all.length)return impFail(NOT);
  const k=games.findIndex(g=>g.err);
  if(!good.length){
   const x=all[0],plain=all.length===1&&!x.numbered&&!Object.keys(x.tags).length&&games[0].at===0;
-  return impFail(plain?NOT:all.length>1?'None of the '+all.length+' games could be read. Game 1: '+games[0].err:games[0].err);
+  return impFail(plain?NOT:all.length>1?tr('None of the {n} games could be read. Game 1: {why}',{n:all.length,why:games[0].err}):games[0].err);
  }
  if(all.length>1){
   const extra=all.length-games.length,bad=games.length-good.length;
   const ok=addMany(good,bad,bad?'game '+(k+1)+': '+games[k].err:'');
-  if(ok&&extra)setMsg($g('impMsg').textContent+' Only the first '+MAXIMP+' games of a paste are read.',1);
+  if(ok&&extra)setMsg($g('impMsg').textContent+' '+tr('Only the first {n} games of a paste are read.',{n:MAXIMP}),1);
   return ok;
  }
  const g=good[0];
@@ -322,7 +322,7 @@ function importGame(text){
  /* show the list of the board this game is played on, so the game is in it */
  if(typeof setWorld==='function'&&sM!==g.mode)setWorld(g.mode);
  impTxt.value='';closeMenu();setMsg('');sfx('start');
- if(!saved)toast(FULL);else if(dup)toast('This game was already in your saved games.');else if(kept)toast('Your unfinished game is kept in Saved games.');
+ if(!saved)toast(FULL);else if(dup)toast(tr('This game was already in your saved games.'));else if(kept)toast(tr('Your unfinished game is kept in Saved games.'));
  return true;
 }
 const impTxt=$g('imp');
@@ -331,14 +331,14 @@ impTxt.oninput=()=>setMsg('');
    against another device is the exception: it would drop the other player. */
 function guardGo(b,fn){
  if(!net||over||!sans.length){disarm(b);return fn()}
- arm(b,'Leave network game?',fn);
+ arm(b,tr('Leave network game?'),fn);
 }
 $g('impGo').onclick=e=>guardGo(e.currentTarget,()=>importGame(impTxt.value));
 /* the WebView blocks the web clipboard, so the app reads it natively (MainActivity Bridge.paste) */
 $g('impPaste').onclick=async()=>{
  let t;
- try{t=NA&&NA.paste?NA.paste():await navigator.clipboard.readText()}catch(e){return impFail('Paste is blocked here: long-press the box and choose Paste.')}
- if(!t||!String(t).trim())return impFail('Nothing to paste: copy a PGN or a FEN first.');
- impTxt.value=t;setMsg('Pasted. Tap Load.');
+ try{t=NA&&NA.paste?NA.paste():await navigator.clipboard.readText()}catch(e){return impFail(tr('Paste is blocked here: long-press the box and choose Paste.'))}
+ if(!t||!String(t).trim())return impFail(tr('Nothing to paste: copy a PGN or a FEN first.'));
+ impTxt.value=t;setMsg(tr('Pasted. Tap Load.'));
 };
 histRender();

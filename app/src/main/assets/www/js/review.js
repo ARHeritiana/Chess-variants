@@ -17,17 +17,17 @@ for(const k in RVOPT){const[key,vals]=RVOPT[k];let v='';try{v=localStorage[key]}
 RV.eng=RV.def;RV.pickGid='';
 const $r=id=>document.getElementById(id);
 /* name, colour, plural, badge symbol */
-const CLS=[['Best','#2e9e5b','Best moves','★'],['Excellent','#62a84a','Excellent moves','!'],['Good','#98ad3a','Good moves','✓'],
- ['Inaccuracy','#d9a400','Inaccuracies','?!'],['Mistake','#e67e22','Mistakes','?'],['Blunder','#d9392b','Blunders','??']];
+const CLS=[[tr('Best'),'#2e9e5b',tr('Best moves'),'★'],[tr('Excellent'),'#62a84a',tr('Excellent moves'),'!'],[tr('Good'),'#98ad3a',tr('Good moves'),'✓'],
+ [tr('Inaccuracy'),'#d9a400',tr('Inaccuracies'),'?!'],[tr('Mistake'),'#e67e22',tr('Mistakes'),'?'],[tr('Blunder'),'#d9392b',tr('Blunders'),'??']];
 /* a move's label: a special one (forced, great, brilliant) goes before its grade */
 const rvMark=(t,c)=>t?Marks.KIND[t]:CLS[c],rvKls=(t,c)=>t?' t-'+t:' k'+c;
-const QUAL=[['Fast',250,10],['Standard',600,14],['Deep',1500,18]];
+const QUAL=[[tr('Fast'),250,10],[tr('Standard'),600,14],[tr('Deep'),1500,18]];
 /* Maia knows only the usual chess: Fischer random is reviewed by Stockfish or the built-in engine, the variant surfaces by the built-in one */
 const rvEngine=()=>mode==='flat'?RV.eng:mode!=='frc'?'bi':RV.eng==='mj'?'sf':RV.eng;
 /* where advanced analysis takes win / draw / loss from: never Maia in Fischer random */
 const rvWsrc=()=>mode==='frc'?'sf':RV.wsrc;
 const sameMv=(a,b)=>a&&b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
-const NAMES={sf:'Stockfish',mj:'Maia',bi:'Built-in'};
+const NAMES={sf:'Stockfish',mj:'Maia',bi:tr('Built-in')};
 const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
 /* White's (or the mover's) win % from an engine's figures {cp, mate, wdl in permille}, by the method chosen */
 function rvWin(r){
@@ -58,7 +58,7 @@ function openReview(){
  if(POS.length!==mlog.length+1)return;
  closeMenu();if(pend)cancelPromo();
  const st=$r('st');
- RV.saved={txt:st.textContent,cls:st.className};
+ RV.saved={txt:stEn(st),cls:st.className};
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
  if(RV.pickGid!==gid)RV.eng=RV.def;/* another engine picked inside a review holds for that game only */
@@ -73,19 +73,19 @@ function closeReview(){
  RV.resume=RV.data?{gid:RV.gid,i:RV.i,stage:RV.stage}:null;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
  rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
- const st=$r('st');st.textContent=RV.saved.txt;st.className=RV.saved.cls;
+ const st=$r('st');stSet(st,RV.saved.txt);st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
 }
 function rvButtons(){
  const eg=rvEngine(),b=$r('rvEng'),l=$r('rvLv');
  b.innerHTML='';l.innerHTML='';
  const mk=(host,t,on,fn)=>{const e=document.createElement('button');e.textContent=t;e.className=on?'on':'';e.onclick=fn;host.appendChild(e)};
- if(!stdBoard(mode))mk(b,'Built-in engine',true,()=>{});
- else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
+  if(!stdBoard(mode))mk(b,tr('Built-in engine'),true,()=>{});
+  else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi',tr('Built-in')]].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
  if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}updRvSet();rvStart()});
  else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}updRvSet();rvStart()}));
  const g=$r('rvTopT');g.innerHTML='';
- mk(g,'Great and brilliant moves: '+(RV.top?'on':'off'),RV.top,rvTopFlip);
+ mk(g,RV.top?tr('Great and brilliant moves: on'):tr('Great and brilliant moves: off'),RV.top,rvTopFlip);
 }
 function rvTopFlip(){
  RV.top=!RV.top;try{localStorage.cos_rvtop=RV.top?'1':'0'}catch(x){}rvButtons();
@@ -102,17 +102,17 @@ async function rvStart(){
  let d=RV.cache[key]||rvSaved(key,eg),fresh=false;
  if(d&&!rvUsable(d,eg))d=null;
  if(!d){
-  rvWait('Starting '+NAMES[eg]+'…');
+  rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
   try{d=await rvAnalyse(eg,tok)}catch(e){
    if(tok!==RV.tok)return;
-   $r('rvPt').textContent=NAMES[eg]+' could not run here'+(eg==='sf'?'. Try Maia instead.':'.');$r('rvBar').style.width='0';return;
+   $r('rvPt').textContent=tr('{name} could not run here.',{name:NAMES[eg]})+(eg==='sf'?' '+tr('Try Maia instead.'):'');$r('rvBar').style.width='0';return;
   }
   if(!d||tok!==RV.tok)return;
   fresh=true;RV.cache[key]=d;
  }
  d=rvFinish(d,eg);/* by the methods chosen now */
  if(RV.top&&rvTagsStale(d)){
-  rvWait('Looking for great and brilliant moves…');
+  rvWait(tr('Looking for great and brilliant moves…'));
   let tg=null;try{tg=await rvTagPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without them the review still stands */
   if(tok!==RV.tok)return;
   if(tg){d.tg=tg;d.tgw=rvTagKey();fresh=true}
@@ -125,7 +125,7 @@ async function rvTagPass(d,eg,tok){
  const n=RV.MV.length,tg=new Array(n).fill(null);
  for(let j=0;j<n;j++){
   if(tok!==RV.tok||!RV.top)return null;
-  $r('rvBar').style.width=(100*j/n)+'%';$r('rvPt').textContent='Looking for great and brilliant moves: '+(j+1)+' of '+n;
+  $r('rvBar').style.width=(100*j/n)+'%';$r('rvPt').textContent=tr('Looking for great and brilliant moves: {i} of {n}',{i:j+1,n});
   tg[j]=await rvTagOne(eg,RV.POS[j],j+startPly,RV.MV[j],rvE(j,d),rvE(j+1,d));
  }
  return tg;
@@ -172,7 +172,7 @@ function rvSave(key,d){
 }
 async function rvAnalyse(eg,tok){
  const n=RV.POS.length,ev=new Array(n),best=new Array(n),ex=new Array(n),Q=QUAL[RV.q];
- const prog=i=>{if(tok!==RV.tok)return;$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent='Analysing position '+i+' of '+n+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')};
+ const prog=i=>{if(tok!==RV.tok)return;$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')};
  let net=null;
  if(eg==='mj')net=await Maia.load(RV.ml);
  if(eg==='sf')await SF.init();
@@ -262,19 +262,19 @@ function rvEvS(e,P){
  return'';
 }
 function rvEvT(e,P){/* the same in words, for the card */
- if(!e)return'Evaluating\u2026';const x=e.ex||{};
- if(x.term)return x.term==='\u00BD\u2013\u00BD'?'Draw':x.term==='1\u20130'?'White won':'Black won';
- if(x.mate!=null)return(x.mate>0?'White':'Black')+' mates in '+Math.abs(x.mate);
- if(x.m1)return(P.t==='w'?'White':'Black')+' mates in 1';
- if(x.wdl)return'White wins '+Math.round(e.ev)+'% of games here';
- if(x.cp!=null)return Math.abs(x.cp)<30?'About equal':(x.cp>0?'White':'Black')+' is better';
+ if(!e)return tr('Evaluating\u2026');const x=e.ex||{};
+ if(x.term)return x.term==='\u00BD\u2013\u00BD'?tr('Draw'):x.term==='1\u20130'?tr('White won'):tr('Black won');
+ if(x.mate!=null)return(x.mate>0?tr('White mates in {n}',{n:Math.abs(x.mate)}):tr('Black mates in {n}',{n:Math.abs(x.mate)}));
+ if(x.m1)return(P.t==='w'?tr('White mates in 1'):tr('Black mates in 1'));
+ if(x.wdl)return tr('White wins {p}% of games here',{p:Math.round(e.ev)});
+ if(x.cp!=null)return Math.abs(x.cp)<30?tr('About equal'):x.cp>0?tr('White is better'):tr('Black is better');
  return'';
 }
 const rvEv=i=>rvEvS(rvE(i),RV.POS[i]);
 /* the number box at the right of the card: dark when Black is better, light when White is */
 function rvChip(e,P){
  const s=rvEvS(e,P),wb=e&&e.ev!=null?e.ev:50;
- return '<span class="evn'+(!e?' wait':wb>=50?' w':' b')+'" title="Evaluation (White\u2019s view)"><small>Eval</small>'+s+'</span>';
+ return '<span class="evn'+(!e?' wait':wb>=50?' w':' b')+'" title="'+tr('Evaluation (White’s view)')+'"><small>'+tr('Eval')+'</small>'+s+'</span>';
 }
 /* stage 'sum': accuracy, graph, counts, key moments.  stage 'walk': step through the game with feedback and arrows. */
 function rvStage(st){
@@ -284,17 +284,17 @@ function rvStage(st){
 function rvShow(){
  const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
  const f=v=>v==null?'\u2013':Math.round(v),row=(l,a,b,c)=>'<span style="color:'+c+'"><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+a+'</b><b>'+b+'</b>';
- const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?'Opening: <b>'+op.eco+'</b> '+op.name:'';
- const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>accuracy</small></div>';
- $r('rvAcc').innerHTML=card('White',d.acc[0])+card('Black',d.acc[1]);
+ const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?tr('Opening')+tr(': ')+'<b>'+op.eco+'</b> '+I18N.opening(op.name):'';
+ const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>'+tr('accuracy')+'</small></div>';
+ $r('rvAcc').innerHTML=card(tr('White'),d.acc[0])+card(tr('Black'),d.acc[1]);
  rvAccSay();
- const tr=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
- $r('rvS').innerHTML='<span></span><b>White</b><b>Black</b>'+(RV.top&&d.tg?tr('brilliant')+tr('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
-  (d.tcnt[0].forced+d.tcnt[1].forced?tr('forced'):'');
+ const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
+ $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(RV.top&&d.tg?trow('brilliant')+trow('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
+  (d.tcnt[0].forced+d.tcnt[1].forced?trow('forced'):'');
  const km=[];d.cls.forEach((c,j)=>{if(c>=4)km.push(j)});
- $r('rvK').innerHTML=km.length?'<div class="lb">Key moments</div>'+km.slice(0,16).map(j=>{const pl=j+startPly;
-   return '<button class="km" data-p="'+(j+1)+'" style="border-color:'+CLS[d.cls[j]][1]+'"><b style="color:'+CLS[d.cls[j]][1]+'">'+CLS[d.cls[j]][3]+'</b> '+((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]+'</button>'}).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+' more</span>':''):'<div class="rl dim">No mistakes or blunders. Clean game.</div>';
- const nm=!km.length;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?'No mistakes or blunders in this game':b.getAttribute('aria-label')}
+ $r('rvK').innerHTML=km.length?'<div class="lb">'+tr('Key moments')+'</div>'+km.slice(0,16).map(j=>{const pl=j+startPly;
+   return '<button class="km" data-p="'+(j+1)+'" style="border-color:'+CLS[d.cls[j]][1]+'"><b style="color:'+CLS[d.cls[j]][1]+'">'+CLS[d.cls[j]][3]+'</b> '+((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+I18N.san(sans[j])+'</button>'}).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+' more</span>':''):'<div class="rl dim">'+tr('No mistakes or blunders. Clean game.')+'</div>';
+ const nm=!km.length;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?tr('No mistakes or blunders in this game'):b.getAttribute('aria-label')}
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
  const W=RV.want;RV.want=null;
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
@@ -318,30 +318,30 @@ function rvFindings(j){
   I.replyLine=e1.ex.pv&&e1.ex.pv.length?rvUci(Q,e1.ex.pv):e1.best?[e1.best]:[];
   return Explain.why(I)}catch(e){console.error(e);return[]}
 }
-const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]};
+const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+I18N.san(sans[j])};
 function rvPhases(){
  const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
  if(!stdBoard(mode)||!d||!RV.MV.length)return;
  const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:rvEngine()==='sf'?rvFindings:null});
- const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?'You':'Opponent'):['White','Black'][k];
+ const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?tr('You'):tr('Opponent')):[tr('White'),tr('Black')][k];
  const op=rvOpening(RV.POS);
- let h='<div class="lb">By phase</div>';
+ let h='<div class="lb">'+tr('By phase')+'</div>';
  const ex=you&&Phases.extremes(R.side[you==='b'?1:0]);
- if(ex)h+='<div class="rl ph-sum">Your best phase here was the <b>'+Phases.NAMES[ex.best].toLowerCase()+'</b>, your weakest the <b>'+Phases.NAMES[ex.worst].toLowerCase()+'</b>.</div>';
+ if(ex)h+='<div class="rl ph-sum">'+tr('Your best phase here was the <b>{best}</b>, your weakest the <b>{worst}</b>.',{best:tr(Phases.NAMES[ex.best]).toLowerCase(),worst:tr(Phases.NAMES[ex.worst]).toLowerCase()})+'</div>';
  for(let ph=0;ph<3;ph++){
   const n=R.side[0].ph[ph].n+R.side[1].ph[ph].n;if(!n)continue;
   let first=-1,last=-1;for(let j=0;j<RV.MV.length;j++)if(Phases.phaseOf(j,R.div)===ph){if(first<0)first=j;last=j}
   const num=j=>((j+startPly)>>1)+1,fig=k=>{const p=R.side[k].ph[ph];return'<span class="ph-a"><small>'+who(k)+'</small> <b>'+(p.acc==null?'\u2013':Math.round(p.acc)+'%')+'</b></span>'};
-  h+='<div class="ph"><div class="ph-h"><div><b>'+Phases.NAMES[ph]+'</b><br><span class="dim">moves '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</span></div>'+order.map(fig).join('')+'</div>';
-  if(ph===0&&op)h+='<div class="rl dim">'+op.name+'</div>';
+  h+='<div class="ph"><div class="ph-h"><div><b>'+tr(Phases.NAMES[ph])+'</b><br><span class="dim">'+tr('moves')+' '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</span></div>'+order.map(fig).join('')+'</div>';
+  if(ph===0&&op)h+='<div class="rl dim">'+I18N.opening(op.name)+'</div>';
   for(const k of order){
    const s=R.side[k],p=s.ph[ph];if(!p.n)continue;
    const ev=s.ev.filter(e=>e.ph===ph);
-   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+':</b> '+(p.inacc?p.inacc+' inaccurac'+(p.inacc>1?'ies':'y')+', nothing worse.':p.n>1?'no slips.':'one good move.')+'</div>';continue}
-   h+='<div class="rl ph-l"><b>'+who(k)+':</b></div>';
+   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b> '+(p.inacc?I18N.tn(p.inacc,'{n} inaccuracy, nothing worse.','{n} inaccuracies, nothing worse.'):p.n>1?tr('no slips.'):tr('one good move.'))+'</div>';continue}
+   h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b></div>';
    for(const[key,label]of Phases.KINDS){
     const L=ev.filter(e=>e.k===key);if(!L.length)continue;
-    h+='<div class="ph-ev"><span>'+label+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
+    h+='<div class="ph-ev"><span>'+tr(label)+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
    }
   }
   h+='</div>';
@@ -370,7 +370,7 @@ function rvLine(P,ply,uci){
  for(const u of uci||[]){
   const L=legal(st),m=L.find(x=>x.fx==='abcdefgh'.indexOf(u[0])&&x.fy===8-u[1]&&x.tx==='abcdefgh'.indexOf(u[2])&&x.ty===8-u[3]);
   if(!m)break;const mm=u[4]?{...m,pr:u[4]}:m;
-  out.push((pl%2===0?((pl>>1)+1)+'. ':out.length?'':((pl>>1)+1)+'… ')+san(st,mm,L));st=apply(st,mm);pl++;
+  out.push((pl%2===0?((pl>>1)+1)+'. ':out.length?'':((pl>>1)+1)+'… ')+I18N.san(san(st,mm,L)));st=apply(st,mm);pl++;
  }
  return out.join(' ');
 }
@@ -451,7 +451,7 @@ function rvOpening(POS){
 }
 function rvOpLine(POS){
  const o=rvOpening(POS);if(!o||!o.here&&!o.left)return'';
- return'<div class="rl dim">'+(o.left?'Out of book. ':'')+'Opening: <b>'+o.eco+'</b> '+o.name+'</div>';
+ return'<div class="rl dim">'+(o.left?tr('Out of book.')+' ':'')+tr('Opening')+tr(': ')+'<b>'+o.eco+'</b> '+I18N.opening(o.name)+'</div>';
 }
 /* the card for one move: P is the position it was played from, e0 / e1 the evaluations before and after.
    real: a move of the game (Maia's "% of players" is known for it); otherwise a move of the user's own line. */
@@ -459,37 +459,37 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  const eg=rvEngine(),num=((pl>>1)+1)+(pl%2?'… ':'. ');
  let h='',arrow=null,arrow2=null,c=-1;
  if(!e1||!e0){
-  h='<div class="rh"><div><b>'+num+sn+'</b><br><span class="dim">'+(P.t==='w'?'White':'Black')+' · evaluating…</span></div>'+rvChip(null,Q)+'</div>';
+  h='<div class="rh"><div><b>'+num+I18N.san(sn)+'</b><br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+tr('evaluating…')+'</span></div>'+rvChip(null,Q)+'</div>';
   return{h,arrow,arrow2,c};
  }
  const g=rvGrade(P,e0,e1,mv,RV.lab),ex=e0.ex||{},bm=e0.best,t=Marks.forced(P)?'forced':RV.top&&tag||null;c=t?0:g.c;
  const[name,colour,,symbol]=rvMark(t,c);
- const lossT=!t&&g.l>=1?' <span class="dim">(−'+g.l.toFixed(0)+'% win chance)</span>':'';
+ const lossT=!t&&g.l>=1?' <span class="dim">'+tr('(−{p}% win chance)',{p:g.l.toFixed(0)})+'</span>':'';
  const why=rvWhy(P,mv,prev,e0,e1,c,rvRepaint),said=(side)=>why&&why.some(f=>f.kind==='mate'&&f.side===side);
  /* the comment: the verdict (or what makes a forced, great or brilliant move), what was wrong, and from an inaccuracy on the move to play instead. The ply picks the wording */
- const special={forced:'The only legal move.',great:'A great move: no other was nearly as good.',brilliant:'A brilliant move: the best one, and it sacrifices a piece.'}[t];
+ const special={forced:tr('The only legal move.'),great:tr('A great move: no other was nearly as good.'),brilliant:tr('A brilliant move: the best one, and it sacrifices a piece.')}[t];
  const v=pl,pend_=why===undefined,reasons=(why||[]).map(f=>Explain.text(f,null,null,false,{v,who:rvWho(P)})),wv=rvWhyVoice(why,P,v);
  /* a named mate or sacrifice (explain.js). Maia's likely move is not a better one, so it is not spoken of as one */
  const names=(S)=>{try{return Explain.names({P,m:mv,c:t==='forced'?0:g.c,best:eg==='mj'?null:bm,reply:eg==='mj'?null:e1.best,S})}catch(e){console.error(e);return[]}},
   named=names(x=>'<b>'+x+'</b>');
  const comment=(alt)=>{
-  const bad=c>=3,lead=special||Explain.verdict(c,v,!bad&&alt?'<b>'+alt+'</b>':'');
-  return'<div class="rl why">'+lead+(pend_&&bad?' <span class="dim">Looking for the reason…</span>':reasons.length?' '+reasons.join(' '):'')+(named.length?' '+named.join(' '):'')+'</div>'+
-   (bad&&alt?'<div class="rl">'+Explain.better(c,v,'<b>'+alt+'</b>')+'</div>':'');
+  const bad=c>=3,lead=special||Explain.verdict(c,v,!bad&&alt?'<b>'+I18N.san(alt)+'</b>':'');
+  return'<div class="rl why">'+lead+(pend_&&bad?' <span class="dim">'+tr('Looking for the reason…')+'</span>':reasons.length?' '+reasons.join(' '):'')+(named.length?' '+named.join(' '):'')+'</div>'+
+   (bad&&alt?'<div class="rl">'+Explain.better(c,v,'<b>'+I18N.san(alt)+'</b>')+'</div>':'');
  };
  /* the same for the phone's voice, with the moves in words */
  const spoken=alt=>{const bad=c>=3,a=alt?rvSay(alt):'';return[special||Explain.verdict(c,v,bad?'':a),...wv.map(z=>z.say),...names(rvSay),bad&&a?Explain.better(c,v,a):''].filter(Boolean).join(' ')};
- h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><b>'+num+sn+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?'White':'Black')+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
+ h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><b>'+num+I18N.san(sn)+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
-  if(real&&t!=='forced'){h+='<div class="rl">'+Math.round(ex.pp*100)+'% of Maia '+RV.ml+' players would play '+sn.replace(/[+#]$/,'')+'.</div>'}
-  if(!t&&bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">The most likely move was <b>'+b+'</b> ('+Math.round((ex.bp||0)*100)+'%).</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
+  if(real&&t!=='forced'){h+='<div class="rl">'+tr('{p}% of Maia {ml} players would play {mv}.',{p:Math.round(ex.pp*100),ml:RV.ml,mv:I18N.san(sn.replace(/[+#]$/,''))})+'</div>'}
+  if(!t&&bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">'+tr('The most likely move was <b>{mv}</b> ({p}%).',{mv:I18N.san(b),p:Math.round((ex.bp||0)*100)})+'</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
   if(special||c>=3||reasons.length||named.length)h+=comment('');
  }else{
   const alt=!t&&bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
   h+=comment(alt);
   if(alt){arrow=[bm.fx,bm.fy,bm.tx,bm.ty];if(c>=3)arrow2=[mv.fx,mv.fy,mv.tx,mv.ty]}
-  if(c>=3&&g.matedA&&!said('allow')){h+='<div class="rl"><b>That lets '+(P.t==='w'?'Black':'White')+' force mate.</b></div>'}
-  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')&&!said('miss')){h+='<div class="rl"><b>There was a forced mate here.</b></div>'}
+  if(c>=3&&g.matedA&&!said('allow')){h+='<div class="rl"><b>'+(P.t==='w'?tr('That lets Black force mate.'):tr('That lets White force mate.'))+'</b></div>'}
+  if(c>=3&&(ex.mate>0&&P.t==='w'||ex.mate<0&&P.t==='b')&&!said('miss')){h+='<div class="rl"><b>'+tr('There was a forced mate here.')+'</b></div>'}
  }
  /* for the voice: the engine's better move (Maia's most likely move is not a better one) */
  const better=!t&&eg!=='mj'&&bm&&!sameMv(bm,mv)?rvSan(P,bm):'';
@@ -498,11 +498,11 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
 /* what the engine expects next from position Q (e = its evaluation) */
 function rvNext(Q,pl,e,lead){
  if(!e||!e.ex)return'';
- if(e.ex.pv&&e.ex.pv.length){const l=rvLine(Q,pl,e.ex.pv);return l?'<div class="rl dim pv">'+lead+': '+l+'</div>':''}
- if(e.best&&!e.ex.term)return'<div class="rl dim pv">'+lead+': '+rvSan(Q,e.best)+'</div>';
+ if(e.ex.pv&&e.ex.pv.length){const l=rvLine(Q,pl,e.ex.pv);return l?'<div class="rl dim pv">'+lead+tr(': ')+l+'</div>':''}
+ if(e.best&&!e.ex.term)return'<div class="rl dim pv">'+lead+tr(': ')+I18N.san(rvSan(Q,e.best))+'</div>';
  return'';
 }
-const TRY='<div class="rl dim">Play a move on the board to try your own line.</div>';
+const TRY='<div class="rl dim">'+tr('Play a move on the board to try your own line.')+'</div>';
 /* called by viewTo while a review is open: commentary, arrow, graph and status for the position on the board */
 function rvView(){
  const d=RV.data;if(!RV.on||!d)return;
@@ -510,23 +510,23 @@ function rvView(){
  st.className='';rvBackBtn();
  if(RV.stage==='sum'&&i>0)rvStage('walk');
  RV.cur={ev:d.ev[i],txt:rvEvS(rvE(i),RV.POS[i]),mv:j>=0?RV.MV[j]:null,c:j>=0?d.cls[j]:-1,tag:j>=0?d.tag[j]:null};
- if(RV.stage==='sum'){rvAdvUpdate();st.textContent='Game review';RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});rvAhead(0);return}
+ if(RV.stage==='sum'){rvAdvUpdate();st.textContent=tr('Game review');RV.arrow=RV.arrow2=null;rvGraph();rvVoice({key:'sum|'+RV.gid+RV.key,kind:'sum',nk:d.cls.filter(c=>c>=4).length});rvAhead(0);return}
  let h='',arrow=null,arrow2=null,vo={key:'g|'+RV.gid+RV.key+'|'+i,kind:'pos'};
  if(j>=0){
   const pl=j+startPly,r=rvMoveCard(RV.POS[j],RV.POS[i],pl,sans[j],RV.MV[j],rvE(j),rvE(i),true,j>0?{P:RV.POS[j-1],m:RV.MV[j-1]}:null,d.tag[j]);
-  st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+sans[j];
+  st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+I18N.san(sans[j]);
   h=r.h+rvOpLine(RV.POS.slice(0,i+1));arrow=r.arrow;arrow2=r.arrow2;
   vo={key:vo.key,kind:'move',c:r.pending?-1:r.c,tag:r.tag,why:r.why,say:r.say,sn:sans[j],alt:r.alt,mated:r.mated,missed:r.missed,first:j===0,end:i===n-1?(d.ex[i].term?(/\u00BD/.test(d.ex[i].term)?'draw':'mate'):'end'):''};
   if(rvEngine()!=='mj'){
    const ex=d.ex[j],ln=r.c>0&&ex.pv&&ex.pv.length>1?rvLine(RV.POS[j],pl,ex.pv):'';
-   if(ln)h+='<div class="rl dim pv">Best line: '+ln+'</div>';
-   else if(r.c===0&&!rvAdvOn())h+=rvNext(RV.POS[i],i+startPly,rvE(i),'Then');
+   if(ln)h+='<div class="rl dim pv">'+tr('Best line')+tr(': ')+ln+'</div>';
+   else if(r.c===0&&!rvAdvOn())h+=rvNext(RV.POS[i],i+startPly,rvE(i),tr('Then'));
   }
  }else{
-  st.textContent='Start position';
-  h='<div class="rh"><div><b>Start position</b><br><span class="dim">Use the arrows above to step through the game.</span></div>'+rvChip(rvE(0),RV.POS[0])+'</div>'+TRY;
+  st.textContent=tr('Start position');
+  h='<div class="rh"><div><b>'+tr('Start position')+'</b><br><span class="dim">'+tr('Use the arrows above to step through the game.')+'</span></div>'+rvChip(rvE(0),RV.POS[0])+'</div>'+TRY;
  }
- if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+'End of the game. <button class="lnk" id="rvEnd">Back to the summary</button></div>'}
+ if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+tr('End of the game.')+' <button class="lnk" id="rvEnd">'+tr('Back to the summary')+'</button></div>'}
  else if(j>=0&&i<3)h+=TRY;
  rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
  const be=$r('rvEnd');if(be)be.onclick=()=>{rvStage('sum');viewTo(0)};
@@ -642,7 +642,7 @@ function rvAdvUpdate(){
  box.hidden=!on;RV.advT++;
  if(!on){RV.advArr=RV.advD=null;if(was)draw();if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){RV.advArr=RV.advD=null;if(rvAdvE())rvAdvSet(P,null);draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ if(!legal(P).length){RV.advArr=RV.advD=null;if(rvAdvE())rvAdvSet(P,null);draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+tr('Game over: nothing left to analyse.')+'</div>';return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
  if(c){box.classList.remove('old');box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);rvMaiaWdl(c,P,ply,RV.advT);return}
  /* hold the last figures, dimmed, until the new ones arrive: nothing disappears or changes shape in between */
@@ -654,19 +654,19 @@ function rvAdvUpdate(){
   RV.advBusy=false;if(!r)return;
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
-  if(!r.lines.length)return fail('No result.');
+  if(!r.lines.length)return fail(tr('No result.'));
   box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);rvMaiaWdl(r,P,ply,t);
- }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail('Detailed analysis failed.')});
+ }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail(tr('Detailed analysis failed.'))});
 }
 /* ───────── theme breakdown (breakdown.js): the position's mobility, king safety, pawns and so on ───────── */
 function rvBdHTML(r){
- const head='<div class="adl"><span>By theme</span><span>Fairy-Stockfish, classical</span></div>';
- if(!r)return head+'<div class="rl dim">Working\u2026</div>';
- if(r.check)return head+'<div class="rl dim">No breakdown while the side to move is in check.</div>';
- if(r.special)return head+'<div class="rl dim">The engine judges this endgame by a rule of its own, so there are no parts to show.</div>';
- const f=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2),row=(n,a,b,c)=>'<tr'+(c?' class="'+c+'"':'')+'><td style="text-align:left">'+n+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>';
- return head+'<table><tr><th style="text-align:left">Theme</th><th>Middlegame</th><th>Endgame</th></tr>'+r.rows.map(x=>row(...x)).join('')+row('Total',...r.total,'u')+
-  '</table>'+(r.short?'<div class="rl dim">This position is so one-sided that the engine settled it before working out the other parts.</div>':'')+'<div class="rl dim">In pawns. + helps White, \u2212 helps Black. The fewer pieces are left, the more the endgame column counts.</div>';
+ const head='<div class="adl"><span>'+tr('By theme')+'</span><span>Fairy-Stockfish, '+tr('classical')+'</span></div>';
+ if(!r)return head+'<div class="rl dim">'+tr('Working…')+'</div>';
+ if(r.check)return head+'<div class="rl dim">'+tr('No breakdown while the side to move is in check.')+'</div>';
+ if(r.special)return head+'<div class="rl dim">'+tr('The engine judges this endgame by a rule of its own, so there are no parts to show.')+'</div>';
+ const f=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2),row=(n,a,b,c)=>'<tr'+(c?' class="'+c+'"':'')+'><td style="text-align:left">'+tr(n)+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>';
+ return head+'<table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('Middlegame')+'</th><th>'+tr('Endgame')+'</th></tr>'+r.rows.map(x=>row(...x)).join('')+row('Total',...r.total,'u')+
+  '</table>'+(r.short?'<div class="rl dim">'+tr('This position is so one-sided that the engine settled it before working out the other parts.')+'</div>':'')+'<div class="rl dim">'+tr('In pawns. + helps White, − helps Black. The fewer pieces are left, the more the endgame column counts.')+'</div>';
 }
 function rvBdUpdate(){
  const box=$r('rvBd');if(!box)return;
@@ -678,7 +678,7 @@ function rvBdUpdate(){
  /* it takes a few milliseconds: the last table stays as it is, and only a wait long enough to notice says so */
  const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('table'))box.classList.add('old');else box.innerHTML=rvBdHTML(null)},400);
  const show=h=>{clearTimeout(wait);if(t!==RV.bdT)return;box.classList.remove('old');box.innerHTML=h};
- Breakdown.eval(fen).then(r=>show(rvBdHTML(r))).catch(e=>{console.warn(e);show('<div class="rl dim">The theme breakdown could not run here.</div>')});
+ Breakdown.eval(fen).then(r=>show(rvBdHTML(r))).catch(e=>{console.warn(e);show('<div class="rl dim">'+tr('The theme breakdown could not run here.')+'</div>')});
 }
 /* the breakdown of every position of the game, worked out as the review opens, so it is there when a position is shown */
 function rvBdAhead(){
@@ -693,30 +693,30 @@ function rvAdvHTML(r,P,ply){
  if(RV.wdl){/* win / draw / loss odds, White's view */
   const a=top?rvAdvWdl(P,rvAdvE(),r):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
   /* the bar itself is above the board: here only the three figures */
-  h+='<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
-  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
+  h+='<div class="alg"><span>'+tr('White')+' '+n(0)+'</span><span>'+tr('Draw')+' '+n(1)+'</span><span>'+tr('Black')+' '+n(2)+'</span></div>';
+  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+tr(': how games between players of that rating tend to end.')+'</div>';
  }
- h+='<div class="adl"><span>Best lines</span><span>'+(top?'depth '+top.depth:'analysing\u2026')+'</span></div>';
+ h+='<div class="adl"><span>'+tr('Best lines')+'</span><span>'+(top?tr('depth')+' '+top.depth:tr('analysing…'))+'</span></div>';
  for(let i=0;i<3;i++){const x=L[i];
   if(!x){h+='<div class="aln none"><b class="alv">\u2013</b><span></span></div>';continue}
   const s=x.mate!=null?x.mate*sg:x.cp*sg,v=x.mate!=null?(s>0?'+M':'\u2212M')+Math.abs(x.mate):(s>0?'+':s<0?'\u2212':'')+(Math.abs(s)/100).toFixed(1);
   h+='<div class="aln"><b class="alv '+(s>=0?'w':'b')+'">'+v+'</b><span>'+rvLine(P,ply,x.pv.slice(0,8))+'</span></div>';
  }
- h+='<details class="adt"'+(RV.advMore?' open':'')+'><summary>Engine details</summary>';
+ h+='<details class="adt"'+(RV.advMore?' open':'')+'><summary>'+tr('Engine details')+'</summary>';
  if(r){
   const u=r.rows.find(x=>x.b===r.used);
-  h+='<div class="ast"><span><small>Depth</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>Nodes</small>'+rvN(top.nodes)+'</span><span><small>Speed</small>'+rvN(top.nps)+'/s</span><span><small>Hash</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
+  h+='<div class="ast"><span><small>'+tr('Depth')+'</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>'+tr('Nodes')+'</small>'+rvN(top.nodes)+'</span><span><small>'+tr('Speed')+'</small>'+rvN(top.nps)+'/s</span><span><small>'+tr('Hash')+'</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
   if(u){
-   h+='<table><tr><th>Bucket</th><th>Material</th><th>Positional</th><th>Total</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
-   h+='<p>The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White\u2019s view.'+(r.fin!=null?' Network '+(r.nnue!=null?rvF(r.nnue):'\u2013')+', final '+rvF(r.fin)+'.':'')+' Stockfish does not report king safety, mobility or pawn structure.</p>';
-  }else h+='<p>No material or positional figures here: the side to move is in check.</p>';
+   h+='<table><tr><th>'+tr('Bucket')+'</th><th>'+tr('Material')+'</th><th>'+tr('Positional')+'</th><th>'+tr('Total')+'</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
+   h+='<p>'+tr('The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.')+(r.fin!=null?tr(' Network ')+(r.nnue!=null?rvF(r.nnue):'\u2013')+tr(', final ')+rvF(r.fin)+'.':'')+tr(' Stockfish does not report king safety, mobility or pawn structure.')+'</p>';
+  }else h+='<p>'+tr('No material or positional figures here: the side to move is in check.')+'</p>';
  }
  return h+'</details>';
 }
 /* Settings > Game review */
 function updAdv(){
- swr($r('advb'),'Advanced analysis',RV.adv?'On':'Off',RV.adv);
- swr($r('wdlb'),'Win / draw / loss',RV.wdl?'Shown':'Hidden',RV.adv&&RV.wdl);
+ swr($r('advb'),tr('Advanced analysis'),tr(RV.adv?'On':'Off'),RV.adv);
+ swr($r('wdlb'),tr('Win / draw / loss'),RV.wdl?tr('Shown'):tr('Hidden'),RV.adv&&RV.wdl);
  $r('wdlb').disabled=!RV.adv;
 }
 function advSet(){
@@ -733,34 +733,34 @@ $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
 updAdv();
 /* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
 const RVACC={
- L:'L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.',
- avg:{short:'Accuracy = the average over a side\u2019s moves of 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100.',
-  full:['Each move: 103.1668 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.1669, kept between 0 and 100.','A side\u2019s accuracy: the sum of its moves\u2019 figures \u00f7 the number of its moves.']},
- li:{short:'Accuracy = (weighted mean + harmonic mean) \u00f7 2 of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 2.17 (100 if L is 0), from 0 to 100.',
-  full:['Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.',
-   'A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.',
-   'Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).',
-   'A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.']}};
+ L:tr('L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.'),
+ avg:{short:tr('Accuracy = the average over a side\u2019s moves of 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100.'),
+  full:[tr('Each move: 103.1668 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.1669, kept between 0 and 100.'),tr('A side\u2019s accuracy: the sum of its moves\u2019 figures \u00f7 the number of its moves.')]},
+ li:{short:tr('Accuracy = (weighted mean + harmonic mean) \u00f7 2 of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 2.17 (100 if L is 0), from 0 to 100.'),
+  full:[tr('Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.'),
+   tr('A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.'),
+   tr('Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).'),
+   tr('A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.')]}};
 /* how the win chance behind L is worked out, for an engine */
 function rvWinSay(eg){
- if(eg==='mj')return'Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).';
- if(RV.win==='pawn')return'Win chance: 100 \u00f7 (1 + 10^(\u2212pawns \u00f7 4)); a forced mate is 100 or 0.';
- if(RV.win==='wdl'&&eg==='sf')return'Win chance: Stockfish\u2019s win % + half its draw %; a forced mate is 100 or 0.';
- return'Win chance: 100 \u00f7 (1 + e^(\u22120.00368208 \u00d7 centipawns)), Lichess\u2019s curve; a forced mate is 100 or 0.';
+ if(eg==='mj')return tr('Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).');
+ if(RV.win==='pawn')return tr('Win chance: 100 \u00f7 (1 + 10^(\u2212pawns \u00f7 4)); a forced mate is 100 or 0.');
+ if(RV.win==='wdl'&&eg==='sf')return tr('Win chance: Stockfish\u2019s win % + half its draw %; a forced mate is 100 or 0.');
+ return tr('Win chance: 100 \u00f7 (1 + e^(\u22120.00368208 \u00d7 centipawns)), Lichess\u2019s curve; a forced mate is 100 or 0.');
 }
 /* under the two accuracy figures of a review */
 function rvAccSay(){
  segSet('rva_ac',RV.ac);
- $r('rvAccF').textContent=RVACC[RV.ac].short+' L = win chance the move gave away.';
- $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,RVACC.L,rvWinSay(rvEngine()),'By phase uses the same formula on that phase\u2019s moves.'].map(t=>'<li>'+t+'</li>').join('');
+ $r('rvAccF').textContent=RVACC[RV.ac].short+tr(' L = win chance the move gave away.');
+ $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,RVACC.L,rvWinSay(rvEngine()),tr('By phase uses the same formula on that phase\u2019s moves.')].map(t=>'<li>'+t+'</li>').join('');
 }
 /* the choices in Settings > Game review, with a line saying what the one in use does */
 const RVSAY={
- def:{sf:'The strongest, and the only one with full best lines and advanced analysis.',mj:'Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.',bi:'The app\u2019s own engine. Weaker than Stockfish.'},
- win:{li:'Lichess\u2019s curve from the engine\u2019s score.',wdl:'Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.',pawn:'The classic formula 1 / (1 + 10^(\u2212pawns / 4)).'},
- lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
- wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
-  bd:{off:'Classical and Fischer random games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
+ def:{sf:tr('The strongest, and the only one with full best lines and advanced analysis.'),mj:tr('Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.'),bi:tr('The app\u2019s own engine. Weaker than Stockfish.')},
+ win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
+ lab:{std:tr('By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.'),li:tr('As above, but a blunder starts at 15%, as on Lichess.'),cp:tr('By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.')},
+ wsrc:{sf:tr('The odds Stockfish reports.'),mj:tr('Maia\u2019s odds at the rating chosen for it: how human games tend to end.')},
+ bd:{off:tr('Classical and Fischer random games only.'),on:tr('Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
@@ -861,27 +861,27 @@ function rvStep(dir){
 /* One button, two jobs: in a line of your own it is "Resume game" (back to the game where you left it, in the accent
    colour so it stands out), otherwise it opens the summary. Back and Escape do the same. */
 function rvBackBtn(){const b=$r('rvBack'),X=RV.x;
- if(X){const pl=X.b+startPly-1,at=X.b?((pl>>1)+1)+(pl%2?'… ':'. ')+sans[X.b-1]:'the start';
-  b.innerHTML='<span aria-hidden="true">&#8617;</span> Resume game';b.title='Back to the game at '+at;b.setAttribute('aria-label','Resume the game at '+at)}
- else{b.textContent='Summary';b.title='Summary of the game';b.removeAttribute('aria-label')}
+ if(X){const pl=X.b+startPly-1,at=X.b?((pl>>1)+1)+(pl%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start');
+  b.innerHTML='<span aria-hidden="true">&#8617;</span> '+tr('Resume game');b.title=tr('Back to the game at {at}',{at});b.setAttribute('aria-label',tr('Resume the game at {at}',{at}))}
+ else{b.textContent=tr('Summary');b.title=tr('Summary of the game');b.removeAttribute('aria-label')}
  b.classList.toggle('main',!!X)}
 function rvXShow(){
  const X=RV.x;if(!X||!RV.on)return;
  const k=X.k,st=$r('st'),pl0=X.b+startPly;RV.i=X.b;rvBackBtn();
- const head='<div class="rl xh">Your line from '+(X.b?((pl0-1>>1)+1)+((pl0-1)%2?'… ':'. ')+sans[X.b-1]:'the start')+'. The game is not changed: <b>Resume game</b> takes you back to it.</div>';
+ const head='<div class="rl xh">'+tr('Your line from {at}. The game is not changed: <b>Resume game</b> takes you back to it.',{at:X.b?((pl0-1>>1)+1)+((pl0-1)%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start')})+'</div>';
  let h,arrow=null,arrow2=null,vo={key:'x|'+RV.xt+'|'+X.b+'|'+k+'|'+(k?X.S[k-1]:''),kind:'pos'};
  if(k===0){
-  h='<div class="rh"><div><b>Start of your line</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
-  RV.cur={ev:X.E[0]&&X.E[0].ev,txt:rvEvS(X.E[0],X.P[0]),mv:null,c:-1};st.textContent='Your line';
+  h='<div class="rh"><div><b>'+tr('Start of your line')+'</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
+  RV.cur={ev:X.E[0]&&X.E[0].ev,txt:rvEvS(X.E[0],X.P[0]),mv:null,c:-1};st.textContent=tr('Your line');
  }else{
   const j=k-1,pl=pl0+j,r=rvMoveCard(X.P[j],X.P[k],pl,X.S[j],X.M[j],X.E[j],X.E[k],false,j>0?{P:X.P[j-1],m:X.M[j-1]}:X.b>0?{P:RV.POS[X.b-1],m:RV.MV[X.b-1]}:null,X.E[k]&&X.E[k].tag);
   h=r.h+rvOpLine(RV.POS.slice(0,X.b+1).concat(X.P.slice(1,k+1)));arrow=r.arrow;arrow2=r.arrow2;vo={key:vo.key,kind:'move',c:r.pending?-1:r.c,tag:r.tag,why:r.why,say:r.say,sn:X.S[j],alt:r.alt,mated:r.mated,missed:r.missed,tryStart:k===1};
-  if(r.c>=0&&rvEngine()!=='mj'&&r.c>0){const e0=X.E[j];if(e0&&e0.ex&&e0.ex.pv&&e0.ex.pv.length>1)h+='<div class="rl dim pv">Best line: '+rvLine(X.P[j],pl,e0.ex.pv)+'</div>'}
+  if(r.c>=0&&rvEngine()!=='mj'&&r.c>0){const e0=X.E[j];if(e0&&e0.ex&&e0.ex.pv&&e0.ex.pv.length>1)h+='<div class="rl dim pv">'+tr('Best line')+tr(': ')+rvLine(X.P[j],pl,e0.ex.pv)+'</div>'}
   RV.cur={ev:X.E[k]?X.E[k].ev:null,txt:rvEvS(X.E[k],X.P[k]),mv:X.M[j],c:r.c,tag:r.tag};st.textContent=((pl>>1)+1)+(pl%2?'… ':'. ')+X.S[j];
  }
  const Qk=X.P[k],ek=X.E[k];
- if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · end of your line.</div>';
- else if(k===X.M.length&&!rvAdvOn())h+=rvNext(Qk,pl0+k,ek,'Engine expects')||'';
+ if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · '+tr('end of your line.')+'</div>';
+ else if(k===X.M.length&&!rvAdvOn())h+=rvNext(Qk,pl0+k,ek,tr('Engine expects'))||'';
  rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
  rvGraph();rvVoice(vo);
 }
@@ -910,11 +910,11 @@ function rvListHTML(){
  const X=RV.on&&RV.data&&RV.x;if(!X)return null;
  let h='';
  for(let i=0;i<X.b;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'…</b>';
-  const c=RV.data.cls[i];h+='<span class="pl'+(c!=null?rvKls(RV.data.tag[i],c):'')+(X.k===0&&i+1===X.b?' cur':'')+'" data-p="'+(i+1)+'">'+sans[i]+'</span>'}
+  const c=RV.data.cls[i];h+='<span class="pl'+(c!=null?rvKls(RV.data.tag[i],c):'')+(X.k===0&&i+1===X.b?' cur':'')+'" data-p="'+(i+1)+'">'+I18N.san(sans[i])+'</span>'}
  h+='<span class="xs" aria-hidden="true"></span>';
  for(let j=0;j<X.M.length;j++){const pl=X.b+j+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(j===0)h+='<b>'+((pl>>1)+1)+'…</b>';
   const e0=X.E[j],e1=X.E[j+1],t=Marks.forced(X.P[j])?'forced':RV.top&&e1&&e1.tag||null,c=e0&&e1?t?0:rvGrade(X.P[j],e0,e1,X.M[j],RV.lab).c:null;
-  h+='<span class="pl xl'+(c!=null?rvKls(t,c):'')+(j+1===X.k?' cur':'')+'" data-x="'+(j+1)+'">'+X.S[j]+'</span>'}
+  h+='<span class="pl xl'+(c!=null?rvKls(t,c):'')+(j+1===X.k?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(X.S[j])+'</span>'}
  return h;
 }
 /* captured pieces and material for the line position shown */

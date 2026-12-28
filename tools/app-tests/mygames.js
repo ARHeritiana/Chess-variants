@@ -9,7 +9,7 @@ const base=stub(),own={getElementById:()=>stub(),querySelectorAll:()=>[],fonts:u
 const doc=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:base[k],set:()=>true});
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout,clearTimeout,requestAnimationFrame:()=>0,console:{log:console.log,error:console.error,warn(){}},getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','players.js','online.js','analyser.js','gamestats.js'])
+for(const f of['i18n.js','fr-explain.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','players.js','online.js','analyser.js','gamestats.js'])
  vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 const ev=x=>vm.runInContext(x,c);let bad=0;
 const ok=(name,v,got)=>{console.log((v?'ok   ':'FAIL ')+name+(v||got===undefined?'':'  → '+JSON.stringify(got)));if(!v)bad++};

@@ -80,22 +80,22 @@ function xpPanel(){
  const P=xpPos(),I=xpInfo(),card=$x('xpN'),list=$x('xpList'),lb=$x('xpL'),cap=$x('xpCap');
  segSet('xpM',XP.m);
  /* the name card */
- if(XP.m!=='flat'){card.innerHTML='<b>'+MODES[XP.m].name+'</b><p>'+(XP.k?'No opening theory exists on this surface yet. The moves below are the built-in engine\'s choices for this position.':'No opening theory exists on this surface yet, so these are the built-in engine\'s choices for the first move. Tap one to play it.')+'</p>'}
+ if(XP.m!=='flat'){card.innerHTML='<b>'+tr(MODES[XP.m].name)+'</b><p>'+(XP.k?tr('No opening theory exists on this surface yet. The moves below are the built-in engine\'s choices for this position.'):tr('No opening theory exists on this surface yet, so these are the built-in engine\'s choices for the first move. Tap one to play it.'))+'</p>'}
  else if(I.named!=null){const n=xpName(I.named),note=openNote(n.name);
-  card.innerHTML='<div class="xph"><span class="xpe">'+n.eco+'</span><b>'+n.name+'</b></div>'+(note?'<p>'+note+'</p>':'')+(typeof opgButton==='function'?opgButton():'')+(!I.here?'<p class="xpo">Out of book: this position is not in the named lines, so the engine\'s moves are shown below.</p>':'')}
- else if(!XP.k)card.innerHTML='<b>Starting position</b><p>Play a move on the board, or pick one below, to see what it is called and the idea behind it.</p>';
- else card.innerHTML='<b>Unnamed position</b><p>'+(I.here?'This move order has no name of its own yet. Keep going to reach a named opening.':'Out of book: this position is not in the named lines. The engine\'s moves are below.')+'</p>';
+  card.innerHTML='<div class="xph"><span class="xpe">'+n.eco+'</span><b>'+I18N.opening(n.name)+'</b></div>'+(note?'<p>'+tr(note)+'</p>':'')+(typeof opgButton==='function'?opgButton():'')+(!I.here?'<p class="xpo">'+tr('Out of book: this position is not in the named lines, so the engine\'s moves are shown below.')+'</p>':'')}
+ else if(!XP.k)card.innerHTML='<b>'+tr('Starting position')+'</b><p>'+tr('Play a move on the board, or pick one below, to see what it is called and the idea behind it.')+'</p>';
+ else card.innerHTML='<b>'+tr('Unnamed position')+'</b><p>'+(I.here?tr('This move order has no name of its own yet. Keep going to reach a named opening.'):tr('Out of book: this position is not in the named lines. The engine\'s moves are below.'))+'</p>';
  /* the moves */
  const over_=!xpMoves().length;
- if(over_){lb.textContent='Moves';list.innerHTML='';cap.textContent=check(P,P.t==='w')?'Checkmate.':'Stalemate.';return}
+ if(over_){lb.textContent=tr('Moves');list.innerHTML='';cap.textContent=check(P,P.t==='w')?tr('Checkmate.'):tr('Stalemate.');return}
  if(I.inBook){
-  lb.textContent='Book moves';
+  lb.textContent=tr('Book moves');
   const L=xpMoves(),B=xpBook(),rows=I.node.k.map(([u,ck])=>{const g=B.get(ck),m=L.find(x=>xpUci(P,x)===u);return m&&{u,m,g}}).filter(Boolean).sort((a,b)=>b.g.n-a.g.n);
   list.innerHTML=rows.map(r=>{const nm=r.g.e>=0?xpName(r.g.e).name:xpBelow(r.g);
-   return '<button class="xpr" data-u="'+r.u+'"><b class="xpsan">'+xpNum(XP.k)+xpSan(P,r.m)+'</b><span class="xpnm">'+(nm||'')+'</span><span class="xpct">'+r.g.n+'</span></button>'}).join('');
-  cap.textContent='The number is how many named lines continue after the move; the most studied come first.';
+   return '<button class="xpr" data-u="'+r.u+'"><b class="xpsan">'+xpNum(XP.k)+I18N.san(xpSan(P,r.m))+'</b><span class="xpnm">'+(nm?I18N.opening(nm):'')+'</span><span class="xpct">'+r.g.n+'</span></button>'}).join('');
+  cap.textContent=tr('The number is how many named lines continue after the move; the most studied come first.');
   return}
- lb.textContent=XP.m==='flat'?'Engine\'s moves':'Engine\'s top moves';
+ lb.textContent=XP.m==='flat'?tr('Engine\'s moves'):tr('Engine\'s top moves');
  xpEngine(P);
 }
 /* the name most lines below a position lead to, for book moves that have no name of their own */
@@ -110,8 +110,8 @@ async function xpEngine(P){
  const key=XP.m+'|'+xpKey(P),list=$x('xpList'),cap=$x('xpCap'),L=xpMoves(),tok=++XP.tok;
  const show=(rows,done)=>{
   rows=rows.slice().sort((a,b)=>b.v-a.v).slice(0,XP_TOP);
-  list.innerHTML=rows.map(r=>'<button class="xpr" data-u="'+r.u+'"><b class="xpsan">'+xpNum(XP.k)+r.san+'</b><span class="xpnm"></span><span class="xpev">'+xpFmt(r.v,P)+'</span></button>').join('')+(done?'':'<div class="xpbar"><i style="width:'+Math.round(XP.ev[key+'#n']/L.length*100)+'%"></i></div>');
-  cap.textContent=done?'Evaluations are from White\'s side, in pawns, from a quick look by the built-in engine (deeper thinking can change them).':'The built-in engine is looking at each move…'};
+  list.innerHTML=rows.map(r=>'<button class="xpr" data-u="'+r.u+'"><b class="xpsan">'+xpNum(XP.k)+I18N.san(r.san)+'</b><span class="xpnm"></span><span class="xpev">'+xpFmt(r.v,P)+'</span></button>').join('')+(done?'':'<div class="xpbar"><i style="width:'+Math.round(XP.ev[key+'#n']/L.length*100)+'%"></i></div>');
+  cap.textContent=done?tr('Evaluations are from White\'s side, in pawns, from a quick look by the built-in engine (deeper thinking can change them).'):tr('The built-in engine is looking at each move…')};
  if(!XP.ev[key]&&!XP.k&&XP.m!=='flat'&&OPEN_DATA.eng&&OPEN_DATA.eng.pos[XP.m])
   XP.ev[key]=OPEN_DATA.eng.pos[XP.m].map(([u,v])=>{const m=L.find(x=>xpUci(P,x)===u);return m&&{u,v,san:xpSan(P,m)}}).filter(Boolean);
  if(XP.ev[key]&&XP.ev[key+'#n']==null){show(XP.ev[key],true);return}
@@ -159,8 +159,8 @@ function xpBoard(){
 }
 function xpList(){
  let h='';
- for(let j=0;j<XP.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===XP.k?' cur':'')+'" data-x="'+(j+1)+'">'+XP.S[j]+'</span>'}
- return h||'<span class="mt">Moves you try appear here.</span>';
+ for(let j=0;j<XP.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===XP.k?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(XP.S[j])+'</span>'}
+ return h||'<span class="mt">'+tr('Moves you try appear here.')+'</span>';
 }
 function xpStrip(){
  const caps_=[];for(let j=0;j<XP.k;j++){const P=XP.P[j],m=XP.M[j],q=m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx];if(q)caps_.push(q)}
@@ -171,7 +171,7 @@ function xpNavGo(d){xpGo(d==='f'?0:d==='p'?XP.k-1:d==='n'?XP.k+1:XP.M.length)}
 
 /* the menu entry: in the Learn tab when there is one, otherwise at the top of the Library */
 {const host=$x('p_learn')||$x('p_lib'),lb=document.createElement('div'),li=document.createElement('div');
- lb.className='lb';lb.textContent='Openings';li.className='list';li.innerHTML='<button id="xpOpen">Opening explorer</button>';
+ lb.className='lb';lb.textContent=tr('Openings');li.className='list';li.innerHTML='<button id="xpOpen">'+tr('Opening explorer')+'</button>';
  if(host.id==='p_learn'){host.appendChild(lb);host.appendChild(li)}else{host.insertBefore(li,host.firstChild);host.insertBefore(lb,li)}}
 $x('xpOpen').onclick=openExplorer;
 $x('xpX').onclick=closeExplorer;

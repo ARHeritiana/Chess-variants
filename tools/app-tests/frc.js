@@ -9,7 +9,7 @@ function app(){
  const doc=stub();doc.getElementById=()=>stub();doc.querySelectorAll=()=>[];doc.querySelector=()=>stub();doc.createElement=()=>stub();doc.addEventListener=()=>{};doc.documentElement=stub();doc.fonts=undefined;
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  return c;
 }
 const c=app(),ev=x=>vm.runInContext(x,c),J=x=>JSON.parse(ev('JSON.stringify('+x+')'));

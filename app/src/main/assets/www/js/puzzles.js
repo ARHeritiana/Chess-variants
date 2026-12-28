@@ -5,7 +5,7 @@
    Loaded after app.js, games.js and review.js and shares their globals. */
 const PZ={on:false,set:'flat',cur:null,P:[],M:[],i:0,k:0,sel:null,anim:null,side:'w',flip:false,busy:false,hint:0,failed:false,done:false,
  rated:false,arrow:null,mark:null,bad:null,sets:false,list:null,tok:0,lm:null,msg:'',solving:false};
-const PZSETS=[['flat','Classical'],['frc','Fischer random'],['cyl','Cylinder'],['bs','Bounce · sides'],['ba','Bounce · all'],['mine','My mistakes']];
+const PZSETS=[['flat',tr('Classical')],['frc',tr('Fischer random')],['cyl',tr('Cylinder')],['bs',tr('Bounce · sides')],['ba',tr('Bounce · all')],['mine',tr('My mistakes')]];
 const PZK='cos_pz',PZMK='cos_pzmine',PZMAX=200,DAY=864e5;
 const $p=id=>document.getElementById(id);
 let PZST={r:{},n:{},done:{},ok:{},set:'flat'};
@@ -44,11 +44,11 @@ function pzAllowed(){return !PZ.on&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(
 function pzSync(){
  const b=$p('pzOpen');if(!b)return;
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
- /* there is no puzzle set for Fischer random: only the player's own mistakes */
+  /* there is no puzzle set for Fischer random: only the player's own mistakes */
  const none=pzW()==='frc';b.disabled=none||!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
- b.innerHTML='<span>Puzzles</span><b class="sw">'+(none?'None for this board':pzRating(pzW()))+'</b>';
- $p('pzMineGo').innerHTML='<span>My mistakes</span><b class="sw'+(due?' on':'')+'">'+(due?due+' due':a.length?a.length+' saved':'None yet')+'</b>';
- $p('pzWhy').textContent=pzAllowed()?'':'Puzzles open between moves: finish the computer’s turn or the game on another device first.';
+ b.innerHTML='<span>'+tr('Puzzles')+'</span><b class="sw">'+(none?tr('None for this board'):pzRating(pzW()))+'</b>';
+ $p('pzMineGo').innerHTML='<span>'+tr('My mistakes')+'</span><b class="sw'+(due?' on':'')+'">'+(due?tr('{n} due',{n:due}):a.length?tr('{n} saved',{n:a.length}):tr('None yet'))+'</b>';
+ $p('pzWhy').textContent=pzAllowed()?'':tr('Puzzles open between moves: finish the computer’s turn or the game on another device first.');
 }
 async function pzOpen(set){
  if(!pzAllowed())return;
@@ -58,8 +58,8 @@ async function pzOpen(set){
  if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) or the repertoire */
  PZ.on=true;PZ.sets=false;PZ.flip=false;sel=null;HINT=null;
  document.body.classList.add('pzm');$p('pz').hidden=false;
- pzCard('<div class="pzh"><b>Loading puzzles…</b></div>');pzBtns();
- try{await pzData()}catch(e){if(PZ.on){pzCard('<div class="pzh"><b>The puzzles could not be loaded.</b><span class="dim">Close and try again.</span></div>')}return}
+ pzCard('<div class="pzh"><b>'+tr('Loading puzzles…')+'</b></div>');pzBtns();
+ try{await pzData()}catch(e){if(PZ.on){pzCard('<div class="pzh"><b>'+tr('The puzzles could not be loaded.')+'</b><span class="dim">'+tr('Close and try again.')+'</span></div>')}return}
  if(PZ.on)pzNext();
 }
 /* a set of positions handed over by another screen (the opening pages), solved in order and not counted in the rating;
@@ -90,24 +90,24 @@ function pzNext(){
  if(PZ.list){const L=PZ.list,n=L.items.length;L.i=PZ.cur&&L.items.includes(PZ.cur)?(L.items.indexOf(PZ.cur)+1)%n:0;pzLoad(L.items[L.i],'');return}
  if(PZST.set==='mine')return pzNextMine();
  const L=PZD[PZST.set]||[];
- if(!L.length){pzCard('<div class="pzh"><b>No puzzles for this surface yet.</b></div>');pzBtns();return}
+ if(!L.length){pzCard('<div class="pzh"><b>'+tr('No puzzles for this surface yet.')+'</b></div>');pzBtns();return}
  const done=new Set(PZST.done[PZST.set]||[]);let free=L.filter(p=>!done.has(p.id)),note='';
- if(!free.length){PZST.done[PZST.set]=[];pzSave();free=L;note='You have seen every puzzle on this surface, so they start again.'}
+ if(!free.length){PZST.done[PZST.set]=[];pzSave();free=L;note=tr('You have seen every puzzle on this surface, so they start again.')}
  const r=pzRating(PZST.set),c=free.slice().sort((a,b)=>Math.abs(a.rating-r)-Math.abs(b.rating-r)).slice(0,6);
  pzLoad(c[Math.random()*c.length|0],note);
 }
 function pzNextMine(force){
  const a=pzMineHere(),now=Date.now();
- if(!a.length){pzEmpty('<b>No mistakes saved yet.</b><span class="dim">When you review a game, your mistakes and blunders are kept here and come back as puzzles.</span>');return}
+ if(!a.length){pzEmpty('<b>'+tr('No mistakes saved yet.')+'</b><span class="dim">'+tr('When you review a game, your mistakes and blunders are kept here and come back as puzzles.')+'</span>');return}
  const due=a.filter(x=>x.due<=now).sort((x,y)=>x.due-y.due);
  if(!due.length&&!force){
   const nx=a.reduce((m,x)=>x.due<m.due?x:m,a[0]);
-  pzEmpty('<b>Nothing due right now.</b><span class="dim">'+a.length+' saved. The next one comes back '+pzWhen(nx.due)+'.</span>',true);return}
+  pzEmpty('<b>'+tr('Nothing due right now.')+'</b><span class="dim">'+tr('{n} saved. The next one comes back {when}.',{n:a.length,when:pzWhen(nx.due)})+'</span>',true);return}
  const it=due[0]||a.slice().sort((x,y)=>x.due-y.due)[0];
  pzLoad({id:it.id,m:it.m,fen:it.f,sol:[it.b],rating:0,mine:it},'');
 }
 function pzWhen(t){const d=new Date(t),td=new Date();const day=(x)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),n=Math.round((day(d)-day(td))/DAY);
- return n<=0?'later today':n===1?'tomorrow':'on '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+ return n<=0?tr('later today'):n===1?tr('tomorrow'):tr('on')+' '+d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'})}
 function pzEmpty(h,early){
  PZ.cur=null;PZ.P=[];PZ.done=true;PZ.arrow=PZ.mark=PZ.bad=null;
  pzCard('<div class="pzh">'+h+'</div>');pzBtns(early);draw();
@@ -117,7 +117,7 @@ function pzEmpty(h,early){
    PZ.cur.sol: the line in UCI. For a rated puzzle the first move is the opponent's (it sets the puzzle up) and the solver
    plays every second move after it; for a mistake the solver plays the one best move. */
 function pzLoad(p,note){
- const tok=++PZ.tok,P0=parseFEN(p.fen,p.m==='frc');if(!P0){pzCard('<div class="pzh"><b>This puzzle could not be read.</b></div>');return}
+ const tok=++PZ.tok,P0=parseFEN(p.fen,p.m==='frc');if(!P0){pzCard('<div class="pzh"><b>'+tr('This puzzle could not be read.')+'</b></div>');return}
  PZ.cur=p;PZ.P=[P0.s];PZ.M=[];PZ.k=0;PZ.i=0;PZ.sel=null;PZ.anim=null;PZ.hint=0;PZ.failed=false;PZ.done=false;PZ.rated=false;PZ.arrow=PZ.mark=PZ.bad=null;PZ.msg=note||'';PZ.solving=false;PZ.lm=null;
  PZ.side=p.mine?P0.s.t:(P0.s.t==='w'?'b':'w');
  if(p.mine){pzPrompt();pzBtns();draw();return}
@@ -226,28 +226,28 @@ function pzRetry(){if(PZ.cur)pzLoad(PZ.cur,'')}
 function pzCard(h){$p('pzC').innerHTML=h}
 function pzGoal(){
  const p=PZ.cur;if(!p)return'';
- if(p.mine)return'You played '+p.mine.ps+' here ('+(p.mine.g===5?'a blunder':'a mistake')+'). Find a better move.';
- if(p.goal&&/^m\d$/.test(p.goal))return p.goal==='m1'?'Checkmate in one move.':'Checkmate in '+p.goal[1]+' moves.';
- return p.sol.length>2?'Find the winning line.':'Find the winning move.';
+ if(p.mine)return(p.mine.g===5?tr('You played {mv} here (a blunder). Find a better move.',{mv:I18N.san(p.mine.ps)}):tr('You played {mv} here (a mistake). Find a better move.',{mv:I18N.san(p.mine.ps)}));
+ if(p.goal&&/^m\d$/.test(p.goal))return p.goal==='m1'?tr('Checkmate in one move.'):tr('Checkmate in {n} moves.',{n:p.goal[1]});
+ return p.sol.length>2?tr('Find the winning line.'):tr('Find the winning move.');
 }
 function pzPrompt(kind,d){
  const p=PZ.cur;if(!p)return;
- const who=PZ.side==='w'?'White':'Black',set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=MODES[p.m].name;
- const rt=p.free?'<span class="pzr"><small>Position</small>'+(PZ.list.i+1)+' of '+PZ.list.items.length+'</span>'
-  :p.mine?'<span class="pzr"><small>'+(p.mine.t?'Seen '+p.mine.t+'×':'New')+'</small>'+sur+'</span>'
-  :'<span class="pzr"><small>Your rating</small>'+pzRating(p.m)+(PZ.rated&&PZ.delta!=null?'<i class="'+(PZ.delta>=0?'up':'dn')+'">'+(PZ.delta>=0?'+':'−')+Math.abs(PZ.delta)+'</i>':'')+'</span>';
+ const who=PZ.side==='w'?tr('White'):tr('Black'),set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=tr(MODES[p.m].name);
+ const rt=p.free?'<span class="pzr"><small>Position</small>'+tr('{i} of {n}',{i:PZ.list.i+1,n:PZ.list.items.length})+'</span>'
+  :p.mine?'<span class="pzr"><small>'+(p.mine.t?tr('Seen {n}×',{n:p.mine.t}):tr('New'))+'</small>'+sur+'</span>'
+  :'<span class="pzr"><small>'+tr('Your rating')+'</small>'+pzRating(p.m)+(PZ.rated&&PZ.delta!=null?'<i class="'+(PZ.delta>=0?'up':'dn')+'">'+(PZ.delta>=0?'+':'−')+Math.abs(PZ.delta)+'</i>':'')+'</span>';
  let t='',sub='';
- if(PZ.busy&&!kind&&PZ.i===0&&!p.mine){t='Get ready';sub='Watch the move your opponent plays.'}
- else if(kind==='good'){t=PZ.msg==='also'?'Good move':'Correct';sub=PZ.msg==='also'?'Not the engine’s first choice, but just as good. Keep going.':'Keep going.'}
- else if(kind==='bad'){t='Not this move';sub='Try again, or tap Solution.'}
- else if(kind==='check'){t='Checking your move…';sub=''}
- else if(kind==='solved'){t=PZ.failed?'Done':PZ.hint?'Solved with a hint':'Solved';sub=p.mine?(PZ.failed?'It comes back tomorrow.':'Next time it comes back '+pzWhen(Date.now()+Math.max(1,(p.mine.iv||0)*2.5)*DAY-36e5)+'.'):(PZ.hint&&!PZ.failed?'Half credit for this one.':PZ.failed?'':'Well found.')}
- else if(kind==='showing'){t='Solution';sub='Watch the line.'}
- else if(kind==='shown'){t='Solution shown';sub=p.mine?'It comes back tomorrow.':'Tap Retry to play it yourself, or Next.'}
- else{t=who+' to move';sub=kind==='again'?'Not quite. '+pzGoal():pzGoal();if(PZ.hint)sub+=PZ.hint===1?' The highlighted piece moves.':''}
- if(p.free)pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span></div>'+rt+'</div><div class="pzs">'+PZ.list.title+' · from a real game rated about '+p.rating+'</div>');
+ if(PZ.busy&&!kind&&PZ.i===0&&!p.mine){t=tr('Get ready');sub=tr('Watch the move your opponent plays.')}
+ else if(kind==='good'){t=PZ.msg==='also'?tr('Good move'):tr('Correct');sub=PZ.msg==='also'?tr('Not the engine’s first choice, but just as good. Keep going.'):tr('Keep going.')}
+ else if(kind==='bad'){t=tr('Not this move');sub=tr('Try again, or tap Solution.')}
+ else if(kind==='check'){t=tr('Checking your move…');sub=''}
+ else if(kind==='solved'){t=PZ.failed?tr('Done'):PZ.hint?tr('Solved with a hint'):tr('Solved');sub=p.mine?(PZ.failed?tr('It comes back tomorrow.'):tr('Next time it comes back {when}.',{when:pzWhen(Date.now()+Math.max(1,(p.mine.iv||0)*2.5)*DAY-36e5)})):(PZ.hint&&!PZ.failed?tr('Half credit for this one.'):PZ.failed?'':tr('Well found.'))}
+ else if(kind==='showing'){t=tr('Solution');sub=tr('Watch the line.')}
+ else if(kind==='shown'){t=tr('Solution shown');sub=p.mine?tr('It comes back tomorrow.'):tr('Tap Retry to play it yourself, or Next.')}
+ else{t=tr('{side} to move',{side:who});sub=kind==='again'?tr('Not quite.')+' '+pzGoal():pzGoal();if(PZ.hint)sub+=PZ.hint===1?' '+tr('The highlighted piece moves.'):''}
+ if(p.free)pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span></div>'+rt+'</div><div class="pzs">'+PZ.list.title+' · '+tr('from a real game rated about {n}',{n:p.rating})+'</div>');
  else pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span>'+(PZ.msg&&PZ.msg!=='also'&&!kind?'<span class="dim">'+PZ.msg+'</span>':'')+'</div>'+rt+'</div>'+
-  '<div class="pzs">'+set+(p.mine?' · from your game on '+new Date(p.mine.d).toLocaleDateString(undefined,{day:'numeric',month:'short'}):' · puzzle rated '+p.rating)+'</div>');
+  '<div class="pzs">'+set+(p.mine?' · '+tr('from your game on')+' '+new Date(p.mine.d).toLocaleDateString(I18N.locale,{day:'numeric',month:'short'}):' · '+tr('puzzle rated {n}',{n:p.rating}))+'</div>');
 }
 function pzBtns(early){
  const live=!!PZ.cur&&!PZ.sets,my=pzMyTurn();
@@ -256,15 +256,15 @@ function pzBtns(early){
  $p('pzRetry').disabled=!live||PZ.busy||PZ.solving||(PZ.i<=(PZ.cur&&PZ.cur.mine?0:1)&&!PZ.done&&!PZ.failed);
  $p('pzSol').disabled=!live||PZ.done||PZ.solving||PZ.busy&&!PZ.failed;
  const nx=$p('pzNext');nx.disabled=PZ.sets||PZ.solving||(!PZ.cur&&!early&&PZST.set!=='mine');
- nx.textContent=early&&!PZ.cur?'Practise now':'Next ▶';nx.classList.toggle('main',PZ.done||!!early);
+ nx.textContent=early&&!PZ.cur?tr('Practise now'):tr('Next ▶');nx.classList.toggle('main',PZ.done||!!early);
  nx.onclick=()=>{if(early&&!PZ.cur)pzNextMine(true);else pzNext()};
- $p('pzSet').textContent=PZ.list?'Opening':PZ.sets?'Back':'Change set';
+ $p('pzSet').textContent=PZ.list?tr('Opening'):PZ.sets?tr('Back'):tr('Change set');
  if(PZ.sets)pzList();
 }
 function pzList(){
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
  $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()&&k!=='frc'||k==='mine').map(([k,n])=>{
-  const c=k==='mine'?(due?due+' due · ':'')+a.length+' saved':(PZD&&PZD[k]?PZD[k].length:0)+' puzzles · rating '+pzRating(k);
+  const c=k==='mine'?(due?tr('{n} due',{n:due})+' · ':'')+tr('{n} saved',{n:a.length}):tr('{n} puzzles · rating {r}',{n:PZD&&PZD[k]?PZD[k].length:0,r:pzRating(k)});
   return '<button class="pzo'+(k===PZST.set?' on':'')+'" data-k="'+k+'"><b>'+n+'</b><small>'+c+'</small></button>'}).join('');
 }
 $p('pzL').onclick=e=>{const b=e.target.closest('.pzo');if(!b)return;PZST.set=b.dataset.k;pzSave();PZ.sets=false;pzNext()};

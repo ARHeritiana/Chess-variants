@@ -6,7 +6,7 @@
    Loaded after app.js (legal, apply) and explain.js (material, captures played out). */
 const Marks=(()=>{
  /* name, colour, plural, badge symbol: the same shape as review.js's grades */
- const KIND={brilliant:['Brilliant','#12a594','Brilliant moves','!!'],great:['Great','#4f7fd1','Great moves','!'],forced:['Forced','#7d868f','Forced moves','\u25A1']};
+ const KIND={brilliant:[tr('Brilliant'),'#12a594',tr('Brilliant moves'),'!!'],great:[tr('Great'),'#4f7fd1',tr('Great moves'),'!'],forced:[tr('Forced'),'#7d868f',tr('Forced moves'),'\u25A1']};
  const GAP=10,/* win chance in points by which every other move must fall short for "Great" */
   MANY=5;/* and there must be at least this many legal moves */
  const promotes=(P,m)=>P.b[m.fy*8+m.fx].toLowerCase()==='p'&&(m.ty===0||m.ty===7);
