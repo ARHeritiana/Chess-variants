@@ -354,6 +354,9 @@ final class LanLink {
 
     /* ───────── helpers ───────── */
 
+    /** true for an address of the app's own pages, the only ones its WebView may load. */
+    static boolean ownPage(String host, String url) { return url != null && url.startsWith("https://" + host + "/www/"); }
+
     static String mime(String path) {
         return path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8"
             : path.endsWith(".js") ? "application/javascript; charset=utf-8" : path.endsWith(".wasm") ? "application/wasm"

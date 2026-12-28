@@ -84,7 +84,13 @@ const I18N=(()=>{
   h.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v&&b.dataset.v!==choice)set(b.dataset.v)});
  }
  /* 'auto', 'en' or 'fr' */
- function set(v){try{v==='auto'?localStorage.removeItem(KEY):localStorage.setItem(KEY,v)}catch(e){}location.reload()}
+ /* The page starts again in the new language, on Settings (start.js). In the Android app the app itself loads it
+    (MainActivity.reload): Android's WebView may refuse a reload that the page asks for itself. */
+ function set(v){
+  try{v==='auto'?localStorage.removeItem(KEY):localStorage.setItem(KEY,v);localStorage.setItem('cos_back','set')}catch(e){}
+  const N=typeof NativeApp==='object'&&NativeApp;
+  if(N&&typeof N.reload==='function'){try{N.lanLeave()}catch(e){}N.reload()}else location.reload();
+ }
  try{if(typeof document==='object'&&document.addEventListener)document.addEventListener('DOMContentLoaded',page)}catch(e){}
  return{
   lang,choice,fr,
