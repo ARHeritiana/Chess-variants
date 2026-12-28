@@ -24,6 +24,10 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
   (huggingface.co/hexgrad/Kokoro-82M, Apache-2.0), rendered with kokoro-onnx (github.com/thewh1teagle/kokoro-onnx, MIT)
   by tools/voice/render.py. Only the audio is shipped; no model or phonemizer is in the APK. The French voice, ff_siwis,
   was trained on the SIWIS French speech database (datashare.ed.ac.uk/handle/10283/2353), released under CC BY 4.0.
+- French voices Jessica and Pierre, recordings in www/voice/upmc_jessica/ and www/voice/upmc_pierre/: spoken by the two
+  speakers of the Piper voice fr_FR-upmc-medium (huggingface.co/rhasspy/piper-voices), trained on the UPMC French
+  recordings (github.com/marytts/upmc-pierre-data), released under CC BY-SA 4.0. These clips are shared under the same
+  licence, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0/). Each folder holds this credit in LICENSE.txt.
 - Live Kokoro voice (a test, Settings > Voice > Kokoro > Live voice): not in the APK but downloaded on request from the
   pre-release kokoro-live-1 (tools/voice/live-pack.py): the Kokoro-82M int8 model and voices as exported by kokoro-onnx
   (Apache-2.0 / MIT), the English lexicons and token list of sherpa-onnx's Kokoro package (github.com/k2-fsa/sherpa-onnx,

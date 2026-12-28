@@ -24,10 +24,77 @@ const I18N=(()=>{
   'Exchange':'échange','Fianchetto Variation':'variante du fianchetto','Two Knights Variation':'variante des deux cavaliers','Two Knights Defense':'défense des deux cavaliers',
   'Four Knights Variation':'variante des quatre cavaliers','Berlin Defense':'défense berlinoise','King\'s Knight Variation':'variante du cavalier roi','Dragon Variation':'variante du Dragon',
   'Modern Attack':'attaque moderne','English Attack':'attaque anglaise','Classical Attack':'attaque classique','Main Variation':'variante principale','Scotch Gambit':'gambit écossais','Fool\'s Mate':'mat du lion','Scholar\'s Mate':'coup du berger'};
+ /* The rest of the names, built from their parts. Adjectives are [masculine, feminine]; `after` ones close the French
+    name ("variante Bernstein fermée"), the others follow the noun ("attaque polonaise"). Names of people and places stay.
+    A part holding an English word that is not listed here is left as it is, rather than half translated. */
+ const ORIGIN={Polish:['polonais','polonaise'],Dutch:['hollandais','hollandaise'],English:['anglais','anglaise'],French:['français','française'],
+  Sicilian:['sicilien','sicilienne'],Spanish:['espagnol','espagnole'],Italian:['italien','italienne'],Russian:['russe','russe'],Hungarian:['hongrois','hongroise'],
+  Chinese:['chinois','chinoise'],Indian:['indien','indienne'],Scandinavian:['scandinave','scandinave'],Norwegian:['norvégien','norvégienne'],
+  Mexican:['mexicain','mexicaine'],Argentine:['argentin','argentine'],Swiss:['suisse','suisse'],Scotch:['écossais','écossaise'],Berlin:['berlinois','berlinoise'],
+  Vienna:['viennois','viennoise'],Austrian:['autrichien','autrichienne'],Catalan:['catalan','catalane'],Slav:['slave','slave'],
+  Portuguese:['portugais','portugaise'],German:['allemand','allemande'],American:['américain','américaine'],Lithuanian:['lituanien','lituanienne'],
+  Baltic:['balte','balte'],Czech:['tchèque','tchèque'],Yugoslav:['yougoslave','yougoslave'],Ukrainian:['ukrainien','ukrainienne'],Siberian:['sibérien','sibérienne']};
+ const AFTER={Modern:['moderne','moderne'],Classical:['classique','classique'],Closed:['fermé','fermée'],Open:['ouvert','ouverte'],Symmetrical:['symétrique','symétrique'],
+  Old:['ancien','ancienne'],Traditional:['traditionnel','traditionnelle'],Accelerated:['accéléré','accélérée'],Normal:['normal','normale'],Flexible:['flexible','flexible'],
+  Quiet:['tranquille','tranquille'],Sharp:['tranchant','tranchante'],Short:['court','courte'],Long:['long','longue'],Improved:['amélioré','améliorée'],
+  Standard:['standard','standard'],Delayed:['différé','différée'],Deferred:['différé','différée'],Reversed:['inversé','inversée'],Accepted:['accepté','acceptée'],
+  Declined:['refusé','refusée'],Central:['central','centrale'],Immediate:['immédiat','immédiate']};
+ /* whole phrases, said the French way: [words, feminine] for a noun; after a kind they read "variante des deux cavaliers" */
+ const PHRASE={'Two Knights':'des deux cavaliers','Three Knights':'des trois cavaliers','Four Knights':'des quatre cavaliers','Two Pawns':'des deux pions',
+  'Three Pawns':'des trois pions','Three Pawn':'des trois pions','Four Pawns':'des quatre pions','Six Pawns':'des six pions','Poisoned Pawn':'du pion empoisonné',
+  'King\u2019s Knight':'du cavalier roi','Queen\u2019s Knight':'du cavalier dame','King\u2019s Bishop':'du fou roi','Exchange':'d\u2019échange','Advance':'d\u2019avance',
+  'Fianchetto':'du fianchetto','Double Fianchetto':'du double fianchetto','Queen Fianchetto':'du fianchetto dame','Queenside Fianchetto':'du fianchetto à l\u2019aile dame',
+  'Bishop\u2019s':'du fou','London':'de Londres','Paris':'de Paris','Moscow':'de Moscou','Warsaw':'de Varsovie','Center':'du centre','Wing':'de l\u2019aile','Endgame':'de la finale','King\u2019s Indian':['est-indien','est-indienne'],'Queen\u2019s Indian':['ouest-indien','ouest-indienne'],
+  'Old Indian':['vieille-indienne','vieille-indienne']};
+ const NOUN={Counterattack:['contre-attaque',1],Invitation:['invitation',1],Transfer:['transfert',0],Hybrid:['hybride',0],'Move Order':['ordre de coups',0]};
+ const SACRIFICE={Bishop:'du fou',Knight:'du cavalier',Pawn:'de pion','Double Pawn':'de deux pions','Delayed Bishop':'du fou différé'};
+ const KINDS={Variation:['variante',1],Attack:['attaque',1],Defense:['défense',1],Gambit:['gambit',0],Countergambit:['contre-gambit',0],System:['système',0],Line:['ligne',1],Formation:['formation',1],Opening:['ouverture',1],Trap:['piège',0]};
+ const ENGLISH=/^(with|and|of|the|.*['\u2019]s|Attack|Defense|Gambit|Pawns?|Knights?|Bishop|King|Queen|Queenside|Kingside|Center|Central|Wing|Exchange|Sacrifice|Invitation|Two|Three|Four|Six|Double|Full|New|Main|Poisoned|Fianchetto|Endgame|Advance|Early|Check|Swap|Walk|Tour|Return|Grab|Push|Pass|Storm|Storming|Clamp|Head|March|Castling|Retreat|Extended|Small|Big|Wayward|Holding|Fully|Rooks|Bouncing|Prickly|Drunken|Duck|Lesser|Rare|Development|Deviations|Offer|Break|Line|Wall|Whip|Monster|Move|Order|System|Variations?|Defenses|West|East|Cheese|Defensive|Beginner|Arctic|Cavalry|Mustang|Penguin|Porcupine|Snake|Hippopotamus|Shy|Crab|Hay|Meadow|Hawk|Snail|Cormorant|Lizard|Mosquito|Unicorn|Wind|Woodchuck|Squirrel|Elbow|Shuffle|Wuss|Correspondence|Refutation|Falcon|Paleface|Raptor|Edge|Aged|Potato|Walrus|Clam|Corkscrew|Liver|Jaw|Claw|Lion|Hillbilly|Scorpion|Apocalypse|Goblin|Whale|Folly|Trap|Gambits|Accepted|Declined|First|Second|Third|Slow|Wild|Forcing|Moody|Compromised|Original|Forgotten|Primitive|Dynamic|Fluid|Symmetric|Transpositional|Inner|Positional|Provincial|Mad|Dog|Toilet|Fingerslip|Outflank|Battery|Flank|Counterthrust|Blockade|Chameleon|Cook|Burn)$/;
+ const PREFIX={Anglo:'anglo',Franco:'franco',Nimzo:'nimzo',Batavo:'batavo',Neo:'néo',Semi:'semi',Pseudo:'pseudo',Anti:'anti',Ultra:'ultra'},COMPOUND=/^(Anglo|Franco|Nimzo|Batavo|Neo|Semi|Pseudo|Anti|Ultra)-(.+)$/;
+ /* the words after the kind: "Reversed Modern" + défense -> "moderne inversée"; null when a word is not known */
+ function qualify(x,f){
+  if(!x)return'';
+  if(PHRASE[x])return Array.isArray(PHRASE[x])?PHRASE[x][f]:PHRASE[x];
+  const first=[],names=[],last=[],words=x.split(' ');let m;
+  for(let i=0;i<words.length;i++){
+   const two=words[i]+' '+(words[i+1]||''),w=words[i];
+   if(PHRASE[two]&&words[i+1]){const v=PHRASE[two];first.push(Array.isArray(v)?v[f]:v);i++}
+   else if(ORIGIN[w])first.push(ORIGIN[w][f]);
+   else if(AFTER[w])last.unshift(AFTER[w][f]);
+   else if(/^[KQRBN][a-h]?[1-8]?x?[a-h][1-8]$/.test(w))names.push(san(w));/* a move in a name */
+   else if((m=COMPOUND.exec(w))&&(ORIGIN[m[2]]||AFTER[m[2]]))(ORIGIN[m[2]]?first:last).push(PREFIX[m[1]]+'-'+(ORIGIN[m[2]]||AFTER[m[2]])[f]);
+   else if(PHRASE[w]&&words.length>1)first.push(Array.isArray(PHRASE[w])?PHRASE[w][f]:PHRASE[w]);
+   else if(ENGLISH.test(w.replace(/\u2019s$/,''))&&!/^(Anti|Neo|Pseudo|Semi)-/.test(w))return null;
+   else if(w.includes('-')&&!/-[a-h1-8]/.test(w)&&w.split('-').some(x=>ORIGIN[x]||AFTER[x]||ENGLISH.test(x)))return null;
+   else names.push(w.replace(/\u2019s$/,''));
+  }
+  return[...first,...names,...last].join(' ');
+ }
  function part(p){
+  if(typeof PART_FR!=='undefined'&&Object.prototype.hasOwnProperty.call(PART_FR,p))return PART_FR[p];
   if(WORD[p])return WORD[p];
-  const m=/^(.+) (Variation|Attack|Defense|Gambit|Countergambit|System|Line|Formation|Opening|Trap)( Accepted| Declined)?$/.exec(p);
-  return m?KIND[m[2]]+' '+m[1].replace(/['’]s$/,'')+(m[3]?m[3]===' Accepted'?' (acceptée)':' (refusée)':''):p;
+  const q=p.replace(/'/g,'\u2019');let m;
+  if((m=/^with (.+)$/.exec(q)))return/^[KQRBNa-h0-9x+ .]+( and [KQRBNa-h0-9x+.]+)*$/.test(m[1])?'avec '+san(m[1]).replace(/ and /g,' et '):p;
+  const end=(a,f)=>a+(f?'e':'');
+  if((m=/^(.+) (Variation|Attack|Defense|Gambit|Countergambit|System|Line|Formation|Opening|Trap)( Accepted| Declined| Deferred)?$/.exec(q))){
+   const[k,f]=KINDS[m[2]],x=qualify(m[1],f);
+   if(x!==null)return k+' '+x+(m[3]===' Deferred'?' '+end('différé',f):m[3]?' ('+end(m[3]===' Accepted'?'accepté':'refusé',f)+')':'');
+   return p;
+  }
+  if((m=/^(.+) Sacrifice$/.exec(q))){
+   if(SACRIFICE[m[1]])return'sacrifice '+SACRIFICE[m[1]];
+   const x=qualify(m[1],0);return x===null?p:'sacrifice '+x;
+  }
+  if((m=/^(.+) (Counterattack|Invitation|Transfer|Hybrid|Move Order)( Accepted| Declined)?$/.exec(q))){
+   const[k,f]=NOUN[m[2]],x=qualify(m[1],f);
+   return x===null?p:k+' '+x+(m[3]?' ('+end(m[3]===' Accepted'?'accepté':'refusé',f)+')':'');
+  }
+  if((m=/^(.+) (Deferred|Accepted|Declined)$/.exec(q))){
+   const t=part(m[1].replace(/\u2019/g,'\'')),f=/^(variante|attaque|défense|ligne|formation|ouverture)\b/.test(t)?1:0;
+   return t===m[1].replace(/\u2019/g,'\'')&&ENGLISH.test(m[1].split(' ').pop())?p:t+' '+end(AFTER[m[2]][0],f);
+  }
+  if((m=/^Reversed (.+)$/.exec(q))){const he=/^(Dragon|Rat)$/.test(m[1]),x=qualify(m[1],he?0:1);return x===null?p:x+(he?' inversé':' inversée')}
+  return p;
  }
  function opening(name){
   if(!fr||!name)return name;

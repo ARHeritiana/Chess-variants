@@ -1,6 +1,7 @@
 /* Spoken commentary (Settings > Voice). Off by default: nothing is spoken until a voice is chosen.
    - Kokoro: short remarks recorded once with Kokoro-82M (tools/voice/render.py) and shipped as clips in voice/<voice>/
-     (Opus, about 0.7 MB per voice). In French, the one French voice (ff_siwis), with the remarks of fr-voice.js. No model runs on the phone, so a remark starts at once and works offline.
+     (Opus, about 0.7 MB per voice). In French, the speakers and remarks of fr-voice.js: Siwis (Kokoro), Jessica and
+     Pierre (Piper's UPMC voice, CC BY-SA 4.0). No model runs on the phone, so a remark starts at once and works offline.
      A move is spoken by joining clips: "knight takes" + "f7" + "check".
      Live voice (a test, Settings > Voice > Kokoro): Kokoro itself runs on the phone (LiveVoice.java, after a one-time
      download of about 80 MB), so the review's whole comments are read in the Kokoro voice, as the phone voice reads
@@ -43,14 +44,15 @@ const Voice=(()=>{
  const NB=window.NativeApp,
   get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},
   put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
- const NAMES=Object.entries(VBANK.voices),
+ /* the speakers: the English ones, or in French the French ones, each choice kept on its own */
+ const NAMES=Object.entries(I18N.fr?VBANK_FR.voices:VBANK.voices),NAME_KEY=I18N.fr?'cos_vname_fr':'cos_vname',
   RATES=[['0.85','Slower'],['1','Normal'],['1.15','Faster'],['1.3','Fastest']],
   VOLS=[['0.45','Low'],['0.75','Medium'],['1','Full']],
   LEVELS=[['0','Key moments'],['1','Normal'],['2','Chatty']];
  const pick1=(list,v,d)=>list.some(x=>x[0]===v)?v:d;
  const V={
   mode:pick1([['off'],['kokoro'],['phone']],get('cos_voice','off'),'off'),
-  name:pick1(NAMES,get('cos_vname','af_heart'),'af_heart'),
+  name:pick1(NAMES,get(NAME_KEY,NAMES[0][0]),I18N.fr?'ff_siwis':'af_heart'),
   rev:get('cos_vrev','1')!=='0',      // speak in game review
   game:get('cos_vgame','1')!=='0',    // speak in games against the computer
   rate:pick1(RATES,get('cos_vrate','1'),'1'),
@@ -91,8 +93,7 @@ const Voice=(()=>{
 
  /* ── playing: an <audio> element per clip (speed without a pitch change), or Web Audio if this WebView cannot ── */
  const P={tok:0,prio:0,tm:0,cur:null,next:null,wa:false,el:new Map(),buf:new Map(),until:0};
- /* Kokoro has one French voice; the five speakers to choose from are English ones */
- const url=id=>'voice/'+(I18N.fr?VBANK_FR.voice:V.name)+'/'+id+'.ogg';
+ const url=id=>'voice/'+V.name+'/'+id+'.ogg';
  function el(id){
   const u=url(id);let a=P.el.get(u);
   if(!a){a=new Audio();a.preload='auto';a.src=u;P.el.set(u,a);if(P.el.size>60)P.el.delete(P.el.keys().next().value)}
@@ -330,7 +331,7 @@ const Voice=(()=>{
   V,LV,NAMES,RATES,VOLS,LEVELS,active,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,ahead,liveOn,
   onChange(f){ui=f},
   setMode(m){set('mode','cos_voice',m);V.err='';stop();ui()},
-  setName(n){set('name','cos_vname',n);P.el.clear();P.buf.clear();stop();ui()},
+  setName(n){set('name',NAME_KEY,n);P.el.clear();P.buf.clear();stop();ui()},
   setRev(on){set('rev','cos_vrev',on);if(!on)stop();ui()},
   setGame(on){set('game','cos_vgame',on);if(!on)stop();ui()},
   setRate(v){set('rate','cos_vrate',v);ui()},
@@ -355,9 +356,8 @@ const Voice=(()=>{
    const V=Voice.V,on=V.mode!=='off';
    segSet('vo',V.mode,v=>v==='phone'&&!Voice.hasPhone());
    $v('vok').hidden=V.mode!=='kokoro';$v('voa').hidden=!on;$v('voo').hidden=!on;
-   const who=$v('vov').parentElement;if(I18N.fr&&who)who.hidden=true;/* one French voice: nothing to choose */
    segSet('vov',V.name);segSet('volv',V.lv);segSet('vor',V.rate);segSet('vovo',V.vol);
-   $v('vomsg').textContent=V.err||(V.mode==='kokoro'?tr('Recorded with Kokoro, a natural English voice. Built in and works offline.')
+   $v('vomsg').textContent=V.err||(V.mode==='kokoro'?(I18N.fr?tr('Recorded voices, built in, offline. Siwis: Kokoro (SIWIS data, CC BY 4.0). Jessica and Pierre: Piper (UPMC data, CC BY-SA 4.0).'):'Recorded with Kokoro, a natural English voice. Built in and works offline.')
     :V.mode==='phone'?tr('Uses this phone’s own speech engine (Android settings, Text-to-speech).'):'');
    swr($v('voe'),tr('Speak in game review'),tr(V.rev?'On':'Off'),V.rev);
    swr($v('vog'),tr('Speak in games against the computer'),tr(V.game?'On':'Off'),V.game);

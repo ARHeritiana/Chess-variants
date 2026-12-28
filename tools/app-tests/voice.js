@@ -239,5 +239,8 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  ok(r.length>3&&r.every(u=>u.startsWith('voice/ff_siwis/')&&fs.existsSync(WWW+u)),'French review: every clip exists in the French voice ('+r.length+')');
  const h=e4("Voice._hint({en:'Your knight on f3 is attacked and not defended enough.',text:'Votre cavalier en f3 est attaqué et mal défendu.'})");
  ok(h.ids.join(' ')==='co_hang_n-0 sq-f3 co_hang2-0'&&h.ids.every(i=>fs.existsSync(WWW+'voice/ff_siwis/'+i+'.ogg')),'French coach hint: its recording');
+ ok(els.vov.kids.map(b=>b.textContent).join()==='Siwis,Jessica,Pierre','French speakers, by their own names: '+els.vov.kids.map(b=>b.textContent));
+ press('vov','upmc_pierre');const q=run();
+ ok(/^voice\/upmc_pierre\/sample-/.test(q[0]||'')&&store.cos_vname_fr==='upmc_pierre'&&store.cos_vname==='bm_george','a French speaker is heard and kept, the English choice untouched ('+q[0]+')');
 }
 console.log(fails?fails+' failed':'all voice tests passed');process.exitCode=fails?1:0;

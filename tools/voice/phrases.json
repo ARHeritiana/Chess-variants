@@ -298,7 +298,11 @@
   }
  },
  "fr": {
-  "voice": "ff_siwis",
+  "voices": {
+   "ff_siwis": "Siwis",
+   "upmc_jessica": "Jessica",
+   "upmc_pierre": "Pierre"
+  },
   "lines": {
    "sample": [
     "Bonjour. Je commenterai vos parties.",
