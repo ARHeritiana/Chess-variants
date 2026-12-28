@@ -319,8 +319,6 @@ function pzHarvest(){
  }
  if(add){pzMineW(a);pzSync()}
 }
-/* the menu entry lives at the top of the Learn tab when the app has one, otherwise under Play */
-{const L=document.getElementById('p_learn'),S=document.getElementById('pzSec');if(L&&S)L.insertBefore(S,L.firstChild)}
 /* opening a lesson or drill (learn.js) or the opening explorer (explore.js) closes the puzzles first, as opening the puzzles closes a lesson */
 if(typeof lnOpen==='function'){const lo=lnOpen;lnOpen=function(){if(PZ.on)pzClose();return lo.apply(this,arguments)}}
 if(typeof openExplorer==='function'){const xo=openExplorer;openExplorer=function(){if(PZ.on)pzClose();return xo.apply(this,arguments)};const b=document.getElementById('xpOpen');if(b)b.onclick=openExplorer}

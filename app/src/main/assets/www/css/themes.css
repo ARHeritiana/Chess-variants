@@ -49,20 +49,6 @@ html[data-sheet=top] .tabs{margin-right:0}
 html[data-sheet=top] #menu{padding-top:calc(58px + env(safe-area-inset-top,0px))}
 html[data-sheet=top] #menu .tabs{margin-top:0}
 
-/* ───────── TAB STYLES ───────── */
-html[data-tabs=seg]{--tabon:var(--fg)}
-html[data-tabs=seg] .tabs{background:var(--bg);padding:4px;border-radius:calc(var(--rb) + 4px)}
-html[data-tabs=seg] .tabs .ind{top:4px;bottom:4px;background:var(--card);border-radius:var(--rb);box-shadow:var(--sh)}
-html[data-tabs=under]{--tabon:var(--fg)}
-html[data-tabs=under] .tabs{gap:0;border-bottom:var(--bw) solid var(--line)}
-html[data-tabs=under] .tabs .ind{bottom:-1px;height:3px;background:var(--accent);border-radius:3px 3px 0 0}
-html[data-tabs=fill]{--tabon:var(--onacc)}
-html[data-tabs=fill] .tabs{background:var(--bg);padding:4px;border-radius:calc(var(--rb) + 4px)}
-html[data-tabs=fill] .tabs .ind{top:4px;bottom:4px;background:var(--accent);border-radius:var(--rb);box-shadow:0 3px 0 var(--acc2)}
-html[data-tabs=box]{--tabon:var(--accent)}
-html[data-tabs=box] .tabs{padding:3px;border:var(--bw) solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--rb)}
-html[data-tabs=box] .tabs .ind{top:3px;bottom:3px;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid var(--accent);box-shadow:0 0 12px var(--glow);border-radius:calc(var(--rb)*.7)}
-
 /* ───────── TOOLBAR STYLES ───────── */
 html[data-tb=dock] .tb{padding:6px;border-radius:calc(var(--r)*1.3);border:var(--bw) solid var(--line);box-shadow:var(--sh);
   background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
@@ -101,15 +87,9 @@ html[data-theme=modern] .clk,html[data-theme=modern] .ml{font-family:var(--fm)}
 html[data-theme=neon] canvas{box-shadow:0 0 0 1px var(--accent),0 0 28px var(--glow)}
 html[data-theme=neon] #st{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border-radius:0;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-size:13px;padding:4px 18px}
 html[data-theme=neon] #st.mate{color:#fff;background:#ff2d95}
-html[data-theme=neon] :is(.strip,.ml,details.dd,#menu,.res){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+html[data-theme=neon] :is(.strip,.ml,details.dd,#menu,#tabs,.res){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 html[data-theme=neon] #menu{background:linear-gradient(color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/40px 100%,var(--card)}
 html[data-theme=neon] .clk{color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:transparent;text-shadow:0 0 8px var(--glow)}
 html[data-theme=neon] .clk.act{background:var(--accent);color:var(--onacc);text-shadow:none}
 html[data-theme=neon] .ml .pl.cur{box-shadow:0 0 10px var(--glow)}
 
-/* tab labels: keep on one line, tuned for wide uppercase faces */
-.tabs button{white-space:nowrap}
-html[data-theme=neon] .tabs button{font-family:var(--fu);font-size:clamp(9px,3vw,13.5px);letter-spacing:.03em}
-@supports (font-size:1cqi){html[data-theme=neon] .tabs button{font-size:clamp(9px,calc(4.9cqi - 2.2px),13.5px)}}
-/* tab/accent text must win over the per-style accent-button rules */
-html[data-tabs] .tabs button.on{--bcl:var(--tabon,var(--fg));--bbg:transparent;--bsh:none;background:transparent}

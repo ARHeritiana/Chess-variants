@@ -568,9 +568,10 @@ function rvAdvHTML(r,P,ply){
  let h='';
  if(RV.wdl){/* the engine's win / draw / loss odds, White's view */
   const a=top&&top.wdl?(w?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]]):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
-  h+='<div class="awdl">'+(p?'<i class="aw" style="width:'+p[0]+'%"></i><i class="ad" style="width:'+p[1]+'%"></i><i class="ab" style="width:'+p[2]+'%"></i>':'')+'</div>'+
-   '<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
+  /* the bar itself is above the board: here only the three figures */
+  h+='<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
  }
+ h+='<div class="abars">Bars beside the board: material on the left, position on the right.</div>';
  h+='<div class="adl"><span>Best lines</span><span>'+(top?'depth '+top.depth:'analysing\u2026')+'</span></div>';
  for(let i=0;i<3;i++){const x=L[i];
   if(!x){h+='<div class="aln none"><b class="alv">\u2013</b><span></span></div>';continue}

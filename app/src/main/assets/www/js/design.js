@@ -6,6 +6,8 @@
    Loaded before app.js; everything here is optional for the other scripts (they check typeof first). */
 const ICO_P={
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
  x:'<path d="M18 6L6 18M6 6l12 12"/>',
  play:'<path d="M7 4.5l12 7.5-12 7.5z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
@@ -58,8 +60,8 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
-const ICO_ONLY={mn:'menu',mx:'x'};
-const ICO_TAB={new:'play',game:'crown',learn:'cap',lib:'book',set:'sliders'};
+const ICO_ONLY={mn:'more',mx:'x',bk:'back'};
+const ICO_TAB={new:'play',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};
 const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
 function icoPut(el,n){
  if(!el||!n||!ICO_P[n])return;
@@ -76,7 +78,6 @@ function icoAll(){
  document.querySelectorAll('#lnL>button').forEach(b=>icoPut(b,'book'));
  document.querySelectorAll('#lnTr>button').forEach(b=>icoPut(b,'alert'));
  document.querySelectorAll('#lnD>button,#lnV>button').forEach(b=>icoPut(b,'target'));
- document.querySelectorAll('#hl button[data-a="d"]').forEach(b=>{if(!b.querySelector('.ico'))b.innerHTML=ico('trash')});
 }
 let icoQ=0;
 if(typeof MutationObserver==='function'&&typeof requestAnimationFrame==='function'&&document.body){

@@ -33,7 +33,7 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
  const solve=async()=>{while(!ev('PZ.done')){await until('PZ.done||(!PZ.busy&&pzPos().t===PZ.side)');if(ev('PZ.done'))break;await play(ev('PZ.cur.sol[PZ.i]'))}};
  ev("localStorage.clear();vsAI=false;newGame()");await play('e2e4');const g0=ev('fen()+"|"+mode+"|"+sans.join()');
  ev("openMenu('new')");ok(/Puzzles/.test(ev("document.getElementById('pzOpen').textContent")),'menu has Puzzles');
- ok(ev("(document.getElementById('pzSec').parentNode.id==='p_learn')===!!document.getElementById('p_learn')"),'Puzzles sits in the Learn tab when the app has one');
+ ok(ev("document.getElementById('pzSec').parentNode.id")==='p_pz','Puzzles has its own tab');
  click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');
  ok(ev("!document.getElementById('pz').hidden&&document.body.classList.contains('pzm')&&!document.getElementById('menu').classList.contains('open')"),'puzzle panel open, menu closed');
  ok(ev('PZ.i===1&&pzPos().t===PZ.side'),'the opponent\'s first move is played, solver to move');

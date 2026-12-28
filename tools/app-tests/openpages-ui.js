@@ -24,14 +24,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   }});
  const w=dom.window,ev=x=>w.eval(x);
  const until=async(x,ms=20000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>ms)throw new Error('timeout: '+x);await wait(20)}};
- await until("typeof HOME==='object'&&typeof OPG==='object'&&!!s");
+ await until("typeof NAV==='object'&&typeof OPG==='object'&&!!s");
  await wait(500);
  const $=q=>w.document.querySelector(q),click=q=>$(q).click(),shown=q=>!!$(q)&&!$(q).closest('[hidden]');
  const row=(box,re)=>[...w.document.querySelectorAll(box+' button')].find(b=>re.test(b.textContent));
  /* tap square i (0 = a8) as seen with White at the bottom */
  const tap=(i,flip)=>{const x=flip?7-i%8:i%8,y=flip?7-(i>>3):i>>3,e=new w.MouseEvent('pointerdown',{clientX:28+(x+.5)*63,clientY:28+(y+.5)*63,button:0,bubbles:true});$('#cv').dispatchEvent(e)};
 
- ev("HOME.pick('flat')");await wait(400);ev("HOME.pick('learn')");await wait(100);
+ ev("openMenu('learn')");await wait(100);
  const game0=ev('JSON.stringify(s)');
 
  /* ───── the drill ───── */

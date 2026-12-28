@@ -48,6 +48,16 @@ const THEMES=[
  pcD:{set:'round',wf:'#f2f3f7',ws:'#0d0e11',bf:'#15161b',bs:'#a3a9bf',bd:'#f2f3f7'},
  k:['click',1]},
 
+{id:'walnut',name:'Walnut',dk:1,sw:['E8D5B0','9C6B47','D9924C','17120F','F0E6D8'],
+ c:{bg:'#17120f',card:'#231c17',ls:'#e8d5b0',ds:'#9c6b47',ac:'#d9924c',hl:'#f0c75e',ha:.45},
+ f:{u:'Inter',d:'Fraunces',m:'JetBrains Mono',dw:600,tls:'-.01em',serif:1},
+ s:{r:14,rb:10,rs:99,bw:1,sh:'0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35)'},
+ v:{btn:'soft',sheet:'drawer',tabs:'seg',tb:'dock',frame:'line',tex:'none',hint:'dot',lm:'fill',
+    bgi:'radial-gradient(1200px 500px at 50% -140px,color-mix(in srgb,var(--accent) 12%,var(--bg)),var(--bg))'},
+ m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:260,stg:30,ent:'rise',move:'glide',mdur:260,cap:'ring',pulse:0},
+ pc:{set:'classic',wf:'#fbf6ea',ws:'#2a1d12',bf:'#2e2118',bs:'#1b120c',bd:'#efe0c4',sh:1},
+ k:['wood',1]},
+
 {id:'neon',name:'Neon',dk:1,sw:['2A3578','171C4A','19E6C1','0A0B1E','FF2D95'],
  c:{bg:'#0a0b1e',card:'#14163a',ls:'#2a3578',ds:'#171c4a',ac:'#19e6c1',hl:'#ff2d95',hc:'#ff2d95'},
  f:{u:'Rajdhani',d:'Orbitron',m:'Orbitron',dw:800,tt:'uppercase',tls:'.12em',btt:'uppercase',bls:'.08em',fsz:17.5},
