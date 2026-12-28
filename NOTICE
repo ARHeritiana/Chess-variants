@@ -4,6 +4,10 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
 
 - Stockfish (WebAssembly build, www/js/sf/): GPL-3. Source and licence: github.com/nmrugg/stockfish.js and
   github.com/official-stockfish/Stockfish. Full licence text: www/js/sf/COPYING.txt.
+- Fairy-Stockfish evaluation (www/js/fsf/fsf-eval.wasm, the theme breakdown in game review): the classical evaluation of
+  Fairy-Stockfish (github.com/fairy-stockfish/Fairy-Stockfish, commit 8bb355a, GPL-3), built for one thread with the files
+  in tools/breakdown/ (the complete build script: tools/breakdown/build.sh). Full licence text: www/js/fsf/COPYING.txt.
+  It is linked with the C and C++ libraries of wasi-libc and LLVM (MIT / Apache-2.0 with LLVM exception).
 - Maia chess nets (www/maia/*.bin, converted by tools/convert.py): from github.com/CSSLab/maia-chess
   (maia_weights/*.pb.gz). Check that project's licence before redistributing the weights and keep its notice here.
 - lc0 policy tables (www/maia/maia-map.json): derived from the Leela Chess Zero project (GPL-3).

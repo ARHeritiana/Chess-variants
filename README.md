@@ -40,6 +40,12 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - **Stats** (`js/gamestats.js`): results by colour and speed, openings, how games end, accuracy and mistakes by phase, what goes wrong (with examples from your games), winning and lost positions, rating over time, and the strengths and weaknesses that follow from them.
 - Tests: `node tools/app-tests/mygames.js`, `tools/app-tests/mygames-ui.js` (jsdom), `tools/net-tests/run.sh` (the Java importer).
 
+## Theme breakdown
+Settings > Game review > Advanced settings > **Theme breakdown** (off by default, Classical only): under each move of a review, what mobility, king safety, pawns, threats, space and so on are worth, from the classical evaluation of **Fairy-Stockfish** (still maintained; the current Stockfish has no such breakdown). It only describes: moves, scores and labels stay the review engine's. `www/js/fsf/fsf-eval.wasm` is our own single-threaded build (the usual WebAssembly builds need shared memory, which the WebView lacks): `tools/breakdown/build.sh` rebuilds it from a pinned commit. Test: `node tools/app-tests/breakdown.js`.
+
+## Newer versions of the parts
+`www/js/components.js` lists every outside piece (engines, networks, voice model and runtime, data sets, formulas taken from Lichess) with the version or date it was taken at. The app looks for newer ones with its own daily update check and lists them in Settings > Updates > *Engines and data*; the `Component updates` workflow does the same weekly and keeps one issue. Nothing updates itself: a newer part reaches phones with an app release. When you update a part, change its `have`. Not tracked: the built-in engine (ours), piece artwork, icons and fonts.
+
 ## Two devices (same Wi-Fi or hotspot)
 Play > Opponent > **2 devices**. One phone taps **Host a game** and chooses the surface, side and clock; the other joins:
 - **With the app**: Join a game lists the games hosted on the network (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows.

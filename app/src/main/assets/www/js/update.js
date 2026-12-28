@@ -20,7 +20,7 @@ function updBar(t,a,b){
  el.querySelector('span').textContent=t;
  for(const [id,x] of[['updb1',a],['updb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
 }
-function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck()}
+function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck();if(window.compCheck)compCheck()}
 function updGo(){
  if(!NA)return;updBar(null);
  if(UPD.st==='available'){UPD.st='downloading';UPD.pct=-1;UPD.msg='';updRender();NA.updDownload()}

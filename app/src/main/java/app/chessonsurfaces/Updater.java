@@ -170,6 +170,25 @@ final class Updater {
         out.on("failed", "{\"why\":" + LanLink.q(why) + ",\"cancel\":" + (st == PackageInstaller.STATUS_FAILURE_ABORTED) + "}");
     }
 
+    /* ───────── newer versions of the parts the app relies on (www/js/components.js) ───────── */
+
+    /** The only places the page may ask about. */
+    private static final String[] SOURCES = {"https://registry.npmjs.org/", "https://repo1.maven.org/maven2/",
+        "https://api.github.com/repos/", "https://huggingface.co/api/models/", "https://database.lichess.org/standard/list.txt"};
+
+    interface Answer { void on(String id, String body, String error); }
+
+    /** Fetches one of those addresses for the page, which cannot reach other sites itself. */
+    static void look(final String id, final String url, final Answer a) {
+        boolean known = false;
+        for (String s : SOURCES) if (url != null && url.startsWith(s)) known = true;
+        if (!known || url.contains("..")) { a.on(id, "", "unknown address"); return; }
+        new Thread(new Runnable() { public void run() {
+            try { a.on(id, new String(get(url, 4 * 1024 * 1024), "UTF-8"), ""); }
+            catch (Exception e) { a.on(id, "", why(e)); }
+        }}, "component-check").start();
+    }
+
     /* ───────── HTTP ───────── */
 
     private static String name(String n) throws IOException {

@@ -86,6 +86,7 @@
 <div class="srow" id="rvr_ac"><span id="rvs_acL">Accuracy</span><div class="sg" id="rvs_ac" role="group" aria-labelledby="rvs_acL"><button data-v="avg">Average</button><button data-v="li">Lichess</button></div><div class="cap scap" id="rvc_ac"></div></div>
 <div class="srow" id="rvr_wsrc"><span id="rvs_wsrcL">Win / draw / loss bar (advanced analysis)</span><div class="sg" id="rvs_wsrc" role="group" aria-labelledby="rvs_wsrcL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button></div><div class="cap scap" id="rvc_wsrc"></div></div>
 <div class="srow" id="rvr_mb"><span id="rvs_mbL">Side bars (advanced analysis)</span><div class="sg" id="rvs_mb" role="group" aria-labelledby="rvs_mbL"><button data-v="net">Network</button><button data-v="count">Piece count</button></div><div class="cap scap" id="rvc_mb"></div></div>
+<div class="srow" id="rvr_bd"><span id="rvs_bdL">Theme breakdown (mobility, king safety...)</span><div class="sg" id="rvs_bd" role="group" aria-labelledby="rvs_bdL"><button data-v="off">Off</button><button data-v="on">On</button></div><div class="cap scap" id="rvc_bd"></div></div>
 <div class="cap scap">My games statistics always use the standard methods.</div></div></details>
 </div></details>
 <details class="dd sec" data-k="moves"><summary>Piece movement</summary><div class="sb">
@@ -109,7 +110,9 @@
 <div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
 </div></details>
 <details class="dd sec" data-k="screen"><summary>Screen</summary><div class="sb list"><button id="fs"></button><button id="wake"></button></div></details>
-<details class="dd sec" data-k="upd" id="updsec" hidden><summary>Updates</summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div></div></details>
+<details class="dd sec" data-k="upd" id="updsec" hidden><summary>Updates</summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div>
+<div id="compbox" hidden><details class="dd more"><summary id="compsum">Engines and data</summary><div class="sb"><ul class="tips" id="compl"></ul>
+<div class="cap scap">A newer one reaches the app with a later app update.</div></div></details></div></div></details>
 </div>
 </main>
 </div>
@@ -188,6 +191,7 @@
 <canvas id="rvG2" height="64" aria-label="Evaluation graph"></canvas>
 <div class="rvn rvn5"><button id="rvBack">Summary</button><button id="rvPM" class="ic" aria-label="Previous mistake" title="Previous mistake"><span aria-hidden="true">&#9664;</span><b class="q">?</b></button><button id="rvM" class="ic" aria-label="Next mistake" title="Next mistake"><b class="q">?</b><span aria-hidden="true">&#9654;</span></button><button class="rvflip ic" aria-label="Flip board" title="Flip board"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg></button><button class="rvclose ic" aria-label="Close review" title="Close review">&#10005;</button></div>
 <div class="rvadv" id="rvAdv" hidden></div>
+<div class="rvadv" id="rvBd" hidden></div>
 </div>
 </div>
 </div>
@@ -217,6 +221,7 @@
 <script src="js/games.js"></script>
 <script src="js/explain.js"></script>
 <script src="js/marks.js"></script>
+<script src="js/breakdown.js"></script>
 <script src="js/phases.js"></script>
 <script src="js/review.js"></script>
 <script src="js/voice-bank.js"></script>
@@ -240,7 +245,9 @@
 <script src="js/analyser.js"></script>
 <script src="js/gamestats.js"></script>
 <script src="js/mygames.js"></script>
+<script src="js/components.js"></script>
 <script src="js/update.js"></script>
+<script src="js/components-ui.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>
