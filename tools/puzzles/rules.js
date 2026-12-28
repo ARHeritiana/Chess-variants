@@ -3,7 +3,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'../../app/src/main/assets/www/js/app.js'),'utf8');
 function fn(name){const i=src.indexOf('function '+name+'(');if(i<0)throw new Error('no '+name);let j=src.indexOf('{',i),d=0,k=j;for(;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)break}}return src.slice(i,k+1)}
-const code=['let mode="flat";',fn('step'),fn('adv'),fn('gen'),fn('attacked'),fn('check'),fn('apply'),fn('legal'),fn('insuffB'),
+const code=['let mode="flat";',fn('step'),fn('adv'),fn('gen'),fn('attacked'),fn('check'),fn('apply'),fn('legal'),fn('castles'),fn('insuffB'),
  "const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';",fn('parseFEN'),
  'globalThis.R={setMode:m=>{mode=m},getMode:()=>mode,legal,apply,check,insuffB,parseFEN,START};'].join('\n');
 const ctx=vm.createContext({Math,Array,Set,Map,Object,String,parseInt});ctx.globalThis=ctx;

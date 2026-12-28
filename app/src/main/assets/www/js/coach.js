@@ -71,8 +71,8 @@ function coPost(P,m,Q,n){
  const mt=coMate1(Q);
  if(mt){coachSay(coSaid('That move lets the computer mate in one.',null,und),'allowed-mate',[mt.tx,mt.ty],n,true);return}
  const pre=CO.pre&&CO.pre.n===n-1?CO.pre:null;
- if(pre&&pre.mate){coachSay(coSaid('You had a mate in one there.'),'missed-mate',null,n,true);return}
- const got=m.k==='e'?1:P.b[m.ty*8+m.tx]?coVal(P.b[m.ty*8+m.tx]):0;
+  if(pre&&pre.mate){coachSay(coSaid('You had a mate in one there.'),'missed-mate',null,n,true);return}
+  const took=captured(P,m),got=took?coVal(took):0;
  const w=coWorst(Q,H==='w'),loss=w?w.g-got:0;
  const missed=pre&&pre.cap&&pre.cap.g-got>=2&&!(m.tx===pre.cap.x&&m.ty===pre.cap.y)?pre.cap:null;
  if(loss<2&&!missed)return;

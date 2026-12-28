@@ -144,7 +144,7 @@ function pgnGames(text){
 /* The legal move in state st that a SAN or coordinate token names: {m}, {amb:true} when two pieces fit, or {}. */
 function moveFromToken(st,L,tok){
  let t=tok.replace(/(\d)e\.?p\.?(?=[+#!?]*$)/,'$1').replace(/[+#!?⁺†‡=]+$/,'');
- if(/^[O0o]-?[O0o](-?[O0o])?$/.test(t)){const tx=t.replace(/-/g,'').length===3?2:6,m=L.find(x=>x.k==='c'&&x.tx===tx);return m?{m}:{}}
+ if(/^[O0o]-?[O0o](-?[O0o])?$/.test(t)){const tx=t.replace(/-/g,'').length===3?2:6,m=L.find(x=>x.k==='c'&&(x.tx>x.fx)===(tx===6));return m?{m}:{}}
  const RE=/^([KQRBNP])?([a-h])?([1-8])?[x:\-]?([a-h][1-8])(?:[=\/]?\(?([qrbnQRBN])\)?)?$/;
  let p=RE.exec(t);
  const find=p=>{
@@ -169,6 +169,7 @@ function moveFromToken(st,L,tok){
 function variantOf(v){
  const n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),k=n(v);
  if(['','standard','classical','classic','chess','normal','regular','fromposition'].includes(k))return 'flat';
+ if(['chess960','fischerandom','fischerrandom','fischerrandomchess','960','frc'].includes(k))return 'frc';
  return Object.keys(MODES).find(m=>n(MODES[m].name)===k)||null;
 }
 /* why a FEN that reads well still cannot be a real position (null: it can). Uses the current surface's rules. */
@@ -182,12 +183,13 @@ function posProblem(p){
 function readGame(g){
  if(g.err)return{err:g.err};
  const T=g.tags,M=variantOf(T.Variant);
- if(!M)return{err:tr('“{v}” games are not supported: this app plays standard chess, Cylinder and Bounce.',{v:String(T.Variant).slice(0,30)})};
+ if(!M)return{err:tr('“{v}” games are not supported: this app plays standard chess, Fischer random, Cylinder and Bounce.',{v:String(T.Variant).slice(0,30)})};
  const m0=mode;mode=M;
  try{
-  let fen0;
-  if(T.FEN){const p=parseFEN(T.FEN);if(!p||posProblem(p))return{err:tr('The starting position in the PGN (FEN tag) is not a possible position.')};fen0=T.FEN}
-  const P=parseFEN(fen0||START);let st=P.s;const list=[];
+  let fen0;const z=M==='frc';
+  if(T.FEN){const p=parseFEN(T.FEN,z);if(!p||posProblem(p))return{err:tr('The starting position in the PGN (FEN tag) is not a possible position.')};fen0=T.FEN}
+  else if(z)fen0=START;/* a Chess960 game with no FEN tag is position 518 */
+  const P=parseFEN(fen0||START,z);let st=P.s;const list=[];
   for(let i=0;i<g.moves.length;i++){
    const r=moveFromToken(st,legal(st),g.moves[i]);
    if(!r.m){const pl=P.ply+i;return{err:(pl%2?tr('Could not read move {n} for Black ("{m}"): {why}',{n:(pl>>1)+1,m:g.moves[i].slice(0,12),why:r.amb?tr('two different pieces could make it.'):tr('it is not a legal move there.')}):tr('Could not read move {n} for White ("{m}"): {why}',{n:(pl>>1)+1,m:g.moves[i].slice(0,12),why:r.amb?tr('two different pieces could make it.'):tr('it is not a legal move there.')})),at:i}}
@@ -262,13 +264,15 @@ function openSaved(id){
 function fenText(t){
  const m=/^(?:FEN\b\s*[:=]?\s*)?["']?((?:[pnbrqk1-8]+\/){7}[pnbrqk1-8]+)((?:\s+[^\s"']+){0,5})["']?$/i.exec(t);
  if(!m)return /^(?:FEN\b\s*[:=]?\s*)?["']?(?:[pnbrqk1-8]+\/){3}/i.test(t)?'':null;
- const rest=m[2].trim();
- return m[1]+' '+(rest||'w '+(m[1]===START.split(' ')[0]?'KQkq':'-'));
+ const rest=m[2].trim(),r=m[1].split('/'),
+  /* a bare Fischer random start, pasted while playing Fischer random, keeps its castling */
+  z=typeof sM!=='undefined'&&sM==='frc'&&r.length===8&&r[0].length===8&&r[1]==='pppppppp'&&r[6]==='PPPPPPPP'&&r[0].toUpperCase()===r[7]&&r.slice(2,6).join('')==='8888';
+ return m[1]+' '+(rest||'w '+(m[1]===START.split(' ')[0]||z?'KQkq':'-'));
 }
 function loadFEN(f){
  /* a position belongs to the board the player is on */
  const M=typeof sM!=='undefined'&&MODES[sM]?sM:mode,m0=mode;mode=M;
- const p=f&&parseFEN(f),why=p&&posProblem(p);mode=m0;
+ const p=f&&parseFEN(f,M==='frc'),why=p&&posProblem(p);mode=m0;
  if(!p)return impFail(tr('That FEN is not complete or not valid.'));
  if(why)return impFail(tr('That position is not possible.')+' '+why);
  leaveScreens();

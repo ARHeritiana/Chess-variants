@@ -36,7 +36,7 @@ for(const s of texts){
 
 /* the review comments: every wording of every finding fills in completely */
 const x=fr('EXPLAIN_FR');
-const E=(()=>{const c=vm.createContext({navigator:{language:'fr'},localStorage:{getItem:()=>null},mode:'flat'});
+const E=(()=>{const c=vm.createContext({navigator:{language:'fr'},localStorage:{getItem:()=>null},mode:'flat',captured:()=>null});
  for(const f of['i18n.js','fr-explain.js','explain.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  return v=>vm.runInContext(v,c)})();
 const text=E('Explain.text');

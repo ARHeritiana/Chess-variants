@@ -10,7 +10,7 @@ const Explain=(()=>{
  const val=p=>VAL[p.toLowerCase()],nm=p=>NM[p.toLowerCase()],white=p=>p<'a';
  const at=(P,x,y)=>P.b[y*8+x],xy=(x,y)=>sq(x,y);
  const same=(a,b)=>!!a&&!!b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
- const taken=(P,m)=>m.k==='e'?(P.t==='w'?'p':'P'):at(P,m.tx,m.ty)||null;
+ const taken=captured;
  const promotes=(P,m)=>at(P,m.fx,m.fy).toLowerCase()==='p'&&(m.ty===0||m.ty===7);
  const gives=Q=>check(Q,Q.t==='w');
  const mated=Q=>gives(Q)&&!legal(Q).length;
@@ -197,7 +197,7 @@ const Explain=(()=>{
  /* which mate move m from P delivers: a key of NAMED, or '' */
  function matePattern(P,m){
   const Q=apply(P,m);if(!mated(Q))return'';
-  if(mode!=='flat')return backRank(P,m,Q)?'back':'';
+  if(!stdBoard(mode))return backRank(P,m,Q)?'back':'';
   /* (the variants keep their simpler back-rank rule: a rook or queen on the far rank) */
   const w=P.t==='w',k=Q.b.indexOf(w?'k':'K'),kx=k%8,ky=k>>3,
    byMe=p=>!!p&&white(p)===w,its=(x,y)=>inside(x,y)&&!!at(Q,x,y)&&!byMe(at(Q,x,y));/* a piece of the mated side */
@@ -212,7 +212,7 @@ const Explain=(()=>{
    home=w?0:7,dir=w?1:-1,/* the mated side's back rank, and the way towards the board from it */
    has=(x,y,t)=>inside(x,y)&&!!at(Q,x,y)&&at(Q,x,y).toLowerCase()===t,
    guards=(a,x,y)=>a!==c&&eyes(Q,a.x,a.y,x,y);
-  if(one&&c.t==='q'&&kx===4&&ky===home){
+  if(mode==='flat'&&one&&c.t==='q'&&kx===4&&ky===home){/* opening mates: from the usual start only */
    /* the king has not moved: the two four-move (or two-move) mates */
    if(c.x===5&&c.y===home+dir&&!!at(P,m.tx,m.ty)&&own.length>=2&&mine.some(a=>a.t==='b'&&guards(a,c.x,c.y)))return'scholar';
    if(c.x===7&&c.y===home+3*dir&&its(3,home)&&has(3,home,'q')&&has(5,home,'b')&&has(3,home+dir,'p')&&has(4,home+dir,'p')&&!at(Q,5,home+dir)&&!at(Q,6,home+2*dir))return'fool';
@@ -267,7 +267,7 @@ const Explain=(()=>{
  }
  /* a well-known sacrifice that move m from P is, on the classical board: 'greek', 'f7', 'liver', 'queen', 'exchange' or '' */
  function sacrifice(P,m){
-  if(mode!=='flat')return'';
+  if(!stdBoard(mode))return'';
   const p=at(P,m.fx,m.fy);if(!p)return'';
   const t=p.toLowerCase(),w=white(p),Q=apply(P,m),v=taken(P,m),home=w?0:7,second=w?1:6,
    K=w?'k':'K',king=(x,y)=>at(Q,x,y)===K,
@@ -284,7 +284,7 @@ const Explain=(()=>{
    if(m.tx===5)return'f7';
    return'';
   }
-  if(w&&t==='n'&&v==='p'&&m.tx===5&&m.ty===1&&at(Q,4,0)==='k'&&at(Q,2,4)==='B'&&at(Q,3,3)==='n')return'liver';
+  if(mode==='flat'&&w&&t==='n'&&v==='p'&&m.tx===5&&m.ty===1&&at(Q,4,0)==='k'&&at(Q,2,4)==='B'&&at(Q,3,3)==='n')return'liver';
   if(t==='q'||t==='r'){
    const reply=captures(Q).some(r=>r.tx===m.tx&&r.ty===m.ty);if(!reply)return'';
    const swing=(v?val(v):0)-see(Q,m.tx,m.ty,0);

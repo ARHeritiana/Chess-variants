@@ -64,6 +64,8 @@ function onDet(chunk){
   }
  }
 }
+/* rook files in the castling field mean a Fischer random position: the engine then reads and writes castling as "king takes rook" */
+const c960=fen=>'setoption name UCI_Chess960 value '+/[A-Ha-h]/.test(fen.split(' ')[2]||'');
 /* opt: {movetime, depth, multipv, stale: ()=>bool}. Resolves {lines (side to move's view), rows (White's view), used, nnue, fin} or null if stale. */
 function detail(fen,opt){
  opt=opt||{};
@@ -75,6 +77,7 @@ function detail(fen,opt){
   w.postMessage('setoption name UCI_LimitStrength value false');
   w.postMessage('setoption name MultiPV value '+(opt.multipv||3));
   w.postMessage('setoption name UCI_ShowWDL value true');
+  w.postMessage(c960(fen));
   w.postMessage('position fen '+fen);
   w.postMessage('eval');
   w.postMessage('go'+(opt.depth?' depth '+opt.depth:'')+' movetime '+mt);
@@ -85,7 +88,9 @@ function detail(fen,opt){
 /* app state -> FEN. ply = number of half-moves already played (for the move counter). */
 function toFen(s,ply){
  const r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}
- return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?FL[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+(s.hm||0)+' '+((ply>>1)+1);
+ /* Fischer random: castling rights as rook files (Shredder-FEN), which tells run() below to switch Stockfish to Chess960 */
+ const c=s.rf&&s.c?[...s.c].map(k=>{const i='KQkq'.indexOf(k);return String.fromCharCode((i<2?65:97)+s.rf[i])}).join(''):s.c||'-';
+ return r.join('/')+' '+s.t+' '+c+' '+(s.ep?FL[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+(s.hm||0)+' '+((ply>>1)+1);
 }
 /* opt: {movetime, depth, elo (limit strength; omit for full strength), searchmoves (UCI moves: look at these only), wdl (also report win/draw/loss)}. Resolves {best,cp,mate,depth,pv,wdl} from the side to move's view. */
 function search(fen,opt){
@@ -97,6 +102,7 @@ function search(fen,opt){
   w.postMessage('setoption name UCI_LimitStrength value '+(opt.elo?'true':'false'));
   if(opt.elo)w.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,opt.elo)));
   w.postMessage('setoption name UCI_ShowWDL value '+(opt.wdl?'true':'false'));
+  w.postMessage(c960(fen));
   w.postMessage('position fen '+fen);
   w.postMessage('go'+(opt.depth?' depth '+opt.depth:'')+(opt.movetime?' movetime '+opt.movetime:'')+(!opt.depth&&!opt.movetime?' movetime 500':'')+
    (opt.searchmoves?' searchmoves '+opt.searchmoves.join(' '):''));/* searchmoves must come last */
