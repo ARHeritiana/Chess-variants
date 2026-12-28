@@ -7,6 +7,7 @@ const AN=(()=>{
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
+ let first=new Set();
  function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SET_KEY)||'{}')}catch(e){}return{on:s.on!==false,q:s.q==='better'?'better':'quick',charging:!!s.charging}}
  function set(o){try{localStorage.setItem(SET_KEY,JSON.stringify({...settings(),...o}))}catch(e){}dead=false;tell();kick()}
  const tell=()=>{for(const f of subs)try{f()}catch(e){console.error(e)}};
@@ -30,10 +31,13 @@ const AN=(()=>{
  }
  /* a game waits until it has a summary; one that failed twice is left alone */
  const wants=g=>(g.fail||0)<2&&g.n>0&&(!g.st||g.st.v!==VER);
- const queue=()=>GDB.all().filter(wants).sort((a,b)=>(!!b.you-!!a.you)||b.date-a.date);
- function progress(){
-  const all=GDB.all(),left=all.filter(wants).length,total=all.filter(g=>(g.fail||0)<2&&g.n>0).length;
-  return{total,done:total-left,left,running:!!current,why:left?why:'',secs:speed&&left?Math.round(speed*queue().reduce((n,g)=>n+(g.lev?0:g.n+1),0)/1000):0};
+ const queue=()=>GDB.all().filter(wants).sort((a,b)=>(first.has(b.id)-first.has(a.id))||(!!b.you-!!a.you)||b.date-a.date);
+ /* the games of the player on screen are analysed before the others */
+ function focus(ids){first=new Set(ids||[]);kick()}
+ /* of: some of the games, or nothing for all of them */
+ function progress(of){
+  const all=of||GDB.all(),todo=all.filter(wants),left=todo.length,total=all.filter(g=>(g.fail||0)<2&&g.n>0).length;
+  return{total,done:total-left,left,running:!!current,why:left?why:'',secs:speed&&left?Math.round(speed*todo.reduce((n,g)=>n+(g.lev?0:g.n+1),0)/1000):0};
  }
 
  /* ───── positions and evaluations ───── */
@@ -166,5 +170,5 @@ const AN=(()=>{
   setInterval(()=>{if(!running&&queue().some(g=>!dead||g.lev))kick()},5000);/* it waited: see whether the reason has gone */
   setTimeout(kick,1500);
  }
- return{start,kick,settings,set,progress,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,blocked,VER};
+ return{start,kick,focus,settings,set,progress,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,blocked,VER};
 })();

@@ -9,7 +9,7 @@ const base=stub(),own={getElementById:()=>stub(),querySelectorAll:()=>[],fonts:u
 const doc=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:base[k],set:()=>true});
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout,clearTimeout,requestAnimationFrame:()=>0,console:{log:console.log,error:console.error,warn(){}},getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','online.js','analyser.js','gamestats.js'])
+for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','players.js','online.js','analyser.js','gamestats.js'])
  vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 const ev=x=>vm.runInContext(x,c);let bad=0;
 const ok=(name,v,got)=>{console.log((v?'ok   ':'FAIL ')+name+(v||got===undefined?'':'  → '+JSON.stringify(got)));if(!v)bad++};
@@ -106,8 +106,41 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const M=ev(`GameStats.compute(${JSON.stringify(many2)})`);
  const txt=[...M.insights.good,...M.insights.bad].join(' | ');
  ok('strengths and weaknesses are said',/best phase is the opening/.test(txt)&&/weakest phase is the endgame/.test(txt)&&/Italian Game works/.test(txt)&&/pieces to be taken/.test(txt)&&/on time/.test(txt),txt);
+ const Y=[{id:1,you:'w',res:'1-0',date:Date.UTC(2025,5,1)},{id:2,you:'w',res:'0-1',date:Date.UTC(2026,5,1)},{id:3,you:'',res:'1-0',date:0}];
+ const ids=f=>ev(`GameStats.filter(${JSON.stringify(Y)},${JSON.stringify(f)}).map(g=>g.id).join()`);
+ ok('filters by year and by result',ids({days:'y2025'})==='1'&&ids({res:'l'})==='2'&&ids({res:'w'})==='1'&&ids({days:0})==='1,2,3',[ids({days:'y2025'}),ids({res:'l'})]);
  ok('openings group variations',M.openings.b.length===1&&M.openings.b[0].name==='Sicilian Defense',M.openings);
  ok('nothing is claimed from a few games',ev(`(o=>o.good.length+o.bad.length)(GameStats.compute(${JSON.stringify(many2.slice(0,3))}).insights)`)===0);
+ /* players: everybody in the games, seen from their own side */
+ const names=()=>ev('Players.list(GDB.all()).map(p=>p.name+(p.me?"*":""))');
+ let P=ev('Players.list(GDB.all())');
+ ok('you come first and every name is a player',P[0].me&&P[0].name==='alice'&&P[0].n===63&&ev(`!!Players.find(Players.list(GDB.all()),'BOB')&&!!Players.find(Players.list(GDB.all()),'p59')`),[P[0].name,P[0].n,P.length]);
+ const bob=ev(`Players.find(Players.list(GDB.all()),'bob')`);
+ ok('a game between two players is under both, from each side',bob.n===1&&bob.games[0].you==='b'&&bob.l===1&&bob.w===0&&P[0].games.some(g=>g.id===bob.games[0].id&&g.you==='w'),bob);
+ ok('stored games are not changed by that',ev(`GDB.all().find(g=>g.b==='bob').you`)==='w');
+ ev(`Players.join(Players.find(Players.list(GDB.all()),'carol'),Players.find(Players.list(GDB.all()),'Zed'))`);await ev('GDB.retag()');
+ let cz=ev(`Players.find(Players.list(GDB.all()),'zed')`);
+ ok('two usernames joined make one player',cz.n===2&&cz.names.sort().join()==='Zed,carol'&&cz.w===1&&cz.l===1,[cz.n,cz.names,cz.w,cz.l]);
+ ev(`Players.split(Players.find(Players.list(GDB.all()),'zed'),'Zed')`);await ev('GDB.retag()');
+ ok('and can be separated',ev(`Players.find(Players.list(GDB.all()),'carol').n`)===1&&ev(`Players.find(Players.list(GDB.all()),'zed').n`)===1,names().slice(0,6));
+ ev(`Players.join(Players.find(Players.list(GDB.all()),'alice'),Players.find(Players.list(GDB.all()),'bob'))`);await ev('GDB.retag()');
+ let me=ev('Players.list(GDB.all())[0]');
+ ok('a name joined to yours is yours; a game between two of your names counts for neither side',me.me&&me.keys.has('bob')&&ev(`GDB.all().find(g=>g.b==='bob').you`)===''&&me.games.find(g=>g.b==='bob').you==='',[me.names]);
+ ev(`Players.unclaim(['bob'])`);await ev('GDB.retag()');
+ ok('and can be taken back',ev(`Players.find(Players.list(GDB.all()),'bob').me`)===false&&ev(`GDB.all().find(g=>g.b==='bob').you`)==='w');
+ ok('the computer is not a player',ev(`Players.list([{id:1,w:'You',b:'Stockfish (1500)',res:'1-0',n:9,you:'w'},{id:2,w:'Maia 1100',b:'Anonymous',res:'1-0',n:9,you:''}]).map(p=>p.name).join()`)==='You');
+ const T=ev(`GameStats.compute(${JSON.stringify(many2)},true)`),other=[...T.insights.good,...T.insights.bad].join(' | ');
+ ok('another player\'s stats do not say "you"',/Their best phase/.test(other)&&!/\b(you|your)\b/i.test(other),other);
+
+ /* importing another player leaves your own names alone */
+ c.fetch=url=>{const user=/user\/(\w+)/.exec(url)[1],line=JSON.stringify({...li,id:'x'+user,createdAt:li.createdAt+1,players:{white:{user:{name:user}},black:{user:{name:'Zed'}}}})+'\n';
+  return Promise.resolve({ok:true,status:200,body:{getReader(){let sent=false;return{read:async()=>sent?{done:true}:(sent=true,{done:false,value:Buffer.from(line)})}}}})};
+ let tl=await ev(`Online.site('li','Magnus',100,()=>{},false)`);
+ ok('another player is imported as themself',tl.added===1&&ev('GDB.me().li')===''&&ev(`GDB.all().find(g=>g.w==='Magnus').you`)===''&&ev(`Players.find(Players.list(GDB.all()),'magnus').accounts.length`)===1,[tl,ev('GDB.me()')]);
+ ok('and listed right after you',names()[1]==='Magnus',names().slice(0,3));
+ tl=await ev(`Online.site('li','second',100,()=>{},true)`);
+ ok('an account marked as yours is yours',ev('GDB.me().li')==='second'&&ev(`GDB.all().find(g=>g.w==='second').you`)==='w'&&ev('Players.list(GDB.all())[0].keys.has("second")'),[tl,ev('GDB.me()')]);
+
  const n0=ev('GDB.all().length');await ev(`GDB.remove([GDB.all()[0].id])`);ok('a game can be deleted',ev('GDB.all().length')===n0-1);
  process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

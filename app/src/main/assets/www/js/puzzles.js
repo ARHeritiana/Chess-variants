@@ -306,7 +306,8 @@ function pzHarvest(){
  const rec=typeof histRead==='function'&&curArchId?histRead().find(x=>x.id===curArchId):null;
  /* a game from My games: only your own mistakes, when the app knows which side was yours */
  const own=typeof curDb!=='undefined'&&curDb&&typeof GDB!=='undefined'?GDB.get(curDb):null;
- if(own)sides=own.you||'wb';else if(rec)sides=rec.you||'wb';else if(vsAI||net)sides=hw?'w':'b';
+ /* another player's game adds nothing; a PGN of yours before the app knows any of your names adds both sides */
+ if(own)sides=own.you||(own.src==='app'||own.src==='pgn'&&!Players.known()?'wb':'');else if(rec)sides=rec.you||'wb';else if(vsAI||net)sides=hw?'w':'b';
  const a=pzMine(),have=new Set(a.map(x=>x.id)),now=Date.now();let add=0;
  for(let j=0;j<RV.MV.length;j++){
   const c=d.cls[j],P=RV.POS[j],b=d.best[j];

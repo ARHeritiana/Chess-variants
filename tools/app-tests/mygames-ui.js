@@ -45,7 +45,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  click('#mgTabs [data-t="imp"]');
  ok(!!$('#mg_cc')&&!!$('#mg_li')&&!!$('#mgFile')&&!!$('#mg_names'),'the import tab has all three sources');
  click('#mg [data-a="cc"]');await wait(50);
- ok(/Type your chess\.com username/.test(text()),'a username is asked for',$('#mgM').textContent);
+ ok(/Type a chess\.com username/.test(text()),'a username is asked for',$('#mgM').textContent);
 
  click('#mgTabs [data-t="list"]');
  $('#mg .mgo').click();await until('RV.on&&!!RV.data',10000);
@@ -59,6 +59,44 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  /* a game pasted in the Library is in My games too */
  ev(`importGame('[White "alice"]\\n[Black "bob"]\\n\\n1. e4 e5 2. Nf3 Nc6 1-0')`);await wait(100);
  ok(ev('GDB.all().length')===2,'a pasted game is added',ev('GDB.all().length'));
+
+ /* players */
+ ev('MG.show("list")');click('#mgTabs [data-t="players"]');
+ const rows=()=>[...w.document.querySelectorAll('#mg [data-pl]')].map(x=>x.dataset.pl);
+ ok(rows()[0]==='alice'&&rows().includes('Zed')&&rows().includes('bob'),'every player is listed, you first',rows());
+ const q=$('#mgPQ');q.value='ze';q.dispatchEvent(new w.Event('input',{bubbles:true}));
+ ok(rows().join()==='Zed','players can be searched',rows());
+ click('#mg [data-pl="Zed"]');
+ ok($('#mg .mgpn').textContent==='Zed'&&w.document.querySelectorAll('#mg .mgrow').length===1&&/vs alice/.test(text())&&/Lost/.test(text()),'a player has their own games, seen from their side',text().slice(0,400));
+ /* newest first, with filters */
+ await ev(`GDB.add(GDB.fromPGN('[White "Zed"]\\n[Black "carl"]\\n[Date "2024.03.05"]\\n\\n1. d4 d5 1-0').recs)`);await wait(100);
+ const listed=()=>[...w.document.querySelectorAll('#mg .mgrow b')].map(x=>x.textContent).filter(t=>/^vs /.test(t)).map(t=>t.slice(3).split(' ')[0]);
+ const pickF=(f,v)=>{const x=$('#mg select[data-f="'+f+'"]');x.value=v;x.dispatchEvent(new w.Event('change',{bubbles:true}))};
+ ok(listed().join()==='alice,carl'&&w.document.querySelectorAll('#mg .mgmonth').length===2,'their games are newest first, under their months',listed());
+ pickF('order','old');ok(listed().join()==='carl,alice','or oldest first',listed());
+ pickF('order','new');pickF('days','y2024');ok(listed().join()==='carl','one year can be picked',listed());
+ pickF('days','0');pickF('res','l');ok(listed().join()==='alice','and one result',listed());
+ pickF('res','');
+ await ev(`GDB.remove(GDB.all().filter(g=>g.b==='carl').map(g=>g.id))`);await wait(100);
+ click('#mg [data-sub="stats"]');
+ ok(/Results/.test(text())&&/Their openings|How games end/.test(text())&&!/Your openings/.test(text()),'and their own stats',text().slice(0,400));
+ click('#mg [data-sub="games"]');
+ $('#mg .mgo').click();await until('RV.on&&!!RV.data',10000);
+ ok(!ev('flipped()'),'their game opens with the board on their side');
+ click('#rvX');
+ ok(ev('MG.on')&&$('#mg .mgpn').textContent==='Zed','closing the review comes back to the player');
+ const join=$('#mgJoin');join.value='bob';join.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(100);
+ ok(w.document.querySelectorAll('#mg .mgrow').length===2&&/Also: bob/.test(text()),'another username can be joined to them',text().slice(0,300));
+ click('#mg [data-split="bob"]');await wait(100);
+ ok(w.document.querySelectorAll('#mg .mgrow').length===1,'and separated');
+ ev('window.__back()');
+ ok(ev('MG.on')&&!!$('#mgPQ'),'back goes to the player list');
+ click('#mgTabs [data-t="imp"]');
+ const box=$('#mg_cc'),mine=$('#mg_ccme');box.value='someoneelse';box.dispatchEvent(new w.Event('input',{bubbles:true}));
+ ok(!mine.checked,'a username that is not yours is not marked as yours');
+ box.value='Alice';box.dispatchEvent(new w.Event('input',{bubbles:true}));
+ ok(mine.checked,'yours is');
+ click('#mgX');
 
  ok(!errs.length,'no script errors',errs.slice(0,5));
  console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);
