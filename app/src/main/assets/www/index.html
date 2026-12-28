@@ -73,8 +73,21 @@
 <div class="pane" id="p_set" hidden>
 <details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
 <details class="dd sec" data-k="board"><summary>Board</summary><div class="sb list"><button id="hint"></button><button id="coach"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div></details>
-<details class="dd sec" data-k="analysis"><summary>Game review</summary><div class="sb"><div class="list"><button id="advb"></button><button id="wdlb"></button></div>
-<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical games.</div></div></details>
+<details class="dd sec" data-k="analysis"><summary>Game review</summary><div class="sb">
+<div class="srow" id="rvr_def"><span id="rvs_defL">Default review engine</span><div class="sg" id="rvs_def" role="group" aria-labelledby="rvs_defL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button><button data-v="bi">Built-in</button></div><div class="cap scap" id="rvc_def"></div></div>
+<div class="srow" id="rvr_ml"><span id="rvs_mlL">Maia rating</span><div class="sg" id="rvs_ml" role="group" aria-labelledby="rvs_mlL"><button data-v="1100">1100</button><button data-v="1500">1500</button><button data-v="1900">1900</button></div></div>
+<div class="srow" id="rvr_q"><span id="rvs_qL">Time per move (Stockfish, Built-in)</span><div class="sg" id="rvs_q" role="group" aria-labelledby="rvs_qL"><button data-v="0">Fast</button><button data-v="1">Standard</button><button data-v="2">Deep</button></div></div>
+<div class="cap scap">The Cylinder and Bounce boards are always reviewed by the built-in engine.</div>
+<div class="list"><button id="advb"></button><button id="wdlb"></button></div>
+<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical games.</div>
+<details class="dd"><summary>Advanced settings</summary><div class="sb">
+<div class="srow" id="rvr_win"><span id="rvs_winL">Win chance (eval bar, accuracy, labels)</span><div class="sg" id="rvs_win" role="group" aria-labelledby="rvs_winL"><button data-v="li">Lichess</button><button data-v="wdl">Stockfish</button><button data-v="pawn">Pawns</button></div><div class="cap scap" id="rvc_win"></div></div>
+<div class="srow" id="rvr_lab"><span id="rvs_labL">Move labels</span><div class="sg" id="rvs_lab" role="group" aria-labelledby="rvs_labL"><button data-v="std">Standard</button><button data-v="li">Lichess</button><button data-v="cp">Centipawns</button></div><div class="cap scap" id="rvc_lab"></div></div>
+<div class="srow" id="rvr_ac"><span id="rvs_acL">Accuracy</span><div class="sg" id="rvs_ac" role="group" aria-labelledby="rvs_acL"><button data-v="avg">Average</button><button data-v="li">Lichess</button></div><div class="cap scap" id="rvc_ac"></div></div>
+<div class="srow" id="rvr_wsrc"><span id="rvs_wsrcL">Win / draw / loss bar (advanced analysis)</span><div class="sg" id="rvs_wsrc" role="group" aria-labelledby="rvs_wsrcL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button></div><div class="cap scap" id="rvc_wsrc"></div></div>
+<div class="srow" id="rvr_mb"><span id="rvs_mbL">Side bars (advanced analysis)</span><div class="sg" id="rvs_mb" role="group" aria-labelledby="rvs_mbL"><button data-v="net">Network</button><button data-v="count">Piece count</button></div><div class="cap scap" id="rvc_mb"></div></div>
+<div class="cap scap">My games statistics always use the standard methods.</div></div></details>
+</div></details>
 <details class="dd sec" data-k="moves"><summary>Piece movement</summary><div class="sb">
 <div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
 <div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>

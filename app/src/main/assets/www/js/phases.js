@@ -59,7 +59,8 @@ const Phases=(()=>{
   return f.kind==='mate'?'missmate':['free','recapture','winning'].includes(f.kind)?'misspiece':'misstactic';
  }
  /* One game's figures.
-    g: {states (n+1 positions), cls, loss, tag (per move, as review.js works them out), why: j => findings for move j}
+    g: {states (n+1 positions), cls, loss, tag (per move, as review.js works them out), why: j => findings for move j,
+    score (optional): move numbers => accuracy, in place of the mean}
     Returns {div, side: [White, Black]}; each side {ph: [3 phases], ev: [{j, ph, k, c}]}, a phase {n, acc, inacc, mist, blun}.
     A move's accuracy is Lichess's, from the win chance it gave away; a phase's is the mean of its moves'. */
  const accuracy=l=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));
@@ -68,7 +69,7 @@ const Phases=(()=>{
   const side=[0,1].map(()=>({ph:[0,1,2].map(()=>({n:0,sum:0,acc:null,inacc:0,mist:0,blun:0})),ev:[]}));
   for(let j=0;j<n;j++){
    const sd=g.states[j].t==='w'?0:1,ph=phaseOf(j,div),P=side[sd].ph[ph],c=g.cls[j],l=g.loss[j]||0,forced=g.tag&&g.tag[j]==='forced';
-   P.n++;P.sum+=accuracy(l);
+   P.n++;P.sum+=accuracy(l);(P.js||(P.js=[])).push(j);
    if(!forced){if(c===3)P.inacc++;else if(c===4)P.mist++;else if(c===5)P.blun++}
    if(c<3||forced)continue;
    const found=(g.why?g.why(j)||[]:[]).map(kindOf),keys=[...new Set(found)];
@@ -77,7 +78,7 @@ const Phases=(()=>{
    if(!keys.length&&c>=4)keys.push(c===5?'blunder':'mistake');
    for(const k of keys)side[sd].ev.push({j,ph,k,c});
   }
-  for(const s of side)for(const P of s.ph){if(P.n)P.acc=P.sum/P.n;delete P.sum}
+  for(const s of side)for(const P of s.ph){if(P.n)P.acc=g.score?g.score(P.js):P.sum/P.n;delete P.sum;delete P.js}
   return{div,side};
  }
  const word=a=>a==null?'':a>=90?'Very accurate':a>=80?'Solid':a>=65?'Some slips':'Costly';

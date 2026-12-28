@@ -1,4 +1,4 @@
-/* Learn: step-by-step lessons and endgame drills (content in learn-data.js), opened from Menu > Learn.
+/* Learn: step-by-step lessons and endgame drills (content in learn-data.js), opened from the Learn tab.
    A lesson or drill has its own position, surface and input; the game in progress is left exactly as it was (its clock pauses)
    and comes back when Learn closes. The board's renderer and input go through small hooks in app.js (lnBoard, lnIn, drawLn).
    Loaded after app.js and review.js and shares their globals. Progress is kept on this device only (localStorage cos_learn). */

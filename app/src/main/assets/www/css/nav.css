@@ -50,8 +50,13 @@ details.dd.more.fold .sb{padding:6px 10px 8px}
 #tabs button.on{--bcl:var(--fg);color:var(--fg)}
 #tabs button.on .ico{color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
 
-/* My games opens over everything, as a screen of its own */
+/* My games opens over everything, as a screen of its own, with the same back arrow as the board */
 #mg{z-index:55}
+#mg .mgh{justify-content:flex-start;gap:10px}
+#mg #mgX{order:-1;width:48px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#mgX .ico{width:24px;height:24px}
+/* only the ⋯ panel is a menu now, so its style has no setting of its own */
+#mst{display:none!important}
 /* messages from the other phone and about updates show on the tabs too */
 html.nav .lanbar:not([hidden]){position:fixed;left:8px;right:8px;width:auto;bottom:calc(var(--navh) + 8px);z-index:21;background:var(--card)}
 html.nav #toast{bottom:calc(var(--navh) + 16px)}

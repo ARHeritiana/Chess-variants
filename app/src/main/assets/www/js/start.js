@@ -32,10 +32,7 @@ const NAV=(()=>{
   if(typeof NA!=='undefined'&&NA)try{NA.menuState(false)}catch(e){}
  }
  /* closeMenu() means "show the board": remember which tab that was from */
- function left(){
-  if(on()){from=cur;hide()}
-  else if(!sub())setTimeout(()=>{if(!sub())from=null},0);
- }
+ function left(){if(on()){from=cur;hide()}}
  /* a full screen has closed: back to the tab it came from */
  function ret(){if(!from||on()||sub())return;const f=from;from=null;show(f)}
 
