@@ -68,6 +68,16 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ok(rows().join()==='Zed','players can be searched',rows());
  click('#mg [data-pl="Zed"]');
  ok($('#mg .mgpn').textContent==='Zed'&&w.document.querySelectorAll('#mg .mgrow').length===1&&/vs alice/.test(text())&&/Lost/.test(text()),'a player has their own games, seen from their side',text().slice(0,400));
+ /* newest first, with filters */
+ await ev(`GDB.add(GDB.fromPGN('[White "Zed"]\\n[Black "carl"]\\n[Date "2024.03.05"]\\n\\n1. d4 d5 1-0').recs)`);await wait(100);
+ const listed=()=>[...w.document.querySelectorAll('#mg .mgrow b')].map(x=>x.textContent).filter(t=>/^vs /.test(t)).map(t=>t.slice(3).split(' ')[0]);
+ const pickF=(f,v)=>{const x=$('#mg select[data-f="'+f+'"]');x.value=v;x.dispatchEvent(new w.Event('change',{bubbles:true}))};
+ ok(listed().join()==='alice,carl'&&w.document.querySelectorAll('#mg .mgmonth').length===2,'their games are newest first, under their months',listed());
+ pickF('order','old');ok(listed().join()==='carl,alice','or oldest first',listed());
+ pickF('order','new');pickF('days','y2024');ok(listed().join()==='carl','one year can be picked',listed());
+ pickF('days','0');pickF('res','l');ok(listed().join()==='alice','and one result',listed());
+ pickF('res','');
+ await ev(`GDB.remove(GDB.all().filter(g=>g.b==='carl').map(g=>g.id))`);await wait(100);
  click('#mg [data-sub="stats"]');
  ok(/Results/.test(text())&&/Their openings|How games end/.test(text())&&!/Your openings/.test(text()),'and their own stats',text().slice(0,400));
  click('#mg [data-sub="games"]');

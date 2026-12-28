@@ -14,7 +14,7 @@ const MG=(()=>{
  let tab='list',shown=40,ret=false,msg='',engWas=null,last='';
  /* cur: a name of the player whose page is open; sub: their games or their stats; pq: the search among players */
  let cur='',sub='games',pq='',pshown=60;
- const blank=()=>({q:'',color:'',speed:'',src:'',days:0,opening:''});
+ const blank=()=>({q:'',color:'',speed:'',src:'',days:0,res:'',order:'new',opening:''});
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -40,12 +40,21 @@ const MG=(()=>{
  const games=()=>{const p=player();return p?p.games:GDB.all()};
  function matching(){
   const q=F.q.trim().toLowerCase();
-  return GameStats.filter(games(),F).filter(g=>!q||(g.w+' '+g.b+' '+g.op+' '+g.eco).toLowerCase().includes(q)).sort((a,b)=>b.date-a.date||b.id-a.id);
+  /* newest first, unless asked the other way; games with no date come last either way */
+  const way=F.order==='old'?-1:1;
+  return GameStats.filter(games(),F).filter(g=>!q||(g.w+' '+g.b+' '+g.op+' '+g.eco).toLowerCase().includes(q)).sort((a,b)=>!a.date-!b.date||way*(b.date-a.date||b.id-a.id));
  }
  function chooser(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
- const filters=()=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
+ /* the years there are games from, newest first */
+ function years(){
+  const Y=new Set(games().map(GameStats.yearOf).filter(Boolean)),set=/^y(\d{4})$/.exec(F.days);if(set)Y.add(+set[1]);
+  return[...Y].sort((a,b)=>b-a).map(y=>['y'+y,'In '+y]);
+ }
+ /* list: the filters of a list of games, which can also be sorted and filtered by result */
+ const filters=list=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
-  chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last year']],'Period')+'</div>';
+  chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months'],...years()],'Period')+
+  (list?chooser('res',F.res,[['','All results'],['w','Won'],['d','Drawn'],['l','Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):'')+'</div>';
  function analysisLine(){
   const P=player(),p=AN.progress(P&&P.games);if(!p.left)return p.total?'<div class="mgs">All '+p.total+' game'+(p.total===1?' is':'s are')+' analysed.</div>':'';
   const mins=p.secs>90?' \u00b7 about '+(p.secs>5400?Math.round(p.secs/3600)+' h':Math.round(p.secs/60)+' min')+' left':'';
@@ -55,12 +64,14 @@ const MG=(()=>{
  }
  function listHTML(){
   if(!GDB.all().length)return'<div class="mge"><p>No games yet.</p><p>Bring games in from chess.com, Lichess or a PGN file. Games you finish here are added by themselves.</p><button class="go" data-a="imp">Import games</button></div>';
-  return'<div id="mgS">'+analysisLine()+'</div><input id="mgQ" type="search" placeholder="Search a player or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters()+
+  return'<div id="mgS">'+analysisLine()+'</div><input id="mgQ" type="search" placeholder="Search a player or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters(true)+
    (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>';
  }
  function rowsHTML(){
-  const L=matching();
-  return(L.length?'<div class="cap">'+L.length+' game'+(L.length===1?'':'s')+'</div>':'<div class="cap">No game matches.</div>')+L.slice(0,shown).map(row).join('')+
+  const L=matching();let at=null;
+  /* a heading wherever the month changes */
+  const month=g=>{const m=g.date?new Date(g.date).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'No date';return m===at?'':'<h3 class="mgmonth">'+(at=m)+'</h3>'};
+  return(L.length?'<div class="cap">'+L.length+' game'+(L.length===1?'':'s')+'</div>':'<div class="cap">No game matches.</div>')+L.slice(0,shown).map(g=>month(g)+row(g)).join('')+
    (L.length>shown?'<button class="go" data-a="more">Show more</button>':'');
  }
 
@@ -77,7 +88,8 @@ const MG=(()=>{
  function statsHTML(them){
   const all=games(),s=(you,they)=>them?they:you;
   if(!them&&!all.some(g=>g.you))return'<div class="mge"><p>No games of yours yet.</p><p>Import your games, or finish one here against the computer. For PGN files, tell the app your name under Import. Other players\u2019 stats are under Players.</p><button class="go" data-a="imp">Import games</button></div>';
-  const S=GameStats.compute(GameStats.filter(all,F),!!them),T=S.total;
+  /* the result chosen on the list of games would make nonsense of the stats */
+  const S=GameStats.compute(GameStats.filter(all,{...F,res:''}),!!them),T=S.total;
   const byId=new Map(all.map(g=>[g.id,g]));
   /* on a player's page the progress line is already above */
   let h=(them||cur&&tab==='players'?'':analysisLine())+filters();
@@ -135,7 +147,7 @@ const MG=(()=>{
    '<div class="row">'+(p.me?(Players.known()?'<button data-a="pnotme">This is not me</button>':''):'<button data-a="pme">This is me</button>')+'</div></details>'+
    '<div id="mgS">'+analysisLine()+'</div>'+
    '<div class="sg mgsub" role="tablist"><button data-sub="games" class="'+(sub==='games'?'on':'')+'" aria-selected="'+(sub==='games')+'">Games</button><button data-sub="stats" class="'+(sub==='stats'?'on':'')+'" aria-selected="'+(sub==='stats')+'">Stats</button></div>'+
-   (sub==='stats'?statsHTML(p.me?'':p.name):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters()+
+   (sub==='stats'?statsHTML(p.me?'':p.name):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters(true)+
     (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>');
  }
  /* a player's page has its own filters; the ones of the other tabs are put back on leaving it. Their games are analysed
@@ -288,7 +300,7 @@ const MG=(()=>{
    return guardGo(b,()=>open(id,0,side(id)));
   }
   if(b.dataset.g)return guardGo(b,()=>open(+b.dataset.g,+b.dataset.p,side(+b.dataset.g)));
-  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';if(cur)sub='games';else tab='list';shown=40;el.scrollTop=0;return render()}
+  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';F.res='';if(cur)sub='games';else tab='list';shown=40;el.scrollTop=0;return render()}
   const a=b.dataset.a;
   if(a==='imp'){tab='imp';render()}
   else if(a==='more'){shown+=60;body.querySelector('#mgL').innerHTML=rowsHTML()}
@@ -323,7 +335,7 @@ const MG=(()=>{
   else if(/^mg_(cc|li)$/.test(e.target.id)){const c=body.querySelector('#'+e.target.id+'me');if(c&&!c.dataset.set)c.checked=looksMine(e.target.value.trim())}
  });
  el.addEventListener('change',e=>{
-  const f=e.target.dataset.f;if(f){F[f]=f==='days'?+e.target.value:e.target.value;shown=40;e.target.blur();render()}
+  const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;shown=40;e.target.blur();render()}
   else if(e.target.type==='checkbox')e.target.dataset.set='1';
   else if(e.target.id==='mgJoin'&&e.target.value){const L=players(),p=Players.find(L,cur),q=Players.find(L,e.target.value);if(p&&q){Players.join(p,q);e.target.blur();renamed(p.name)}}
  });

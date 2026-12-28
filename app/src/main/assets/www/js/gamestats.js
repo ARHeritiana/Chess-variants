@@ -6,11 +6,12 @@ const GameStats=(()=>{
  const resultOf=g=>g.res==='1/2-1/2'?'d':(g.res==='1-0')===(g.you==='w')?'w':'l';
  const count=(t,g)=>{t.n++;t[resultOf(g)]++;const i=g.you==='w'?0:1;if(g.st&&g.st.acc[i]!=null){t.acc+=g.st.acc[i];t.na++}};
  const close=t=>{t.score=t.n?100*(t.w+t.d/2)/t.n:null;t.acc=t.na?t.acc/t.na:null;return t};
+ const yearOf=g=>g.date?new Date(g.date).getFullYear():0;
  const family=op=>String(op||'').split(':')[0];
- /* f: {color: ''|'w'|'b', speed, src, days, opening} */
+ /* f: {color: ''|'w'|'b', speed, src, days (the last so many, or 'y2025' for that year), res: ''|'w'|'d'|'l', opening} */
  function filter(list,f,now){
-  f=f||{};const since=f.days?(now||Date.now())-f.days*864e5:0;
-  return list.filter(g=>(!f.color||g.you===f.color)&&(!f.speed||(g.speed||'other')===f.speed)&&(!f.src||g.src===f.src)&&(!since||g.date>=since)&&(!f.opening||family(g.op)===f.opening));
+  f=f||{};const year=/^y(\d{4})$/.exec(f.days),since=!year&&+f.days?(now||Date.now())-f.days*864e5:0;
+  return list.filter(g=>(!f.color||g.you===f.color)&&(!f.speed||(g.speed||'other')===f.speed)&&(!f.src||g.src===f.src)&&(!since||g.date>=since)&&(!year||yearOf(g)===+year[1])&&(!f.res||!!g.you&&g.res!=='*'&&resultOf(g)===f.res)&&(!f.opening||family(g.op)===f.opening));
  }
  const counted=g=>g.you&&g.res!=='*'&&g.n>1;
  /* they: the stats are another player's, so the sentences say "they" and not "you" */
@@ -90,6 +91,6 @@ const GameStats=(()=>{
   const top=L=>L.sort((a,b)=>b.weight-a.weight).slice(0,4).map(x=>x.text);
   return{good:top(good),bad:top(bad)};
  }
- return{compute,filter,insights,resultOf,family,counted};
+ return{compute,filter,insights,resultOf,family,counted,yearOf};
 })();
 if(typeof module!=='undefined')module.exports=GameStats;

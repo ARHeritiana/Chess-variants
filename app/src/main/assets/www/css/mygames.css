@@ -51,5 +51,6 @@ html.mg{overflow:hidden}
 .mgman summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 .mgman[open] summary{margin-bottom:6px}
 #mg .mgsub{margin-bottom:8px}
+#mg h3.mgmonth{margin:12px 0 6px}
 #mg .mgc>button.mgp:first-child{border-top:0}
 .mgp .mgn{overflow-wrap:anywhere}

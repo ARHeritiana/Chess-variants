@@ -106,6 +106,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const M=ev(`GameStats.compute(${JSON.stringify(many2)})`);
  const txt=[...M.insights.good,...M.insights.bad].join(' | ');
  ok('strengths and weaknesses are said',/best phase is the opening/.test(txt)&&/weakest phase is the endgame/.test(txt)&&/Italian Game works/.test(txt)&&/pieces to be taken/.test(txt)&&/on time/.test(txt),txt);
+ const Y=[{id:1,you:'w',res:'1-0',date:Date.UTC(2025,5,1)},{id:2,you:'w',res:'0-1',date:Date.UTC(2026,5,1)},{id:3,you:'',res:'1-0',date:0}];
+ const ids=f=>ev(`GameStats.filter(${JSON.stringify(Y)},${JSON.stringify(f)}).map(g=>g.id).join()`);
+ ok('filters by year and by result',ids({days:'y2025'})==='1'&&ids({res:'l'})==='2'&&ids({res:'w'})==='1'&&ids({days:0})==='1,2,3',[ids({days:'y2025'}),ids({res:'l'})]);
  ok('openings group variations',M.openings.b.length===1&&M.openings.b[0].name==='Sicilian Defense',M.openings);
  ok('nothing is claimed from a few games',ev(`(o=>o.good.length+o.bad.length)(GameStats.compute(${JSON.stringify(many2.slice(0,3))}).insights)`)===0);
  /* players: everybody in the games, seen from their own side */
