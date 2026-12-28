@@ -67,16 +67,34 @@ ok('better move',E('Explain.better')(4,0,'Cf3')==='Il fallait jouer Cf3.');
  ok('the same remarks',Object.keys(EN).sort().join()===Object.keys(FR).sort().join());
  for(const k in EN)ok('as many wordings: '+k,FR[k]&&FR[k].length===EN[k].length,FR[k]);
  const say=vm.runInContext('sanWords',c);
- /* every clip the app can ask for in French was recorded, and nothing else is shipped */
+ /* variation names: built from the grammar, or taken whole from PART_FR; names of people stay as they are */
  {
-  const bank=vm.runInContext('VBANK_FR',c),dir=W+'../voice/'+bank.voice+'/';
+  const o=vm.createContext({navigator:{language:'fr'},localStorage:{getItem:()=>null}});
+  for(const f of['i18n.js','fr-names.js','openings-data.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),o,{filename:f});
+  const T=vm.runInContext('I18N.opening',o),part=p=>T('Zz: '+p).split(' : ')[1];
+  for(const[en,fr]of[['Najdorf Variation','variante Najdorf'],['Modern Variation','variante moderne'],['Semi-Slav Defense','défense semi-slave'],
+   ['Anglo-Dutch Defense','défense anglo-hollandaise'],['Reversed Sicilian','sicilienne inversée'],['Smith-Morra Gambit Accepted','gambit Smith-Morra (accepté)'],
+   ['Hippopotamus Attack','attaque de l\u2019hippopotame'],['Double Gambit','double gambit'],['Accelerated Dragon','dragon accéléré'],["Blackmar's Second Gambit",'second gambit Blackmar']])
+   ok('variation: '+en,part(en)===fr,part(en));
+  const data=vm.runInContext('OPEN_DATA',o),own=vm.runInContext('Object.keys(PART_FR)',o),all=new Set();
+  for(const x of data.n)for(const p of(x[2]||'').split(', '))if(p)all.add(p);
+  ok('PART_FR has no name the openings no longer use',own.every(k=>all.has(k)),own.filter(k=>!all.has(k)));
+  ok('most variation names are in French',[...all].filter(p=>part(p)===p).length<60,[...all].filter(p=>part(p)===p).length);
+ }
+ /* every clip the app can ask for in French was recorded in every French voice, and nothing else is shipped */
+ {
+  const bank=vm.runInContext('VBANK_FR',c);
   const want=[];for(const [k,l] of Object.entries(FR))l.forEach((_,i)=>want.push(k+'-'+i));
   for(const p of'KQRBNP')want.push('mv-'+p+'t','mv-'+p+'x');
   for(const f of'abcdefgh')for(const r of'12345678')want.push('sq-'+f+r);
   for(const k of['oo','ooo','check','mate','eq','er','eb','en'])want.push('fx-'+k);
-  const have=fs.readdirSync(dir).filter(f=>f.endsWith('.ogg')).map(f=>f.slice(0,-4));
-  ok('French clips: all recorded',want.every(x=>have.includes(x)&&fs.statSync(dir+x+'.ogg').size>=300),want.filter(x=>!have.includes(x)).slice(0,5));
-  ok('French clips: none left over',have.every(x=>want.includes(x)),have.filter(x=>!want.includes(x)).slice(0,5));
+  ok('French voices',Object.keys(bank.voices).join()==='ff_siwis,upmc_jessica,upmc_pierre',Object.keys(bank.voices));
+  for(const v of Object.keys(bank.voices)){
+   const dir=W+'../voice/'+v+'/',have=fs.readdirSync(dir).filter(f=>f.endsWith('.ogg')).map(f=>f.slice(0,-4));
+   ok(v+' clips: all recorded',want.every(x=>have.includes(x)&&fs.statSync(dir+x+'.ogg').size>=300),want.filter(x=>!have.includes(x)).slice(0,5));
+   ok(v+' clips: none left over',have.every(x=>want.includes(x)),have.filter(x=>!want.includes(x)).slice(0,5));
+   if(v.startsWith('upmc_'))ok(v+' carries its licence',/Attribution-ShareAlike 4\.0/.test(fs.readFileSync(dir+'LICENSE.txt','utf8')));
+  }
  }
  for(const [m,w] of[['Nxg4+','Cavalier prend g4, échec'],['e4','e4'],['exd5','Pion prend d5'],['Qh5#','Dame h5, échec et mat'],['O-O','Petit roque'],['O-O-O+','Grand roque, échec'],['e8=Q','e8, promotion en dame']])
   ok('says '+m,say(m)===w,say(m));

@@ -5,7 +5,7 @@ I18N.add({
 'Low':'Faible','Medium':'Moyen','Full':'Fort','Key moments':'Moments clés','Chatty':'Bavard',
 'This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.':
  'Ce téléphone n’a pas de moteur de synthèse vocale. Installez-en un (par exemple Speech Services by Google) dans les réglages du système, ou choisissez Kokoro.',
-'Recorded with Kokoro, a natural English voice. Built in and works offline.':'Enregistrée avec Kokoro, une voix française naturelle. Intégrée, fonctionne hors ligne.',
+'Recorded voices, built in, offline. Siwis: Kokoro (SIWIS data, CC BY 4.0). Jessica and Pierre: Piper (UPMC data, CC BY-SA 4.0).':'Voix enregistrées, intégrées, hors ligne. Siwis\u00a0: Kokoro (données SIWIS, CC BY 4.0). Jessica et Pierre\u00a0: Piper (données UPMC, CC BY-SA 4.0).',
 'Uses this phone’s own speech engine (Android settings, Text-to-speech).':'Utilise la synthèse vocale du téléphone (réglages Android, Synthèse vocale).',
 'Speak in game review':'Parler pendant l’analyse','Speak in games against the computer':'Parler pendant les parties contre l’ordinateur',
 'On':'Oui','Off':'Non','Hear a sample':'Écouter un exemple',
