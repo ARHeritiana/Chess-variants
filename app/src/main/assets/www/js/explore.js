@@ -82,7 +82,7 @@ function xpPanel(){
  /* the name card */
  if(XP.m!=='flat'){card.innerHTML='<b>'+MODES[XP.m].name+'</b><p>'+(XP.k?'No opening theory exists on this surface yet. The moves below are the built-in engine\'s choices for this position.':'No opening theory exists on this surface yet, so these are the built-in engine\'s choices for the first move. Tap one to play it.')+'</p>'}
  else if(I.named!=null){const n=xpName(I.named),note=openNote(n.name);
-  card.innerHTML='<div class="xph"><span class="xpe">'+n.eco+'</span><b>'+n.name+'</b></div>'+(note?'<p>'+note+'</p>':'')+(!I.here?'<p class="xpo">Out of book: this position is not in the named lines, so the engine\'s moves are shown below.</p>':'')}
+  card.innerHTML='<div class="xph"><span class="xpe">'+n.eco+'</span><b>'+n.name+'</b></div>'+(note?'<p>'+note+'</p>':'')+(typeof opgButton==='function'?opgButton():'')+(!I.here?'<p class="xpo">Out of book: this position is not in the named lines, so the engine\'s moves are shown below.</p>':'')}
  else if(!XP.k)card.innerHTML='<b>Starting position</b><p>Play a move on the board, or pick one below, to see what it is called and the idea behind it.</p>';
  else card.innerHTML='<b>Unnamed position</b><p>'+(I.here?'This move order has no name of its own yet. Keep going to reach a named opening.':'Out of book: this position is not in the named lines. The engine\'s moves are below.')+'</p>';
  /* the moves */
@@ -130,7 +130,7 @@ async function xpEngine(P){
 }
 
 /* ───── open and close ───── */
-function xpAllowed(){return !XP.on&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
+function xpAllowed(){return !XP.on&&!BX&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function xpSync(){const b=$x('xpOpen');if(b)b.disabled=!xpAllowed();if(typeof repSync==='function')repSync()}
 function openExplorer(){
  if(!xpAllowed())return;

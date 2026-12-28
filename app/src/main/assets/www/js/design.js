@@ -56,7 +56,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'play',
  coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
- rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert'};
+ rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={mn:'menu',mx:'x'};
 const ICO_TAB={new:'play',game:'crown',learn:'cap',lib:'book',set:'sliders'};

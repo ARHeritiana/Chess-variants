@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/explore.css">
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/mygames.css">
+<link rel="stylesheet" href="css/study.css">
 </head>
 <body>
 <div class="amb" aria-hidden="true"></div>
@@ -108,7 +109,7 @@
 <div id="xpSv" hidden><div class="rpsv"><button id="xpSvw">Save as my White line</button><button id="xpSvb">Save as my Black line</button></div><div class="cap" id="xpSvMsg" role="status" hidden></div></div>
 </div>
 <div class="rv xp rp" id="rp" hidden>
-<div class="rvh"><b>My repertoire</b><div class="rvhb"><button id="rpF" aria-label="Flip board">Flip board</button><button id="rpX" aria-label="Close my repertoire">Close</button></div></div>
+<div class="rvh"><b id="rpT">My repertoire</b><div class="rvhb"><button id="rpF" aria-label="Flip board">Flip board</button><button id="rpX" aria-label="Close my repertoire">Close</button></div></div>
 <div id="rpHome">
 <div class="rpsv"><button id="rpDrW">Drill my White lines</button><button id="rpDrB">Drill my Black lines</button></div>
 <div class="lb">My lines</div>
@@ -123,6 +124,19 @@
 <div class="xpc" id="rpC" aria-live="polite"></div>
 <div class="rpsv rp4"><button id="rpBack">My lines</button><button id="rpHint">Hint</button><button id="rpRetry">Restart</button><button id="rpNext">Next</button></div>
 </div>
+</div>
+<div class="rv xp cd" id="cd" hidden>
+<div class="rvh"><b>Coordinates drill</b><div class="rvhb"><button id="cdX" aria-label="Close the coordinates drill">Close</button></div></div>
+<div id="cdSq" aria-live="assertive"></div>
+<div id="cdTime" hidden><div class="cdt"><i id="cdBar"></i></div><span id="cdSec"></span></div>
+<div class="cap" id="cdMsg" role="status"></div>
+<div class="sg" id="cdSide" role="group" aria-label="The side at the bottom"><button data-v="w">White at the bottom</button><button data-v="b">Black at the bottom</button></div>
+<button class="rvgo" id="cdGo">Start</button>
+</div>
+<div class="rv xp op" id="op" hidden>
+<div class="rvh"><b>Openings</b><div class="rvhb"><button id="opB">All openings</button><button id="opF" aria-label="Flip board">Flip board</button><button id="opX" aria-label="Close the opening pages">Close</button></div></div>
+<div id="opList"><input id="opQ" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Find an opening: name or ECO code" aria-label="Find an opening"><div id="opRows"></div></div>
+<div id="opPage"></div>
 </div>
 <div class="rv" id="rv" hidden>
 <div class="rvh"><b>Game review</b><div class="rvhb"><button class="rvflip" aria-label="Flip board">Flip board</button><button id="rvX" aria-label="Close review">Close</button></div></div>
@@ -187,6 +201,9 @@
 <script src="js/repertoire.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/puzzles.js"></script>
+<script src="js/coords.js"></script>
+<script src="js/openings-plans.js"></script>
+<script src="js/openpages.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/lan.js"></script>
 <script src="js/gamedb.js"></script>

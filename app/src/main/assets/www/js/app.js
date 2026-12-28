@@ -708,9 +708,10 @@ function draw(){
 /* Game review and the explorer show their own position (the explorer on its own surface); so do a puzzle (puzzles.js) and a lesson or drill (learn.js), each on its own surface */
  const xv=BX?BX.board():(typeof pzBoard==='function'&&pzBoard())||(typeof rvBoard==='function'&&rvBoard())||(typeof lnBoard==='function'&&lnBoard())||null;
  if(xv){
-  const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM,md0=mode,fp0=flipP;
+  const s0=s,l0=last,v0=sel,m0=moves,t0=mate,h0=HINT,a0=ANIM,md0=mode,fp0=flipP,cr0=coords;
+  if(xv.nocoords)coords=false;/* the coordinates drill hides the labels */
   s=xv.s;last=xv.last;sel=xv.sel;moves=xv.moves;mate=xv.mate;HINT=null;ANIM=xv.anim;if(xv.mode)mode=xv.mode;if(xv.nofp)flipP=false;
-  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;mate=t0;HINT=h0;ANIM=a0;mode=md0;flipP=fp0}return}
+  try{draw0()}finally{s=s0;last=l0;sel=v0;moves=m0;mate=t0;HINT=h0;ANIM=a0;mode=md0;flipP=fp0;coords=cr0}return}
  if(viewI<0||viewI>=snaps.length){
   if(!VANIM||VANIM.p!==sans.length||ANIM){draw0();return}
   ANIM=VANIM;try{draw0()}finally{ANIM=null}return}
@@ -723,7 +724,7 @@ function draw0(){
  if(cv.offsetWidth!==FW){FW=cv.offsetWidth;fitCanvas()}/* a layout change (rotation, tablet, window resize) re-fits the backing store */
  FLP=flipped();
  const ki=s.b.indexOf(s.t==='w'?'K':'k'),inc=check(s,s.t==='w');
- KI=inc?(FLP?63-ki:ki):-1;
+ KI=inc&&ki>=0?(FLP?63-ki:ki):-1;/* a board without a king (the coordinates drill) is not in check */
  const s0=s,l0=last,v0=sel,m0=moves;
  let bd=s.b;
  if(pend){bd=bd.slice();bd[pend.ty*8+pend.tx]=bd[pend.fy*8+pend.fx];bd[pend.fy*8+pend.fx]=null;last=[pend.fx,pend.fy,pend.tx,pend.ty]}
@@ -840,6 +841,7 @@ function playMove(m){
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
  if(typeof rvFFStop==='function'&&rvFFStop(true)){e.preventDefault();return} // a tap on the board finishes a quick replay
+ if(BX&&BX.tap){const t=sqAt(e);if(t&&!(e.button>0))BX.tap(t.x,t.y);return}/* a screen that asks for a square, not a move */
  const R=!!BX||rvIn()||pzIn()||lnI();
  if(!R&&typeof LN!=='undefined'&&LN.on){if(LN.sel){LN.sel=null;draw()}return}
  if(over&&!R){if(mate){bn=!bn;draw()}return}
@@ -1050,7 +1052,7 @@ updMv();
  for(const d of secs){if(k&&d.dataset.k===k&&!d.hidden)d.open=true;
   d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
-window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){BX.close();return true}if(typeof PZ!=='undefined'&&PZ.on){if(PZ.sets){PZ.sets=false;pzBtns();if(PZ.cur)pzPrompt()}else pzClose();return true}if(typeof LN!=='undefined'&&LN.on){lnClose();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
+window.__back=()=>{if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){(BX.back||BX.close)();return true}if(typeof PZ!=='undefined'&&PZ.on){if(PZ.sets){PZ.sets=false;pzBtns();if(PZ.cur)pzPrompt()}else pzQuit();return true}if(typeof LN!=='undefined'&&LN.on){lnQuit();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 addEventListener('resize',moveInd);if(document.fonts)document.fonts.ready.then(()=>{moveInd();if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();
@@ -1060,13 +1062,13 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
  if(k!=='escape'&&e.target&&e.target.closest&&e.target.closest('input,textarea'))return;/* typing a PGN is not a shortcut */
  if(document.documentElement.classList.contains('home')){if(k==='escape'&&window.__back)window.__back();return}/* start screen: its own buttons only */
  if(typeof PZ!=='undefined'&&PZ.on){/* puzzles open: F flips, Escape closes, the game shortcuts stay off */
-  if(k==='escape'){if(pend)cancelPromo();else pzClose()}else if(k==='f')document.getElementById('pzFlip').click();else if(k==='h')document.getElementById('pzHint').click();else if(k==='n'||k==='arrowright'){const b=document.getElementById('pzNext');if(!b.disabled)b.click()}
+  if(k==='escape'){if(pend)cancelPromo();else pzQuit()}else if(k==='f')document.getElementById('pzFlip').click();else if(k==='h')document.getElementById('pzHint').click();else if(k==='n'||k==='arrowright'){const b=document.getElementById('pzNext');if(!b.disabled)b.click()}
   return}
  if(BX){/* the explorer has the board: arrows step through its line */
-  if(k==='escape'){if(pend)cancelPromo();else BX.close()}else if(k==='f')flipView();else if(k==='arrowleft')BX.go('p');else if(k==='arrowright')BX.go('n');else if(k==='home')BX.go('f');else if(k==='end')BX.go('l');
+  if(k==='escape'){if(pend)cancelPromo();else (BX.back||BX.close)()}else if(k==='f')flipView();else if(k==='arrowleft')BX.go('p');else if(k==='arrowright')BX.go('n');else if(k==='home')BX.go('f');else if(k==='end')BX.go('l');
   return}
  if(typeof LN!=='undefined'&&LN.on){/* a lesson or drill is open: Escape closes it, F flips, the arrows step through a lesson */
-  if(k==='escape'){if(pend)cancelPromo();else lnClose()}else if(k==='f')flipView();else if(k==='arrowleft')lnKeyStep(-1);else if(k==='arrowright')lnKeyStep(1);
+  if(k==='escape'){if(pend)cancelPromo();else lnQuit()}else if(k==='f')flipView();else if(k==='arrowleft')lnKeyStep(-1);else if(k==='arrowright')lnKeyStep(1);
   return}
  if(typeof RV!=='undefined'&&RV.on){/* review open: arrows step through the game, the game shortcuts stay off */
   if(k==='escape'){if(pend)cancelPromo();else if(!rvXBack())closeReview()}else if(k==='f')flipView();else if(k==='arrowleft')rvStep(-1);else if(k==='arrowright')rvStep(1);else if(k==='home')viewTo(0);else if(k==='end')viewTo(sans.length);

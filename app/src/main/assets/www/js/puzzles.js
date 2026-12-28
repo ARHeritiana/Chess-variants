@@ -4,7 +4,7 @@
    game in progress, and the global surface `mode`, untouched: rules are run for the puzzle's surface through pzWith().
    Loaded after app.js, games.js and review.js and shares their globals. */
 const PZ={on:false,set:'flat',cur:null,P:[],M:[],i:0,k:0,sel:null,anim:null,side:'w',flip:false,busy:false,hint:0,failed:false,done:false,
- rated:false,arrow:null,mark:null,bad:null,sets:false,tok:0,lm:null,msg:'',solving:false};
+ rated:false,arrow:null,mark:null,bad:null,sets:false,list:null,tok:0,lm:null,msg:'',solving:false};
 const PZSETS=[['flat','Classical'],['cyl','Cylinder'],['bs','Bounce · sides'],['ba','Bounce · all'],['mine','My mistakes']];
 const PZK='cos_pz',PZMK='cos_pzmine',PZMAX=200,DAY=864e5;
 const $p=id=>document.getElementById(id);
@@ -61,8 +61,23 @@ async function pzOpen(set){
  try{await pzData()}catch(e){if(PZ.on){pzCard('<div class="pzh"><b>The puzzles could not be loaded.</b><span class="dim">Close and try again.</span></div>')}return}
  if(PZ.on)pzNext();
 }
+/* a set of positions handed over by another screen (the opening pages), solved in order and not counted in the rating;
+   back() runs when the player leaves. a is in the form of puzzles-data.js, with its id as the fifth field. */
+function pzOpenList(a,title,back){
+ if(!a.length)return false;
+ if(!pzAllowed())return false;
+ closeMenu();if(pend)cancelPromo();
+ if(typeof lnClose==='function')try{lnClose()}catch(e){}
+ if(BX&&BX.close)BX.close();
+ PZ.list={items:pzPrep({flat:a}).flat.map(p=>({...p,free:true})),i:0,title,back};
+ PZ.on=true;PZ.sets=false;PZ.flip=false;sel=null;HINT=null;
+ document.body.classList.add('pzm');$p('pz').hidden=false;pzNext();return true;
+}
+/* closed by the player (Close, Back, Escape) */
+function pzQuit(){const b=PZ.list&&PZ.list.back;pzClose();if(b)b()}
 function pzClose(){
  if(!PZ.on)return;
+ PZ.list=null;
  PZ.tok++;PZ.on=false;PZ.anim=null;PZ.sel=null;PZ.busy=false;if(pend)cancelPromo();
  document.body.classList.remove('pzm');$p('pz').hidden=true;
  tk=Date.now();pzSync();draw();renderList();if(typeof syncView==='function')syncView();
@@ -71,6 +86,7 @@ function pzClose(){
 /* ───────── choosing a puzzle ───────── */
 function pzNext(){
  PZ.sets=false;
+ if(PZ.list){const L=PZ.list,n=L.items.length;L.i=PZ.cur&&L.items.includes(PZ.cur)?(L.items.indexOf(PZ.cur)+1)%n:0;pzLoad(L.items[L.i],'');return}
  if(PZST.set==='mine')return pzNextMine();
  const L=PZD[PZST.set]||[];
  if(!L.length){pzCard('<div class="pzh"><b>No puzzles for this surface yet.</b></div>');pzBtns();return}
@@ -174,6 +190,7 @@ function pzSolved(){
 function pzRate(sc){
  if(PZ.rated||!PZ.cur)return null;PZ.rated=true;
  const p=PZ.cur;
+ if(p.free){PZ.delta=null;return null}
  if(p.mine){pzMineResult(p.mine,sc===1);return null}
  const m=p.m,r=pzRating(m),n=PZST.n[m]||0,E=1/(1+Math.pow(10,(p.rating-r)/400)),K=n<20?40:20,d=Math.round(K*(sc-E));
  PZST.r[m]=Math.max(400,Math.min(3000,r+d));PZST.n[m]=n+1;
@@ -215,7 +232,8 @@ function pzGoal(){
 function pzPrompt(kind,d){
  const p=PZ.cur;if(!p)return;
  const who=PZ.side==='w'?'White':'Black',set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=MODES[p.m].name;
- const rt=p.mine?'<span class="pzr"><small>'+(p.mine.t?'Seen '+p.mine.t+'×':'New')+'</small>'+sur+'</span>'
+ const rt=p.free?'<span class="pzr"><small>Position</small>'+(PZ.list.i+1)+' of '+PZ.list.items.length+'</span>'
+  :p.mine?'<span class="pzr"><small>'+(p.mine.t?'Seen '+p.mine.t+'×':'New')+'</small>'+sur+'</span>'
   :'<span class="pzr"><small>Your rating</small>'+pzRating(p.m)+(PZ.rated&&PZ.delta!=null?'<i class="'+(PZ.delta>=0?'up':'dn')+'">'+(PZ.delta>=0?'+':'−')+Math.abs(PZ.delta)+'</i>':'')+'</span>';
  let t='',sub='';
  if(PZ.busy&&!kind&&PZ.i===0&&!p.mine){t='Get ready';sub='Watch the move your opponent plays.'}
@@ -226,7 +244,8 @@ function pzPrompt(kind,d){
  else if(kind==='showing'){t='Solution';sub='Watch the line.'}
  else if(kind==='shown'){t='Solution shown';sub=p.mine?'It comes back tomorrow.':'Tap Retry to play it yourself, or Next.'}
  else{t=who+' to move';sub=kind==='again'?'Not quite. '+pzGoal():pzGoal();if(PZ.hint)sub+=PZ.hint===1?' The highlighted piece moves.':''}
- pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span>'+(PZ.msg&&PZ.msg!=='also'&&!kind?'<span class="dim">'+PZ.msg+'</span>':'')+'</div>'+rt+'</div>'+
+ if(p.free)pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span></div>'+rt+'</div><div class="pzs">'+PZ.list.title+' · from a real game rated about '+p.rating+'</div>');
+ else pzCard('<div class="pzh"><div><b>'+t+'</b><span class="dim">'+sub+'</span>'+(PZ.msg&&PZ.msg!=='also'&&!kind?'<span class="dim">'+PZ.msg+'</span>':'')+'</div>'+rt+'</div>'+
   '<div class="pzs">'+set+(p.mine?' · from your game on '+new Date(p.mine.d).toLocaleDateString(undefined,{day:'numeric',month:'short'}):' · puzzle rated '+p.rating)+'</div>');
 }
 function pzBtns(early){
@@ -238,7 +257,7 @@ function pzBtns(early){
  const nx=$p('pzNext');nx.disabled=PZ.sets||PZ.solving||(!PZ.cur&&!early&&PZST.set!=='mine');
  nx.textContent=early&&!PZ.cur?'Practise now':'Next ▶';nx.classList.toggle('main',PZ.done||!!early);
  nx.onclick=()=>{if(early&&!PZ.cur)pzNextMine(true);else pzNext()};
- $p('pzSet').textContent=PZ.sets?'Back':'Change set';
+ $p('pzSet').textContent=PZ.list?'Opening':PZ.sets?'Back':'Change set';
  if(PZ.sets)pzList();
 }
 function pzList(){
@@ -248,9 +267,9 @@ function pzList(){
   return '<button class="pzo'+(k===PZST.set?' on':'')+'" data-k="'+k+'"><b>'+n+'</b><small>'+c+'</small></button>'}).join('');
 }
 $p('pzL').onclick=e=>{const b=e.target.closest('.pzo');if(!b)return;PZST.set=b.dataset.k;pzSave();PZ.sets=false;pzNext()};
-$p('pzSet').onclick=()=>{PZ.sets=!PZ.sets;pzBtns();if(!PZ.sets){if(PZ.cur)pzPrompt();}};
+$p('pzSet').onclick=()=>{if(PZ.list){pzQuit();return}PZ.sets=!PZ.sets;pzBtns();if(!PZ.sets){if(PZ.cur)pzPrompt();}};
 $p('pzHint').onclick=pzHintBtn;$p('pzRetry').onclick=pzRetry;$p('pzSol').onclick=pzShow;
-$p('pzFlip').onclick=()=>{PZ.flip=!PZ.flip;draw()};$p('pzX').onclick=pzClose;
+$p('pzFlip').onclick=()=>{PZ.flip=!PZ.flip;draw()};$p('pzX').onclick=pzQuit;
 $p('pzOpen').onclick=()=>pzOpen(pzW());$p('pzMineGo').onclick=()=>pzOpen('mine');
 
 /* ───────── the board ───────── */

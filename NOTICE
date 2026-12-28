@@ -30,6 +30,17 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
 - Classical puzzles (www/js/puzzles-data.js) and the positions of the lessons and endgame drills (www/js/learn-data.js):
   from the Lichess puzzle and standard game databases (database.lichess.org), released under CC0 1.0 (public domain).
   Each entry names its puzzle or game.
+- Opening pages: the typical setups (www/js/openings-setups.js) are counted from rated games in the Lichess game database,
+  and the positions from real games (www/js/openings-games.js) are picked from the Lichess puzzle database
+  (both database.lichess.org, CC0 1.0). The plans (www/js/openings-plans.js) are original to this project.
+- Pawn-structure names used to build the setups (tools/openings-setups.py): the rules are adapted from
+  crates/analysis/src/structure.rs of Chess Lab (github.com/tung1883/chess-lab), MIT licence:
+  Copyright (c) 2026 tung1883. Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+  and associated documentation files (the "Software"), to deal in the Software without restriction, including without
+  limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+  and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright
+  notice and this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 - Opening-trap lessons (in www/js/learn-data.js): the lines are well-known opening theory, following the names and moves of
   lichess chess-openings (CC0) where it lists them; positions were checked with Stockfish. Lesson texts are original.
 - Mate names in game review (www/js/explain.js): written for this app. The definitions were compared with those of
