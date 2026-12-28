@@ -62,11 +62,22 @@ ok('better move',E('Explain.better')(4,0,'Cf3')==='Il fallait jouer Cf3.');
  for(const f of['i18n.js','fr-voice.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  vm.runInContext(src.slice(from,to),c);
  const EN=JSON.parse(fs.readFileSync(W+'../../../../../../tools/voice/phrases.json','utf8')).lines,FR=vm.runInContext('VBANK_FR.lines',c);
- /* the co_ clips are pieces of the coach's hints: the phone voice reads the hint itself */
- const own=k=>!k.startsWith('co_');
- ok('the same remarks',Object.keys(EN).filter(own).sort().join()===Object.keys(FR).sort().join());
- for(const k in EN)if(own(k))ok('as many wordings: '+k,FR[k]&&FR[k].length===EN[k].length,FR[k]);
+ 
+ /* every remark, the coach's hint pieces included: both the phone voice's words and the recorded clips come from here */
+ ok('the same remarks',Object.keys(EN).sort().join()===Object.keys(FR).sort().join());
+ for(const k in EN)ok('as many wordings: '+k,FR[k]&&FR[k].length===EN[k].length,FR[k]);
  const say=vm.runInContext('sanWords',c);
+ /* every clip the app can ask for in French was recorded, and nothing else is shipped */
+ {
+  const bank=vm.runInContext('VBANK_FR',c),dir=W+'../voice/'+bank.voice+'/';
+  const want=[];for(const [k,l] of Object.entries(FR))l.forEach((_,i)=>want.push(k+'-'+i));
+  for(const p of'KQRBNP')want.push('mv-'+p+'t','mv-'+p+'x');
+  for(const f of'abcdefgh')for(const r of'12345678')want.push('sq-'+f+r);
+  for(const k of['oo','ooo','check','mate','eq','er','eb','en'])want.push('fx-'+k);
+  const have=fs.readdirSync(dir).filter(f=>f.endsWith('.ogg')).map(f=>f.slice(0,-4));
+  ok('French clips: all recorded',want.every(x=>have.includes(x)&&fs.statSync(dir+x+'.ogg').size>=300),want.filter(x=>!have.includes(x)).slice(0,5));
+  ok('French clips: none left over',have.every(x=>want.includes(x)),have.filter(x=>!want.includes(x)).slice(0,5));
+ }
  for(const [m,w] of[['Nxg4+','Cavalier prend g4, échec'],['e4','e4'],['exd5','Pion prend d5'],['Qh5#','Dame h5, échec et mat'],['O-O','Petit roque'],['O-O-O+','Grand roque, échec'],['e8=Q','e8, promotion en dame']])
   ok('says '+m,say(m)===w,say(m));
 }

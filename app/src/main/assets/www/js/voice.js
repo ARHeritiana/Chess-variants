@@ -1,6 +1,6 @@
 /* Spoken commentary (Settings > Voice). Off by default: nothing is spoken until a voice is chosen.
    - Kokoro: short remarks recorded once with Kokoro-82M (tools/voice/render.py) and shipped as clips in voice/<voice>/
-     (Opus, about 0.7 MB per voice). No model runs on the phone, so a remark starts at once and works offline.
+     (Opus, about 0.7 MB per voice). In French, the one French voice (ff_siwis), with the remarks of fr-voice.js. No model runs on the phone, so a remark starts at once and works offline.
      A move is spoken by joining clips: "knight takes" + "f7" + "check".
      Live voice (a test, Settings > Voice > Kokoro): Kokoro itself runs on the phone (LiveVoice.java, after a one-time
      download of about 80 MB), so the review's whole comments are read in the Kokoro voice, as the phone voice reads
@@ -91,7 +91,8 @@ const Voice=(()=>{
 
  /* ── playing: an <audio> element per clip (speed without a pitch change), or Web Audio if this WebView cannot ── */
  const P={tok:0,prio:0,tm:0,cur:null,next:null,wa:false,el:new Map(),buf:new Map(),until:0};
- const url=id=>'voice/'+V.name+'/'+id+'.ogg';
+ /* Kokoro has one French voice; the five speakers to choose from are English ones */
+ const url=id=>'voice/'+(I18N.fr?VBANK_FR.voice:V.name)+'/'+id+'.ogg';
  function el(id){
   const u=url(id);let a=P.el.get(u);
   if(!a){a=new Audio();a.preload='auto';a.src=u;P.el.set(u,a);if(P.el.size>60)P.el.delete(P.el.keys().next().value)}
@@ -354,6 +355,7 @@ const Voice=(()=>{
    const V=Voice.V,on=V.mode!=='off';
    segSet('vo',V.mode,v=>v==='phone'&&!Voice.hasPhone());
    $v('vok').hidden=V.mode!=='kokoro';$v('voa').hidden=!on;$v('voo').hidden=!on;
+   const who=$v('vov').parentElement;if(I18N.fr&&who)who.hidden=true;/* one French voice: nothing to choose */
    segSet('vov',V.name);segSet('volv',V.lv);segSet('vor',V.rate);segSet('vovo',V.vol);
    $v('vomsg').textContent=V.err||(V.mode==='kokoro'?tr('Recorded with Kokoro, a natural English voice. Built in and works offline.')
     :V.mode==='phone'?tr('Uses this phone’s own speech engine (Android settings, Text-to-speech).'):'');

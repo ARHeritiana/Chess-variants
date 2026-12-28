@@ -30,7 +30,7 @@ function ctxNew(native){
  if(native)c.NativeApp=new Proxy({ttsSpeakAt:(t,r,v)=>TTS.push([t,r,v]),ttsStop(){},
   ...(native==='live'?{liveState:()=>LIVE.push(['state']),liveDownload:()=>LIVE.push(['download']),liveCancel(){},liveDelete:()=>LIVE.push(['delete']),
    liveSpeak:(id,t,v,r,vo)=>LIVE.push(['speak',id,t,v,r,vo]),livePrepare:(t,v,r)=>LIVE.push(['prepare',t,v,r]),liveStop:()=>LIVE.push(['stop'])}:{})},{get:(t,k)=>k in t?t[k]:undefined});
- for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
+ for(const f of['i18n.js','fr-voice.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
   try{vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f})}catch(e){console.log('load',f,e.message)}
  T.length=0;return c;
 }
@@ -222,5 +222,19 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  /* remove: two taps */
  run();LIVE.length=0;els.vlx.onclick();ok(!LIVE.some(x=>x[0]==='delete')&&/Tap again/.test(els.vlx.innerHTML),'removing the pack asks for a second tap');
  els.vlx.onclick();ok(LIVE.some(x=>x[0]==='delete'),'the second tap removes it');
+}
+/* 10. in French, Kokoro plays the French clips whichever English speaker was picked, the coach's hints included */
+{
+ for(const k of Object.keys(store))delete store[k];
+ store.cos_lang='fr';store.cos_vname='bm_george';
+ for(const k in els)delete els[k];/* only this page's buttons */
+ const c4=ctxNew(false),e4=x=>vm.runInContext(x,c4),run=()=>{for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());return PLAYED.splice(0)};
+ T.length=0;PLAYED.length=0;/* nothing left over from the pages above */
+ press('vo','kokoro');const s=run();
+ ok(e4('I18N.fr')&&/^voice\/ff_siwis\/sample-/.test(s[0]||''),'French: the sample is a French clip ('+s[0]+')');
+ e4("Voice.setLevel('2')");e4("Voice.review({key:'f1',kind:'move',c:5,sn:'Bb5',alt:'Nxf7+'})");const r=run();
+ ok(r.length>3&&r.every(u=>u.startsWith('voice/ff_siwis/')&&fs.existsSync(WWW+u)),'French review: every clip exists in the French voice ('+r.length+')');
+ const h=e4("Voice._hint({en:'Your knight on f3 is attacked and not defended enough.',text:'Votre cavalier en f3 est attaqué et mal défendu.'})");
+ ok(h.ids.join(' ')==='co_hang_n-0 sq-f3 co_hang2-0'&&h.ids.every(i=>fs.existsSync(WWW+'voice/ff_siwis/'+i+'.ogg')),'French coach hint: its recording');
 }
 console.log(fails?fails+' failed':'all voice tests passed');process.exitCode=fails?1:0;
