@@ -306,9 +306,14 @@ const MG=(()=>{
   else if(a==='more'){shown+=60;body.querySelector('#mgL').innerHTML=rowsHTML()}
   else if(a==='noop'){F.opening='';F.color='';render()}
   else if(a==='cc'||a==='li'){
-   const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value,mine=body.querySelector('#mg_'+a+'me').checked;msg='';last='';
-   const run=Online.site(a,u,n,say,mine);
-   finish(run.then(t=>{if(t&&(!t.error||t.added+t.dup))last=Online.cleanUser(u);return t}));
+   const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value,mine=body.querySelector('#mg_'+a+'me').checked;
+   const go=()=>{if(Online.busy)return;msg='';last='';
+    const run=Online.site(a,u,n,say,mine);
+    finish(run.then(t=>{if(t&&(!t.error||t.added+t.dup))last=Online.cleanUser(u);return t}))};
+   /* 2000 games or every game can be heavy: say so first (nothing to say when only the new ones are fetched) */
+   if((n===0||n>=2000)&&Online.cleanUser(u)&&!Online.covered(a,u,n))
+    Heavy.ask(n?tr('Import the latest {n} games?',{n}):tr('Import every game?'),tr('This can use a lot of data: roughly {size} for every 1,000 games. Use Wi-Fi if your mobile data is limited.',{size:tr('{n} MB',{n:3})}),tr('Import')).then(yes=>{if(yes)go()});
+   else go();
   }
   else if(a==='upd'){const p=player();if(p){msg='';finish(Online.site(b.dataset.k,b.dataset.u,500,say,p.me?true:undefined).then(t=>{fresh();const q=player();if(q)AN.focus(q.games.map(g=>g.id));return t}))}}
   else if(a==='plist'){leave();el.scrollTop=0;render()}

@@ -19,6 +19,7 @@ FakeAudio.prototype.pause=function(){this.paused=true};
 const DL={};
 const TTS=[];
 const LIVE=[];
+const ASKED=[];
 function ctxNew(native){
  const D={getElementById:id=>/^v[ol]/.test(id)?el(id):stub(),querySelectorAll:()=>[],querySelector:()=>stub(),createElement:()=>new Proxy({dataset:{},setAttribute(){}},{get:(t,k)=>k in t?t[k]:stub(),set:(t,k,v)=>{t[k]=v;return true}}),
   addEventListener(t,f){(DL[t]=DL[t]||[]).push(f)},documentElement:stub(),fonts:undefined,visibilityState:'visible',body:stub()};
@@ -32,6 +33,8 @@ function ctxNew(native){
    liveSpeak:(id,t,v,r,vo)=>LIVE.push(['speak',id,t,v,r,vo]),livePrepare:(t,v,r)=>LIVE.push(['prepare',t,v,r]),liveStop:()=>LIVE.push(['stop'])}:{})},{get:(t,k)=>k in t?t[k]:undefined});
  for(const f of['i18n.js','fr-voice.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','review.js','voice-bank.js','voice.js','coach.js'])
   try{vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f})}catch(e){console.log('load',f,e.message)}
+ /* the question before a heavy download (heavy.js, tested in heavy.js): here it is answered yes at once */
+ c.Heavy={ask:(t,x)=>{ASKED.push(t+' '+x);return{then:f=>f(true)}}};
  T.length=0;return c;
 }
 const c=ctxNew(false),ev=x=>vm.runInContext(x,c);
@@ -182,7 +185,7 @@ function flush(){for(let k=0;k<60&&T.length;k++)T.splice(0).forEach(f=>f());retu
  ok(LIVE.some(x=>x[0]==='state')&&/Checking/.test(els.vlb.innerHTML),'the pack is asked about when Kokoro is chosen');
  e3("window.__voice('live','{\"st\":\"none\"}')");
  ok(/Download/.test(els.vlb.innerHTML)&&/80 MB/.test(els.vlmsg.textContent),'not downloaded: it offers the download and says its size');
- els.vlb.onclick();ok(LIVE.some(x=>x[0]==='download')&&/Starting|%/.test(els.vlb.innerHTML),'tapping it starts the download');
+ els.vlb.onclick();ok(ASKED.some(x=>/80 MB/.test(x))&&LIVE.some(x=>x[0]==='download')&&/Starting|%/.test(els.vlb.innerHTML),'tapping it asks with the size, and a yes starts the download');
  e3("window.__voice('live','{\"st\":\"downloading\",\"done\":41943040,\"total\":83886080}')");ok(/50%/.test(els.vlb.innerHTML)&&!els.vlx.hidden,'the download shows its progress and can be cancelled');
  e3("window.__voice('live','{\"st\":\"ready\",\"size\":145000000}')");
  ok(/Off/.test(els.vlb.innerHTML)&&!e3('Voice.liveOn()'),'downloaded: off until switched on');

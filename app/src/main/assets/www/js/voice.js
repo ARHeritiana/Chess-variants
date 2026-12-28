@@ -382,7 +382,9 @@ const Voice=(()=>{
    swr(b,T,tr(L.st==='failed'?'Try again':'Download'),false);
    m.textContent=(L.st==='failed'&&L.why?tr(L.why)+' ':'')+tr('A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
   };
-  $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')Voice.liveDownload()};
+  $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')
+   Heavy.ask(tr('Download the live voice?'),tr('It is a download of about {size}, and takes about {disk} once set up. Use Wi-Fi if your mobile data is limited.',{size:MB(80*1048576),disk:MB(140*1048576)}),tr('Download'))
+    .then(yes=>{if(yes&&(L.st==='none'||L.st==='failed'))Voice.liveDownload()})};
   let sure=0;/* removing takes a second tap */
   $v('vlx').onclick=()=>{const L=Voice.LV,x=$v('vlx');
    if(L.st==='downloading'){Voice.liveCancel();return}

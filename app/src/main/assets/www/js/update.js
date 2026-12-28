@@ -2,7 +2,7 @@
    Checks once a day when "Check automatically" is on. The download is a delta against the installed app when the
    release has one, otherwise the whole APK; Android's installer asks the user to confirm. Only in the Android app. */
 const UPD={st:'idle',info:null,auto:true,pct:-1,msg:'',manual:false,ver:{name:'?',code:0}};
-function updSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function updSize(n){return n>=1048576?tr('{n} MB',{n:(n/1048576).toLocaleString(I18N.locale,{minimumFractionDigits:1,maximumFractionDigits:1})}):tr('{n} KB',{n:Math.max(1,Math.round(n/1024))})}
 function updRender(){
  const c=document.getElementById('updc'),a=document.getElementById('upda'),m=document.getElementById('updmsg');if(!c)return;
  const I=UPD.info,st=UPD.st;
@@ -21,9 +21,15 @@ function updBar(t,a,b){
  for(const [id,x] of[['updb1',a],['updb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
 }
 function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck();if(window.compCheck)compCheck()}
+function updDownload(){UPD.st='downloading';UPD.pct=-1;UPD.msg='';updRender();NA.updDownload()}
 function updGo(){
  if(!NA)return;updBar(null);
- if(UPD.st==='available'){UPD.st='downloading';UPD.pct=-1;UPD.msg='';updRender();NA.updDownload()}
+ if(UPD.st==='available'){
+  const I=UPD.info;
+  if(I.size<Heavy.limit)updDownload();/* a small one: its size is already on the button */
+  else Heavy.ask(tr('Download version {name}?',{name:I.name}),(UPD.msg?UPD.msg+' ':'')+tr('This update is a download of {size}. Use Wi-Fi if your mobile data is limited.',{size:updSize(I.size)}),tr('Download'))
+   .then(yes=>{if(yes&&UPD.st==='available'&&UPD.info===I)updDownload()});
+ }
  else if(UPD.st==='ready'||UPD.st==='needperm'){UPD.msg='';NA.updInstall()}
 }
 window.__upd=(t,d)=>{
@@ -37,6 +43,8 @@ window.__upd=(t,d)=>{
  }
  else if(t==='progress'){UPD.st='downloading';if(d.total)UPD.pct=Math.floor(d.done*100/d.total);else if(d.phase==='apply'){UPD.pct=-1}else if(d.phase==='fallback'){UPD.pct=0;UPD.msg=tr('The small update did not fit this copy of the app: downloading the whole app instead.')}}
  else if(t==='ready'){UPD.st='ready';UPD.msg='';NA.updInstall()}
+ else if(t==='heavy'){/* the small update cannot be used, and the whole app is heavy: ask first */
+  UPD.st='available';UPD.info={...UPD.info,size:d.size,delta:false};UPD.msg=tr('The small update could not be used, so the whole app is needed.');updRender();updGo();return}
  else if(t==='needperm'){UPD.st='needperm';UPD.msg=tr('Allow “Install unknown apps” for Chess, then come back here.')}
  else if(t==='installing'){UPD.st='installing';UPD.msg=tr('Confirm the installation. The app closes while it updates; open it again afterwards.');setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
  else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?tr('Update cancelled. Tap Install to try again.'):tr(String(d.why||''))}

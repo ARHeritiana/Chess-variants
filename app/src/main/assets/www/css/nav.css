@@ -95,3 +95,13 @@ html.nav #toast{bottom:calc(var(--navh) + 16px)}
 .rvclose,#rvX{display:none!important}
 .rvn5{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
 .rvn3{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* the question before a heavy download (js/heavy.js) */
+#heavy{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);
+  padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));animation:fade var(--dur) ease both}
+.hvb{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:var(--card);color:var(--fg);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:var(--msh);padding:16px}
+.hvb h2{margin:0 0 8px;font:var(--fdw) 20px var(--fd)}
+.hvb p{margin:0 0 16px;line-height:1.45}
+.hvr{display:flex;gap:10px}
+.hvr button{flex:1;min-width:0;min-height:48px}
+.hvr .go{position:static;margin:0}

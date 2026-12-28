@@ -26,12 +26,14 @@ import java.net.URL;
  * In-app updates from the GitHub releases of this repository.
  * check(): reads update.json from the latest release (tools/apkdelta.py writes it). An update is offered when its
  * versionCode is higher than ours. The download is a delta against the APK we are running when the release has one
- * for it (usually a few percent of the APK), otherwise the full APK. The rebuilt or downloaded APK must match the
+ * for it (usually a few percent of the APK), otherwise the full APK. A heavy one is asked about first. The rebuilt or downloaded APK must match the
  * SHA-256 in update.json; Android then installs it only if it is signed with the same key as the installed app.
  * Events for the page (window.__upd): checking, none, available, progress, ready, needperm, installing, failed, error.
  */
 final class Updater {
     static final String REPO = "ARHeritiana/Chess-variants";
+    /** A download of this size or more never starts without the player's yes (Heavy.limit in www/js/heavy.js). */
+    private static final long HEAVY = 5L << 20;
     private static final String LATEST = "https://github.com/" + REPO + "/releases/latest/download/update.json";
     private static final String BASE = "https://github.com/" + REPO + "/releases/download/";
 
@@ -107,6 +109,11 @@ final class Updater {
                         d.delete();
                         ok = want.equalsIgnoreCase(ApkDelta.sha256(res));
                     } catch (IOException e) { ok = false; }
+                    if (!ok && full >= HEAVY) { // the whole APK instead, but only on the player's yes: the next download() fetches it
+                        delta = null;
+                        out.on("heavy", "{\"size\":" + full + "}");
+                        return;
+                    }
                     if (!ok) out.on("progress", "{\"phase\":\"fallback\"}"); // something did not match: get the whole APK instead
                 }
                 if (!ok) {
