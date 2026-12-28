@@ -139,8 +139,8 @@ function opgSetupPanel(host){
  const sh=opgEl(host,'p','opgPlan');opgEl(sh,'b','',tr('Pawn structure: '));
  sh.appendChild(document.createTextNode(x.shapes.map(s=>tr(s[0])+' ('+s[1]+'%)').join(', ')+'.'));
  for(const [who,d,black] of[['White',x.w,false],['Black',x.b,true]]){
-  opgEl(host,'div','opgWho',who);const ul=opgEl(host,'ul','opgSet');
-  for(const [k,v] of opgSideLines(d,black)){const li=opgEl(ul,'li');opgEl(li,'b','',k+': ');li.appendChild(document.createTextNode(v))}
+  opgEl(host,'div','opgWho',tr(who));const ul=opgEl(host,'ul','opgSet');
+  for(const [k,v] of opgSideLines(d,black)){const li=opgEl(ul,'li');opgEl(li,'b','',k+tr(': '));li.appendChild(document.createTextNode(v))}
  }
  opgEl(host,'div','opgSrc',tr('Counted in {n} Lichess games between players rated 2000 and above. Percentages: games with that piece there after move 12, or with that break in the first 30 moves.',{n:x.n.toLocaleString(I18N.locale)}));
 }

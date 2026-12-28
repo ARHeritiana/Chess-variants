@@ -333,11 +333,11 @@ function rvPhases(){
   for(const k of order){
    const s=R.side[k],p=s.ph[ph];if(!p.n)continue;
    const ev=s.ev.filter(e=>e.ph===ph);
-   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+':</b> '+(p.inacc?I18N.tn(p.inacc,'{n} inaccuracy, nothing worse.','{n} inaccuracies, nothing worse.'):p.n>1?tr('no slips.'):tr('one good move.'))+'</div>';continue}
-   h+='<div class="rl ph-l"><b>'+who(k)+':</b></div>';
+   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b> '+(p.inacc?I18N.tn(p.inacc,'{n} inaccuracy, nothing worse.','{n} inaccuracies, nothing worse.'):p.n>1?tr('no slips.'):tr('one good move.'))+'</div>';continue}
+   h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b></div>';
    for(const[key,label]of Phases.KINDS){
     const L=ev.filter(e=>e.k===key);if(!L.length)continue;
-    h+='<div class="ph-ev"><span>'+label+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
+    h+='<div class="ph-ev"><span>'+tr(label)+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
    }
   }
   h+='</div>';
@@ -494,8 +494,8 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
 /* what the engine expects next from position Q (e = its evaluation) */
 function rvNext(Q,pl,e,lead){
  if(!e||!e.ex)return'';
- if(e.ex.pv&&e.ex.pv.length){const l=rvLine(Q,pl,e.ex.pv);return l?'<div class="rl dim pv">'+lead+': '+l+'</div>':''}
- if(e.best&&!e.ex.term)return'<div class="rl dim pv">'+lead+': '+I18N.san(rvSan(Q,e.best))+'</div>';
+ if(e.ex.pv&&e.ex.pv.length){const l=rvLine(Q,pl,e.ex.pv);return l?'<div class="rl dim pv">'+lead+tr(': ')+l+'</div>':''}
+ if(e.best&&!e.ex.term)return'<div class="rl dim pv">'+lead+tr(': ')+I18N.san(rvSan(Q,e.best))+'</div>';
  return'';
 }
 const TRY='<div class="rl dim">'+tr('Play a move on the board to try your own line.')+'</div>';

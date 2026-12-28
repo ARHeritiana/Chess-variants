@@ -23,11 +23,11 @@ const I18N=(()=>{
   'Accepted':'accepté','Declined':'refusé','Classical':'classique','Modern':'moderne','Normal Variation':'variante normale','Orthodox Variation':'variante orthodoxe',
   'Exchange':'échange','Fianchetto Variation':'variante du fianchetto','Two Knights Variation':'variante des deux cavaliers','Two Knights Defense':'défense des deux cavaliers',
   'Four Knights Variation':'variante des quatre cavaliers','Berlin Defense':'défense berlinoise','King\'s Knight Variation':'variante du cavalier roi','Dragon Variation':'variante du Dragon',
-  'Modern Attack':'attaque moderne','English Attack':'attaque anglaise','Classical Attack':'attaque classique','Main Variation':'variante principale'};
+  'Modern Attack':'attaque moderne','English Attack':'attaque anglaise','Classical Attack':'attaque classique','Main Variation':'variante principale','Scotch Gambit':'gambit écossais','Fool\'s Mate':'mat du lion','Scholar\'s Mate':'coup du berger'};
  function part(p){
   if(WORD[p])return WORD[p];
   const m=/^(.+) (Variation|Attack|Defense|Gambit|Countergambit|System|Line|Formation|Opening|Trap)( Accepted| Declined)?$/.exec(p);
-  return m?KIND[m[2]]+' '+m[1]+(m[3]?m[3]===' Accepted'?' (acceptée)':' (refusée)':''):p;
+  return m?KIND[m[2]]+' '+m[1].replace(/['’]s$/,'')+(m[3]?m[3]===' Accepted'?' (acceptée)':' (refusée)':''):p;
  }
  function opening(name){
   if(!fr||!name)return name;

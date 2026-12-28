@@ -98,9 +98,9 @@ function fmtText(s){
 /* the rules card under the board's ⋯ button */
 function rulesHTML(m){
  const I=typeof MODES!=='undefined'&&MODES[m]?MODES[m]:{name:'',info:''};
- return fmtText('**'+I.name+'.** '+I.info+'\n'+
-  '- **Castling** uses the usual squares.\n'+
-  '- **Draw at once:** stalemate, too little material to mate, the same position five times, or 75 moves each with no capture and no pawn move.\n'+
-  '- **Draw you can claim:** the same position three times, or 50 moves each with no capture and no pawn move.'+
-  (m==='flat'?'':'\n- On this surface only **bare kings** count as too little material.'));
+ return fmtText('**'+tr(I.name)+'.** '+tr(I.info)+'\n'+
+  tr('- **Castling** uses the usual squares.')+'\n'+
+  tr('- **Draw at once:** stalemate, too little material to mate, the same position five times, or 75 moves each with no capture and no pawn move.')+'\n'+
+  tr('- **Draw you can claim:** the same position three times, or 50 moves each with no capture and no pawn move.')+
+  (m==='flat'?'':'\n'+tr('- On this surface only **bare kings** count as too little material.')));
 }
