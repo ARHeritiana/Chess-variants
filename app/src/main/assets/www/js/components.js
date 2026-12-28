@@ -5,7 +5,7 @@
    the day "have". sha: the newest commit is not "have". release: the newest GitHub release is later than the day "have".
    model: a Hugging Face model changed after the day "have". month: the Lichess database has a later month than "have". */
 const COMPONENTS=[
- {id:'stockfish',name:'Stockfish.js',use:'moves and scores',kind:'npm',pkg:'stockfish',have:'19.0.1'},
+ {id:'stockfish',name:'Stockfish.js',use:'moves and scores',kind:'npm',pkg:'stockfish',have:'19.0.2'},
  {id:'fairy',name:'Fairy-Stockfish evaluation',use:'theme breakdown',kind:'commit',repo:'fairy-stockfish/Fairy-Stockfish',path:'src/evaluate.cpp',have:'2026-12-28'},
  {id:'maia',name:'Maia networks',use:'the Maia opponent and reviews',kind:'commit',repo:'CSSLab/maia-chess',path:'maia_weights',have:'2026-12-28'},
  {id:'kokoro',name:'Kokoro voice model',use:'voices',kind:'model',model:'hexgrad/Kokoro-82M',have:'2026-12-28'},

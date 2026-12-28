@@ -33,7 +33,7 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  /* versions */
  ok(Components.later('19.0.2','19.0.1')&&!Components.later('19.0.1','19.0.1')&&Components.later('1.100.0','1.99.9')&&!Components.later('1.32','1.32.0'),'versions compare by number');
  const by=id=>COMPONENTS.find(x=>x.id===id),read=(id,body)=>Components.read(by(id),body);
- ok(read('stockfish','{"version":"19.0.2"}').newer&&!read('stockfish','{"version":"19.0.1"}').newer,'npm');
+ ok(read('stockfish','{"version":"19.0.3"}').newer&&!read('stockfish','{"version":"19.0.2"}').newer,'npm');
  ok(read('onnxruntime','<metadata><versioning><release>1.33.0</release></versioning></metadata>').newer,'Maven');
  ok(read('maia',JSON.stringify([{commit:{committer:{date:'2027-02-01T00:00:00Z'}}}])).newer&&!read('maia',JSON.stringify([{commit:{committer:{date:'2020-01-01T00:00:00Z'}}}])).newer,'a later commit');
  ok(!read('openings',JSON.stringify([{sha:'48a8c0e733facfdc9a3723fe882e51ec28014074'}])).newer&&read('openings',JSON.stringify([{sha:'0123456789abcdef'}])).newer,'another commit');
@@ -42,13 +42,13 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  ok(read('lichess-db','https://database.lichess.org/standard/lichess_db_standard_rated_2026-12.pgn.zst\n').newer,'a new month of games');
  let threw=0;for(const[id,body]of[['stockfish','{"version":"x"}'],['maia','{"message":"rate limit"}'],['lichess-db','<html>']])try{read(id,body)}catch(e){threw++}
  ok(threw===3,'an unexpected answer is an error, never "up to date"');
- const res=await check(async u=>{if(u.includes('registry.npmjs'))return'{"version":"19.0.2"}';throw new Error('HTTP 500')});
- ok(res.newer.length===1&&res.failed.length===COMPONENTS.length-1&&/Stockfish\.js\*\* .*19\.0\.1, newer: 19\.0\.2/.test(report(res)),'the weekly report lists what is newer and what failed');
+ const res=await check(async u=>{if(u.includes('registry.npmjs'))return'{"version":"19.0.3"}';throw new Error('HTTP 500')});
+ ok(res.newer.length===1&&res.failed.length===COMPONENTS.length-1&&/Stockfish\.js\*\* .*19\.0\.2, newer: 19\.0\.3/.test(report(res)),'the weekly report lists what is newer and what failed');
  ok(report({newer:[],failed:[]})==='','and is empty when all is up to date');
 
  /* what components.js says the app has is what it has */
  const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
- ok(by('stockfish').have==='19.0.1'&&sha(JS+'sf/stockfish.js')==='ccb130d7ff29408531c47d859a49f91d59d4f482d05a53eb1a3231a4f624c91a','the Stockfish.js in the app is the version listed (change both together)',sha(JS+'sf/stockfish.js'));
+ ok(by('stockfish').have==='19.0.2'&&sha(JS+'sf/stockfish.js')==='2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c','the Stockfish.js in the app is the version listed (change both together)',sha(JS+'sf/stockfish.js'));
  ok(fs.existsSync(path.join(ROOT,'app/live-libs/onnxruntime-android-'+by('onnxruntime').have+'-classes.jar')),'and so is ONNX Runtime');
  const UP=fs.readFileSync(path.join(ROOT,'app/src/main/java/app/chessonsurfaces/Updater.java'),'utf8');
  const allowed=[...UP.slice(UP.indexOf('SOURCES = {'),UP.indexOf('};',UP.indexOf('SOURCES = {'))).matchAll(/"(https:[^"]+)"/g)].map(x=>x[1]);
