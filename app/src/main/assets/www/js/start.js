@@ -103,4 +103,7 @@ const NAV=(()=>{
 })();
 worldSync();
 /* a phone that joined from its browser goes straight to the host's board */
-if(!(typeof LAN_WEB!=='undefined'&&LAN_WEB))NAV.show('new');
+if(!(typeof LAN_WEB!=='undefined'&&LAN_WEB)){
+ let back='';try{back=localStorage.getItem('cos_back')||'';localStorage.removeItem('cos_back')}catch(e){}
+ NAV.show(back||'new');/* back: the tab a language change started the page again from */
+}

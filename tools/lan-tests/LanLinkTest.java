@@ -49,6 +49,8 @@ public class LanLinkTest {
     ws.sendClose(1000,"bye").join(); expect(qa,"disconnected");
     System.out.println("host stops -> guest sees disconnected:"); B.join("127.0.0.1",0); expect(qb,"connected"); expect(qa,"connected"); A.leave(); expect(qb,"disconnected");
     System.out.println("join with nobody listening -> error:"); B.join("127.0.0.1",LanLink.PORT); expect(qb,"error");
+    check(LanLink.ownPage("app.example","https://app.example/www/index.html"),"the app's own page may load");
+    check(!LanLink.ownPage("app.example","https://app.example.evil.net/www/index.html")&&!LanLink.ownPage("app.example","http://app.example/www/index.html")&&!LanLink.ownPage("app.example","https://other.net/")&&!LanLink.ownPage("app.example",null),"no other address may");
     System.out.println("quote: "+LanLink.q("a\"b\\c</script> é\n"));
     A.shutdown(); B.shutdown(); System.out.println("ALL OK"); System.exit(0);
   }

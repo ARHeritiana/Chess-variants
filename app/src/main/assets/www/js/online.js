@@ -180,23 +180,26 @@ const Online=(()=>{
  }
  /* chess.com or Lichess, remembering how far it got so that the next time only newer games are fetched */
  /* mine: true when the username is yours, false when it is another player's, nothing to leave that as it is */
+ const syncKey=(kind,u)=>'cos_sync_'+kind+'_'+u.toLowerCase();
+ const lastSync=(kind,u)=>{try{return JSON.parse(localStorage.getItem(syncKey(kind,u))||'{}')}catch(e){return{}}};
+ /* asking for no more than last time: only what is new since then */
+ const covers=(last,max)=>!!last.at&&(last.max===0||!!max&&max<=last.max);
+ /* true: an import of this many games would download no old game again */
+ const covered=(kind,user,max)=>{const u=cleanUser(user);return!!u&&covers(lastSync(kind,u),max)};
  function site(kind,user,max,say,mine){
   const u=cleanUser(user);
   if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:tr('Type a {site} username.',{site:kind==='cc'?'chess.com':'Lichess'})});
   return run(async tally=>{
-   const key='cos_sync_'+kind+'_'+u.toLowerCase();
    if(mine){
     const me=GDB.me();if(me[kind]&&Players.norm(me[kind])!==Players.norm(u))me.names.push(me[kind]);/* a second account of yours keeps the first */
     me[kind]=u;GDB.setMe(me);Players.claim([u]);await GDB.retag();
    }else if(mine===false&&Players.isMine(u)){Players.unclaim([u]);await GDB.retag()}
-   let last={};try{last=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
-   /* asking for no more than last time: only what is new since then */
-   const covered=last.at&&(last.max===0||max&&max<=last.max),at=Date.now();
-   try{await(kind==='cc'?chesscom:lichess)({user:u,max,since:covered?last.at-2*864e5:0},say,tally)}
+   const last=lastSync(kind,u),at=Date.now();
+   try{await(kind==='cc'?chesscom:lichess)({user:u,max,since:covers(last,max)?last.at-2*864e5:0},say,tally)}
    catch(e){if(tally.added+tally.dup)Players.addAccount(kind,u);throw e}
    Players.addAccount(kind,u);
-   try{localStorage.setItem(key,JSON.stringify({at,max}))}catch(e){}
+   try{localStorage.setItem(syncKey(kind,u),JSON.stringify({at,max}))}catch(e){}
   });
  }
- return{site,run,pickFile,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
+ return{site,covered,run,pickFile,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
 })();

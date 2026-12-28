@@ -84,7 +84,9 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return serve(r.getUrl().getHost(), r.getUrl().getPath());
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
+            /* The app's own page may load again (a reload asked by the page); every other address is refused.
+               This older form is the one Android 5 and 6 call, and the newer one passes to it. */
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return !LanLink.ownPage(HOST, url); }
         });
         applyKeepAwake();
         if (b != null) wv.restoreState(b); else wv.loadUrl("https://" + HOST + "/www/index.html");
@@ -499,6 +501,15 @@ public class MainActivity extends Activity {
                 int plug = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
                 return "{\"level\":" + (level < 0 || scale <= 0 ? -1 : level * 100 / scale) + ",\"charging\":" + (plug != 0) + "}";
             } catch (Exception e) { return ""; }
+        }
+        /** Loads the page afresh, for a setting that needs it (the language). A load by the app itself cannot be refused. */
+        @JavascriptInterface public void reload() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (destroyed) return;
+                if (tts != null) try { tts.stop(); } catch (Exception ignored) {}
+                if (live != null) live.stop();
+                wv.loadUrl("https://" + HOST + "/www/index.html");
+            }});
         }
         @JavascriptInterface public String appVersion() { return Updater.version(MainActivity.this); }
         @JavascriptInterface public void updCheck() { updater().check(); }

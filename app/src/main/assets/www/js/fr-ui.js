@@ -1136,5 +1136,15 @@ I18N.add({
 'Could not store the voice.':'Impossible d’enregistrer la voix.',
 'The live voice stopped.':'La voix en direct s’est arrêtée.',
 'The live voice stopped twice on this phone, so the recorded voice is used until the app restarts.':'La voix en direct s’est arrêtée deux fois sur ce téléphone : la voix enregistrée est utilisée jusqu’au redémarrage de l’application.',
-'The live voice could not start.':'La voix en direct n’a pas pu démarrer.'
+'The live voice could not start.':'La voix en direct n’a pas pu démarrer.',
+'Cancel':'Annuler',
+'{n} KB':'{n} Ko',
+'Download version {name}?':'Télécharger la version {name} ?',
+'This update is a download of {size}. Use Wi-Fi if your mobile data is limited.':'Cette mise à jour représente {size} à télécharger. Utilisez le Wi-Fi si vos données mobiles sont limitées.',
+'The small update could not be used, so the whole app is needed.':'La petite mise à jour n’a pas pu être utilisée : il faut l’application entière.',
+'Download the live voice?':'Télécharger la voix en direct ?',
+'It is a download of about {size}, and takes about {disk} once set up. Use Wi-Fi if your mobile data is limited.':'C’est un téléchargement d’environ {size}, qui occupe environ {disk} une fois installé. Utilisez le Wi-Fi si vos données mobiles sont limitées.',
+'Import the latest {n} games?':'Importer les {n} dernières parties ?',
+'Import every game?':'Importer toutes les parties ?',
+'This can use a lot of data: roughly {size} for every 1,000 games. Use Wi-Fi if your mobile data is limited.':'Cela peut consommer beaucoup de données : environ {size} pour 1 000 parties. Utilisez le Wi-Fi si vos données mobiles sont limitées.'
 });
