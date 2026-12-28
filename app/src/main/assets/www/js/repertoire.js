@@ -6,7 +6,7 @@
    Kept in localStorage cos_rep: {lines:[{id, side:'w'|'b', mode, name, moves:[uci], runs, clean, last}]}.
    clean counts the drills in a row without a wrong move or a hint. */
 const REP_KEY='cos_rep',REP_MAX=300,REP_PLIES=60;
-const RP={on:false,view:'home',line:null,queue:[],k:0,P:[],M:[],S:[],sel:null,lm:null,busy:false,tok:0,mistakes:0,hint:0,hints:0,done:false,side:'w',flip:'w',msg:'',tone:'',saved:null};
+const RP={temp:null,on:false,view:'home',line:null,queue:[],k:0,P:[],M:[],S:[],sel:null,lm:null,busy:false,tok:0,mistakes:0,hint:0,hints:0,done:false,side:'w',flip:'w',msg:'',tone:'',saved:null};
 const $rp=id=>document.getElementById(id);
 
 /* ───────── the saved lines ───────── */
@@ -120,11 +120,20 @@ function repPush(m){
  if(typeof sfx==='function')sfx(sn.includes('x')?'cap':m.k==='c'?'castle':'move');
 }
 function repDraw(){draw();renderList();repPanel()}
+/* the line with this id: a saved one, or one of the lines lent for practice (repPractice) */
+const repLine=id=>(RP.temp?RP.temp.lines:repRead()).find(l=>l.id===id);
 function repDrill(id){
- const line=repRead().find(l=>l.id===id);if(!line)return;
+ const line=repLine(id);if(!line)return;
  const r=repReplay(line.mode,line.moves);if(!r){repSay('That line cannot be played any more. Delete it and add it again.','bad');repPanel();return}
  RP.tok++;Object.assign(RP,{view:'drill',line,mistakes:0,hint:0,hints:0,done:false,busy:false,flip:line.side});repStartPos();repSay('');
  repDraw();repAnswer();
+}
+/* drill lines that are not in the repertoire (the opening pages'), one after another; done() runs when the player leaves */
+function repPractice(side,lines,done){
+ if(!lines.length)return false;
+ openRepertoire();if(!RP.on)return false;
+ RP.temp={lines:lines.map((l,i)=>({id:-1-i,side,mode:'flat',name:l.name,moves:l.moves,runs:0,clean:0,last:0})),done};
+ RP.queue=RP.temp.lines.slice(1).map(l=>l.id);repDrill(-1);return true;
 }
 /* drill every line of one side, the least known first */
 function repAll(side){const q=repQueue(side);if(!q.length){repSay('No '+(side==='w'?'White':'Black')+' lines yet.','bad');repPanel();return}RP.queue=q.slice(1);repDrill(q[0])}
@@ -162,11 +171,12 @@ function repHint(){
 }
 function repNext(){
  const id=RP.queue.shift();
- if(id!=null&&repRead().some(l=>l.id===id)){repDrill(id);return}
+ if(id!=null&&repLine(id)){repDrill(id);return}
  if(id!=null){repNext();return}
  repHome();
 }
 function repHome(){
+ if(RP.temp){const d=RP.temp.done;closeRepertoire();if(d)d();return}
  if(pend)cancelPromo();
  RP.tok++;Object.assign(RP,{view:'home',line:null,queue:[],busy:false,done:false});repStartPos();repSay('');repDraw();
 }
@@ -188,6 +198,7 @@ let repShown='';
 function repPanel(){
  if(!RP.on)return;
  const drill=RP.view==='drill';
+ $rp('rpT').textContent=RP.temp?'Opening drill':'My repertoire';$rp('rpBack').textContent=RP.temp?'Opening':'My lines';
  $rp('rpHome').hidden=drill;$rp('rpDrill').hidden=!drill;
  if(drill){
   const l=RP.line,c=$rp('rpC'),turn=repTurn();
@@ -209,21 +220,21 @@ function repPanel(){
 }
 
 /* ───────── open and close ───────── */
-function repAllowed(){return !RP.on&&!XP.on&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
+function repAllowed(){return !RP.on&&!XP.on&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function openRepertoire(){
  if(!repAllowed())return;
  closeMenu();if(pend)cancelPromo();if(typeof lnClose==='function')lnClose();
  const st=$rp('st');RP.saved={txt:st.textContent,cls:st.className};
  RP.on=true;sel=null;HINT=null;dragEnd();repShown='';
  BX={board:repBoard,get sel(){return RP.sel},set sel(v){RP.sel=v},moves:repMoves,pos:repPos,play:repPlay,list:repList,strip:repStrip,
-  nav:()=>[true,true,true,true],go:()=>{},click:()=>{},close:closeRepertoire,draw:repMarks,flip:()=>RP.view==='drill'&&RP.flip==='b'};
+  nav:()=>[true,true,true,true],go:()=>{},click:()=>{},close:closeRepertoire,back:()=>{if(RP.temp)repHome();else closeRepertoire()},draw:repMarks,flip:()=>RP.view==='drill'&&RP.flip==='b'};
  document.body.classList.add('exm');$rp('rp').hidden=false;if(typeof xpSync==='function')xpSync();
  if(typeof rvSync==='function')rvSync();
  repHome();
 }
 function closeRepertoire(){
  if(!RP.on)return;
- RP.tok++;RP.on=false;RP.sel=null;RP.line=null;if(pend)cancelPromo();VANIM=null;BX=null;
+ RP.tok++;RP.on=false;RP.sel=null;RP.line=null;RP.temp=null;if(pend)cancelPromo();VANIM=null;BX=null;
  document.body.classList.remove('exm');$rp('rp').hidden=true;
  const st=$rp('st');st.textContent=RP.saved.txt;st.className=RP.saved.cls;
  tk=Date.now();if(typeof xpSync==='function')xpSync();if(typeof rvSync==='function')rvSync();
@@ -262,7 +273,7 @@ function repSave(side){
  m.textContent={added:'Saved to your '+repSideName(side)+' repertoire.',extended:'Your saved '+repSideName(side)+' line now goes this far.',dup:'Already in your '+repSideName(side)+' repertoire.',
   short:'Play at least one '+repSideName(side)+' move first.',bad:'This line could not be saved.',full:'No room left: delete some lines first.'}[r];m.hidden=false;
 }
-$rp('rpX').onclick=closeRepertoire;
+$rp('rpX').onclick=()=>{if(RP.temp)repHome();else closeRepertoire()};
 $rp('rpF').onclick=()=>flipView();
 $rp('rpDrW').onclick=()=>repAll('w');
 $rp('rpDrB').onclick=()=>repAll('b');

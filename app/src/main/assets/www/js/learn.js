@@ -4,7 +4,7 @@
    Loaded after app.js and review.js and shares their globals. Progress is kept on this device only (localStorage cos_learn). */
 const LN={on:false,kind:null,it:null,idx:0,i:0,s:null,m:'flat',side:'w',sel:null,busy:false,anim:null,last:null,arrow:null,marks:null,hl:null,
  tok:0,lm:null,solved:false,fin:false,hint:0,msg:'',tone:'',
- past:[],help:0,res:null,ev:null,d0:0,oq0:0};
+ past:[],help:0,res:null,ev:null,d0:0,oq0:0,back:null};
 const $l=id=>document.getElementById(id);
 let LP={l:{},d:{}};
 try{const v=JSON.parse(localStorage.getItem('cos_learn')||'null');if(v&&v.l&&v.d)LP=v}catch(e){}
@@ -67,7 +67,7 @@ function lnOpen(kind,idx){
  closeMenu();if(typeof RV!=='undefined'&&RV.on)closeReview();if(typeof BX!=='undefined'&&BX&&BX.close)BX.close();if(pend)cancelPromo();
  lnStop();if(typeof Voice!=='undefined')Voice.stop();sel=null;HINT=null;dragEnd();
  const it=kind==='lesson'?LEARN.lessons[idx]:LEARN.drills[idx];
- Object.assign(LN,{on:true,kind,it,idx,m:it.m,res:null,fin:false,help:0});
+ Object.assign(LN,{on:true,kind,it,idx,m:it.m,res:null,fin:false,help:0,back:null});
  document.body.classList.add('lnm');$l('ln').hidden=false;
  if(kind==='lesson'){const p=LP.l[it.id]||{};lnStep(p.done?0:Math.min(p.i||0,it.steps.length-1))}else lnDrill();
 }
@@ -79,6 +79,8 @@ function lnClose(){
  document.body.classList.remove('lnm');$l('ln').hidden=true;
  tk=Date.now();draw();
 }
+/* closed by the player (Close, Back, Escape, Done): return to the screen the lesson was opened from, if it asked for that */
+function lnQuit(){const b=LN.on&&LN.back;lnClose();LN.back=null;if(b)b()}
 function lnSet(s0){LN.s=s0;LN.lm=null;LN.sel=null}
 function lnSay(t,tone){LN.msg=t||'';LN.tone=tone||''}
 
@@ -156,6 +158,7 @@ function lnLessonHint(){
 }
 function lnNext(){
  const it=LN.it;
+ if(LN.fin&&LN.back){lnQuit();return}
  if(LN.fin){const n=LN.idx+1;if(n<LEARN.lessons.length)lnOpen('lesson',n);else lnClose();return}
  if(!LN.solved)return;
  if(LN.i+1<it.steps.length){lnStep(LN.i+1);return}
@@ -273,7 +276,7 @@ function lnRender(){
   btn('lnA','Back',LN.i===0&&!LN.fin);
   btn('lnB','Hint',LN.fin||LN.solved||LN.busy||!lnTask());
   btn('lnR','Retry',LN.fin||!lnTask()||(!LN.solved&&!LN.last)||LN.busy);
-  btn('lnN',LN.fin?(LEARN.lessons[LN.idx+1]?'Next':'Done'):LN.i+1<n?'Next':'Finish',!LN.fin&&(!LN.solved||LN.busy),true);
+  btn('lnN',LN.fin?(!LN.back&&LEARN.lessons[LN.idx+1]?'Next':'Done'):LN.i+1<n?'Next':'Finish',!LN.fin&&(!LN.solved||LN.busy),true);
  }else{
   const n=lnMoved(),you=LN.side==='w'?'White':'Black';
   $l('lnS').textContent=mName(it.m)+' · you play '+you+(it.goal==='mate'?' · par '+it.par:'');
@@ -292,7 +295,7 @@ function lnRender(){
  if(L)c.appendChild(tx);
  if(fb.textContent)c.appendChild(fb);
 }
-$l('lnX').onclick=lnClose;
+$l('lnX').onclick=lnQuit;
 $l('lnA').onclick=()=>{if(LN.kind==='lesson'){if(LN.fin)lnStep(LN.it.steps.length-1);else if(LN.i>0)lnStep(LN.i-1)}else lnTakeBack()};
 $l('lnB').onclick=()=>{if(LN.kind==='lesson')lnLessonHint();else lnDrillHint()};
 $l('lnR').onclick=()=>{if(LN.kind==='lesson'){if(lnTask())lnStep(LN.i)}else{lnStop();lnDrill()}};
