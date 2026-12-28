@@ -39,8 +39,8 @@ window.__upd=(t,d)=>{
  else if(t==='ready'){UPD.st='ready';UPD.msg='';NA.updInstall()}
  else if(t==='needperm'){UPD.st='needperm';UPD.msg=tr('Allow “Install unknown apps” for Chess, then come back here.')}
  else if(t==='installing'){UPD.st='installing';UPD.msg=tr('Confirm the installation. The app closes while it updates; open it again afterwards.');setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
- else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?tr('Update cancelled. Tap Install to try again.'):String(d.why||'')}
- else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?tr('Update failed: {why}',{why:String(d.why||'')}):''}
+ else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?tr('Update cancelled. Tap Install to try again.'):tr(String(d.why||''))}
+ else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?tr('Update failed: {why}',{why:tr(String(d.why||''))}):''}
  updRender();
 };
 /* back from the "Install unknown apps" settings page */

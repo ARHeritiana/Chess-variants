@@ -93,7 +93,7 @@ function lanEvt(t,d){
  else if(t==='error'){
   LAN.joinBusy=false;
   if(LAN.role==='join'&&LAN.target&&(net||LanT.web)){LAN.st='lost';lanRetry()}
-  else{LAN.err=String(d.why||tr('Network error')).slice(0,160);if(LAN.role==='join')LAN.st='finding';else if(LAN.role==='host'&&LAN.st!=='connected')LAN.st='idle'}
+  else{LAN.err=tr(String(d.why||'Network error')).slice(0,160);if(LAN.role==='join')LAN.st='finding';else if(LAN.role==='host'&&LAN.st!=='connected')LAN.st='idle'}
  }
  else if(t==='msg'){let o;try{o=JSON.parse(d)}catch(e){return}if(o&&typeof o==='object')lanMsg(o)}
  lanUI();
@@ -299,7 +299,7 @@ function lanQR(show){
   (url?fig(QR.svg(url,168),'<b>2.</b> '+tr('Then scan this, or open <b>{url}</b> in its browser',{url:lanEsc(url)})):fig('','<b>2.</b> '+tr('Waiting for this phone\'s address on the new network…')))+'</div>';
  else if(url)h+='<div class="qrs">'+fig(QR.svg(url,168),tr('On the same Wi-Fi: scan with its camera, or open <b>{url}</b> in its browser.',{url:lanEsc(url)}))+'</div>';
  else h+='<div class="cap">'+tr('Connect this phone to Wi-Fi, or create a network for the other phone:')+'</div>';
- const msg=H.st==='starting'?tr('Creating the network\u2026'):H.st==='permission'?tr('Allow the permission Android asks for.'):H.st==='error'?'<span class="bad">'+lanEsc(H.why)+'</span>':on?tr('This phone may leave its own Wi-Fi while the network is on; no internet is needed to play.'):tr('Not on the same Wi-Fi? This phone can create a network that the other phone joins by scanning a code.');
+ const msg=H.st==='starting'?tr('Creating the network\u2026'):H.st==='permission'?tr('Allow the permission Android asks for.'):H.st==='error'?'<span class="bad">'+lanEsc(tr(H.why))+'</span>':on?tr('This phone may leave its own Wi-Fi while the network is on; no internet is needed to play.'):tr('Not on the same Wi-Fi? This phone can create a network that the other phone joins by scanning a code.');
  h+='<div class="cap">'+msg+'</div><div class="list"><button id="lanhs">'+(on||H.st==='starting'?tr('Turn off the network'):tr('Create a Wi-Fi network for it'))+'</button></div>';
  box.innerHTML=h;
  document.getElementById('lanhs').onclick=()=>{const want=!(on||H.st==='starting');lanHotspot(want);if(!want){LAN.qrKey='';lanUI()}};

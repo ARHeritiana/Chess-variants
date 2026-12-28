@@ -370,7 +370,7 @@ const Voice=(()=>{
    b.hidden=I18N.fr;m.hidden=I18N.fr;if(I18N.fr)return;/* Kokoro reads English only here */
    if(L.st==='?'){L.st='checking';Voice.liveState()}
    if(L.st==='checking'){swr(b,T,tr('Checking…'),false);b.disabled=true;m.textContent='';return}
-   if(L.st==='unsupported'||!L.st){swr(b,T,tr('Not available'),false);b.disabled=true;m.textContent=L.why||'';return}
+   if(L.st==='unsupported'||!L.st){swr(b,T,tr('Not available'),false);b.disabled=true;m.textContent=L.why?tr(L.why):'';return}
    if(L.st==='downloading'){swr(b,T,L.total?Math.round(100*L.done/L.total)+'%':tr('Starting…'),false);b.disabled=true;
     x.hidden=false;x.innerHTML='<span>'+tr('Cancel the download')+'</span>';m.textContent=tr('Downloading the live voice ({size}). You can keep using the app.',{size:L.total?MB(L.total):tr('about 80 MB')});return}
    if(L.st==='unpacking'){swr(b,T,tr('Setting up…'),false);b.disabled=true;m.textContent=tr('Checking and unpacking the live voice.');return}
@@ -378,7 +378,7 @@ const Voice=(()=>{
     x.hidden=false;x.innerHTML='<span>'+tr('Remove the live voice')+'</span><b class="sw">'+MB(L.size)+'</b>';
     m.textContent=tr('Kokoro runs on this phone and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.');return}
    swr(b,T,tr(L.st==='failed'?'Try again':'Download'),false);
-   m.textContent=(L.st==='failed'&&L.why?L.why+' ':'')+tr('A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
+   m.textContent=(L.st==='failed'&&L.why?tr(L.why)+' ':'')+tr('A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
   };
   $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')Voice.liveDownload()};
   let sure=0;/* removing takes a second tap */
