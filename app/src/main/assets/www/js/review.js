@@ -12,7 +12,7 @@ try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&
    win: how an evaluation becomes a win chance; lab: how moves are graded; ac: how a side's accuracy is put together;
    wsrc: where advanced analysis takes win / draw / loss from; mb: what its two side bars show. The first value is the default. */
 const RVOPT={def:['cos_rveng',['sf','mj','bi']],win:['cos_rvwin',['li','wdl','pawn']],lab:['cos_rvlab',['std','li','cp']],
- ac:['cos_rvacc',['avg','li']],wsrc:['cos_rvwsrc',['sf','mj']],mb:['cos_rvmb',['net','count']]};
+ ac:['cos_rvacc',['avg','li']],wsrc:['cos_rvwsrc',['sf','mj']],mb:['cos_rvmb',['net','count']],bd:['cos_rvbd',['off','on']]};
 for(const k in RVOPT){const[key,vals]=RVOPT[k];let v='';try{v=localStorage[key]}catch(e){}RV[k]=vals.includes(v)?v:vals[0]}
 RV.eng=RV.def;RV.pickGid='';
 const $r=id=>document.getElementById(id);
@@ -607,6 +607,7 @@ function rvMaiaWdl(r,P,ply,t){
 const rvF=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2);
 const rvN=n=>n==null?'\u2013':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':''+n;
 function rvAdvUpdate(){
+ rvBdUpdate();
  const box=$r('rvAdv');if(!box)return;
  const on=rvAdvOn(),was=!box.hidden;
  box.hidden=!on;RV.advT++;
@@ -627,6 +628,28 @@ function rvAdvUpdate(){
   if(!r.lines.length)return fail('No result.');
   box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);rvMaiaWdl(r,P,ply,t);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail('Detailed analysis failed.')});
+}
+/* ───────── theme breakdown (breakdown.js): the position's mobility, king safety, pawns and so on ───────── */
+function rvBdHTML(r){
+ const head='<div class="adl"><span>By theme</span><span>Fairy-Stockfish, classical</span></div>';
+ if(!r)return head+'<div class="rl dim">Working\u2026</div>';
+ if(r.check)return head+'<div class="rl dim">No breakdown while the side to move is in check.</div>';
+ if(r.special)return head+'<div class="rl dim">The engine judges this endgame by a rule of its own, so there are no parts to show.</div>';
+ const f=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2),row=(n,a,b,c)=>'<tr'+(c?' class="'+c+'"':'')+'><td style="text-align:left">'+n+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>';
+ return head+'<table><tr><th style="text-align:left">Theme</th><th>Middlegame</th><th>Endgame</th></tr>'+r.rows.map(x=>row(...x)).join('')+row('Total',...r.total,'u')+
+  '</table>'+(r.short?'<div class="rl dim">This position is so one-sided that the engine settled it before working out the other parts.</div>':'')+'<div class="rl dim">In pawns. + helps White, \u2212 helps Black. The fewer pieces are left, the more the endgame column counts.</div>';
+}
+function rvBdUpdate(){
+ const box=$r('rvBd');if(!box)return;
+ const on=RV.on&&RV.bd==='on'&&mode==='flat'&&!!RV.data&&RV.stage==='walk';
+ box.hidden=!on;RV.bdT=(RV.bdT||0)+1;
+ if(!on)return;
+ const P=rvPos(),X=RV.x,fen=SF.toFen(P,(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly),c=Breakdown.get(fen),t=RV.bdT;
+ if(c){box.classList.remove('old');box.innerHTML=rvBdHTML(c);return}
+ /* the last table stays, dimmed, until the new one is there */
+ if(box.querySelector('table'))box.classList.add('old');else box.innerHTML=rvBdHTML(null);
+ const show=h=>{if(t!==RV.bdT)return;box.classList.remove('old');box.innerHTML=h};
+ Breakdown.eval(fen).then(r=>show(rvBdHTML(r))).catch(e=>{console.warn(e);show('<div class="rl dim">The theme breakdown could not run here.</div>')});
 }
 /* The panel under the controls: the best lines (and win / draw / loss, if chosen in Settings) up front, everything else the
    engine reports folded away under "Engine details". r = null draws the same shape, empty, while the first answer is awaited. */
@@ -703,7 +726,8 @@ const RVSAY={
  win:{li:'Lichess\u2019s curve from the engine\u2019s score.',wdl:'Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.',pawn:'The classic formula 1 / (1 + 10^(\u2212pawns / 4)).'},
  lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
  wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
- mb:{net:'Stockfish\u2019s network, split into material and position.',count:'A count of the pieces (1, 3, 3, 5, 9), and the rest of the evaluation.'}};
+ mb:{net:'Stockfish\u2019s network, split into material and position.',count:'A count of the pieces (1, 3, 3, 5, 9), and the rest of the evaluation.'},
+ bd:{off:'Classical games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');

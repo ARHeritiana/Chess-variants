@@ -97,6 +97,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  press('rvs_wsrc','mj');await until("!!RV.advD&&!!RV.advD.wdl&&RV.advD.wdl.join()==='400,100,500'");
  ok(/Maia 1500/.test($('#rvAdv').textContent),'Maia\'s odds are shown and named');
 
+ /* the theme breakdown: off until chosen, then under the move (the engine itself is tried in breakdown.js) */
+ ok($('#rvBd').hidden&&on('rvs_bd')==='off','no theme breakdown until it is chosen');
+ ev(`var fens=[];Breakdown.eval=async f=>{fens.push(f);return{rows:[['Mobility',.27,.12],['King safety',-.31,-.11]],total:[-.04,.51]}};Breakdown.get=()=>null`);
+ press('rvs_bd','on');await until("!!document.querySelector('#rvBd table')");
+ ok(ls('cos_rvbd')==='on'&&!$('#rvBd').hidden&&/Mobility\+0\.27\+0\.12/.test($('#rvBd').textContent)&&/Total/.test($('#rvBd').textContent)&&ev('fens.length')>0,'the themes of the position are listed',$('#rvBd').textContent);
+ ev('rvStage("sum");viewTo(0)');ok($('#rvBd').hidden,'not on the summary');
+ ok($('#compbox').hidden,'the engines-and-data list is for the Android app');
+
  /* the Cylinder board keeps the built-in engine whatever the default */
  ev("closeReview();RV.adv=false");press('rvs_def','sf');
  ok(ev("(()=>{const m=mode;mode='cyl';const e=rvEngine();mode=m;return e})()")==='bi','variants are reviewed by the built-in engine');

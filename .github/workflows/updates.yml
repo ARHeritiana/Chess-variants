@@ -1,0 +1,32 @@
+# Once a week: looks for newer versions of the outside pieces the app relies on (tools/updates/check.js) and keeps one
+# issue listing them. It changes no code and publishes nothing.
+name: Component updates
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: component-updates
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Look for newer versions and keep the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node tools/updates/check.js > report.md
+          title="Newer versions of parts the app relies on"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ ! -s report.md ]; then echo "Everything is up to date."
+          elif [ -z "$open" ]; then gh issue create --title "$title" --body-file report.md
+          elif [ "$(gh issue view "$open" --json body --jq .body | tr -d '\r')" != "$(cat report.md)" ]; then gh issue edit "$open" --body-file report.md
+          else echo "The issue already says this."
+          fi

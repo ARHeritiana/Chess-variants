@@ -494,6 +494,15 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String appVersion() { return Updater.version(MainActivity.this); }
         @JavascriptInterface public void updCheck() { updater().check(); }
+        @JavascriptInterface public void componentCheck(String id, String url) {
+            Updater.look(id, url, new Updater.Answer() {
+                public void on(final String i, final String body, final String error) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (!destroyed) wv.evaluateJavascript("window.__comp&&__comp(" + LanLink.q(i) + "," + LanLink.q(body) + "," + LanLink.q(error) + ")", null);
+                    }});
+                }
+            });
+        }
         @JavascriptInterface public void updDownload() { updater().download(); }
         @JavascriptInterface public void updInstall() { runOnUiThread(new Runnable() { public void run() { updater().install(); } }); }
         /** rate 0.5..2 (1 normal), volume 0..1 */
