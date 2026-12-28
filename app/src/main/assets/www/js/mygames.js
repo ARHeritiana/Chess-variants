@@ -76,7 +76,7 @@ const MG=(()=>{
    card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
   if(S.analysed){
    h+=card('Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
-    'From '+S.analysed+' analysed game'+(S.analysed===1?'':'s')+'.');
+    'From '+S.analysed+' analysed game'+(S.analysed===1?'':'s')+'. Accuracy here is always the average of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100, where L is the win chance the move gave away on Lichess\u2019s curve. The accuracy selector in Game review does not change these figures.');
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=card('What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+label+'</span><b>'+x.n+'</b><small>in '+pct(100*x.games/S.analysed)+' of games</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=GDB.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+', move '+((e.j>>1)+1)+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+

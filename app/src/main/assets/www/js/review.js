@@ -284,6 +284,7 @@ function rvShow(){
  const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?'Opening: <b>'+op.eco+'</b> '+op.name:'';
  const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>accuracy</small></div>';
  $r('rvAcc').innerHTML=card('White',d.acc[0])+card('Black',d.acc[1]);
+ rvAccSay();
  const tr=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
  $r('rvS').innerHTML='<span></span><b>White</b><b>Black</b>'+(RV.top&&d.tg?tr('brilliant')+tr('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   (d.tcnt[0].forced+d.tcnt[1].forced?tr('forced'):'');
@@ -673,16 +674,39 @@ $r('advb').onclick=()=>{RV.adv=!RV.adv;advSet()};
 $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
 $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
 updAdv();
+/* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
+const RVACC={
+ L:'L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.',
+ avg:{short:'Accuracy = the average over a side\u2019s moves of 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100.',
+  full:['Each move: 103.1668 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.1669, kept between 0 and 100.','A side\u2019s accuracy: the sum of its moves\u2019 figures \u00f7 the number of its moves.']},
+ li:{short:'Accuracy = (weighted mean + harmonic mean) \u00f7 2 of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 2.17 (100 if L is 0), from 0 to 100.',
+  full:['Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.',
+   'A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.',
+   'Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).',
+   'A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.']}};
+/* how the win chance behind L is worked out, for an engine */
+function rvWinSay(eg){
+ if(eg==='mj')return'Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).';
+ if(RV.win==='pawn')return'Win chance: 100 \u00f7 (1 + 10^(\u2212pawns \u00f7 4)); a forced mate is 100 or 0.';
+ if(RV.win==='wdl'&&eg==='sf')return'Win chance: Stockfish\u2019s win % + half its draw %; a forced mate is 100 or 0.';
+ return'Win chance: 100 \u00f7 (1 + e^(\u22120.00368208 \u00d7 centipawns)), Lichess\u2019s curve; a forced mate is 100 or 0.';
+}
+/* under the two accuracy figures of a review */
+function rvAccSay(){
+ segSet('rva_ac',RV.ac);
+ $r('rvAccF').textContent=RVACC[RV.ac].short+' L = win chance the move gave away.';
+ $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,RVACC.L,rvWinSay(rvEngine()),'By phase uses the same formula on that phase\u2019s moves.'].map(t=>'<li>'+t+'</li>').join('');
+}
 /* the choices in Settings > Game review, with a line saying what the one in use does */
 const RVSAY={
  def:{sf:'The strongest, and the only one with full best lines and advanced analysis.',mj:'Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.',bi:'The app\u2019s own engine. Weaker than Stockfish.'},
  win:{li:'Lichess\u2019s curve from the engine\u2019s score.',wdl:'Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.',pawn:'The classic formula 1 / (1 + 10^(\u2212pawns / 4)).'},
  lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
- ac:{avg:'The plain average of the moves\u2019 accuracies.',li:'Lichess\u2019s game accuracy: sharp moments and bad moves weigh more.'},
  wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
  mb:{net:'Stockfish\u2019s network, split into material and position.',count:'A count of the pieces (1, 3, 3, 5, 9), and the rest of the evaluation.'}};
 function updRvSet(){
- for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c)c.textContent=RVSAY[k][RV[k]]}
+ for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
+ $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
  segSet('rvs_ml',String(RV.ml));segSet('rvs_q',String(RV.q));
 }
 /* a changed choice shows at once in a review that is open */
@@ -695,6 +719,7 @@ function rvSetOpt(k,v){
  rvStart();
 }
 for(const k of[...Object.keys(RVOPT),'ml','q'])segOn('rvs_'+k,v=>rvSetOpt(k,v));
+segOn('rva_ac',v=>{if(v!==RV.ac)rvSetOpt('ac',v)});
 updRvSet();
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}

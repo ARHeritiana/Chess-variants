@@ -80,6 +80,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  press('rvs_ac','li');await until('!!RV.data&&!!RV.data.score');
  ok(ev('RV.data.acc.every(v=>v>0&&v<=100)')&&ev('RV.data.acc.join()')!==avg,'the summary changes with the accuracy method',[avg,ev('RV.data.acc.join()')]);
 
+ /* the formula is stated where accuracy is shown, and can be changed there */
+ ev('rvStage("sum");viewTo(0)');
+ ok(/weighted mean \+ harmonic mean/.test($('#rvAccF').textContent)&&/103\.1668100711649/.test($('#rvAccL').textContent)&&on('rva_ac')==='li','the review states the formula in use',$('#rvAccF').textContent);
+ ok(/Win chance:/.test($('#rvAccL').textContent)&&/103\.1668100711649/.test($('#rvc_ac').textContent),'with the win chance behind it, and at the selector in Settings');
+ press('rva_ac','avg');await until('!!RV.data');
+ ok(ls('cos_rvacc')==='avg'&&on('rvs_ac')==='avg'&&/^Accuracy = the average/.test($('#rvAccF').textContent)&&ev('RV.data.acc.join()')===avg,'picking a formula under the figures changes them and the setting',[ev('RV.data.acc.join()'),avg]);
+
  /* advanced analysis: where win/draw/loss and the side bars come from */
  ev(`SF.detail=async()=>({lines:[{cp:100,mate:null,wdl:[300,600,100],depth:10,pv:['a2a3']}],rows:[{b:7,mat:.2,pos:.8,tot:1}],used:7,nnue:1,fin:1});
      Maia.load=async e=>e;Maia.analyse=async()=>({wdl:[.5,.1,.4]});RV.adv=true`);
