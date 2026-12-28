@@ -29,6 +29,11 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  m=await ask('4k3/8/8/8/8/8/4R3/4K3 b - - 0 1');
  ok(Breakdown.parse(m.text).check===true,'in check there is no table',m.text);
  m=await ask(italian);ok(m.text===first,'the same position gives the same table again');
+ /* a level position: every difference is zero, but the parts were worked out */
+ m=await ask('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');r=Breakdown.parse(m.text);
+ ok(!r.special&&!r.short&&r.rows.some(x=>x[0]==='Mobility')&&r.rows.every(x=>!x[1]&&!x[2]),'the start of a game shows its parts, all level',r);
+ m=await ask('4k3/pppp4/8/8/8/8/PPPP4/4K3 w - - 0 1');r=Breakdown.parse(m.text);
+ ok(!r.special&&!r.short,'a level pawn endgame too',r);
 
  /* versions */
  ok(Components.later('19.0.2','19.0.1')&&!Components.later('19.0.1','19.0.1')&&Components.later('1.100.0','1.99.9')&&!Components.later('1.32','1.32.0'),'versions compare by number');
