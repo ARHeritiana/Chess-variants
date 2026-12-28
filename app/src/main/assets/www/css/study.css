@@ -1,5 +1,5 @@
 /* Coordinates drill (coords.js) and opening pages (openpages.js). Built on the explorer's styles (.rv, .xp, body.exm). */
-body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw{display:none!important}
+body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw,body.ops .mv{display:none!important}
 #cdSq{text-align:center;font:var(--fdw) 56px/1.15 var(--fd);font-variant-numeric:tabular-nums}
 #cdSq.dim{color:var(--muted)}
 #cdTime{display:flex;align-items:center;gap:10px;font:600 14px var(--fm);font-variant-numeric:tabular-nums}
@@ -23,3 +23,10 @@ body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw{display:n
 .opgDr,.opgSv{margin-bottom:6px}
 .op .opgAll{display:block;width:100%;min-height:44px;margin:4px 0 8px}
 .xpc .opgGo{margin-top:6px;min-height:34px;padding:2px 10px;font-size:13px}
+#opSee{margin:10px 0 6px}
+#opSee[hidden]{display:none!important}
+#opSee button{min-height:44px}
+.opgWho{margin:10px 0 2px;font-weight:700}
+.opgSet{margin:0;padding-left:1.2em;font-size:14.5px;line-height:1.5}
+.opgSet li{margin:0 0 3px}
+.opgSrc{margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--muted)}

@@ -3,7 +3,7 @@
    plays out under the app's rules, and a drill round scores its taps.  node tools/app-tests/openpages.js  (exits 1 on a failure) */
 const fs=require('fs'),path=require('path'),{load,W}=require('../learn-tests/rules.js');
 const R=load(['games.js','learn-data.js','learn.js','openings-data.js','openings-notes.js','explore.js','repertoire.js','coords.js','openings-plans.js','openpages.js']),c=R.c,ev=R.ev;
-ev(fs.readFileSync(path.join(W,'openings-games.js'),'utf8'));
+ev(fs.readFileSync(path.join(W,'openings-games.js'),'utf8'));ev(fs.readFileSync(path.join(W,'openings-setups.js'),'utf8'));
 let fails=0,n=0;const ok=(x,msg,got)=>{n++;console.log((x?'ok   ':'FAIL ')+msg+(x||got===undefined?'':'  → '+JSON.stringify(got)));if(!x)fails++};
 const names=ev('new Set([...opgIndex().flatMap(e=>[e.fam,e.name,e.name.split(", ")[0]])])');
 
@@ -47,6 +47,20 @@ for(const [name,list] of Object.entries(G)){
 }
 ok(!bad.length,count+' positions, every line legal',bad.slice(0,5));
 ok(G['Italian Game']&&G['Sicilian Defense']&&G['Sicilian Defense: Najdorf Variation'],'the main openings have positions');
+
+/* ───── typical setups ───── */
+const S=ev('OPEN_SETUPS'),wrong=[];
+for(const [name,x] of Object.entries(S)){
+ if(!names.has(name))wrong.push(name+': no such opening');
+ const p=c.parseFEN(x.fen);
+ if(!p||p.s.t!=='w'||p.ply!==24||R.check('flat',p.s,true))wrong.push(name+': position');
+ if(!(x.n>=60&&x.shapes.length&&x.w.c.length===3&&x.b.c.length===3&&x.key.every(q=>/^[a-h][1-8]$/.test(q))))wrong.push(name+': data');
+ if(ev(`opgSideLines(OPEN_SETUPS[${JSON.stringify(name)}].b,true)`).length<2)wrong.push(name+': nothing to say');
+}
+ok(!wrong.length,Object.keys(S).length+' setups, each with a playable position after move 12',wrong.slice(0,5));
+const main=['Italian Game','Ruy Lopez','Sicilian Defense','Sicilian Defense: Najdorf Variation','French Defense','Caro-Kann Defense','Queen\'s Gambit Declined','Slav Defense','King\'s Indian Defense','Nimzo-Indian Defense','English Opening','London System'];
+ok(main.filter(n=>n!=='London System').every(n=>S[n]),'the main openings have one',main.filter(n=>!S[n]));
+ok(S['Italian Game'].w.br.some(x=>x[0]==='d4'),'White’s break in the Italian is d4',S['Italian Game'].w.br);
 
 /* ───── coordinates drill ───── */
 ok(ev('cdName(0)')==='a8'&&ev('cdName(63)')==='h1'&&ev('cdName(36)')==='e4','squares are named');

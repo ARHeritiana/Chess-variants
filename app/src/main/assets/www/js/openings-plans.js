@@ -137,7 +137,7 @@ const OPEN_PLANS={
  b:'Either hold the extra c-pawn with ...b5 and ...a6, or return it and finish developing with ...c5.'},
 'London System':{
  w:'Put a knight on e5 and attack with Bd3, f4 or Qf3; e4 is the other break.',
- b:'Challenge with ...c5 and ...Qb6, or trade the f4 bishop with ...Bd6.'},
+ b:'Challenge with ...c5 and ...Qb6, or trade the f4 bishop with ...Bd6. After ...g6, prepare ...e5.'},
 'Nimzo-Indian Defense':{
  w:'Use the bishop pair: prepare e4 with Qc2 or f3, or develop quietly with e3.',
  b:'Control e4; double the c-pawns with ...Bxc3, then fix and attack them.'},
@@ -146,7 +146,7 @@ const OPEN_PLANS={
  b:'Keep the grip on e4 with ...Bb7 or ...Ba6, then break with ...d5 or ...c5.'},
 'Bogo-Indian Defense':{
  w:'Block the check, keep the bishop pair if offered and build the centre.',
- b:'Trade dark-squared bishops and set pawns on d6 and e5.'},
+ b:'Trade dark-squared bishops if it helps, then strike with ...d5, or set pawns on d6 and e5.'},
 'King\'s Indian Defense':{
  w:'Use the centre: after ...e5 close with d5 and break on the queenside with c5.',
  b:'With the centre closed, attack the king with ...f5, ...g5 and pieces brought across.'},
@@ -167,7 +167,7 @@ const OPEN_PLANS={
  b:'Regain the pawn or find tricks on b2; if White stays calm, finish development quickly.'},
 /* ───── other first moves ───── */
 'English Opening':{
- w:'Fianchetto on g2, grip d5 and expand on the queenside with b4.',
+ w:'Fianchetto on g2 and grip d5, then expand on the queenside with b4 or open the centre with d4.',
  b:'Claim the centre with ...e5 or ...d5, or copy with ...c5 and break first.'},
 'Réti Opening':{
  w:'Attack Black’s centre from the side with c4, g3 and b3 before moving the central pawns.',
