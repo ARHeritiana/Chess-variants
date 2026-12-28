@@ -6,13 +6,13 @@ function updSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Ma
 function updRender(){
  const c=document.getElementById('updc'),a=document.getElementById('upda'),m=document.getElementById('updmsg');if(!c)return;
  const I=UPD.info,st=UPD.st;
- const [l,v]=st==='checking'?['Checking for updates…','']:st==='available'?['Update to '+I.name,updSize(I.size)]
-  :st==='downloading'?[UPD.pct<0?'Preparing the update…':'Downloading…',UPD.pct<0?'':UPD.pct+'%']:st==='ready'||st==='needperm'?['Install version '+I.name,'']
-  :st==='installing'?['Installing…','']:['Check for updates','v'+UPD.ver.name];
+ const [l,v]=st==='checking'?[tr('Checking for updates…'),'']:st==='available'?[tr('Update to {name}',{name:I.name}),updSize(I.size)]
+  :st==='downloading'?[UPD.pct<0?tr('Preparing the update…'):tr('Downloading…'),UPD.pct<0?'':UPD.pct+'%']:st==='ready'||st==='needperm'?[tr('Install version {name}',{name:I.name}),'']
+  :st==='installing'?[tr('Installing…'),'']:[tr('Check for updates'),'v'+UPD.ver.name];
  swr(c,l,v,st==='available'||st==='ready'||st==='needperm');c.disabled=st==='checking'||st==='downloading'||st==='installing';
- swr(a,'Check automatically',UPD.auto?'On':'Off',UPD.auto);
+ swr(a,tr('Check automatically'),UPD.auto?tr('On'):tr('Off'),UPD.auto);
  let t=UPD.msg;
- if(I&&(st==='available'||st==='ready'))t=(t?t+' ':'')+(I.delta?'Only the changes are downloaded ('+updSize(I.size)+' instead of '+updSize(I.full)+').':'')+(I.notes?'\n'+I.notes:'');
+ if(I&&(st==='available'||st==='ready'))t=(t?t+' ':'')+(I.delta?tr('Only the changes are downloaded ({size} instead of {full}).',{size:updSize(I.size),full:updSize(I.full)}):'')+(I.notes?'\n'+I.notes:'');
  m.textContent=t;
 }
 function updBar(t,a,b){
@@ -29,18 +29,18 @@ function updGo(){
 window.__upd=(t,d)=>{
  try{d=JSON.parse(d)}catch(e){d={}}
  if(t==='checking')UPD.st='checking';
- else if(t==='none'){UPD.st='idle';UPD.info=null;UPD.msg=UPD.manual?'You have the latest version.':''}
+ else if(t==='none'){UPD.st='idle';UPD.info=null;UPD.msg=UPD.manual?tr('You have the latest version.'):''}
  else if(t==='available'){
   UPD.st='available';UPD.info=d;UPD.msg='';
   let skip=0;try{skip=+localStorage.getItem('cos_updskip')||0}catch(e){}
-  if(UPD.manual||skip!==d.code)updBar('Version '+d.name+' is available ('+updSize(d.size)+')',['Update',updGo],['Later',()=>{try{localStorage.setItem('cos_updskip',d.code)}catch(e){}updBar(null)}]);
+  if(UPD.manual||skip!==d.code)updBar(tr('Version {name} is available ({size})',{name:d.name,size:updSize(d.size)}),[tr('Update'),updGo],[tr('Later'),()=>{try{localStorage.setItem('cos_updskip',d.code)}catch(e){}updBar(null)}]);
  }
- else if(t==='progress'){UPD.st='downloading';if(d.total)UPD.pct=Math.floor(d.done*100/d.total);else if(d.phase==='apply'){UPD.pct=-1}else if(d.phase==='fallback'){UPD.pct=0;UPD.msg='The small update did not fit this copy of the app: downloading the whole app instead.'}}
+ else if(t==='progress'){UPD.st='downloading';if(d.total)UPD.pct=Math.floor(d.done*100/d.total);else if(d.phase==='apply'){UPD.pct=-1}else if(d.phase==='fallback'){UPD.pct=0;UPD.msg=tr('The small update did not fit this copy of the app: downloading the whole app instead.')}}
  else if(t==='ready'){UPD.st='ready';UPD.msg='';NA.updInstall()}
- else if(t==='needperm'){UPD.st='needperm';UPD.msg='Allow “Install unknown apps” for Chess, then come back here.'}
- else if(t==='installing'){UPD.st='installing';UPD.msg='Confirm the installation. The app closes while it updates; open it again afterwards.';setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
- else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?'Update cancelled. Tap Install to try again.':String(d.why||'')}
- else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?'Update failed: '+String(d.why||''):''}
+ else if(t==='needperm'){UPD.st='needperm';UPD.msg=tr('Allow “Install unknown apps” for Chess, then come back here.')}
+ else if(t==='installing'){UPD.st='installing';UPD.msg=tr('Confirm the installation. The app closes while it updates; open it again afterwards.');setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
+ else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?tr('Update cancelled. Tap Install to try again.'):String(d.why||'')}
+ else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?tr('Update failed: {why}',{why:String(d.why||'')}):''}
  updRender();
 };
 /* back from the "Install unknown apps" settings page */

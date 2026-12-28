@@ -47,7 +47,7 @@ function repAdd(side,mode_,moves){
 function repDelete(id){repWrite(repRead().filter(l=>l.id!==id))}
 /* the replay of each saved line, for the list (kept, as a long list would otherwise be replayed on every change) */
 const repCache=new Map();
-function repShow(l){const k=l.mode+' '+l.moves.join(' ');let t=repCache.get(k);if(t===undefined){const r=repReplay(l.mode,l.moves);t=r?repNumbered(r.S):'cannot be played';repCache.set(k,t)}return t}
+function repShow(l){const k=l.mode+' '+l.moves.join(' ');let t=repCache.get(k);if(t===undefined){const r=repReplay(l.mode,l.moves);t=r?repNumbered(r.S):tr('cannot be played');repCache.set(k,t)}return t}
 /* least known first: fewest clean drills in a row, then the longest ago */
 const repQueue=side=>repRead().filter(l=>l.side===side).sort((a,b)=>a.clean-b.clean||a.last-b.last||a.id-b.id).map(l=>l.id);
 
@@ -63,26 +63,26 @@ function repLines(tokens,mode_){
   const out=[],stack=[];let moves=[],states=[parseFEN(START).s],own=false;
   const leaf=()=>{if(own&&moves.length)out.push(moves.slice())};
   for(const t of tokens){
-   if(t==='('){if(!moves.length)return{err:'A variation opens before the first move.'};stack.push({moves:moves.slice(),states:states.slice(),own});moves.pop();states.pop();own=false;continue}
-   if(t===')'){const b=stack.pop();if(!b)return{err:'A ) closes no variation.'};leaf();({moves,states,own}=b);continue}
+   if(t==='('){if(!moves.length)return{err:tr('A variation opens before the first move.')};stack.push({moves:moves.slice(),states:states.slice(),own});moves.pop();states.pop();own=false;continue}
+   if(t===')'){const b=stack.pop();if(!b)return{err:tr('A ) closes no variation.')};leaf();({moves,states,own}=b);continue}
    const P=states[states.length-1],r=moveFromToken(P,legal(P),t);
-   if(!r.m)return{err:'Could not read "'+t.slice(0,12)+'" after '+moves.length+' half-moves: '+(r.amb?'two pieces could make that move.':'it is not a legal move there.')};
+   if(!r.m)return{err:tr('Could not read "{t}" after {n} half-moves: {why}',{t:t.slice(0,12),n:moves.length,why:r.amb?tr('two pieces could make that move.'):tr('it is not a legal move there.')})};
    moves.push(repUci(P,r.m));states.push(apply(P,r.m));own=true;
    if(out.length>=REP_MAX)break;
   }
-  if(stack.length)return{err:'A variation opens with ( and is never closed.'};
+  if(stack.length)return{err:tr('A variation opens with ( and is never closed.')};
   leaf();return{lines:out};
  });
 }
 /* pasted text -> {added, extended, dup, short, full, err} */
 function repImport(text,side,mode_){
  const n={added:0,extended:0,dup:0,short:0,bad:0,full:0,err:''},games=pgnGames(String(text||''));
- if(!games.length){n.err='There are no moves to read.';return n}
+ if(!games.length){n.err=tr('There are no moves to read.');return n}
  for(const g of games){
   if(g.err){n.err=g.err;continue}
-  if(g.tags.FEN){n.err='A game that starts from a set position is not an opening line.';continue}
+  if(g.tags.FEN){n.err=tr('A game that starts from a set position is not an opening line.');continue}
   const M=g.tags.Variant?variantOf(g.tags.Variant):mode_;
-  if(!M){n.err='That PGN is for another chess variant.';continue}
+  if(!M){n.err=tr('That PGN is for another chess variant.');continue}
   const r=repLines(repTokens(g.raw),M);
   if(r.err){n.err=r.err;continue}
   /* longest first, so a shorter branch of the same moves counts as covered */
@@ -91,14 +91,14 @@ function repImport(text,side,mode_){
  return n;
 }
 function repReport(n){
- const s=k=>k===1?'1 line':k+' lines',out=[];
- if(n.added)out.push('Added '+s(n.added)+'.');
- if(n.extended)out.push('Made '+s(n.extended)+' longer.');
- if(n.dup)out.push(s(n.dup)+' already covered.');
- if(n.short)out.push(s(n.short)+' had no move of yours.');
- if(n.full)out.push('No room for '+s(n.full)+': delete some first.');
+ const s=k=>I18N.tn(k,'{n} line','{n} lines'),out=[];
+ if(n.added)out.push(tr('Added: {x}.',{x:s(n.added)}));
+ if(n.extended)out.push(tr('Extended: {x}.',{x:s(n.extended)}));
+ if(n.dup)out.push(tr('Already covered: {x}.',{x:s(n.dup)}));
+ if(n.short)out.push(tr('With no move of yours: {x}.',{x:s(n.short)}));
+ if(n.full)out.push(tr('No room for {x}: delete some first.',{x:s(n.full)}));
  if(n.err)out.push(n.err);
- return out.join(' ')||'Nothing to add.';
+ return out.join(' ')||tr('Nothing to add.');
 }
 
 /* ───────── the screen ───────── */
@@ -124,7 +124,7 @@ function repDraw(){draw();renderList();repPanel()}
 const repLine=id=>(RP.temp?RP.temp.lines:repRead()).find(l=>l.id===id);
 function repDrill(id){
  const line=repLine(id);if(!line)return;
- const r=repReplay(line.mode,line.moves);if(!r){repSay('That line cannot be played any more. Delete it and add it again.','bad');repPanel();return}
+ const r=repReplay(line.mode,line.moves);if(!r){repSay(tr('That line cannot be played any more. Delete it and add it again.'),'bad');repPanel();return}
  RP.tok++;Object.assign(RP,{view:'drill',line,mistakes:0,hint:0,hints:0,done:false,busy:false,flip:line.side});repStartPos();repSay('');
  repDraw();repAnswer();
 }
@@ -136,7 +136,7 @@ function repPractice(side,lines,done){
  RP.queue=RP.temp.lines.slice(1).map(l=>l.id);repDrill(-1);return true;
 }
 /* drill every line of one side, the least known first */
-function repAll(side){const q=repQueue(side);if(!q.length){repSay('No '+(side==='w'?'White':'Black')+' lines yet.','bad');repPanel();return}RP.queue=q.slice(1);repDrill(q[0])}
+function repAll(side){const q=repQueue(side);if(!q.length){repSay((side==='w'?tr('No White lines yet.'):tr('No Black lines yet.')),'bad');repPanel();return}RP.queue=q.slice(1);repDrill(q[0])}
 /* the other side's move, after a short pause; then see whether the line is over */
 function repAnswer(){
  if(RP.k>=RP.line.moves.length)return repFinish();
@@ -152,8 +152,8 @@ function repPlay(m){
  if(u!==want){
   /* a move that another of your lines plays here is not a mistake, but this line goes another way */
   const played=RP.line.moves.slice(0,RP.k).concat(u),other=repRead().find(l=>l.side===RP.line.side&&l.mode===RP.line.mode&&repStarts(l.moves,played));
-  if(other)repSay('That is your line “'+other.name+'”. This one plays something else.','');
-  else{RP.mistakes++;repSay('Not the move in this line. Try again.','bad');if(typeof vib==='function')vib('draw')}
+  if(other)repSay(tr('That is your line “{name}”. This one plays something else.',{name:I18N.opening(other.name)}),'');
+  else{RP.mistakes++;repSay(tr('Not the move in this line. Try again.'),'bad');if(typeof vib==='function')vib('draw')}
   dropped=false;repDraw();return;
  }
  repSay('');repPush(m);repDraw();repAnswer();
@@ -162,12 +162,12 @@ function repFinish(){
  RP.done=true;RP.busy=false;
  const lines=repRead(),l=lines.find(x=>x.id===RP.line.id),good=!RP.mistakes&&!RP.hints;
  if(l){l.runs=(l.runs||0)+1;l.clean=good?(l.clean||0)+1:0;l.last=Date.now();repWrite(lines);RP.line=l}
- repSay(good?'Line complete, with no mistakes.':'Line complete'+(RP.mistakes?', with '+RP.mistakes+(RP.mistakes===1?' mistake.':' mistakes.'):', with a hint.'),'ok');
+ repSay(good?tr('Line complete, with no mistakes.'):(RP.mistakes?I18N.tn(RP.mistakes,'Line complete, with {n} mistake.','Line complete, with {n} mistakes.'):tr('Line complete, with a hint.')),'ok');
  if(typeof sfx==='function')sfx('promo');repPanel();
 }
 function repHint(){
  if(!repTurn())return;
- RP.hint++;RP.hints++;repSay(RP.hint===1?'Look at the circled piece.':'Play the move the arrow shows.','');draw();repPanel();
+ RP.hint++;RP.hints++;repSay(RP.hint===1?tr('Look at the circled piece.'):tr('Play the move the arrow shows.'),'');draw();repPanel();
 }
 function repNext(){
  const id=RP.queue.shift();
@@ -182,37 +182,37 @@ function repHome(){
 }
 
 /* ───────── the panel under the board ───────── */
-const repSideName=s=>s==='w'?'White':'Black';
+const repSideName=s=>s==='w'?tr('White'):tr('Black');
 function repRow(host,l){
  const row=document.createElement('div');row.className='rprow';
  const b=document.createElement('button');b.className='lnr';b.innerHTML='<span class="lnrt"><b></b><small></small></span><span class="lnrs"></span>';
- b.querySelector('b').textContent=l.name;
- b.querySelector('small').textContent=repSideName(l.side)+(l.mode==='flat'?'':' · '+MODES[l.mode].name)+' · '+repShow(l);
- b.querySelector('.lnrs').textContent=l.clean>0?'✓ '+l.clean:l.runs?'again':'new';
+ b.querySelector('b').textContent=I18N.opening(l.name);
+ b.querySelector('small').textContent=repSideName(l.side)+(l.mode==='flat'?'':' · '+MODES[l.mode].name)+' · '+I18N.san(repShow(l));
+ b.querySelector('.lnrs').textContent=l.clean>0?'✓ '+l.clean:l.runs?tr('again'):tr('new');
  b.onclick=()=>{RP.queue=[];repDrill(l.id)};
- const d=document.createElement('button');d.className='rpdel';d.setAttribute('aria-label','Delete this line');d.textContent='✕';
- d.onclick=()=>arm(d,'Delete?',()=>{repDelete(l.id);repPanel()});
+ const d=document.createElement('button');d.className='rpdel';d.setAttribute('aria-label',tr('Delete this line'));d.textContent='✕';
+ d.onclick=()=>arm(d,tr('Delete?'),()=>{repDelete(l.id);repPanel()});
  row.appendChild(b);row.appendChild(d);host.appendChild(row);
 }
 let repShown='';
 function repPanel(){
  if(!RP.on)return;
  const drill=RP.view==='drill';
- $rp('rpT').textContent=RP.temp?'Opening drill':'My repertoire';$rp('rpBack').textContent=RP.temp?'Opening':'My lines';
+ $rp('rpT').textContent=RP.temp?tr('Opening drill'):tr('My repertoire');$rp('rpBack').textContent=RP.temp?tr('Opening'):tr('My lines');
  $rp('rpHome').hidden=drill;$rp('rpDrill').hidden=!drill;
  if(drill){
   const l=RP.line,c=$rp('rpC'),turn=repTurn();
   c.innerHTML='';const add=(tag,cls,t)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=t;c.appendChild(e)};
-  add('b','',l.name);
-  add('p','dim','You play '+repSideName(l.side)+' · move '+Math.min(Math.ceil(l.moves.length/2),(RP.k>>1)+1)+' of '+Math.ceil(l.moves.length/2)+(RP.queue.length?' · '+RP.queue.length+' more lines after this':''));
-  if(!RP.done)add('p','',turn?'Your move.':'…');
+  add('b','',I18N.opening(l.name));
+  add('p','dim',tr('You play {side}',{side:repSideName(l.side)})+' · '+tr('move {i} of {n}',{i:Math.min(Math.ceil(l.moves.length/2),(RP.k>>1)+1),n:Math.ceil(l.moves.length/2)})+(RP.queue.length?' · '+I18N.tn(RP.queue.length,'{n} more line after this','{n} more lines after this'):''));
+  if(!RP.done)add('p','',turn?tr('Your move.'):'…');
   if(RP.msg)add('p','lnf'+(RP.tone?' '+RP.tone:''),RP.msg);
   $rp('rpHint').disabled=!turn;
-  $rp('rpNext').textContent=RP.queue.length?RP.done?'Next':'Skip':RP.done?'Done':'Stop';
+  $rp('rpNext').textContent=RP.queue.length?RP.done?tr('Next'):tr('Skip'):RP.done?tr('Done'):tr('Stop');
  }else{
   const lines=repRead(),sig=JSON.stringify(lines.map(l=>[l.id,l.moves.length,l.clean,l.runs]));
   if(sig!==repShown){repShown=sig;const host=$rp('rpList');host.innerHTML='';for(const l of lines.slice().sort((a,b)=>a.side.localeCompare(b.side)*-1||a.name.localeCompare(b.name)))repRow(host,l);
-   if(!lines.length){const e=document.createElement('div');e.className='cap';e.textContent='No lines yet. Paste moves below, or play an opening in the explorer and save it.';host.appendChild(e)}}
+   if(!lines.length){const e=document.createElement('div');e.className='cap';e.textContent=tr('No lines yet. Paste moves below, or play an opening in the explorer and save it.');host.appendChild(e)}}
   $rp('rpDrW').disabled=!lines.some(l=>l.side==='w');$rp('rpDrB').disabled=!lines.some(l=>l.side==='b');
   segSet('rpSide',RP.side);
   const m=$rp('rpMsg');m.textContent=RP.msg;m.className='cap'+(RP.tone==='bad'?' bad':'');
@@ -253,8 +253,8 @@ function repMarks(){
 }
 function repList(){
  let h='';
- for(let j=0;j<RP.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===RP.k?' cur':'')+'">'+RP.S[j]+'</span>'}
- return h||'<span class="mt">The line appears here as you play it.</span>';
+ for(let j=0;j<RP.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===RP.k?' cur':'')+'">'+I18N.san(RP.S[j])+'</span>'}
+ return h||'<span class="mt">'+tr('The line appears here as you play it.')+'</span>';
 }
 function repStrip(){
  const caps_=[];for(let j=0;j<RP.k;j++){const P=RP.P[j],m=RP.M[j],q=m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx];if(q)caps_.push(q)}
@@ -262,7 +262,7 @@ function repStrip(){
 }
 
 /* ───────── wiring ───────── */
-{const x=$rp('xpOpen');if(x){const b=document.createElement('button');b.id='rpOpen';b.textContent='My repertoire';x.parentNode.appendChild(b);b.onclick=openRepertoire}}
+{const x=$rp('xpOpen');if(x){const b=document.createElement('button');b.id='rpOpen';b.textContent=tr('My repertoire');x.parentNode.appendChild(b);b.onclick=openRepertoire}}
 function repSync(){const b=$rp('rpOpen');if(b)b.disabled=!repAllowed()}
 /* the explorer's "save this line" buttons (explore.js calls repXp after each move) */
 function repXp(){
@@ -270,8 +270,8 @@ function repXp(){
 }
 function repSave(side){
  const moves=XP.M.slice(0,XP.k).map((m,i)=>repUci(XP.P[i],m)),r=repAdd(side,XP.m,moves),m=$rp('xpSvMsg');
- m.textContent={added:'Saved to your '+repSideName(side)+' repertoire.',extended:'Your saved '+repSideName(side)+' line now goes this far.',dup:'Already in your '+repSideName(side)+' repertoire.',
-  short:'Play at least one '+repSideName(side)+' move first.',bad:'This line could not be saved.',full:'No room left: delete some lines first.'}[r];m.hidden=false;
+ m.textContent={added:tr('Saved to your {side} repertoire.',{side:repSideName(side)}),extended:tr('Your saved {side} line now goes this far.',{side:repSideName(side)}),dup:tr('Already in your {side} repertoire.',{side:repSideName(side)}),
+  short:tr('Play at least one {side} move first.',{side:repSideName(side)}),bad:tr('This line could not be saved.'),full:tr('No room left: delete some lines first.')}[r];m.hidden=false;
 }
 $rp('rpX').onclick=()=>{if(RP.temp)repHome();else closeRepertoire()};
 $rp('rpF').onclick=()=>flipView();
@@ -283,7 +283,7 @@ $rp('rpAdd').onclick=()=>{
  repSay(repReport(n),n.err&&!n.added&&!n.extended?'bad':'');if(n.added||n.extended)t.value='';repPanel();
 };
 $rp('rpPaste').onclick=()=>{
- const put=x=>{if(x){$rp('rpPgn').value=x}else{repSay('The clipboard is empty.','bad');repPanel()}},no=()=>{repSay('Long-press the box to paste.','');repPanel()};
+ const put=x=>{if(x){$rp('rpPgn').value=x}else{repSay(tr('The clipboard is empty.'),'bad');repPanel()}},no=()=>{repSay(tr('Long-press the box to paste.'),'');repPanel()};
  try{if(typeof NA!=='undefined'&&NA&&NA.paste){put(NA.paste());return}navigator.clipboard.readText().then(put,no)}catch(e){no()}
 };
 $rp('rpBoard').onclick=()=>{closeRepertoire();openExplorer()};

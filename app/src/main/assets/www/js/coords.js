@@ -59,13 +59,13 @@ function cdPanel(){
  $cd('cdSq').textContent=CD.run?cdName(CD.target):r?String(r.score):'e4?';
  $cd('cdSq').classList.toggle('dim',!CD.run&&!r);
  let t;
- if(CD.run)t='Score '+CD.score+(CD.miss?' · '+CD.miss+(CD.miss===1?' miss':' misses'):'');
- else if(r)t=(r.score===1?'square':'squares')+' found'+(r.miss?', with '+r.miss+(r.miss===1?' miss':' misses'):'')+'. '+
-  (r.best?(r.old?'A new best, up from '+r.old+'.':'Your first best score.'):'Your best is '+best+'.');
- else t='Tap the square that is named, as many as you can in 30 seconds.'+(best?' Your best is '+best+'.':'');
+ if(CD.run)t=tr('Score {n}',{n:CD.score})+(CD.miss?' · '+I18N.tn(CD.miss,'{n} miss','{n} misses'):'');
+ else if(r)t=I18N.tn(r.score,'square found','squares found')+(r.miss?tr(', with')+' '+I18N.tn(r.miss,'{n} miss','{n} misses'):'')+'. '+
+  (r.best?(r.old?tr('A new best, up from {n}.',{n:r.old}):tr('Your first best score.')):tr('Your best is {n}.',{n:best}));
+ else t=tr('Tap the square that is named, as many as you can in 30 seconds.')+(best?' '+tr('Your best is {n}.',{n:best}):'');
  $cd('cdMsg').textContent=t;
  $cd('cdTime').hidden=!CD.run;$cd('cdSide').hidden=CD.run;
- $cd('cdGo').textContent=CD.run?'Stop':r?'Again':'Start';
+ $cd('cdGo').textContent=CD.run?tr('Stop'):r?tr('Again'):tr('Start');
  $cd('cdGo').classList.toggle('main',!CD.run);
  segSet('cdSide',CD.side);
  if(CD.run)cdTime();
@@ -76,7 +76,7 @@ function cdAllowed(){return !CD.on&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!bus
 function cdSync(){
  const b=$cd('cdOpen');if(!b)return;
  const best=Math.max(CD.best.w,CD.best.b);
- b.disabled=!cdAllowed();b.innerHTML='<span>Coordinates drill</span><b class="sw">'+(best?'Best '+best:'30 s')+'</b>';
+ b.disabled=!cdAllowed();b.innerHTML='<span>'+tr('Coordinates drill')+'</span><b class="sw">'+(best?tr('Best {n}',{n:best}):'30 s')+'</b>';
 }
 function openCoords(){
  if(!cdAllowed())return;
@@ -101,7 +101,7 @@ function closeCoords(){
 /* ───────── wiring: the entry at the top of the Learn tab ───────── */
 {const L=$cd('p_learn');if(L){
  const lb=document.createElement('div'),li=document.createElement('div');
- lb.className='lb';lb.textContent='Board vision';li.className='list';li.innerHTML='<button id="cdOpen"></button>';
+ lb.className='lb';lb.textContent=tr('Board vision');li.className='list';li.innerHTML='<button id="cdOpen"></button>';
  const ref=L.firstChild;
  L.insertBefore(lb,ref);L.insertBefore(li,ref);
  $cd('cdOpen').onclick=openCoords;

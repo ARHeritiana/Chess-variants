@@ -15,7 +15,7 @@ const lnA=u=>{const a=lnXY(u),b=lnXY(u.slice(2));return[a[0],a[1],b[0],b[1]]};
 function withM(md,fn){const m0=mode;mode=md;try{return fn()}finally{mode=m0}}
 const lnLegal=P=>withM(LN.m,()=>legal(P)),lnCheck=P=>withM(LN.m,()=>check(P,P.t==='w'));
 const lnSAN=(P,m)=>{const L=lnLegal(P),Q=apply(P,m),ck=lnCheck(Q);return san(P,m,L)+(ck?(lnLegal(Q).length?'+':'#'):'')};
-const NM={flat:'Classical'},mName=k=>NM[k]||(MODES[k]&&MODES[k].name)||k;
+const NM={flat:tr('Classical')},mName=k=>NM[k]||(MODES[k]&&MODES[k].name)||k;
 const STAR=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ───────── hooks used by app.js ───────── */
@@ -50,16 +50,16 @@ function lnList(){
 /* only what fits the player's choice (Classical, or the one variant picked in the Play tab) */
  const w=typeof sM!=='undefined'&&MODES[sM]?sM:'flat';
  LEARN.lessons.forEach((x,i)=>{if(x.m!==w)return;const p=LP.l[x.id]||{},n=x.steps.length;
-  lnRow(x.group==='traps'&&T?T:L,x.title,n+' steps',p.done?'Done ✓':p.i>0?(p.i+1)+' of '+n:'',()=>lnOpen('lesson',i),off)});
+  lnRow(x.group==='traps'&&T?T:L,tr(x.title),tr('{n} steps',{n}),p.done?tr('Done ✓'):p.i>0?tr('{i} of {n}',{i:p.i+1,n}):'',()=>lnOpen('lesson',i),off)});
  LEARN.drills.forEach((x,i)=>{if(x.m!==w)return;const p=LP.d[x.id]||{};
-  lnRow(D,x.title,lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
+  lnRow(D,tr(x.title),lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
  V.hidden=true;if(V.previousElementSibling&&V.previousElementSibling.classList.contains('lb'))V.previousElementSibling.hidden=true;
  /* a board with no lessons or drills shows no empty headings, only the line below */
  for(const H of[L,T,D].filter(Boolean))if(H.previousElementSibling&&H.previousElementSibling.classList.contains('lb'))H.previousElementSibling.hidden=!H.childElementCount;
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
- $l('lnMsg').textContent=none?'There are no lessons or drills for this board yet. The Classical board has them.':off?(net&&!over?'Learn opens after the game on two devices ends.':'Learn opens once the computer has made its move.'):'';
+ $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Classical board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
 }
-const lnGoalTxt=x=>x.goal==='mate'?'Checkmate in '+x.par+' moves or fewer for three stars':x.goal==='promote'?'Make a queen':'Hold the draw';
+const lnGoalTxt=x=>x.goal==='mate'?tr('Checkmate in {n} moves or fewer for three stars',{n:x.par}):x.goal==='promote'?tr('Make a queen'):tr('Hold the draw');
 
 /* ───────── open, close ───────── */
 function lnOpen(kind,idx){
@@ -110,7 +110,7 @@ function lnTry(m){
 
 /* ───────── lessons ───────── */
 const lnStepO=()=>LN.it.steps[LN.i],lnTask=()=>{const st=LN.kind==='lesson'&&LN.it&&lnStepO();return !!st&&!!(st.ok||st.goal)};
-const PRAISE=['Correct.','Well done.','Exactly.','That’s it.','Right.'];
+const PRAISE=[tr('Correct.'),tr('Well done.'),tr('Exactly.'),tr('That’s it.'),tr('Right.')];
 function lnStep(i){
  LN.tok++;LN.busy=false;LN.anim=null;
  const it=LN.it,st=it.steps[i];LN.i=i;LN.fin=false;LN.hint=0;
@@ -132,28 +132,28 @@ function lnLessonMove(m){
  const good=st.ok?st.ok.includes(u):st.goal==='mate'?mt:ck;
  const d=lnPlay(P,m,{drop:dropped});LN.marks=null;LN.hl=null;
  if(good){
-  LN.solved=true;lnSay(st.done||(st.goal==='mate'?'Checkmate. ':'')+PRAISE[(LN.i+LN.idx)%PRAISE.length],'ok');
+  LN.solved=true;lnSay(st.done&&tr(st.done)||(st.goal==='mate'?tr('Checkmate. '):'')+PRAISE[(LN.i+LN.idx)%PRAISE.length],'ok');
   if(st.reply){const tok=LN.tok,r=lnFind(LN.s,st.reply);if(r){LN.busy=true;setTimeout(()=>{if(tok!==LN.tok)return;LN.busy=false;lnPlay(LN.s,r);lnRender();draw()},d+450)}}
   lnRender();draw();return;
  }
  let w=st.no&&st.no[u];
  if(!w){
   if(st.goal==='mate'){
-   if(sm)w='That’s stalemate: the other side has no legal move but is not in check, so the game is a draw.';
-   else if(ck)w='That’s check, but not mate: '+lnSAN(Q,L2[0])+' gets out of it.';
-   else w='That doesn’t give check, so it can’t be mate.';
-  }else if(st.goal==='check')w='That doesn’t give check.';
-  else w=st.wrong||'Not quite.';
+   if(sm)w=tr('That’s stalemate: the other side has no legal move but is not in check, so the game is a draw.');
+   else if(ck)w=tr('That’s check, but not mate: {mv} gets out of it.',{mv:I18N.san(lnSAN(Q,L2[0]))});
+   else w=tr('That doesn’t give check, so it can’t be mate.');
+  }else if(st.goal==='check')w=tr('That doesn’t give check.');
+  else w=st.wrong&&tr(st.wrong)||tr('Not quite.');
  }
- lnSay(w+' Try again.','bad');LN.busy=true;lnRender();draw();
+ lnSay(w+' '+tr('Try again.'),'bad');LN.busy=true;lnRender();draw();
  const tok=LN.tok;setTimeout(()=>{if(tok!==LN.tok)return;LN.busy=false;lnUndoAnim(P,m);if(st.last)LN.last=lnA(st.last);lnRender();draw()},d+1300);
 }
 function lnLessonHint(){
  const st=lnStepO();if(LN.solved||LN.busy)return;
  const m=lnSolution(LN.s,st);if(!m)return;
  LN.hint++;
- if(LN.hint===1){LN.hl=[[m.fx,m.fy]];LN.arrow=null;lnSay('Look at the highlighted piece.','')}
- else{LN.hl=null;LN.arrow=[m.fx,m.fy,m.tx,m.ty];lnSay('Play the move the arrow shows.'+(m.pr&&m.pr!=='q'?' Promote to a '+{n:'knight',r:'rook',b:'bishop'}[m.pr]+'.':''),'')}
+ if(LN.hint===1){LN.hl=[[m.fx,m.fy]];LN.arrow=null;lnSay(tr('Look at the highlighted piece.'),'')}
+ else{LN.hl=null;LN.arrow=[m.fx,m.fy,m.tx,m.ty];lnSay(tr('Play the move the arrow shows.')+(m.pr&&m.pr!=='q'?' '+{n:tr('Promote to a knight.'),r:tr('Promote to a rook.'),b:tr('Promote to a bishop.')}[m.pr]:''),'')}
  lnRender();draw();
 }
 function lnNext(){
@@ -165,7 +165,7 @@ function lnNext(){
  const pr=LP.l[it.id]||(LP.l[it.id]={});pr.done=true;pr.i=0;lnSave();
  LN.fin=true;LN.tok++;sfx('promo');
  const nx=LEARN.lessons[LN.idx+1];
- lnSay('Lesson complete.'+(nx?' Next up: '+nx.title+'.':' That was the last lesson. Try the endgame drills next.'),'ok');
+ lnSay(tr('Lesson complete.')+' '+(nx?tr('Next up: {title}.',{title:tr(nx.title)}):tr('That was the last lesson. Try the endgame drills next.')),'ok');
  lnRender();
 }
 
@@ -210,16 +210,16 @@ async function lnReply(delay){
 function lnJudge(){
  const it=LN.it,Q=LN.s,lw=LN.side==='w',mine=Q.t===LN.side,L=lnLegal(Q),ck=lnCheck(Q),n=lnMoved(),hold=it.goal==='hold';
  const rep=LN.past.filter(P=>lnKey(P)===lnKey(Q)).length+1,ins=withM(LN.m,()=>insuffB(Q.b));
- let drawWhy=!L.length&&!ck?'stalemate':ins?'too little material to mate':rep>=3?'repetition':Q.hm>=100?'the fifty-move rule':'';
- if(!L.length&&ck)return mine?lnEnd(false,'You were checkmated.'):lnEnd(true,hold?'Checkmate! You even won it.':'Checkmate in '+n+(n===1?' move.':' moves.'));
- if(drawWhy)return lnEnd(hold,hold?'Draw by '+drawWhy+'. You held it.':'Draw by '+drawWhy+', so the win slipped away.');
+ let drawWhy=!L.length&&!ck?tr('stalemate'):ins?tr('too little material to mate'):rep>=3?tr('repetition'):Q.hm>=100?tr('the fifty-move rule'):'';
+ if(!L.length&&ck)return mine?lnEnd(false,tr('You were checkmated.')):lnEnd(true,hold?tr('Checkmate! You even won it.'):I18N.tn(n,'Checkmate in {n} move.','Checkmate in {n} moves.'));
+ if(drawWhy)return lnEnd(hold,hold?tr('Draw by {why}. You held it.',{why:drawWhy}):tr('Draw by {why}, so the win slipped away.',{why:drawWhy}));
  if(it.goal==='promote'){
-  if(mine&&lnDiff(Q,lw)>LN.d0)return lnEnd(true,'You made a new piece and kept it, in '+n+(n===1?' move.':' moves.'));
-  if(!lnPawns(Q,lw)&&lnDiff(Q,lw)<=LN.d0)return lnEnd(false,'Your pawn is gone, so there is nothing left to promote.');
+  if(mine&&lnDiff(Q,lw)>LN.d0)return lnEnd(true,I18N.tn(n,'You made a new piece and kept it, in {n} move.','You made a new piece and kept it, in {n} moves.'));
+  if(!lnPawns(Q,lw)&&lnDiff(Q,lw)<=LN.d0)return lnEnd(false,tr('Your pawn is gone, so there is nothing left to promote.'));
  }
- if(hold&&!mine&&lnDiff(Q,!lw)>-LN.d0){const op=lw?'Black':'White',nq=Q.b.filter(p=>p===(lw?'q':'Q')).length>LN.oq0;
-  return lnEnd(false,nq?op+' made a new queen.':op+' is ahead in material now, and that wins here.')}
- if(!hold&&mine&&n>=it.limit)return lnEnd(false,'That was your '+it.limit+'th move, the limit for this drill.');
+ if(hold&&!mine&&lnDiff(Q,!lw)>-LN.d0){const op=lw?'b':'w',nq=Q.b.filter(p=>p===(lw?'q':'Q')).length>LN.oq0;
+  return lnEnd(false,nq?(op==='b'?tr('Black made a new queen.'):tr('White made a new queen.')):(op==='b'?tr('Black is ahead in material now, and that wins here.'):tr('White is ahead in material now, and that wins here.')))}
+ if(!hold&&mine&&n>=it.limit)return lnEnd(false,tr('That was your {n}th move, the limit for this drill.',{n:it.limit}));
  if(hold&&!mine&&n>=it.limit){lnFinalEval();return true}
  return false;
 }
@@ -229,7 +229,7 @@ async function lnFinalEval(){
  let r=null;try{r=await lnSearch(P,900)}catch(e){r=null}
  if(tok!==LN.tok)return;LN.busy=false;
  const lost=r&&(r.mate!=null?r.mate>0:r.cp>250);
- lnEnd(!lost,lost?'You lasted '+LN.it.limit+' moves, but the position is now lost.':'You held it for '+LN.it.limit+' moves.');
+ lnEnd(!lost,lost?tr('You lasted {n} moves, but the position is now lost.',{n:LN.it.limit}):tr('You held it for {n} moves.',{n:LN.it.limit}));
  lnRender();draw();
 }
 function lnEnd(won,why){
@@ -249,16 +249,16 @@ function lnTakeBack(){
  let k=LN.past.length-1;while(k>0&&LN.past[k].t!==LN.side)k--;
  if(LN.past[k].t!==LN.side)return;
  const P=LN.past[k];LN.past.length=k;
- lnSet(P);LN.last=null;LN.res=null;LN.arrow=null;LN.help++;lnSay('Move taken back.','');lnRender();draw();
+ lnSet(P);LN.last=null;LN.res=null;LN.arrow=null;LN.help++;lnSay(tr('Move taken back.'),'');lnRender();draw();
 }
 async function lnDrillHint(){
  if(LN.busy||LN.res||LN.s.t!==LN.side)return;
- const tok=++LN.tok,P=LN.s;LN.busy=true;LN.help++;lnSay('Thinking…','');lnRender();
+ const tok=++LN.tok,P=LN.s;LN.busy=true;LN.help++;lnSay(tr('Thinking…'),'');lnRender();
  let r=null;try{r=await lnSearch(P,900)}catch(e){r=null}
  if(tok!==LN.tok||LN.s!==P)return;
  LN.busy=false;
  const m=r&&r.move;
- if(m){LN.arrow=[m.fx,m.fy,m.tx,m.ty];lnSay(LN.help===1&&LN.it.tip?LN.it.tip:'Try the move the arrow shows.','')}else lnSay('No hint right now.','');
+ if(m){LN.arrow=[m.fx,m.fy,m.tx,m.ty];lnSay(LN.help===1&&LN.it.tip?tr(LN.it.tip):tr('Try the move the arrow shows.'),'')}else lnSay(tr('No hint right now.'),'');
  lnRender();draw();
 }
 
@@ -266,32 +266,32 @@ async function lnDrillHint(){
 function lnRender(){
  if(!LN.on)return;
  const it=LN.it,L=LN.kind==='lesson',btn=(id,t,off,main)=>{const b=$l(id);b.textContent=t;b.disabled=!!off;b.classList.toggle('main',!!main)};
- $l('lnT').textContent=it.title;
+ $l('lnT').textContent=tr(it.title);
  const c=$l('lnC');c.innerHTML='';const tx=document.createElement('div'),fb=document.createElement('div'),put=(el,t)=>{if(typeof fmtText==='function')el.innerHTML=fmtText(t);else el.textContent=t};fb.className='lnf'+(LN.tone?' '+LN.tone:'');
  if(L){
   const n=it.steps.length,st=lnStepO();
-  $l('lnS').textContent=mName(it.m)+' · step '+(LN.i+1)+' of '+n;
+  $l('lnS').textContent=mName(it.m)+' · '+tr('step {i} of {n}',{i:LN.i+1,n});
   $l('lnBar').style.width=((LN.fin?n:LN.i+(LN.solved?1:0))/n*100)+'%';
-  put(tx,LN.fin?'':st.t);
-  btn('lnA','Back',LN.i===0&&!LN.fin);
-  btn('lnB','Hint',LN.fin||LN.solved||LN.busy||!lnTask());
-  btn('lnR','Retry',LN.fin||!lnTask()||(!LN.solved&&!LN.last)||LN.busy);
-  btn('lnN',LN.fin?(!LN.back&&LEARN.lessons[LN.idx+1]?'Next':'Done'):LN.i+1<n?'Next':'Finish',!LN.fin&&(!LN.solved||LN.busy),true);
+  put(tx,LN.fin?'':tr(st.t));
+  btn('lnA',tr('Back'),LN.i===0&&!LN.fin);
+  btn('lnB',tr('Hint'),LN.fin||LN.solved||LN.busy||!lnTask());
+  btn('lnR',tr('Retry'),LN.fin||!lnTask()||(!LN.solved&&!LN.last)||LN.busy);
+  btn('lnN',LN.fin?(!LN.back&&LEARN.lessons[LN.idx+1]?tr('Next'):tr('Done')):LN.i+1<n?tr('Next'):tr('Finish'),!LN.fin&&(!LN.solved||LN.busy),true);
  }else{
-  const n=lnMoved(),you=LN.side==='w'?'White':'Black';
-  $l('lnS').textContent=mName(it.m)+' · you play '+you+(it.goal==='mate'?' · par '+it.par:'');
+  const n=lnMoved(),you=LN.side==='w'?tr('White'):tr('Black');
+  $l('lnS').textContent=mName(it.m)+' · '+tr('you play {side}',{side:you})+(it.goal==='mate'?' · '+tr('par {n}',{n:it.par}):'');
   $l('lnBar').style.width=Math.min(100,n/it.limit*100)+'%';
-  put(tx,it.t);
+  put(tx,tr(it.t));
   const s2=document.createElement('p');s2.className='lns';
-  s2.textContent=LN.res?'':LN.busy?(LN.s.t===LN.side?'Looking for a good move…':'The computer is thinking…'):'Your move · '+n+' of '+it.limit+' moves played';
-  if(!LN.msg||LN.msg==='Thinking…')fb.textContent='';
+  s2.textContent=LN.res?'':LN.busy?(LN.s.t===LN.side?tr('Looking for a good move…'):tr('The computer is thinking…')):tr('Your move · {n} of {limit} moves played',{n,limit:it.limit});
+  if(!LN.msg||LN.msg===tr('Thinking…'))fb.textContent='';
   c.appendChild(tx);c.appendChild(s2);
-  btn('lnA','Undo',LN.busy||!LN.past.some(P=>P.t===LN.side));
-  btn('lnB','Hint',LN.busy||!!LN.res||LN.s.t!==LN.side);
-  btn('lnR',LN.res?'Retry':'Restart',!LN.past.length&&!LN.res&&!LN.busy);
-  btn('lnN','Next',false,!!LN.res);
+  btn('lnA',tr('Undo'),LN.busy||!LN.past.some(P=>P.t===LN.side));
+  btn('lnB',tr('Hint'),LN.busy||!!LN.res||LN.s.t!==LN.side);
+  btn('lnR',LN.res?tr('Retry'):tr('Restart'),!LN.past.length&&!LN.res&&!LN.busy);
+  btn('lnN',tr('Next'),false,!!LN.res);
  }
- if(LN.msg&&LN.msg!=='Thinking…')put(fb,LN.msg);
+ if(LN.msg&&LN.msg!==tr('Thinking…'))put(fb,LN.msg);
  if(L)c.appendChild(tx);
  if(fb.textContent)c.appendChild(fb);
 }

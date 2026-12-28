@@ -10,11 +10,11 @@ function worldSync(){
 }
 const NAV=(()=>{
  const R=document.documentElement,$=i=>document.getElementById(i),page=$('page'),bar=$('tabs'),sw=$('bsw'),drawer=$('vd'),scrim=$('vsc'),list=$('vdL');
- const TITLE={new:'Play',pz:'Puzzles',learn:'Learn',lib:'Games',set:'Settings'};
+ const TITLE={new:tr('Play'),pz:tr('Puzzles'),learn:tr('Learn'),lib:tr('Games'),set:tr('Settings')};
  /* the side menu's groups, by MODES key. A key that is not in MODES is skipped, and a mode that is in no group is
     listed under "More variants", so a new variant shows up by itself. sub: a group that folds into a sub-menu. */
- const GROUPS=[{keys:['flat']},{title:'Shuffled start',keys:['frc']},{title:'Joined edges',keys:['cyl']},
-  {title:'Bouncing bishops and queens',keys:['bs','ba'],sub:{bs:'Off the side walls',ba:'Off all four walls'}}];
+ const GROUPS=[{keys:['flat']},{title:tr('Shuffled start'),keys:['frc']},{title:tr('Joined edges'),keys:['cyl']},
+  {title:tr('Bouncing bishops and queens'),keys:['bs','ba'],sub:{bs:tr('Off the side walls'),ba:tr('Off all four walls')}}];
  /* from: the tab a full screen (puzzle, lesson, review, explorer, My games) was opened from, to go back to */
  let from=null,cur='new';
  const on=()=>!page.hidden;
@@ -44,7 +44,7 @@ const NAV=(()=>{
  function cont(){
   const b=$('cont');if(!b)return;
   const any=typeof sans!=='undefined'&&sans.length>0;b.hidden=!any;if(!any)return;
-  b.innerHTML='<span><b>'+(over?'Back to the last game':'Continue your game')+'</b><small>'+MODES[mode].name+' \u00b7 move '+(Math.floor((sans.length-1)/2)+1)+'</small></span>'+(typeof ico==='function'?ico('play'):'');
+  b.innerHTML='<span><b>'+(over?tr('Back to the last game'):tr('Continue your game'))+'</b><small>'+MODES[mode].name+' \u00b7 '+tr('move {n}',{n:Math.floor((sans.length-1)/2)+1})+'</small></span>'+(typeof ico==='function'?ico('play'):'');
  }
  $('cont').addEventListener('click',()=>{sM=mode;stg();from=null;hide()});
 
@@ -52,7 +52,7 @@ const NAV=(()=>{
  const guest=()=>typeof LAN!=='undefined'&&LAN.role==='join'&&typeof sO!=='undefined'&&sO==='n';
  function chip(){
   sw.innerHTML='<span>'+MODES[sM].name+'</span><i aria-hidden="true">\u25be</i>';
-  sw.setAttribute('aria-label','Game: '+MODES[sM].name+'. Change');sw.disabled=guest();
+  sw.setAttribute('aria-label',tr('Game: {name}. Change',{name:MODES[sM].name}));sw.disabled=guest();
  }
  const first=t=>String(t||'').replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
  function item(k,name,sub){
@@ -61,12 +61,12 @@ const NAV=(()=>{
  function variants(){
   const seen=new Set(),group=g=>{
    const keys=g.keys.filter(k=>MODES[k]);keys.forEach(k=>seen.add(k));if(!keys.length)return'';
-   const items=keys.map(k=>item(k,g.sub?g.sub[k]:MODES[k].name,g.sub?'':k==='flat'?'Standard chess.':first(MODES[k].info))).join('');
+   const items=keys.map(k=>item(k,g.sub?g.sub[k]:MODES[k].name,g.sub?'':k==='flat'?tr('Standard chess.'):first(MODES[k].info))).join('');
    if(g.sub)return'<details class="vds"'+(keys.includes(sM)?' open':'')+'><summary>'+g.title+'</summary>'+items+'</details>';
    return(g.title?'<div class="lb">'+g.title+'</div>':'')+items;
   };
   let h=GROUPS.map(group).join('');
-  h+=group({title:'More variants',keys:Object.keys(MODES).filter(k=>!seen.has(k))});
+  h+=group({title:tr('More variants'),keys:Object.keys(MODES).filter(k=>!seen.has(k))});
   list.innerHTML=h;
  }
  function pop(open){
