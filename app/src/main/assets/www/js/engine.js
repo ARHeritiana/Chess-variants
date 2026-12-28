@@ -133,10 +133,14 @@ function make(m){
 function unmake(){
  sp--;const m=U_mv[sp],f=m&63,t=(m>>6)&63,fl=m>>12;stm^=1;const us=stm;
  let p=b[t];if(fl>=5){cnt[p]--;p=1+(us<<3);cnt[p]++}
- b[f]=p;const cap=U_cap[sp];
- if(fl===2){b[t]=0;const q=us===0?t+8:t-8;b[q]=cap;cnt[cap]++}
- else if(fl===3||fl===4){const rt=(us===0?56:0)+(fl===3?5:3),rk=b[rt];b[rt]=0;b[t]=0;b[f]=p;b[ROOKS[(us<<1)+fl-3]]=rk}
- else{b[t]=cap;if(cap)cnt[cap]++}
+ const cap=U_cap[sp];
+ if(fl===3||fl===4){/* lift the rook first: in Fischer random the king may have started on the square it went to */
+  const rt=(us===0?56:0)+(fl===3?5:3),rk=b[rt];b[rt]=0;b[t]=0;b[f]=p;b[ROOKS[(us<<1)+fl-3]]=rk}
+ else{
+  b[f]=p;
+  if(fl===2){b[t]=0;const q=us===0?t+8:t-8;b[q]=cap;cnt[cap]++}
+  else{b[t]=cap;if(cap)cnt[cap]++}
+ }
  if((p&7)===6)ksq[us]=f;
  cr=U_cr[sp];ep=U_ep[sp];hm=U_hm[sp];h1=U_h1[sp];h2=U_h2[sp];
 }

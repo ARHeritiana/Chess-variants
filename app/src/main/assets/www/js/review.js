@@ -24,6 +24,8 @@ const rvMark=(t,c)=>t?Marks.KIND[t]:CLS[c],rvKls=(t,c)=>t?' t-'+t:' k'+c;
 const QUAL=[['Fast',250,10],['Standard',600,14],['Deep',1500,18]];
 /* Maia knows only the usual chess: Fischer random is reviewed by Stockfish or the built-in engine, the variant surfaces by the built-in one */
 const rvEngine=()=>mode==='flat'?RV.eng:mode!=='frc'?'bi':RV.eng==='mj'?'sf':RV.eng;
+/* where advanced analysis takes win / draw / loss from: never Maia in Fischer random */
+const rvWsrc=()=>mode==='frc'?'sf':RV.wsrc;
 const sameMv=(a,b)=>a&&b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
 const NAMES={sf:'Stockfish',mj:'Maia',bi:'Built-in'};
 const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
@@ -592,12 +594,12 @@ function rvAdvArrows(r,P){
 }
 /* win / draw / loss for White in permille: Stockfish's odds, or how Maia expects a game between such players to end */
 function rvAdvWdl(r,P){
- if(RV.wsrc==='mj')return r.mj&&r.mj[RV.ml]||null;
+ if(rvWsrc()==='mj')return r.mj&&r.mj[RV.ml]||null;
  const a=r.lines[0]&&r.lines[0].wdl;return a?(P.t==='w'?a:[a[2],a[1],a[0]]):null;
 }
 /* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
 function rvMaiaWdl(r,P,ply,t){
- if(RV.wsrc!=='mj'||!RV.wdl||r.mj&&r.mj[RV.ml])return;
+ if(rvWsrc()!=='mj'||!RV.wdl||r.mj&&r.mj[RV.ml])return;
  const X=RV.x,elo=RV.ml,hist=(X?RV.POS.slice(0,X.b+1).concat(X.P.slice(1,X.k+1)):RV.POS.slice(0,Math.min(curView(),RV.POS.length-1)+1)).slice(-8);
  Maia.load(elo).then(n=>Maia.analyse(n,hist,legal(P),null)).then(a=>{
   const p=a.wdl.map(v=>Math.round(v*1000));(r.mj||(r.mj={}))[elo]=P.t==='w'?p:[p[2],p[1],p[0]];
@@ -661,7 +663,7 @@ function rvAdvHTML(r,P,ply){
   const a=top?rvAdvWdl(r,P):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
   /* the bar itself is above the board: here only the three figures */
   h+='<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
-  if(RV.wsrc==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
+  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
  }
  h+='<div class="abars">Bars beside the board: '+(RV.mb==='count'?'piece count on the left, the rest of the evaluation on the right.':'material on the left, position on the right.')+'</div>';
  h+='<div class="adl"><span>Best lines</span><span>'+(top?'depth '+top.depth:'analysing\u2026')+'</span></div>';
@@ -729,7 +731,7 @@ const RVSAY={
  lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
  wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
  mb:{net:'Stockfish\u2019s network, split into material and position.',count:'A count of the pieces (1, 3, 3, 5, 9), and the rest of the evaluation.'},
- bd:{off:'Classical games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
+ bd:{off:'Classical and Fischer random games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
