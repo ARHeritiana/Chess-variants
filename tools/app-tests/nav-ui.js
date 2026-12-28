@@ -84,6 +84,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  tab('new');click('#cont');click('#mn');click('#rvg');await until('RV.on');
  $('#rvX').click();await wait(20);ok(!ev('RV.on')&&at()==='board','a review opened from the board closes back to it',at());
 
+ /* Fischer random: picked in the side menu, its start position chosen on the Play tab */
+ click('#bk');await wait(20);tab('new');click('#bsw');click('#vd [data-w="frc"]');
+ ok(ev('sM')==='frc'&&shown('#f960box')&&$('#g_m').style.display==='none'&&$('#g_s').style.display!=='none','Fischer random shows the start position, with Stockfish but no Maia');
+ $('#f960n').value='284';$('#f960n').dispatchEvent(new w.Event('input'));
+ ok(ev('sN')===284&&/Position 284/.test($('#f960c').textContent),'a start number is taken',$('#f960c').textContent);
+ tab('learn');ok($('#xpOpen').parentNode.hidden,'no opening tools under Fischer random');
+ tab('pz');ok($('#pzOpen').disabled,'and no puzzle set');
+ tab('new');click('#ng');await wait(50);if(ev('NAV.on'))click('#ng');await wait(50);
+ ok(at()==='board'&&ev('mode')==='frc'&&ev('f960Number(s.b)')===284&&/number 284/.test($('#info').textContent),'the game starts from it',[at(),ev('mode')]);
+
  ok(!errs.length,'no page errors',errs.slice(0,3));
  console.log(bad?bad+' of '+n+' checks failed':n+' checks passed');process.exit(bad?1:0);
 })().catch(e=>{console.error(e);console.error(errs.slice(0,5));process.exit(1)});

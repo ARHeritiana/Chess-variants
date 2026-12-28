@@ -131,12 +131,15 @@ async function xpEngine(P){
 
 /* ───── open and close ───── */
 function xpAllowed(){return !XP.on&&!BX&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
-function xpSync(){const b=$x('xpOpen');if(b)b.disabled=!xpAllowed();if(typeof repSync==='function')repSync()}
+function xpSync(){const b=$x('xpOpen');if(b){b.disabled=!xpAllowed();
+ /* Fischer random has no opening theory: the Openings section leaves the Learn tab */
+ const li=b.parentNode,h=typeof sM!=='undefined'&&sM==='frc';li.hidden=h;if(li.previousElementSibling)li.previousElementSibling.hidden=h}
+ if(typeof repSync==='function')repSync()}
 function openExplorer(){
  if(!xpAllowed())return;
  closeMenu();if(pend)cancelPromo();if(typeof lnClose==='function')lnClose();/* a lesson or drill gives the board back */
  const st=$x('st');XP.saved={txt:st.textContent,cls:st.className,flip:mf};
- XP.on=true;xpReset(typeof sM!=='undefined'&&MODES[sM]?sM:mode);/* the surface the player chose to play; the picker stays hidden */sel=null;HINT=null;dragEnd();
+ XP.on=true;{const m=typeof sM!=='undefined'&&MODES[sM]?sM:mode;xpReset(m==='frc'?'flat':m)}/* there is no Fischer random opening book *//* the surface the player chose to play; the picker stays hidden */sel=null;HINT=null;dragEnd();
  BX={board:xpBoard,get sel(){return XP.sel},set sel(v){XP.sel=v},moves:xpMoves,pos:xpPos,play:xpPlay,list:xpList,strip:xpStrip,nav:xpNav,go:xpNavGo,click:c=>{if(c.dataset.x!=null)xpGo(+c.dataset.x)},close:closeExplorer};
  document.body.classList.add('exm');$x('xp').hidden=false;xpSync();
  if(typeof rvSync==='function')rvSync();

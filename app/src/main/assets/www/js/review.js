@@ -22,7 +22,10 @@ const CLS=[['Best','#2e9e5b','Best moves','★'],['Excellent','#62a84a','Excelle
 /* a move's label: a special one (forced, great, brilliant) goes before its grade */
 const rvMark=(t,c)=>t?Marks.KIND[t]:CLS[c],rvKls=(t,c)=>t?' t-'+t:' k'+c;
 const QUAL=[['Fast',250,10],['Standard',600,14],['Deep',1500,18]];
-const rvEngine=()=>mode!=='flat'?'bi':RV.eng;
+/* Maia knows only the usual chess: Fischer random is reviewed by Stockfish or the built-in engine, the variant surfaces by the built-in one */
+const rvEngine=()=>mode==='flat'?RV.eng:mode!=='frc'?'bi':RV.eng==='mj'?'sf':RV.eng;
+/* where advanced analysis takes win / draw / loss from: never Maia in Fischer random */
+const rvWsrc=()=>mode==='frc'?'sf':RV.wsrc;
 const sameMv=(a,b)=>a&&b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
 const NAMES={sf:'Stockfish',mj:'Maia',bi:'Built-in'};
 const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
@@ -77,8 +80,8 @@ function rvButtons(){
  const eg=rvEngine(),b=$r('rvEng'),l=$r('rvLv');
  b.innerHTML='';l.innerHTML='';
  const mk=(host,t,on,fn)=>{const e=document.createElement('button');e.textContent=t;e.className=on?'on':'';e.onclick=fn;host.appendChild(e)};
- if(mode!=='flat')mk(b,'Built-in engine',true,()=>{});
- else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']])mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
+ if(!stdBoard(mode))mk(b,'Built-in engine',true,()=>{});
+ else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
  if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}updRvSet();rvStart()});
  else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}updRvSet();rvStart()}));
  const g=$r('rvTopT');g.innerHTML='';
@@ -142,7 +145,7 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
    return 100-rvWin({cp:r.cp,mate:rvMateIn(r.cp)});
   };
   return Marks.of(P,mv,async()=>{
-   const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>P.b[m.ty*8+m.tx]?0:1;
+   const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>captured(P,m)?0:1;
    for(const m of others(mv).sort((a,b)=>taking(a)-taking(b)))if(await value(m)>floor)return false;
    return true;
   });
@@ -318,7 +321,7 @@ function rvFindings(j){
 const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]};
 function rvPhases(){
  const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
- if(mode!=='flat'||!d||!RV.MV.length)return;
+ if(!stdBoard(mode)||!d||!RV.MV.length)return;
  const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:rvEngine()==='sf'?rvFindings:null});
  const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?'You':'Opponent'):['White','Black'][k];
  const op=rvOpening(RV.POS);
@@ -578,7 +581,7 @@ const rvAdvE=()=>{const X=RV.x;if(X)return X.E[X.k];return RV.data?rvE(Math.min(
 function rvAdvWdl(P,e,r){
  const x=e&&e.ex||{},top=r&&r.lines[0];
  if(x.term)return x.term==='1\u20130'?[1000,0,0]:x.term==='0\u20131'?[0,0,1000]:[0,1000,0];
- if(RV.wsrc==='mj')return x.mj&&x.mj[RV.ml]||r&&r.mj&&r.mj[RV.ml]||null;
+ if(rvWsrc()==='mj')return x.mj&&x.mj[RV.ml]||r&&r.mj&&r.mj[RV.ml]||null;
  return x.sw||(top&&top.wdl?(P.t==='w'?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]]):null);
 }
 /* the bar of the position on the board; while it has no figures yet, the last ones stay, dimmed */
@@ -592,7 +595,7 @@ async function rvFill(){
  const d=RV.data,tok=RV.tok;
  if(!RV.on||!d||!RV.adv||!RV.wdl||rvEngine()!=='sf'||RV.filling===tok)return;
  RV.filling=tok;
- const stale=()=>tok!==RV.tok||!RV.on||RV.data!==d,elo=RV.ml,mj=RV.wsrc==='mj';
+ const stale=()=>tok!==RV.tok||!RV.on||RV.data!==d,elo=RV.ml,mj=rvWsrc()==='mj';
  const need=i=>{const x=d.ex[i];return !!x&&!x.term&&(mj?!(x.mj&&x.mj[elo]):!x.sw)};
  let done=0;
  try{
@@ -622,7 +625,7 @@ function rvAdvArrows(r,P){
 }
 /* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
 function rvMaiaWdl(r,P,ply,t){
- if(RV.wsrc!=='mj'||!RV.wdl||r.mj&&r.mj[RV.ml])return;
+ if(rvWsrc()!=='mj'||!RV.wdl||r.mj&&r.mj[RV.ml])return;
  const X=RV.x,elo=RV.ml,hist=(X?RV.POS.slice(0,X.b+1).concat(X.P.slice(1,X.k+1)):RV.POS.slice(0,Math.min(curView(),RV.POS.length-1)+1)).slice(-8);
  Maia.load(elo).then(n=>Maia.analyse(n,hist,legal(P),null)).then(a=>{
   const p=a.wdl.map(v=>Math.round(v*1000));(r.mj||(r.mj={}))[elo]=P.t==='w'?p:[p[2],p[1],p[0]];
@@ -667,7 +670,7 @@ function rvBdHTML(r){
 }
 function rvBdUpdate(){
  const box=$r('rvBd');if(!box)return;
- const on=RV.on&&RV.bd==='on'&&mode==='flat'&&!!RV.data&&RV.stage==='walk';
+ const on=RV.on&&RV.bd==='on'&&stdBoard(mode)&&!!RV.data&&RV.stage==='walk';
  box.hidden=!on;RV.bdT=(RV.bdT||0)+1;
  if(!on)return;
  const P=rvPos(),X=RV.x,fen=SF.toFen(P,(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly),c=Breakdown.get(fen),t=RV.bdT;
@@ -679,7 +682,7 @@ function rvBdUpdate(){
 }
 /* the breakdown of every position of the game, worked out as the review opens, so it is there when a position is shown */
 function rvBdAhead(){
- if(RV.bd!=='on'||mode!=='flat'||!RV.on)return;
+ if(RV.bd!=='on'||!stdBoard(mode)||!RV.on)return;
  RV.POS.forEach((P,i)=>Breakdown.eval(SF.toFen(P,i+startPly)).catch(()=>{}));
 }
 /* The panel under the controls: the best lines (and win / draw / loss, if chosen in Settings) up front, everything else the
@@ -691,7 +694,7 @@ function rvAdvHTML(r,P,ply){
   const a=top?rvAdvWdl(P,rvAdvE(),r):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
   /* the bar itself is above the board: here only the three figures */
   h+='<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
-  if(RV.wsrc==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
+  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
  }
  h+='<div class="adl"><span>Best lines</span><span>'+(top?'depth '+top.depth:'analysing\u2026')+'</span></div>';
  for(let i=0;i<3;i++){const x=L[i];
@@ -757,7 +760,7 @@ const RVSAY={
  win:{li:'Lichess\u2019s curve from the engine\u2019s score.',wdl:'Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.',pawn:'The classic formula 1 / (1 + 10^(\u2212pawns / 4)).'},
  lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
  wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
- bd:{off:'Classical games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
+  bd:{off:'Classical and Fischer random games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
@@ -826,7 +829,7 @@ function rvPlay(m){
  if(k<X.M.length&&sameMv(m,X.M[k])){rvXTo(k+1);return}
  X.P.length=k+1;X.M.length=X.S.length=X.Q.length=k;X.E.length=k+1;
  const P=X.P[k],L=legal(P),mm={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr,k:m.k},sn=san(P,m,L),
-  q=m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx],Q=apply(P,m),ck=check(Q,Q.t==='w'),L2=legal(Q);
+  q=captured(P,m),Q=apply(P,m),ck=check(Q,Q.t==='w'),L2=legal(Q);
  X.M.push(mm);X.S.push(sn+(ck?(L2.length?'+':'#'):''));X.Q.push(q||null);X.P.push(Q);X.E.push(null);X.k=k+1;
  VANIM=null;
  if(pieceAnim()){VANIM=mkAnim(m,P.b[m.fy*8+m.fx],q,m.k==='e'?P.ep.pawn:[m.tx,m.ty],{drop:dropped});VANIM.x=X.k;VANIM.xl=X}

@@ -21,14 +21,14 @@ function toApp(m){
  const f=m&63,t=(m>>6)&63,fl=m>>12,o={fx:f&7,fy:f>>3,tx:t&7,ty:t>>3};
  if(fl===1){const q=(f+t)>>1;o.k='d';o.mx=q&7;o.my=q>>3}
  else if(fl===2)o.k='e';
- else if(fl===3||fl===4)o.k='c';
+ else if(fl===3||fl===4){o.k='c';o.rk=fl===3?7:0}
  else if(fl>=5&&fl!==8)o.pr='nbr'[fl-5];
  return o;
 }
 function fail(e){try{console.error('WASM engine disabled, using JS engine:',e)}catch(_){}X=null;Eng.engine='js'}
 Eng.setMode=function(m){cur=m;JS.setMode(m);if(X)try{X.set_mode(MODE[m]|0)}catch(e){fail(e)}};
 Eng.search=function(s,opts){
- if(!X)return JS.search(s,opts);
+ if(!X||s.rf)return JS.search(s,opts);/* the compiled engine does not know Fischer random's castling (s.rf) */
  try{
   opts=opts||{};
   const H=opts.hist||[],lim=Math.min(H.length,Math.max(0,Math.min(s.hm||0,400)));
@@ -42,12 +42,12 @@ Eng.search=function(s,opts){
  }catch(e){fail(e);return JS.search(s,opts)}
 };
 Eng.legalMoves=function(s){
- if(!X)return JS.legalMoves(s);
+ if(!X||s.rf)return JS.legalMoves(s);
  try{const a=io();enc(a,s,0);const n=X.legal_moves(),o=io(),r=[];for(let i=0;i<n;i++)r.push(toApp(o[O_LIST+i]));return r}
  catch(e){fail(e);return JS.legalMoves(s)}
 };
 Eng.perft=function(s,d){
- if(!X)return JS.perft(s,d);
+ if(!X||s.rf)return JS.perft(s,d);
  try{const a=io();enc(a,s,0);return X.perft(d)}catch(e){fail(e);return JS.perft(s,d)}
 };
 Eng.evalState=function(s){

@@ -99,7 +99,7 @@ const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist
  const no=[['nothing','   ',/Paste a PGN/],['a sentence','hello there',/not a PGN or a FEN/],['a link','https://lichess.org/abcdefgh',/link/],
   ['half a FEN','rnbqkbnr/pppppppp/8/8',/FEN is not complete/],['FEN without kings','8/8/8/8/8/8/8/8 w - - 0 1',/FEN is not complete/],
   ['FEN, side not to move in check','4k3/8/8/8/8/8/4R3/4K3 w - - 0 1',/not possible/],['FEN with ten queens','qqqqkqqq/qqqqqqqq/q7/8/8/8/8/4K3 w - - 0 1',/too many pieces/i],
-  ['another variant','[Variant "Chess960"]\n\n1. e4',/not supported/],['an illegal move','1. e4 e5 2. Ke3',/move 2 for White \("Ke3"\)/],
+  ['another variant','[Variant "Atomic"]\n\n1. e4',/not supported/],['an illegal move','1. e4 e5 2. Ke3',/move 2 for White \("Ke3"\)/],
   ['an ambiguous move','[FEN "4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1"]\n\n1. Nd2',/two different pieces/],
   ['an open comment','1. e4 {no end',/never closed/],['an open variation','1. e4 e5 (2. d4 2. Nf3',/never closed/],
   ['a null move','1. e4 -- 2. d4',/Could not read move 1 for Black/],['tags without moves','[Event "x"]\n\n*',/No moves/],['a bad FEN tag','[FEN "junk"]\n\n1. e4',/starting position/]];
