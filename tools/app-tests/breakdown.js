@@ -17,11 +17,11 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  ok(!m.err&&/^Fairy-Stockfish 20261228-8bb355a|Fairy-Stockfish dev-20261228-8bb355a/.test(m.name),'the engine answers and names its build',m.err||m.name);
  let r=Breakdown.parse(m.text);
  const themes=r.rows.map(x=>x[0]);
- ok(['Material','Pawns','Knights','Bishops','Rooks','Queens','Mobility','King safety','Threats','Passed pawns','Space','Winning chances'].every(t=>themes.includes(t)),'every theme is there',themes);
+ ok(['Material and placement','Pawns','Knights','Bishops','Rooks','Queens','Mobility','King safety','Threats','Passed pawns','Space','Winning chances'].every(t=>themes.includes(t)),'every theme is there',themes);
  ok(r.total.length===2&&r.total.every(Number.isFinite),'with a total for middlegame and endgame',r.total);
  const first=m.text;
  m=await ask('r1bqk2r/pppp1ppp/5n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 5');r=Breakdown.parse(m.text);
- ok(r.rows[0][0]==='Material'&&r.rows[0][1]>2&&!r.short,'a knight up: the material line says White, whoever is to move',r.rows&&r.rows[0]);
+ ok(r.rows[0][0]==='Material and placement'&&r.rows[0][1]>2&&!r.short,'a knight up: the material line says White, whoever is to move',r.rows&&r.rows[0]);
  m=await ask('4k3/pppp4/8/8/8/8/PPPP4/QQ2K3 b - - 0 1');r=Breakdown.parse(m.text);
  ok(r.short===true&&r.rows[0][1]>5&&!r.rows.some(x=>x[0]==='Mobility'),'a lopsided position: only the parts the engine used',r);
  m=await ask('4k3/8/8/8/8/8/8/QQ2K3 b - - 0 1');

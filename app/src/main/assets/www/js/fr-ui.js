@@ -1061,5 +1061,8 @@ I18N.add({
 'Previous mistake':'Erreur précédente',
 'Next mistake':'Erreur suivante',
 'Close puzzles':'Fermer les problèmes',
-'Close lesson':'Fermer la leçon'
+'Close lesson':'Fermer la leçon',
+'The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.':'La ligne en évidence est celle que le réseau utilise ici, choisie selon le nombre de pièces sur l’échiquier. Les chiffres sont en pions, du point de vue des Blancs.',
+' Stockfish does not report king safety, mobility or pawn structure.':' Stockfish ne détaille pas la sécurité du roi, la mobilité ni la structure de pions.',
+'No material or positional figures here: the side to move is in check.':'Pas de chiffres matériels ou positionnels ici : le camp au trait est en échec.'
 });
