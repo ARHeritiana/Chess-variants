@@ -92,6 +92,7 @@ async function rvStart(){
   if(tg){d.tg=tg;fresh=true}
  }
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
+ if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
 }
 /* Great and brilliant moves: a second look at the moves that were the engine's own */
 async function rvTagPass(d,eg,tok){
@@ -251,6 +252,7 @@ function rvShow(){
 /* ───── by phase (phases.js): accuracy and what went wrong in the opening, middlegame and endgame ───── */
 /* which side the user played: 'w', 'b', or '' when the app cannot tell */
 function rvYou(){
+ const g=typeof curDb!=='undefined'&&curDb&&typeof GDB!=='undefined'&&GDB.get(curDb);if(g)return g.you;
  const r=typeof curArchId!=='undefined'&&curArchId&&typeof histRead==='function'&&histRead().find(x=>x.id===curArchId);
  return r&&r.you?r.you:vsAI||net?(hw?'w':'b'):'';
 }

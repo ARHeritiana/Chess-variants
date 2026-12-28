@@ -27,6 +27,14 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - Settings, the game in progress and saved games are stored in the WebView's localStorage (`cos_*` keys).
 - Tests: `node tools/app-tests/replay.js` (save/restore, FEN start, undo), the two-device tests below, and the engine suites. To try the UI in a desktop browser, serve `app/src/main/assets/www` with any static server (for example `python3 -m http.server -d app/src/main/assets/www`).
 
+## My games (Classical)
+Start screen > **My games and stats** (also at the top of Library). Every classical game in one place, kept in the phone's database (IndexedDB, `js/gamedb.js`):
+- **Games**: the ones finished in the app, pasted or imported; search and filter; a tap opens the game in Game review with its analysis.
+- **Import** (`js/online.js`): from **chess.com** or **Lichess** by username (their public APIs, no password; the latest 100, 500, 2000 or all games, and later only the new ones), or from a **PGN file** of any size (or a .zip of them). In the app `Importer.java` does the downloads and reads the file; it only asks those two addresses. Variant games are left out. The same game from two sources is kept once. *Your names* tell the app which side you played in PGN files.
+- **Automatic analysis** (`js/analyser.js`): a second Stockfish analyses every game, newest first, while the app is open. It pauses when the app is put away, while the computer opponent thinks, and under 20% battery (optionally: only while charging), and carries on next time. Lichess games that were already analysed there use that analysis. Quick depth takes a few seconds a game on a recent phone (an estimate; not measured on one).
+- **Stats** (`js/gamestats.js`): results by colour and speed, openings, how games end, accuracy and mistakes by phase, what goes wrong (with examples from your games), winning and lost positions, rating over time, and the strengths and weaknesses that follow from them.
+- Tests: `node tools/app-tests/mygames.js`, `tools/app-tests/mygames-ui.js` (jsdom), `tools/net-tests/run.sh` (the Java importer).
+
 ## Two devices (same Wi-Fi or hotspot)
 Play > Opponent > **2 devices**. One phone taps **Host a game** and chooses the surface, side and clock; the other joins:
 - **With the app**: Join a game lists the games hosted on the network (Android network service discovery, `_cvchess._tcp`), or the guest types the address the host shows.
