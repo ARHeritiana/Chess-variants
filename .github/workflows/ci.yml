@@ -27,6 +27,7 @@ jobs:
           node tools/app-tests/french.js
           node tools/app-tests/marks.js
           node tools/app-tests/phases.js
+          node tools/app-tests/breakdown.js
           node tools/app-tests/mygames.js
           node tools/learn-tests/check.js
           node tools/learn-tests/flow.js

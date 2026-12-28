@@ -34,13 +34,15 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const t of['pz','learn','lib','set']){tab(t);ok(at()===t&&shown('#p_'+t)&&!shown('#p_new')&&$('#tabs [data-t="'+t+'"]').getAttribute('aria-current')==='page','the '+t+' tab')}
  ok(back()===true&&at()==='new','Back on another tab goes to Play',at());
 
- /* the board button */
- click('#bsw');ok(shown('#bswm')&&w.document.querySelectorAll('#bswm [data-w]').length===4,'the board button lists the four boards');
- ok(back()===true&&!shown('#bswm')&&at()==='new','Back puts the list away');
- click('#bsw');click('#bswm [data-w="cyl"]');
- ok(ev('sM')==='cyl'&&/Cylinder/.test($('#bsw').textContent)&&!shown('#bswm'),'a variant is picked');
+ /* the side menu of variants */
+ const vd=()=>w.document.querySelectorAll('#vd [data-w]');
+ click('#bsw');ok(shown('#vd')&&vd().length===ev('Object.keys(MODES).length'),'the button lists every game in a side menu',vd().length);
+ ok(back()===true&&!shown('#vd')&&at()==='new','Back closes it');
+ click('#bsw');click('#vd [data-w="cyl"]');
+ ok(ev('sM')==='cyl'&&/Cylinder/.test($('#bsw').textContent)&&!shown('#vd'),'a variant is picked');
+ click('#bsw');ok($('#vd .on').dataset.w==='cyl','and marked');click('#vsc');ok(!shown('#vd'),'a tap beside the menu closes it');
  tab('lib');ok(!shown('#mgBox'),'a variant has no players or stats');
- click('#bsw');click('#bswm [data-w="flat"]');ok(ev('sM')==='flat'&&shown('#mgBox'),'Classical has them');
+ click('#bsw');click('#vd [data-w="flat"]');ok(ev('sM')==='flat'&&shown('#mgBox'),'Classical has them');
 
  /* a game: Start, back arrow, Continue */
  tab('new');ev("sO='h';stg()");click('#ng');await wait(50);

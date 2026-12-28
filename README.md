@@ -1,4 +1,4 @@
-# Chess Variants (Android)
+# Chess (Android)
 
 WebView app: the game lives in `app/src/main/assets/www/` (index.html, css/, js/, fonts/).
 Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, the network link and local hotspot for two-device play (`LanLink.java`), and in-app updates (`Updater.java`, `ApkDelta.java`, `UpdateReceiver.java`).
@@ -39,6 +39,12 @@ Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status
 - **Automatic analysis** (`js/analyser.js`): a second Stockfish analyses every game, newest first, while the app is open. It pauses when the app is put away, while the computer opponent thinks, and under 20% battery (optionally: only while charging), and carries on next time. Lichess games that were already analysed there use that analysis. At Quick depth a position takes at most 150 ms, so a 40-move game about 12 seconds (worked out from the limit, not measured on a phone).
 - **Stats** (`js/gamestats.js`): results by colour and speed, openings, how games end, accuracy and mistakes by phase, what goes wrong (with examples from your games), winning and lost positions, rating over time, and the strengths and weaknesses that follow from them.
 - Tests: `node tools/app-tests/mygames.js`, `tools/app-tests/mygames-ui.js` (jsdom), `tools/net-tests/run.sh` (the Java importer).
+
+## Theme breakdown
+Settings > Game review > Advanced settings > **Theme breakdown** (off by default, Classical only): under each move of a review, what mobility, king safety, pawns, threats, space and so on are worth, from the classical evaluation of **Fairy-Stockfish** (still maintained; the current Stockfish has no such breakdown). It only describes: moves, scores and labels stay the review engine's. `www/js/fsf/fsf-eval.wasm` is our own single-threaded build (the usual WebAssembly builds need shared memory, which the WebView lacks): `tools/breakdown/build.sh` rebuilds it from a pinned commit. Test: `node tools/app-tests/breakdown.js`.
+
+## Newer versions of the parts
+`www/js/components.js` lists every outside piece (engines, networks, voice model and runtime, data sets, formulas taken from Lichess) with the version or date it was taken at. The app looks for newer ones with its own daily update check and lists them in Settings > Updates > *Engines and data*; the `Component updates` workflow does the same weekly and keeps one issue. Nothing updates itself: a newer part reaches phones with an app release. When you update a part, change its `have`. Not tracked: the built-in engine (ours), piece artwork, icons and fonts.
 
 ## Two devices (same Wi-Fi or hotspot)
 Play > Opponent > **2 devices**. One phone taps **Host a game** and chooses the surface, side and clock; the other joins:
@@ -105,7 +111,7 @@ Settings > Updates shows the version and **Check for updates**; with *Check auto
 ## Getting around
 Five tabs sit along the bottom (`js/start.js`): **Play**, **Puzzles**, **Learn**, **Games** and **Settings**. The app opens on Play, which offers to continue the game in progress. The board is its own screen, without the tabs: the arrow at its top left (or Back) returns to the tab you came from, and ⋯ at its top right holds this game's actions (review, draw, copy PGN/FEN).
 
-The button at the top of every tab picks the board: **Classical** or one of the variants. It sets the Play tab, and the puzzles, lessons, opening explorer and saved games all show only that board (Games has a "show games on the other boards" switch). Each side remembers its own last variant and opponent (`cos_lastv`, `cos_lastco`). Tests: `node tools/app-tests/nav-ui.js` (jsdom).
+The button at the top right of every tab opens the side menu of games: **Classical** and the variants, grouped (the Bounce boards fold into a sub-menu; groups are `GROUPS` in `js/start.js`). It sets the Play tab, and the puzzles, lessons, opening explorer and saved games all show only that board (Games has a "show games on the other boards" switch). Each side remembers its own last variant and opponent (`cos_lastv`, `cos_lastco`). Tests: `node tools/app-tests/nav-ui.js` (jsdom).
 
 ## Steady touches
 - The ⋯ panel closes with ✕, Back, a short clean tap on the dimmed backdrop (not one in its first half second, not the tail of a double tap on ⋯, not a drag), or a drag that follows the finger: bottom and top sheets only from the handle (never while you scroll a list), side drawers only with a clear sideways move, past a third of the way or with a flick. Game end leaves it open.
