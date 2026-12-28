@@ -58,6 +58,7 @@ function build(m){
  return t;
 }
 function setMode(m){
+ if(m==='frc')m='flat';/* Fischer random: the ordinary board; only the castling squares differ, set with the position */
  if(!TBL[m])TBL[m]=build(m);
  CFG.nmp=m==='cyl'?0:1; /* null-move pruning misjudges the cylinder's wrap-around threats */
  if(MODE===m&&RAY)return;
@@ -76,13 +77,16 @@ for(let i=0;i<64;i++){ZE1[i]=zr();ZE2[i]=zr()}
 const b=new Int8Array(64),cnt=new Int8Array(16),ksq=[0,0];
 let stm=0,cr=0,ep=-1,hm=0,h1=0,h2=0,sp=0,nodes=0,abort=false,T0=0,TL=0;
 const U_cap=new Int8Array(2048),U_cr=new Int8Array(2048),U_ep=new Int8Array(2048),U_hm=new Int16Array(2048),U_h1=new Int32Array(2048),U_h2=new Int32Array(2048),U_mv=new Int32Array(2048);
-const CRM=new Int8Array(64).fill(15);CRM[63]=15&~1;CRM[56]=15&~2;CRM[7]=15&~4;CRM[0]=15&~8;
+/* castling rights a move from or to a square takes away; rook files by right (K Q k q), from the position (usual: h a h a) */
+const CRM=new Int8Array(64).fill(15),ROOKS=[63,56,7,0];let RF=null;
+function setRooks(rf){RF=rf||null;CRM.fill(15);const f=rf||[7,0,7,0];for(let i=0;i<4;i++){ROOKS[i]=(i<2?56:0)+f[i];CRM[ROOKS[i]]&=~(1<<i)}}
+setRooks(null);
 const PCH='PNBRQK';
 function setPos(s){
  b.fill(0);cnt.fill(0);
  for(let i=0;i<64;i++){const c=s.b[i];if(!c)continue;const k=PCH.indexOf(c.toUpperCase())+1,p=k+(c<'a'?0:8);b[i]=p;cnt[p]++;if(k===6)ksq[c<'a'?0:1]=i}
  stm=s.t==='w'?0:1;cr=(s.c.includes('K')?1:0)|(s.c.includes('Q')?2:0)|(s.c.includes('k')?4:0)|(s.c.includes('q')?8:0);
- ep=s.ep?s.ep.sq[1]*8+s.ep.sq[0]:-1;hm=s.hm||0;sp=0;
+ ep=s.ep?s.ep.sq[1]*8+s.ep.sq[0]:-1;hm=s.hm||0;sp=0;setRooks(s.rf);
  rehash();
 }
 function rehash(){
@@ -105,21 +109,21 @@ function attacked(sq,by){
 }
 function make(m){
  const f=m&63,t=(m>>6)&63,fl=m>>12,p=b[f],us=stm;let cap=b[t];
+ const castle=fl===3||fl===4;if(castle)cap=0;/* in Fischer random the king's square may hold the castling rook, or the king */
  U_cap[sp]=cap;U_cr[sp]=cr;U_ep[sp]=ep;U_hm[sp]=hm;U_h1[sp]=h1;U_h2[sp]=h2;U_mv[sp]=m;sp++;
  h1^=ZC1[cr];h2^=ZC2[cr];if(ep>=0){h1^=ZE1[ep];h2^=ZE2[ep]}
  let np=p;
  if(fl>=5)np=(fl-3)+(us<<3);
  b[f]=0;h1^=ZP1[p*64+f];h2^=ZP2[p*64+f];
  if(cap){h1^=ZP1[cap*64+t];h2^=ZP2[cap*64+t];cnt[cap]--}
+ let rk=0,rt=0;
+ if(castle){const rf=ROOKS[(us<<1)+fl-3];rk=b[rf];b[rf]=0;h1^=ZP1[rk*64+rf];h2^=ZP2[rk*64+rf];rt=(us===0?56:0)+(fl===3?5:3)}
  b[t]=np;h1^=ZP1[np*64+t];h2^=ZP2[np*64+t];
+ if(castle){b[rt]=rk;h1^=ZP1[rk*64+rt];h2^=ZP2[rk*64+rt]}
  if(np!==p){cnt[p]--;cnt[np]++}
  ep=-1;
  if(fl===1)ep=(f+t)>>1;
  else if(fl===2){const q=us===0?t+8:t-8,cp=b[q];b[q]=0;h1^=ZP1[cp*64+q];h2^=ZP2[cp*64+q];cnt[cp]--;U_cap[sp-1]=cp}
- else if(fl===3||fl===4){
-  const r=us===0?56:0,rf=fl===3?r+7:r,rt=fl===3?r+5:r+3,rk=b[rf];
-  b[rf]=0;b[rt]=rk;h1^=ZP1[rk*64+rf]^ZP1[rk*64+rt];h2^=ZP2[rk*64+rf]^ZP2[rk*64+rt];
- }
  if((p&7)===6){ksq[us]=t;cr&=us===0?~3:~12}
  cr&=CRM[f]&CRM[t];
  hm=((p&7)===1||cap||fl===2)?0:hm+1;
@@ -131,8 +135,8 @@ function unmake(){
  let p=b[t];if(fl>=5){cnt[p]--;p=1+(us<<3);cnt[p]++}
  b[f]=p;const cap=U_cap[sp];
  if(fl===2){b[t]=0;const q=us===0?t+8:t-8;b[q]=cap;cnt[cap]++}
+ else if(fl===3||fl===4){const rt=(us===0?56:0)+(fl===3?5:3),rk=b[rt];b[rt]=0;b[t]=0;b[f]=p;b[ROOKS[(us<<1)+fl-3]]=rk}
  else{b[t]=cap;if(cap)cnt[cap]++}
- if(fl===3||fl===4){const r=us===0?56:0,rf=fl===3?r+7:r,rt=fl===3?r+5:r+3;b[rf]=b[rt];b[rt]=0}
  if((p&7)===6)ksq[us]=f;
  cr=U_cr[sp];ep=U_ep[sp];hm=U_hm[sp];h1=U_h1[sp];h2=U_h2[sp];
 }
@@ -174,11 +178,18 @@ function gen(L,caps){
    }
   }
  }
- if(!caps&&cr){
-  const r=us===0?56:0,K=6+(us<<3),R=4+(us<<3);
-  if(b[r+4]===K&&!attacked(r+4,us^1)){
-   if((cr&(us?4:1))&&b[r+7]===R&&!b[r+5]&&!b[r+6]&&!attacked(r+5,us^1))L[n++]=(r+4)|(r+6)<<6|3<<12;
-   if((cr&(us?8:2))&&b[r]===R&&!b[r+1]&&!b[r+2]&&!b[r+3]&&!attacked(r+3,us^1))L[n++]=(r+4)|(r+2)<<6|4<<12;
+ if(!caps&&cr&(us?12:3)){
+  const r=us===0?56:0,R=4+(us<<3),k=ksq[us],kf=k-r;
+  if((RF?kf>0&&kf<7:kf===4)&&b[k]===6+(us<<3)&&!attacked(k,us^1))for(let i=0;i<2;i++){
+   const side=(us<<1)+i,rs=ROOKS[side];if(!(cr&1<<side)||b[rs]!==R)continue;
+   const kd=i?2:6,rd=i?3:5,rf=rs-r;
+   /* empty but for the king and the rook, from each to where it goes; no attacked square on the king's way (the
+      square it lands on is checked after the move, as for any move) */
+   let ok=true;
+   for(let x=Math.min(kf,kd,rf,rd),z=Math.max(kf,kd,rf,rd);x<=z&&ok;x++)
+    if(x!==kf&&x!==rf&&(x>=Math.min(kf,kd)&&x<=Math.max(kf,kd)||x>=Math.min(rf,rd)&&x<=Math.max(rf,rd))&&b[r+x])ok=false;
+   for(let x=Math.min(kf,kd);x<=Math.max(kf,kd)&&ok;x++)if(x!==kf&&x!==kd&&attacked(r+x,us^1))ok=false;
+   if(ok)L[n++]=k|(r+kd)<<6|(3+i)<<12;
   }
  }
  return n;
@@ -276,7 +287,7 @@ function scoreMoves(L,n,ply,ttm){
   const m=L[i],f=m&63,t=(m>>6)&63,fl=m>>12,q=b[t];
   if(m===ttm)S[i]=1e9;
   else if(fl>=5)S[i]=fl===8?2e7:-1e6+fl;
-  else if(q||fl===2)S[i]=1e7+VAL[(q||1)&7]*16-(b[f]&7);
+  else if(q&&fl!==3&&fl!==4||fl===2)S[i]=1e7+VAL[(q||1)&7]*16-(b[f]&7);
   else if(m===k0)S[i]=9e6;else if(m===k1)S[i]=8.9e6;
   else S[i]=HI[f*64+t];
  }
@@ -386,7 +397,7 @@ function toApp(m){
  const f=m&63,t=(m>>6)&63,fl=m>>12,o={fx:f&7,fy:f>>3,tx:t&7,ty:t>>3};
  if(fl===1){const q=(f+t)>>1;o.k='d';o.mx=q&7;o.my=q>>3}
  else if(fl===2)o.k='e';
- else if(fl===3||fl===4)o.k='c';
+ else if(fl===3||fl===4){o.k='c';o.rk=ROOKS[((f>>3)?0:2)+fl-3]&7;if(RF)o.tx=o.rk}/* Fischer random: king takes rook */
  else if(fl>=5&&fl!==8)o.pr='nbr'[fl-5];
  return o;
 }

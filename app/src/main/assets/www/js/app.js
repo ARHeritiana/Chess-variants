@@ -11,10 +11,41 @@ function fitCanvas(){
 }
 const MODES={
  flat:{name:'Classical',info:'The ordinary board: all four edges are walls.'},
+ frc:{name:'Fischer random',info:'**Chess960:** the back-row pieces start shuffled. Both sides get the same order, with the bishops on opposite colours and the king between the rooks. Everything else is ordinary chess.'},
  bs:{name:'Bounce · sides',info:'**Bishops and queens bounce** off the a- and h-file walls, like a billiard ball, and keep going. The top and bottom stay walls. A slide stops if it comes back to its start square.'},
  ba:{name:'Bounce · all walls',info:'**Bishops and queens bounce** off all four walls, like a billiard ball. A slide stops if it comes back to its start square. The other pieces move as usual.'},
  cyl:{name:'Cylinder',info:'**The a- and h-files are joined.** Pieces slide, jump and capture across that seam. The top and bottom stay walls.'}
 };
+/* Fischer random (Chess960) is the ordinary board with another start position and freer castling: it shares Classical's
+   movement, engines (but for Maia) and draw rules */
+const stdBoard=m=>m==='flat'||m==='frc';
+/* which computer opponents a board cannot have: Maia knows only the usual start, and Stockfish only the ordinary board */
+const oppBanned=(m,o)=>(m==='flat'?'':m==='frc'?'m':'ms').includes(o[0]);
+/* start position n (0 to 959, Scharnagl's numbering; 518 is the usual one): White's back rank, a to h */
+function f960Rank(n){
+ const r=Array(8).fill(''),empty=()=>[0,1,2,3,4,5,6,7].filter(i=>!r[i]);
+ r[2*(n%4)+1]='B';n=n/4|0;r[2*(n%4)]='B';n=n/4|0;r[empty()[n%6]]='Q';n=n/6|0;
+ const e=empty(),[i,j]=[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]][n];r[e[i]]=r[e[j]]='N';
+ const [a,k,h]=empty();r[a]=r[h]='R';r[k]='K';
+ return r.join('');
+}
+const f960FEN=n=>{const w=f960Rank(n);return w.toLowerCase()+'/pppppppp/8/8/8/8/PPPPPPPP/'+w+' w KQkq - 0 1'};
+/* the number of a position whose back ranks are a Chess960 start, or -1 */
+function f960Number(b){const w=b.slice(56).join('');if(w.toLowerCase()!==b.slice(0,8).join(''))return -1;for(let n=0;n<960;n++)if(f960Rank(n)===w)return n;return -1}
+/* a FEN's castling field. rf (rook files for K Q k q) is only on Fischer random positions: written as X-FEN, the usual
+   letters for the outermost rook and the rook's file otherwise */
+function castleField(t){
+ if(!t.rf)return t.c||'-';
+ let o='';
+ for(const ch of t.c){
+  const i='KQkq'.indexOf(ch),w=i<2,r=w?56:0,R=w?'R':'r',f=t.rf[i];let outer=true;
+  if(i%2){for(let x=0;x<f;x++)if(t.b[r+x]===R)outer=false}else for(let x=f+1;x<8;x++)if(t.b[r+x]===R)outer=false;
+  o+=outer?ch:String.fromCharCode((w?65:97)+f);
+ }
+ return o||'-';
+}
+/* what move m takes in position P (castling in Fischer random is written "king takes own rook": that is no capture) */
+const captured=(P,m)=>m.k==='c'?null:m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx]||null;
 /* Commands that are hard to undo (resign, draw, delete a saved game, end the game in progress) ask for a second tap.
    The first tap arms the button and its label asks; the second counts only after a short pause, so a double tap,
    a bounce or a stray touch never fires it, and only for a few seconds. */
@@ -73,18 +104,20 @@ function undo(){
  ANIM=VANIM=null;viewI=-1;HINT=null;s=sn.s;hist=sn.h;gameH=sn.g;last=sn.l;sans.length=sn.n;mlog.length=sn.n;caps.length=sn.c;clk=sn.k;tk=Date.now();
  over=false;sel=null;pend=null;hidePromo();moves=legal(s);hist[posKey()]--;status();draw();sfx('move');if(typeof Voice!=='undefined')Voice.gameUndo();maybeAI();
 }
-function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+(s.c||'-')+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
+function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+castleField(s)+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
 function resText(){return typeof RV!=='undefined'&&RV.on&&RV.saved?RV.saved.txt:document.getElementById('st').textContent}
 function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=net?(net.peer||'Other device'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
  let o=H('Event','Chess')+H('Site','?')+H('Date',d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'))+H('White',vsAI?(hw?'You':ai):PNAMES&&PNAMES.wn||'White')+H('Black',vsAI?(hw?ai:'You'):PNAMES&&PNAMES.bn||'Black')+(!vsAI&&PNAMES&&PNAMES.we?H('WhiteElo',PNAMES.we):'')+(!vsAI&&PNAMES&&PNAMES.be?H('BlackElo',PNAMES.be):'')+H('Result',res);
- if(startFen)o+=H('SetUp','1')+H('FEN',startFen);if(mode!=='flat')o+=H('Variant',MODES[mode].name);if(TCS[tc][0])o+=H('TimeControl',TCS[tc][0]*60+(TCS[tc][1]?'+'+TCS[tc][1]:''));
+ if(startFen)o+=H('SetUp','1')+H('FEN',startFen);if(mode!=='flat')o+=H('Variant',mode==='frc'?'Chess960':MODES[mode].name);if(TCS[tc][0])o+=H('TimeControl',TCS[tc][0]*60+(TCS[tc][1]?'+'+TCS[tc][1]:''));
  let m='';for(let i=0;i<sans.length;i++){const pl=i+startPly;m+=(pl%2?(i?'':((pl>>1)+1)+'... '):((pl>>1)+1)+'. ')+sans[i]+' '}return o+'\n'+m+res}
 let sM=mode,sO=vsAI?oid():'h',sS=side,sT=tc,sMin=TCS[1][0],sInc=TCS[1][1],hapt=true,lastTab='set';
+/* the Fischer random start position chosen on the Play tab: 0 to 959, or null for a new random one each game */
+let sN=null;
 try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos_tab')||'set';
  const j=JSON.parse(localStorage.getItem('cos_new')||'null');
  if(j){if(MODES[j.m])sM=j.m;if(/^[123]$/.test(j.o))j.o='b3';/* the old easy/medium/hard levels became a thinking time */
-  if(['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;
-  if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
+  if(['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
+  if(oppBanned(sM,sO))sO=sM==='frc'?'s1500':'b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
 function swr(b,l,v,on){b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,'Show valid moves',showHints?'On':'Off',showHints)}
 function updSnd(){swr(sb,'Sound effects',snd?'On':'Off',snd)}
@@ -100,6 +133,7 @@ const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
  cpu=n=>sv_('<rect x="4" y="6" width="16" height="13" rx="3"/><path d="M12 6V3"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/>'+dots(n)),
  ICO={h:sv_('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14.5 14.4c.8-.3 1.6-.4 2.5-.4 2.6 0 4.5 2 4.5 5"/>'),1:cpu(1),2:cpu(2),3:cpu(3),
  flat:sv_('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".45"/>'),
+ frc:sv_('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c5 0 6-10 11-10h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
  cyl:sv_('<path d="M7 5h10M7 19h10M7 5C3 8 3 16 7 19M17 5c4 3 4 11 0 14"/><path d="M12 8v8" opacity=".45"/>'),
  bs:sv_('<path d="M3 3v18M21 3v18" stroke-dasharray="3 2.5"/><path d="M6 20l12-8L6 4"/>'),
  ba:sv_('<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/><path d="M6 18L11 7l5 10 2-4"/>'),
@@ -112,12 +146,12 @@ const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
 function pendNote(){
  const el=document.getElementById('pend'),go=document.getElementById('ng');if(!el||!go)return;disarm(go);
  const now_=(net?'Other device':vsAI?OPS.find(o=>o[0]===oid())[1].split(':')[0]:'Two players')+' · '+MODES[mode].name+' · '+(tc?TCS[1][2]:'No clock');
- const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]));
+ const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]))||(sM==='frc'&&sN!=null&&startFen!==f960FEN(sN));
  el.hidden=!diff;el.textContent='Playing now: '+now_+'. Your new choices only apply when you start a new game.';
  go.textContent=diff?'Start new game with these settings':'Start game';go.classList.toggle('attn',diff);
 }
-function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
- try{localStorage.setItem('cos_new',JSON.stringify({m:sM,o:sO,s:sS,t:sT,n:sMin,i:sInc}))}catch(e){}
+function stg(){if(oppBanned(sM,sO))sO=sM==='frc'?(sO==='m1900'?'s2000':'s1500'):'b3';pendNote();
+ try{localStorage.setItem('cos_new',JSON.stringify({m:sM,o:sO,s:sS,t:sT,n:sMin,i:sInc,p:sN==null?undefined:sN}))}catch(e){}
  const $=i=>document.getElementById(i);
  for(const k in MODES){const e=$('m_'+k);if(e)e.classList.toggle('on',k===sM)}
  /* Classical or Variants first; the variants are listed only under Variants */
@@ -128,12 +162,16 @@ function stg(){if(sM!=='flat'&&'ms'.includes(sO[0]))sO='b3';pendNote();
  if(eg==='n')$('ocap').textContent='Play against another phone on the same Wi-Fi or hotspot';
  const isE=eg!=='h'&&eg!=='n';
  for(const e of['h','n','e'])$('e_'+e).classList.toggle('on',e==='e'?isE:e===eg);
- for(const e of['m','s','b']){const b=$('g_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'||e==='s')&&sM!=='flat'?'none':''}
+ for(const e of['m','s','b']){const b=$('g_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'&&sM!=='flat')||(e==='s'&&!stdBoard(sM))?'none':''}
  $('egbox').style.display=isE?'':'none';$('egName').textContent={m:'Maia',s:'Stockfish',b:'Built-in'}[eg]||'';
  $('tm2').style.display=$('lvbox').style.display=isE?'':'none';$('lvlb').textContent=eg==='b'?'Thinking time':'Strength';
- $('mcap').textContent=eg==='n'?'':sM!=='flat'?(eg==='h'?'':'The built-in engine plays this surface. The longer it may think, the stronger it plays.'):eg==='m'?'Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.':eg==='s'?'Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.':eg==='b'?'The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.':'';
+ $('mcap').textContent=eg==='n'?'':!stdBoard(sM)?(eg==='h'?'':'The built-in engine plays this surface. The longer it may think, the stronger it plays.'):eg==='m'?'Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.':eg==='s'?'Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.':eg==='b'?'The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.':'';
  for(const [k,n] of SIDES){$('c_'+k).classList.toggle('on',k===sS);if(k===sS)$('scap').textContent=n}
  $('sc').style.display=sO!=='h'?'block':'none';
+ {const box=$('f960box'),inp=$('f960n');box.hidden=sM!=='frc';
+  if(document.activeElement!==inp)inp.value=sN==null?'':sN;
+  $('f960r').classList.toggle('on',sN==null);$('f960r').setAttribute('aria-pressed',sN==null);
+  $('f960c').textContent=sN==null?'A new random position each game. Type a number from 0 to 959 to pick one.':'Position '+sN+', a to h: '+f960Rank(sN).split('').join(' ')+(sN===518?' (the usual one)':'')}
  if(typeof fmtText==='function')$('sinfo').innerHTML=fmtText(MODES[sM].info);else $('sinfo').textContent=MODES[sM].info;
  if(typeof lanUI==='function')lanUI();
  document.querySelectorAll('.pre').forEach(b=>{const m=+b.dataset.m;b.classList.toggle('on',m===0?!sT:!!sT&&m===sMin&&+b.dataset.i===sInc)});
@@ -242,15 +280,19 @@ function attacked(s,x,y,byW){
 function check(s,w){const i=s.b.indexOf(w?'K':'k');return i<0||attacked(s,i%8,i>>3,!w)}
 function apply(s,m){
  const b=s.b.slice(),p=b[m.fy*8+m.fx],w=p<'a',t=p.toLowerCase();let c=s.c,ep=null;
- const cap=b[m.ty*8+m.tx]||m.k==='e';b[m.fy*8+m.fx]=null;b[m.ty*8+m.tx]=p;
+ const castle=m.k==='c',cap=!castle&&(b[m.ty*8+m.tx]||m.k==='e');
+ if(castle){/* the king ends on the g or c file and the rook on f or d, wherever they started; in Fischer random the move is
+   "king takes rook" (tx is the rook's file), in the other games tx is where the king lands */
+  const r=m.ty*8,ks=m.tx>m.fx,rf=s.rf?m.tx:ks?7:0,rook=b[r+rf];b[r+m.fx]=null;b[r+rf]=null;b[r+(ks?6:2)]=p;b[r+(ks?5:3)]=rook}
+ else{b[m.fy*8+m.fx]=null;b[m.ty*8+m.tx]=p}
  if(m.k==='e'){const q=s.ep.pawn;b[q[1]*8+q[0]]=null}
  if(m.k==='d')ep={sq:[m.mx,m.my],pawn:[m.tx,m.ty]};
- if(m.k==='c'){const r=m.ty;if(m.tx===6){b[r*8+5]=b[r*8+7];b[r*8+7]=null}else{b[r*8+3]=b[r*8];b[r*8]=null}}
  if((p==='P'&&m.ty===0)||(p==='p'&&m.ty===7)){const z=m.pr||'q';b[m.ty*8+m.tx]=w?z.toUpperCase():z}
- const rm=(x,y)=>{const k={'0,7':'Q','7,7':'K','0,0':'q','7,0':'k'}[x+','+y];if(k)c=c.replace(k,'')};
+ const rm=(x,y)=>{if(y!==0&&y!==7)return;const i=y===7?0:2,F=s.rf;if(x===(F?F[i]:7))c=c.replace('KQkq'[i],'');if(x===(F?F[i+1]:0))c=c.replace('KQkq'[i+1],'')};
  rm(m.fx,m.fy);rm(m.tx,m.ty);
  if(t==='k')c=c.replace(w?/[KQ]/g:/[kq]/g,'');
- return {b,t:s.t==='w'?'b':'w',c,ep,hm:(t==='p'||cap)?0:s.hm+1};
+ const o={b,t:s.t==='w'?'b':'w',c,ep,hm:(t==='p'||cap)?0:s.hm+1};if(s.rf)o.rf=s.rf;
+ return o;
 }
 function legal(s){
  const w=s.t==='w',L=[];
@@ -263,47 +305,86 @@ function legal(s){
    if(!check(apply(s,m),w))L.push(m);
   }
  }
- const r=w?7:0,K=w?'K':'k',R=w?'R':'r',e=n=>!s.b[r*8+n];
- if(s.b[r*8+4]===K&&!check(s,w)){
-  const tryC=(tx,ok)=>{if(!ok)return;const m={fx:4,fy:r,tx,ty:r,k:'c'};if(!check(apply(s,m),w))L.push(m)};
-  tryC(6,s.c.includes(K)&&s.b[r*8+7]===R&&e(5)&&e(6)&&!attacked(s,5,r,!w));
-  tryC(2,s.c.includes(w?'Q':'q')&&s.b[r*8]===R&&e(1)&&e(2)&&e(3)&&!attacked(s,3,r,!w));
- }
+ castles(s,L);
  return L;
 }
+/* adds the castling moves of the side to move. Usual chess: king on e, rooks on a and h. Fischer random (s.rf): the king
+   anywhere between its rooks; it still ends on g or c, the rook on f or d. */
+function castles(s,L){
+ const w=s.t==='w',r=w?7:0,R=w?'R':'r',kf=s.b.indexOf(w?'K':'k',r*8)-r*8,first=w?0:2;
+ if(!(s.rf?kf>0&&kf<7:kf===4)||!(s.c.includes('KQkq'[first])||s.c.includes('KQkq'[first+1]))||check(s,w))return;
+ for(let i=0;i<2;i++){
+  if(!s.c.includes('KQkq'[first+i]))continue;
+  const rf=s.rf?s.rf[first+i]:i?0:7,kd=i?2:6,rd=i?3:5;
+  if(s.b[r*8+rf]!==R)continue;
+  /* every square the king and the rook pass over or land on is empty, but for the two of them */
+  const clear=(a,z)=>{for(let x=Math.min(a,z);x<=Math.max(a,z);x++)if(x!==kf&&x!==rf&&s.b[r*8+x])return false;return true};
+  if(!clear(kf,kd)||!clear(rf,rd))continue;
+  /* the king passes over no attacked square; where it lands is checked on the board after the move, the rook moved */
+  let safe=true;for(let x=Math.min(kf,kd)+(kf<kd?1:0);x<=Math.max(kf,kd)-(kf<kd?0:1);x++)if(x!==kd&&attacked(s,x,r,!w)){safe=false;break}
+  if(!safe)continue;
+  const m={fx:kf,fy:r,tx:s.rf?rf:kd,ty:r,k:'c',rk:rf};if(!check(apply(s,m),w))L.push(m);
+ }
+}
+/* the move from square 'from' that a tap or drop on q means: the exact one, or castling by the king's landing square */
+function pickMove(list,from,q){
+ const at=m=>m.fx===from[0]&&m.fy===from[1];
+ return list.find(m=>at(m)&&m.tx===q.x&&m.ty===q.y)||list.find(m=>at(m)&&m.k==='c'&&q.y===m.fy&&q.x!==m.fx&&q.x===(m.tx>m.fx?6:2));
+}
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-/* FEN -> {s:state, ply:half-moves before the position}, or null when it is not a usable position */
-function parseFEN(f){
+/* FEN -> {s:state, ply:half-moves before the position}, or null when it is not a usable position. z: read it as a Fischer
+   random position (castling as KQkq or as rook files, king and rooks anywhere on their back rank) */
+function parseFEN(f,z){
  if(typeof f!=='string')return null;const p=f.trim().split(/\s+/);if(p.length<2)return null;
  const rows=p[0].split('/');if(rows.length!==8)return null;const b=[];
  for(const r of rows){let n=0;for(const ch of r){if(ch>='1'&&ch<='8'){for(let i=0;i<+ch;i++)b.push(null);n+=+ch}else if('PNBRQKpnbrqk'.includes(ch)){b.push(ch);n++}else return null}if(n!==8)return null}
  if(b.filter(c=>c==='K').length!==1||b.filter(c=>c==='k').length!==1)return null;
  for(let i=0;i<8;i++)if(/p/i.test(b[i]||'')||/p/i.test(b[56+i]||''))return null;
  const t=p[1]==='b'?'b':p[1]==='w'?'w':null;if(!t)return null;
- let c=p[2]||'';
- if(b[60]!=='K'){c=c.replace(/[KQ]/g,'')}if(b[4]!=='k'){c=c.replace(/[kq]/g,'')}
- if(b[63]!=='R')c=c.replace('K','');if(b[56]!=='R')c=c.replace('Q','');if(b[7]!=='r')c=c.replace('k','');if(b[0]!=='r')c=c.replace('q','');
- c=['K','Q','k','q'].filter(x=>c.includes(x)).join('');
+ let c=p[2]||'',rf=null;
+ if(z){
+  rf=[7,0,7,0];const got=['','','',''];
+  for(const ch of c){
+   if(!/[KQkqA-Ha-h]/.test(ch))continue;
+   const w=ch<'a',r=w?56:0,R=w?'R':'r',kf=b.slice(r,r+8).indexOf(w?'K':'k'),u=ch.toUpperCase();
+   if(kf<1||kf>6)continue;
+   let x=-1;
+   if(u==='K'){for(let i=7;i>kf&&x<0;i--)if(b[r+i]===R)x=i}
+   else if(u==='Q'){for(let i=0;i<kf&&x<0;i++)if(b[r+i]===R)x=i}
+   else{const i=u.charCodeAt(0)-65;if(i!==kf&&b[r+i]===R)x=i}
+   if(x<0)continue;
+   const n=(w?0:2)+(x>kf?0:1);rf[n]=x;got[n]='KQkq'[n];
+  }
+  c=got.join('');
+ }else{
+  if(b[60]!=='K'){c=c.replace(/[KQ]/g,'')}if(b[4]!=='k'){c=c.replace(/[kq]/g,'')}
+  if(b[63]!=='R')c=c.replace('K','');if(b[56]!=='R')c=c.replace('Q','');if(b[7]!=='r')c=c.replace('k','');if(b[0]!=='r')c=c.replace('q','');
+  c=['K','Q','k','q'].filter(x=>c.includes(x)).join('');
+ }
  let ep=null;const e=p[3];
  if(e&&/^[a-h][36]$/.test(e)){const x='abcdefgh'.indexOf(e[0]),y=8-+e[1];const py=y===2?3:4;if(((t==='w'&&y===2)||(t==='b'&&y===5))&&!b[y*8+x]&&b[py*8+x]===(t==='w'?'p':'P'))ep={sq:[x,y],pawn:[x,py]}}
  const hm=Math.max(0,parseInt(p[4])||0),fm=Math.max(1,parseInt(p[5])||1);
- return{s:{b,t,c,ep,hm},ply:(fm-1)*2+(t==='b'?1:0)};
+ return{s:rf?{b,t,c,ep,hm,rf}:{b,t,c,ep,hm},ply:(fm-1)*2+(t==='b'?1:0)};
 }
 function newGame(f0){
+ /* a new game asked for by a button passes its event, not a position */
+ if(typeof f0!=='string')f0=undefined;
  if(typeof PZ!=='undefined'&&PZ.on)pzClose();/* a new game (menu, import, another device) leaves the puzzles */
  if(BX&&BX.close)BX.close();
  if(typeof lnClose==='function')lnClose();
  if(net&&typeof lanDrop==='function')lanDrop();net=null;
- if(mode!=='flat'&&(mlv||slv)){mlv=slv=0}
+ if(mode!=='flat')mlv=0;if(!stdBoard(mode))slv=0;
  if(mlv)Maia.load(mlv).catch(()=>{});
  if(slv)SF.init().catch(()=>{});
  if(typeof Eng.cancel==='function')Eng.cancel();if(typeof SF!=='undefined')SF.reset();busy=false;
  mlog=[];PNAMES=null;
  hw=side==='r'?Math.random()<.5:side==='w';
- const p0=(typeof f0==='string'&&parseFEN(f0))||parseFEN(START);
- startFen=p0.s.b.join()===parseFEN(START).s.b.join()&&p0.s.t==='w'&&p0.s.c==='KQkq'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;curArchId=null;curDb=null;
+ const z=mode==='frc';let p0=f0&&parseFEN(f0,z);
+ if(!p0){f0=z?f960FEN(sN!=null?sN:Math.random()*960|0):undefined;p0=parseFEN(f0||START,z)}
+ /* a Fischer random game always keeps its start position, even number 518 */
+ startFen=!z&&p0.s.b.join()===parseFEN(START).s.b.join()&&p0.s.t==='w'&&p0.s.c==='KQkq'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;curArchId=null;curDb=null;
  ANIM=VANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
- {const ie=document.getElementById('info');if(typeof rulesHTML==='function')ie.innerHTML=rulesHTML(mode);else ie.textContent=MODES[mode].info}
+ {const ie=document.getElementById('info');if(typeof rulesHTML==='function')ie.innerHTML=rulesHTML(mode,z?f960Number(p0.s.b):-1);else ie.textContent=MODES[mode].info}
  for(const k in MODES){const e=document.getElementById('m_'+k);if(e)e.classList.toggle('on',k===mode)}
  for(const [k] of LV)document.getElementById('o_'+k).classList.toggle('on',vsAI&&k===oid());
  for(const k of['w','b','r'])document.getElementById('c_'+k).classList.toggle('on',k===side);
@@ -327,9 +408,9 @@ function replayMoves(list){
   if(!m)return false;
   const mv=q.pr?{...m,pr:q.pr}:m;
   snaps.push({s,h:{...hist},g:new Map(gameH),l:last,n:sans.length,c:caps.length,k:clk.slice()});
-  const sn=san(s,mv,moves),cp=mv.k==='e'?(s.t==='w'?'p':'P'):s.b[mv.ty*8+mv.tx];
+  const sn=san(s,mv,moves),cp=captured(s,mv);
   if(cp)caps.push(cp);
-  last=[mv.fx,mv.fy,mv.tx,mv.ty];mlog.push({fx:mv.fx,fy:mv.fy,tx:mv.tx,ty:mv.ty,pr:mv.pr,k:mv.k});
+  last=[mv.fx,mv.fy,mv.tx,mv.ty];mlog.push({fx:mv.fx,fy:mv.fy,tx:mv.tx,ty:mv.ty,pr:mv.pr,k:mv.k,rk:mv.rk});
   s=apply(s,mv);{const hh=hashOf(s);gameH.set(hh,(gameH.get(hh)||0)+1)}
   moves=legal(s);
   sans.push(sn+(check(s,s.t==='w')?(moves.length?'+':'#'):''));
@@ -350,10 +431,10 @@ function resumeGame(j){
  if(j&&/^[123]$/.test(j.o))j.o='b3';
  if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))return false;
  if(j.o==='n'&&!(j.nt&&typeof j.nt.gid==='string'&&['host','guest'].includes(j.nt.role)))return false;
- if(j.m!=='flat'&&'ms'.includes(j.o[0]))return false;
+ if(oppBanned(j.m,j.o))return false;
  mode=j.m;vsAI=j.o!=='h';if(vsAI)setOpp(j.o);side=['w','b','r'].includes(j.s)?j.s:'w';tc=j.t?1:0;
  if(j.n>0&&j.i>=0)TCS[1]=[j.n,j.i,tcl(j.n,j.i)];
- newGame(j.f&&parseFEN(j.f)?j.f:undefined);hw=!!j.hw;
+ newGame(j.f&&parseFEN(j.f,j.m==='frc')?j.f:undefined);hw=!!j.hw;
  if(j.o==='n')net={gid:j.nt.gid.slice(0,40),role:j.nt.role,peer:String(j.nt.peer||'').replace(/[^\w .\-'()+]/g,'').slice(0,32),host:String(j.nt.host||'').slice(0,64),port:j.nt.port|0};
  if(!replayMoves(j.mv)){net=null;newGame();return false}
  if(!vsAI&&j.pn&&typeof pgnPlayers==='function')PNAMES=pgnPlayers({White:j.pn.wn,Black:j.pn.bn,WhiteElo:j.pn.we,BlackElo:j.pn.be});
@@ -381,9 +462,9 @@ function status(){
 }
 function doMove(m){
  tickClock();if(over)return;HINT=null;const mv=s.t;snaps.push({s,h:{...hist},g:new Map(gameH),l:last,n:sans.length,c:caps.length,k:clk.slice()});
- const sn=san(s,m,moves),q=m.k==='e'?(s.t==='w'?'p':'P'):s.b[m.ty*8+m.tx];
+ const sn=san(s,m,moves),q=captured(s,m);
  if(q)caps.push(q);
- last=[m.fx,m.fy,m.tx,m.ty];mlog.push({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr,k:m.k});
+ last=[m.fx,m.fy,m.tx,m.ty];mlog.push({fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr,k:m.k,rk:m.rk});
  if(TCS[tc][0])clk[mv==='w'?0:1]+=TCS[tc][1]*1000;startAnim(m,s.b[m.fy*8+m.fx],q,m.k==='e'?s.ep.pawn:[m.tx,m.ty]);s=apply(s,m);{const hh=hashOf(s);gameH.set(hh,(gameH.get(hh)||0)+1)}sel=null;moves=legal(s);
  sans.push(sn+(check(s,s.t==='w')?(moves.length?'+':'#'):''));
  const kd=sn.includes('=')?'promo':m.k==='c'?'castle':q?'cap':'move',ck=check(s,s.t==='w');
@@ -435,7 +516,7 @@ function insuffB(b){
   else if(t==='n')cnt++;else return false;
  }
  if(!n)return true;
- if(mode!=='flat')return false;
+ if(!stdBoard(mode))return false;
  if(n===1)return true;
  return cnt===0&&!mixed;
 }
@@ -506,7 +587,7 @@ function aiMove(){
  busy=false;
  if(!aiT()||over||pend||net)return;
  if(mlv&&mode==='flat')return maiaMove();
- if(slv&&mode==='flat')return sfMove();
+ if(slv&&stdBoard(mode))return sfMove();
  engMove();
 }
 function engMove(){
@@ -524,7 +605,7 @@ function engMove(){
 }
 const FL='abcdefgh',sq=(x,y)=>FL[x]+(8-y);
 function san(t,m,ms){
- if(m.k==='c')return m.tx===6?'O-O':'O-O-O';
+ if(m.k==='c')return m.tx>m.fx?'O-O':'O-O-O';
  const p=t.b[m.fy*8+m.fx],k=p.toLowerCase(),cap=t.b[m.ty*8+m.tx]||m.k==='e';
  let r='';
  if(k==='p'){if(cap)r=FL[m.fx]}
@@ -612,7 +693,7 @@ const pieceAnim=()=>mvSpd!=='off'&&!!TH;
 function mkAnim(m,p,q,cp,o){
  o=o||{};
  const it=[{p,fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty}];
- if(m.k==='c'){const k=m.tx===6;it.push({p:p<'a'?'R':'r',fx:k?7:0,fy:m.ty,tx:k?5:3,ty:m.ty})}
+ if(m.k==='c'){const k=m.tx>m.fx;it[0].tx=k?6:2;it.push({p:p<'a'?'R':'r',fx:m.rk!=null?m.rk:k?7:0,fy:m.ty,tx:k?5:3,ty:m.ty})}
  if(o.back)for(const x of it)[x.fx,x.fy,x.tx,x.ty]=[x.tx,x.ty,x.fx,x.fy];
  const md0=MSPEEDS[mvSpd]||1,md=o.drop?1:ANIM_FAST?Math.min(md0,ANIM_FAST):md0,wob=mvSty==='settle'&&!o.back&&mvSpd!=='off'&&!ANIM_FAST,mv=mvSty==='jump'?'arc':TH.m.move==='arc'?'glide':TH.m.move;
  return {t0:now(),md,dur:md+(wob?SETTLE:0),wob,it,cap:q?{p:q,x:cp[0],y:cp[1]}:null,mv,drop:!!o.drop};
@@ -853,7 +934,7 @@ cv.addEventListener('pointerdown',e=>{
  if(e.button>0||!(R?!pend:canPlay()))return;
  const q=sqAt(e);if(!q)return;
  HINT=null;const sl=inSel(),ms=inMoves();
- if(sl){const m=ms.find(m=>m.fx===sl[0]&&m.fy===sl[1]&&m.tx===q.x&&m.ty===q.y);if(m){setSel(null);inPlay(m);return}}
+ if(sl){const m=pickMove(ms,sl,q);if(m){setSel(null);inPlay(m);return}}
  if(ms.some(m=>m.fx===q.x&&m.fy===q.y)){
   drag.wasSel=!!sl&&sl[0]===q.x&&sl[1]===q.y;setSel([q.x,q.y]);drag.p=inPos().b[q.y*8+q.x];drag.dn={x:e.clientX,y:e.clientY,id:e.pointerId};drag.touch=e.pointerType!=='mouse';drag.cx=q.cx;drag.cy=q.cy;
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -870,7 +951,7 @@ cv.addEventListener('pointerup',e=>{
  if(!drag.dn||e.pointerId!==drag.dn.id)return;
  const was=drag.on,from=inSel(),q=sqAt(e);dragEnd();
  if(was&&from){
-  const m=q&&inMoves().find(m=>m.fx===from[0]&&m.fy===from[1]&&m.tx===q.x&&m.ty===q.y);
+  const m=q&&pickMove(inMoves(),from,q);
   if(m){setSel(null);dropped=true;try{inPlay(m)}finally{dropped=false}return}
   if(!(q&&q.x===from[0]&&q.y===from[1]))setSel(null);
  }else if(drag.wasSel&&from&&q&&q.x===from[0]&&q.y===from[1])setSel(null);
@@ -908,7 +989,7 @@ async function giveHint(){
  if(net||over||busy||pend||aiT()||viewI>=0||hintBusy||BX)return;
  hintBusy=true;const s0=s,b=document.getElementById('ht');if(b)b.classList.add('wait');
  let u=null;
- if(mode==='flat'){try{await SF.init();const r=await SF.search(SF.toFen(s,sans.length+startPly),{movetime:700});u=SF.fromUci(r.best)}catch(e){u=null}}
+ if(stdBoard(mode)){try{await SF.init();const r=await SF.search(SF.toFen(s,sans.length+startPly),{movetime:700});u=SF.fromUci(r.best)}catch(e){u=null}}
  if(!u&&s===s0){try{const r=await Eng.searchAsync(mode,s,{ms:500,maxDepth:64,noise:0,hist:snaps.map(z=>z.s)});u=r&&r.move}catch(e){u=null}}
  hintBusy=false;if(b)b.classList.remove('wait');
  if(s!==s0||!u||over)return;
@@ -927,7 +1008,8 @@ function drawHint(){if(HINT&&!(typeof RV!=='undefined'&&RV.on))arrowAt(HINT,TH.p
 document.getElementById('ht').onclick=giveHint;
 
 /* ───────── result card: rematch / review / new game ───────── */
-document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame();sfx('start')};
+/* a Fischer random rematch keeps the start position, so each side plays it from both colours */
+document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame(mode==='frc'?startFen:undefined);sfx('start')};
 document.getElementById('rn').onclick=e=>openMenu('new',e.currentTarget);
 const tm=document.getElementById('tm');
 for(const k in MODES){if(k==='flat')continue;const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+MODES[k].name+'</span>';b.onclick=()=>setWorld(k);tm.appendChild(b)}
@@ -944,6 +1026,9 @@ for(const k of SFIDS)ICO[k]='<span class="mt">'+(k==='s3190'?'Max':k.slice(1))+'
 for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=ICO[k];b.onclick=()=>{sO=k;stg()};document.getElementById('tm2').appendChild(b)}
 for(const [e,h,n] of[['h',ICO.h+'<span class="ms">On the board</span>','On the board: two players share this device'],['n',ICO.dev+'<span class="ms">Two devices</span>','Two devices: play another phone on this network'],['e',CPU2+'<span class="ms">Play Engine</span>','Play against an engine']]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':(g==='h'||g==='n'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
 for(const [e,h,n] of[['m','<span class="mt sm">Maia</span><span class="ms">human-like</span>','Maia: plays like a person'],['s','<span class="mt sm">Stockfish</span><span class="ms">engine</span>','Stockfish'],['b',CPU2+'<span class="ms">Built-in</span>','Built-in engine']]){const b=document.createElement('button');b.id='g_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=LAST[e];stg()};document.getElementById('eg').appendChild(b)}
+document.getElementById('f960n').oninput=e=>{const t=e.target.value.trim(),v=+t;if(t===''){sN=null;stg()}else if(Number.isInteger(v)&&v>=0&&v<960){sN=v;stg()}};
+document.getElementById('f960n').onchange=e=>{e.target.value=sN==null?'':sN};/* out of range: show what is chosen */
+document.getElementById('f960r').onclick=()=>{sN=null;document.getElementById('f960n').value='';stg()};
 for(const [k,n] of SIDES){const b=document.createElement('button');b.id='c_'+k;b.className='ib';b.title=n;b.setAttribute('aria-label',n);b.innerHTML='<span class="disc '+(k==='b'?'k':k)+'"></span>';b.onclick=()=>{sS=k;stg()};document.getElementById('tc').appendChild(b)}
 const mn=document.getElementById('mn'),mu=document.getElementById('menu'),hb=document.getElementById('hint');
 mn.onclick=()=>openMenu('game',mn);

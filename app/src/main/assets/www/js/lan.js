@@ -176,7 +176,7 @@ function lanSetup(o,myW){
  const t=Array.isArray(o.tc)?o.tc:[0],tm=+t[1],ti=+t[2];
  if(typeof RV!=='undefined'&&RV.on)closeReview();
  net=null;mode=o.m;vsAI=true;mlv=slv=0;side=myW?'w':'b';tc=t[0]&&tm>0&&tm<=180&&ti>=0&&ti<=60?1:0;if(tc)TCS[1]=[tm,ti,tcl(tm,ti)];
- newGame(typeof o.f==='string'&&o.f&&parseFEN(o.f)?o.f:undefined);
+ newGame(typeof o.f==='string'&&o.f&&parseFEN(o.f,o.m==='frc')?o.f:undefined);
  net={gid:o.gid.slice(0,40),role:LAN.role==='host'?'host':'guest',peer:LAN.peer,host:LAN.target?LAN.target.host:'',port:LAN.target?LAN.target.port:0};
  if(mv.length&&!replayMoves(mv)){newGame();net=null;return false}
  if(okClk(o.k))clk=o.k.slice();tk=Date.now();LAN.flag0=0;LAN.want=false;
@@ -208,7 +208,7 @@ function lanStart(){
 function lanRematch(){
  if(LAN.role!=='host'||!net)return;
  const gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
- lanSetup({gid,m:mode,f:'',tc:[tc,TCS[1][0],TCS[1][1]],mv:[]},!hw);lanSend(lanSyncMsg());sfx('start');lanBar(null);
+ lanSetup({gid,m:mode,f:mode==='frc'?startFen:'',tc:[tc,TCS[1][0],TCS[1][1]],mv:[]},!hw);/* a Fischer random rematch keeps the position */lanSend(lanSyncMsg());sfx('start');lanBar(null);
 }
 function lanRematchGo(){if(LAN.role==='host')lanRematch();else lanSend({t:'again!'})}
 /* result card Rematch */

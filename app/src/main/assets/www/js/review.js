@@ -22,7 +22,8 @@ const CLS=[['Best','#2e9e5b','Best moves','★'],['Excellent','#62a84a','Excelle
 /* a move's label: a special one (forced, great, brilliant) goes before its grade */
 const rvMark=(t,c)=>t?Marks.KIND[t]:CLS[c],rvKls=(t,c)=>t?' t-'+t:' k'+c;
 const QUAL=[['Fast',250,10],['Standard',600,14],['Deep',1500,18]];
-const rvEngine=()=>mode!=='flat'?'bi':RV.eng;
+/* Maia knows only the usual chess: Fischer random is reviewed by Stockfish or the built-in engine, the variant surfaces by the built-in one */
+const rvEngine=()=>mode==='flat'?RV.eng:mode!=='frc'?'bi':RV.eng==='mj'?'sf':RV.eng;
 const sameMv=(a,b)=>a&&b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
 const NAMES={sf:'Stockfish',mj:'Maia',bi:'Built-in'};
 const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
@@ -77,8 +78,8 @@ function rvButtons(){
  const eg=rvEngine(),b=$r('rvEng'),l=$r('rvLv');
  b.innerHTML='';l.innerHTML='';
  const mk=(host,t,on,fn)=>{const e=document.createElement('button');e.textContent=t;e.className=on?'on':'';e.onclick=fn;host.appendChild(e)};
- if(mode!=='flat')mk(b,'Built-in engine',true,()=>{});
- else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']])mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
+ if(!stdBoard(mode))mk(b,'Built-in engine',true,()=>{});
+ else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
  if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}updRvSet();rvStart()});
  else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}updRvSet();rvStart()}));
  const g=$r('rvTopT');g.innerHTML='';
@@ -142,7 +143,7 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
    return 100-rvWin({cp:r.cp,mate:rvMateIn(r.cp)});
   };
   return Marks.of(P,mv,async()=>{
-   const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>P.b[m.ty*8+m.tx]?0:1;
+   const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>captured(P,m)?0:1;
    for(const m of others(mv).sort((a,b)=>taking(a)-taking(b)))if(await value(m)>floor)return false;
    return true;
   });
@@ -317,7 +318,7 @@ function rvFindings(j){
 const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]};
 function rvPhases(){
  const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
- if(mode!=='flat'||!d||!RV.MV.length)return;
+ if(!stdBoard(mode)||!d||!RV.MV.length)return;
  const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:rvEngine()==='sf'?rvFindings:null});
  const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?'You':'Opponent'):['White','Black'][k];
  const op=rvOpening(RV.POS);
@@ -641,7 +642,7 @@ function rvBdHTML(r){
 }
 function rvBdUpdate(){
  const box=$r('rvBd');if(!box)return;
- const on=RV.on&&RV.bd==='on'&&mode==='flat'&&!!RV.data&&RV.stage==='walk';
+ const on=RV.on&&RV.bd==='on'&&stdBoard(mode)&&!!RV.data&&RV.stage==='walk';
  box.hidden=!on;RV.bdT=(RV.bdT||0)+1;
  if(!on)return;
  const P=rvPos(),X=RV.x,fen=SF.toFen(P,(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly),c=Breakdown.get(fen),t=RV.bdT;
@@ -797,7 +798,7 @@ function rvPlay(m){
  if(k<X.M.length&&sameMv(m,X.M[k])){rvXTo(k+1);return}
  X.P.length=k+1;X.M.length=X.S.length=X.Q.length=k;X.E.length=k+1;
  const P=X.P[k],L=legal(P),mm={fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr,k:m.k},sn=san(P,m,L),
-  q=m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx],Q=apply(P,m),ck=check(Q,Q.t==='w'),L2=legal(Q);
+  q=captured(P,m),Q=apply(P,m),ck=check(Q,Q.t==='w'),L2=legal(Q);
  X.M.push(mm);X.S.push(sn+(ck?(L2.length?'+':'#'):''));X.Q.push(q||null);X.P.push(Q);X.E.push(null);X.k=k+1;
  VANIM=null;
  if(pieceAnim()){VANIM=mkAnim(m,P.b[m.fy*8+m.fx],q,m.k==='e'?P.ep.pawn:[m.tx,m.ty],{drop:dropped});VANIM.x=X.k;VANIM.xl=X}

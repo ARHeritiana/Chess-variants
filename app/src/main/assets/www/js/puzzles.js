@@ -5,7 +5,7 @@
    Loaded after app.js, games.js and review.js and shares their globals. */
 const PZ={on:false,set:'flat',cur:null,P:[],M:[],i:0,k:0,sel:null,anim:null,side:'w',flip:false,busy:false,hint:0,failed:false,done:false,
  rated:false,arrow:null,mark:null,bad:null,sets:false,list:null,tok:0,lm:null,msg:'',solving:false};
-const PZSETS=[['flat','Classical'],['cyl','Cylinder'],['bs','Bounce · sides'],['ba','Bounce · all'],['mine','My mistakes']];
+const PZSETS=[['flat','Classical'],['frc','Fischer random'],['cyl','Cylinder'],['bs','Bounce · sides'],['ba','Bounce · all'],['mine','My mistakes']];
 const PZK='cos_pz',PZMK='cos_pzmine',PZMAX=200,DAY=864e5;
 const $p=id=>document.getElementById(id);
 let PZST={r:{},n:{},done:{},ok:{},set:'flat'};
@@ -25,7 +25,7 @@ function pzFind(P,u,md){
 }
 const pzHash=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
 const pzFen=P=>{const r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=P.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}
- return r.join('/')+' '+P.t+' '+(P.c||'-')+' '+(P.ep?'abcdefgh'[P.ep.sq[0]]+(8-P.ep.sq[1]):'-')+' '+(P.hm||0)+' 1'};
+ return r.join('/')+' '+P.t+' '+castleField(P)+' '+(P.ep?'abcdefgh'[P.ep.sq[0]]+(8-P.ep.sq[1]):'-')+' '+(P.hm||0)+' 1'};
 
 /* ───────── data: loaded on first use (about 100 KB) ───────── */
 let PZD=null,pzLoading=null;
@@ -44,8 +44,9 @@ function pzAllowed(){return !PZ.on&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(
 function pzSync(){
  const b=$p('pzOpen');if(!b)return;
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
- b.disabled=!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
- b.innerHTML='<span>Puzzles</span><b class="sw">'+pzRating(pzW())+'</b>';
+ /* there is no puzzle set for Fischer random: only the player's own mistakes */
+ const none=pzW()==='frc';b.disabled=none||!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
+ b.innerHTML='<span>Puzzles</span><b class="sw">'+(none?'None for this board':pzRating(pzW()))+'</b>';
  $p('pzMineGo').innerHTML='<span>My mistakes</span><b class="sw'+(due?' on':'')+'">'+(due?due+' due':a.length?a.length+' saved':'None yet')+'</b>';
  $p('pzWhy').textContent=pzAllowed()?'':'Puzzles open between moves: finish the computer’s turn or the game on another device first.';
 }
@@ -116,7 +117,7 @@ function pzEmpty(h,early){
    PZ.cur.sol: the line in UCI. For a rated puzzle the first move is the opponent's (it sets the puzzle up) and the solver
    plays every second move after it; for a mistake the solver plays the one best move. */
 function pzLoad(p,note){
- const tok=++PZ.tok,P0=parseFEN(p.fen);if(!P0){pzCard('<div class="pzh"><b>This puzzle could not be read.</b></div>');return}
+ const tok=++PZ.tok,P0=parseFEN(p.fen,p.m==='frc');if(!P0){pzCard('<div class="pzh"><b>This puzzle could not be read.</b></div>');return}
  PZ.cur=p;PZ.P=[P0.s];PZ.M=[];PZ.k=0;PZ.i=0;PZ.sel=null;PZ.anim=null;PZ.hint=0;PZ.failed=false;PZ.done=false;PZ.rated=false;PZ.arrow=PZ.mark=PZ.bad=null;PZ.msg=note||'';PZ.solving=false;PZ.lm=null;
  PZ.side=p.mine?P0.s.t:(P0.s.t==='w'?'b':'w');
  if(p.mine){pzPrompt();pzBtns();draw();return}
@@ -262,7 +263,7 @@ function pzBtns(early){
 }
 function pzList(){
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
- $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()||k==='mine').map(([k,n])=>{
+ $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()&&k!=='frc'||k==='mine').map(([k,n])=>{
   const c=k==='mine'?(due?due+' due · ':'')+a.length+' saved':(PZD&&PZD[k]?PZD[k].length:0)+' puzzles · rating '+pzRating(k);
   return '<button class="pzo'+(k===PZST.set?' on':'')+'" data-k="'+k+'"><b>'+n+'</b><small>'+c+'</small></button>'}).join('');
 }

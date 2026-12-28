@@ -46,6 +46,7 @@ function lnRow(host,title,sub,right,fn,off){
 }
 function lnList(){
  const L=$l('lnL'),T=$l('lnTr'),D=$l('lnD'),V=$l('lnV');if(!L)return;
+ if(typeof xpSync==='function')xpSync();/* the Openings section follows the board too */
  const off=!lnAllowed();L.innerHTML='';if(T)T.innerHTML='';D.innerHTML='';V.innerHTML='';
 /* only what fits the player's choice (Classical, or the one variant picked in the Play tab) */
  const w=typeof sM!=='undefined'&&MODES[sM]?sM:'flat';
