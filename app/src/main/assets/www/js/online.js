@@ -38,11 +38,11 @@ const Online=(()=>{
   for(let again=0;;again++){
    check();
    const st=await get(url,accept,onText);
-   if(st===429&&!again){say('The site asks to slow down: waiting a minute\u2026');for(let i=0;i<60;i++){await pause(1000);check()}continue}
+   if(st===429&&!again){say(tr('The site asks to slow down: waiting a minute…'));for(let i=0;i<60;i++){await pause(1000);check()}continue}
    return st;
   }
  }
- const failText=(site,user,st)=>st===404?'There is no '+site+' player called \u201c'+user+'\u201d.':st===429?site+' is busy. Try again in a few minutes.':site+' answered with an error ('+st+').';
+ const failText=(site,user,st)=>st===404?tr('There is no {site} player called “{user}”.',{site,user}):st===429?tr('{site} is busy. Try again in a few minutes.',{site}):tr('{site} answered with an error ({st}).',{site,st});
  const cleanUser=u=>{const s=String(u||'').trim().replace(/^.*(?:chess\.com\/member\/|lichess\.org\/@\/)/i,'').replace(/[\/?#].*$/,'');return /^[A-Za-z0-9_-]{1,40}$/.test(s)?s:''};
 
  /* ───── chess.com: a list of months, then each month's games, newest first ───── */
@@ -72,7 +72,7 @@ const Online=(()=>{
    if(o.max&&n>=o.max)break;
    /* months that ended before the last visit hold nothing new */
    if(o.since&&Date.UTC(+m[1],+m[2],1)<o.since)break;
-   say('chess.com: reading '+m[1]+'-'+m[2]+'\u2026 '+tally.added+' new game'+(tally.added===1?'':'s')+' so far');
+   say(I18N.tn(tally.added,'chess.com: reading {month}… {n} new game so far','chess.com: reading {month}… {n} new games so far',{month:m[1]+'-'+m[2]}));
    let body='';
    st=await request(HOSTS.cc+user+'/games/'+m[1]+'/'+m[2],'application/json',t=>{body+=t},say);
    if(st!==200)throw new Error(failText('chess.com',o.user,st));
@@ -108,8 +108,8 @@ const Online=(()=>{
    if(!l.trim())return;let j;try{j=JSON.parse(l)}catch(e){tally.bad++;return}
    const r=liRecord(j);if(r.skip)tally.skip++;else if(r.bad)tally.bad++;else{recs.push(r);n++}
   };
-  const flush=async()=>{const b=recs;recs=[];await addAll(b,tally);say('Lichess: '+n+' game'+(n===1?'':'s')+' read, '+tally.added+' new\u2026')};
-  say('Lichess: asking for the games\u2026');
+  const flush=async()=>{const b=recs;recs=[];await addAll(b,tally);say(I18N.tn(n,'Lichess: {n} game read, {new} new…','Lichess: {n} games read, {new} new…',{new:tally.added}))};
+  say(tr('Lichess: asking for the games…'));
   const st=await request(HOSTS.li+o.user+'?'+q.join('&'),'application/x-ndjson',async t=>{
    const L=(rest+t).split('\n');rest=L.pop();
    for(let i=0;i<L.length;i++){line(L[i]);if(i%25===24){await pause(0);check()}}
@@ -135,7 +135,7 @@ const Online=(()=>{
    for(let i=0;i<parts.length;i+=25){
     check();const R=GDB.fromPGN(parts.slice(i,i+25).join('\n'));
     tally.bad+=R.bad;tally.skip+=R.skip;await addAll(R.recs,tally);
-    say('Reading: '+(tally.added+tally.dup)+' game'+(tally.added+tally.dup===1?'':'s')+'\u2026');await pause(0);
+    say(I18N.tn(tally.added+tally.dup,'Reading: {n} game…','Reading: {n} games…'));await pause(0);
    }
   }
   return{
@@ -169,21 +169,20 @@ const Online=(()=>{
   if(running)return null;running=true;cancelled=false;
   const tally={added:0,dup:0,bad:0,skip:0};
   try{await GDB.ready();tally.done=await job(tally)!==false}
-  catch(e){if(e instanceof Stop)tally.stopped=true;else tally.error=e&&e.message==='Failed to fetch'?'No connection. Check the internet and try again.':String(e&&e.message||e)}
+  catch(e){if(e instanceof Stop)tally.stopped=true;else tally.error=e&&e.message==='Failed to fetch'?tr('No connection. Check the internet and try again.'):tr(String(e&&e.message||e))}
   finally{running=false}
   return tally;
  }
  function summary(t){
   if(!t)return'';
-  const n=(v,w)=>v+' '+w+(v===1?'':'s');
-  return[t.error||'',t.stopped?'Stopped.':'',t.added?n(t.added,'new game')+' added.':t.error||t.stopped?'':'No new games.',
-   t.dup?t.dup+' already there.':'',t.skip?n(t.skip,'game')+' of other variants left out.':'',t.bad?n(t.bad,'game')+' could not be read.':''].filter(Boolean).join(' ');
+  return[t.error||'',t.stopped?tr('Stopped.'):'',t.added?I18N.tn(t.added,'{n} new game added.','{n} new games added.'):t.error||t.stopped?'':tr('No new games.'),
+   t.dup?I18N.tn(t.dup,'{n} already there.','{n} already there.'):'',t.skip?I18N.tn(t.skip,'{n} game of other variants left out.','{n} games of other variants left out.'):'',t.bad?I18N.tn(t.bad,'{n} game could not be read.','{n} games could not be read.'):''].filter(Boolean).join(' ');
  }
  /* chess.com or Lichess, remembering how far it got so that the next time only newer games are fetched */
  /* mine: true when the username is yours, false when it is another player's, nothing to leave that as it is */
  function site(kind,user,max,say,mine){
   const u=cleanUser(user);
-  if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:'Type a '+(kind==='cc'?'chess.com':'Lichess')+' username.'});
+  if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:tr('Type a {site} username.',{site:kind==='cc'?'chess.com':'Lichess'})});
   return run(async tally=>{
    const key='cos_sync_'+kind+'_'+u.toLowerCase();
    if(mine){

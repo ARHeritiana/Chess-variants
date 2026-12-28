@@ -71,6 +71,11 @@ const I18N=(()=>{
   };
   one(root);
  }
+ /* a part of the page that is rebuilt from HTML strings: translate the fixed wording of whatever is added to it */
+ function watch(el){
+  if(!fr||!el||typeof MutationObserver!=='function')return;
+  dom(el);new MutationObserver(l=>{for(const m of l)for(const n of m.addedNodes)dom(n)}).observe(el,{childList:true,subtree:true});
+ }
  /* the page: its static text, and the language setting (Settings > Appearance) */
  function page(){
   document.documentElement.lang=lang;dom(document.body);
@@ -90,7 +95,7 @@ const I18N=(()=>{
   tr,
   /* one or many of something ({n}); French counts 0 and 1 as singular */
   tn:(n,one,many,v)=>tr((fr?Math.abs(n)<2:n===1)?one:many,{n,...v}),
-  san,dom,set,opening,label
+  san,dom,watch,set,opening,label
  };
 })();
 const tr=I18N.tr;
