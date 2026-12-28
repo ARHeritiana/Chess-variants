@@ -10,7 +10,7 @@ const MG=(()=>{
  document.body.appendChild(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let tab='list',shown=40,ret=false,msg='',guessNo='',engWas=null;
+ let tab='list',shown=40,ret=false,msg='',guessNo='';
  const F={q:'',color:'',speed:'',src:'',days:0,opening:''};
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -164,14 +164,14 @@ const MG=(()=>{
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
-  /* the analysis already made: the review opens at once (the engine chosen for reviews is put back afterwards) */
-  if(an&&an.pos.length===list.length+1){if(engWas==null)engWas=RV.eng;RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.eng='sf';RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
+  /* the analysis already made: a Stockfish review opens at once */
+  if(an&&an.pos.length===list.length+1){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
   openReview();ret=RV.on;
   if(ply&&RV.on){const go=()=>{if(!RV.on||curDb!==id)return;if(!RV.data)return setTimeout(go,200);rvStage('walk');viewTo(ply)};go()}
   return true;
  }
  /* the review was closed by hand: back to where the game was picked */
- function back(){if(RV.on)return;if(engWas!=null){RV.eng=engWas;engWas=null}if(ret){ret=false;show()}}
+ function back(){if(RV.on)return;if(ret){ret=false;show()}}
  document.querySelectorAll('#rvX,.rvclose').forEach(b=>b.addEventListener('click',back));
 
  /* ───── games finished or imported elsewhere in the app ───── */
