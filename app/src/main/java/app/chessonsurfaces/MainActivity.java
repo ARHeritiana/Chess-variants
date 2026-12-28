@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
             NsdManager m = nsd();
             if (m == null) return;
             NsdServiceInfo si = new NsdServiceInfo();
-            si.setServiceName("Chess Variants " + Build.MODEL);
+            si.setServiceName("Chess " + Build.MODEL);
             si.setServiceType(NSD_TYPE);
             si.setPort(port);
             nsdReg = new NsdManager.RegistrationListener() {
@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
                 public void onResolveFailed(NsdServiceInfo si, int e) { done(); }
                 public void onServiceResolved(NsdServiceInfo si) {
                     if (nsdFind != null && si.getHost() != null)
-                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess Variants ", ""))
+                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess (Variants )?", ""))
                             + ",\"host\":" + LanLink.q(si.getHost().getHostAddress()) + ",\"port\":" + si.getPort() + "}");
                     done();
                 }

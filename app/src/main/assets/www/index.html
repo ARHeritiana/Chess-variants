@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#17181a">
-<title>Chess Variants</title>
+<title>Chess</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/themes.css">
@@ -30,7 +30,7 @@
 </div>
 </div>
 <div id="page" hidden>
-<header class="pgh"><h1><img class="logo" src="img/logo.svg" alt=""><span id="pgT">Play</span></h1><button id="bsw" aria-haspopup="true" aria-expanded="false" aria-controls="bswm"></button><div id="bswm" role="group" aria-label="Board" hidden></div></header>
+<header class="pgh"><h1><img class="logo" src="img/logo.svg" alt=""><span id="pgT">Play</span></h1><button id="bsw" aria-haspopup="dialog" aria-expanded="false" aria-controls="vd"></button></header>
 <main id="pgb">
 <div class="pane" id="p_new">
 <button id="cont" class="cont" hidden></button>
@@ -113,6 +113,8 @@
 </div>
 </main>
 </div>
+<div id="vsc" hidden></div>
+<div id="vd" role="dialog" aria-modal="true" aria-labelledby="vdT" hidden><div class="vdh"><h2 id="vdT">Choose a game</h2><button id="vdX" aria-label="Close">&#10005;</button></div><div id="vdL"></div></div>
 <nav id="tabs" aria-label="Sections" hidden><button data-t="new">Play</button><button data-t="pz">Puzzles</button><button data-t="learn">Learn</button><button data-t="lib">Games</button><button data-t="set">Settings</button></nav>
 <div class="lanbar" id="lanbar" role="alert" hidden><span></span><button id="lanb1" hidden></button><button id="lanb2" hidden></button></div>
 <div class="lanbar" id="updbar" role="status" hidden><span></span><button id="updb1" hidden></button><button id="updb2" hidden></button></div>

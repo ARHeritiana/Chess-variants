@@ -60,7 +60,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
-const ICO_ONLY={mn:'more',mx:'x',bk:'back',mgX:'back'};
+const ICO_ONLY={mn:'more',mx:'x',bk:'back',mgX:'back',vdX:'x'};
 const ICO_TAB={new:'play',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};
 const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
 function icoPut(el,n){

@@ -26,7 +26,7 @@ public class LanLinkTest {
     String base="http://127.0.0.1:"+LanLink.PORT;
     java.util.function.Function<String,java.net.http.HttpResponse<String>> get=u->{try{return hc.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(base+u)).build(),java.net.http.HttpResponse.BodyHandlers.ofString());}catch(Exception e){throw new RuntimeException(e);}};
     var r0=get.apply("/"); check(r0.statusCode()==302&&r0.headers().firstValue("location").orElse("").equals("/www/index.html?g=1"),"/ redirects to the game");
-    var r1=get.apply("/www/index.html?g=1"); check(r1.statusCode()==200&&r1.body().contains("<title>Chess Variants</title>")&&r1.headers().firstValue("content-type").orElse("").startsWith("text/html"),"index.html served");
+    var r1=get.apply("/www/index.html?g=1"); check(r1.statusCode()==200&&r1.body().contains("<title>Chess</title>")&&r1.headers().firstValue("content-type").orElse("").startsWith("text/html"),"index.html served");
     var r2=get.apply("/www/js/rs/engine.wasm"); check(r2.statusCode()==200&&r2.headers().firstValue("content-type").orElse("").equals("application/wasm"),"wasm served as application/wasm");
     check(get.apply("/www/../java/app/chessonsurfaces/LanLink.java").statusCode()==404,"no path traversal");
     check(get.apply("/www/%2e%2e/AndroidManifest.xml").statusCode()==404,"no encoded traversal");

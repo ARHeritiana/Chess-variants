@@ -1,4 +1,4 @@
-# Chess Variants (Android)
+# Chess (Android)
 
 WebView app: the game lives in `app/src/main/assets/www/` (index.html, css/, js/, fonts/).
 Native bits (`MainActivity.java`): keep-screen-on, vibration, fullscreen, status-bar colour per theme, clipboard, back button, the network link and local hotspot for two-device play (`LanLink.java`), and in-app updates (`Updater.java`, `ApkDelta.java`, `UpdateReceiver.java`).
@@ -105,7 +105,7 @@ Settings > Updates shows the version and **Check for updates**; with *Check auto
 ## Getting around
 Five tabs sit along the bottom (`js/start.js`): **Play**, **Puzzles**, **Learn**, **Games** and **Settings**. The app opens on Play, which offers to continue the game in progress. The board is its own screen, without the tabs: the arrow at its top left (or Back) returns to the tab you came from, and ⋯ at its top right holds this game's actions (review, draw, copy PGN/FEN).
 
-The button at the top of every tab picks the board: **Classical** or one of the variants. It sets the Play tab, and the puzzles, lessons, opening explorer and saved games all show only that board (Games has a "show games on the other boards" switch). Each side remembers its own last variant and opponent (`cos_lastv`, `cos_lastco`). Tests: `node tools/app-tests/nav-ui.js` (jsdom).
+The button at the top right of every tab opens the side menu of games: **Classical** and the variants, grouped (the Bounce boards fold into a sub-menu; groups are `GROUPS` in `js/start.js`). It sets the Play tab, and the puzzles, lessons, opening explorer and saved games all show only that board (Games has a "show games on the other boards" switch). Each side remembers its own last variant and opponent (`cos_lastv`, `cos_lastco`). Tests: `node tools/app-tests/nav-ui.js` (jsdom).
 
 ## Steady touches
 - The ⋯ panel closes with ✕, Back, a short clean tap on the dimmed backdrop (not one in its first half second, not the tail of a double tap on ⋯, not a drag), or a drag that follows the finger: bottom and top sheets only from the handle (never while you scroll a list), side drawers only with a clear sideways move, past a third of the way or with a flick. Game end leaves it open.
