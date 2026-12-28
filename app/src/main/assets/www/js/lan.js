@@ -261,7 +261,7 @@ function lanUI(){
  const $=i=>document.getElementById(i),box=$('lanbox');if(!box)return;
  const on=sO==='n',R=LAN.role,st=LAN.st,cn=st==='connected',guest=on&&R==='join';
  box.hidden=!on;
- for(const id of['lb_m','wd','vbox','tm','sinfo','sc','lb_t','tpre','tcs'])if($(id)){const e=$(id);if(guest)e.style.display='none';else if(e.style.display==='none'&&id!=='sc')e.style.display=''}
+ for(const id of['lb_m','wd','vbox','tm','sinfo','sc','lb_t','tpre','tcs','tcsF'])if($(id)){const e=$(id);if(guest)e.style.display='none';else if(e.style.display==='none'&&id!=='sc')e.style.display=''}
  if(!guest&&on&&$('sc'))$('sc').style.display='block';
  if(guest)$('pend').hidden=true;
  if(!on){$('ng').disabled=false;return}

@@ -20,7 +20,7 @@ function updBar(t,a,b){
  el.querySelector('span').textContent=t;
  for(const [id,x] of[['updb1',a],['updb2',b]]){const e=document.getElementById(id);e.hidden=!x;if(x){e.textContent=x[0];e.onclick=x[1]}}
 }
-function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck()}
+function updCheck(manual){if(!NA||UPD.st==='downloading'||UPD.st==='installing')return;UPD.manual=!!manual;UPD.msg='';try{localStorage.setItem('cos_updlast',Date.now())}catch(e){}NA.updCheck();if(window.compCheck)compCheck()}
 function updGo(){
  if(!NA)return;updBar(null);
  if(UPD.st==='available'){UPD.st='downloading';UPD.pct=-1;UPD.msg='';updRender();NA.updDownload()}
@@ -37,7 +37,7 @@ window.__upd=(t,d)=>{
  }
  else if(t==='progress'){UPD.st='downloading';if(d.total)UPD.pct=Math.floor(d.done*100/d.total);else if(d.phase==='apply'){UPD.pct=-1}else if(d.phase==='fallback'){UPD.pct=0;UPD.msg='The small update did not fit this copy of the app: downloading the whole app instead.'}}
  else if(t==='ready'){UPD.st='ready';UPD.msg='';NA.updInstall()}
- else if(t==='needperm'){UPD.st='needperm';UPD.msg='Allow “Install unknown apps” for Chess Variants, then come back here.'}
+ else if(t==='needperm'){UPD.st='needperm';UPD.msg='Allow “Install unknown apps” for Chess, then come back here.'}
  else if(t==='installing'){UPD.st='installing';UPD.msg='Confirm the installation. The app closes while it updates; open it again afterwards.';setTimeout(()=>{if(UPD.st==='installing'){UPD.st='ready';updRender()}},15000)}
  else if(t==='failed'){UPD.st='ready';UPD.msg=d.cancel?'Update cancelled. Tap Install to try again.':String(d.why||'')}
  else if(t==='error'){UPD.st=UPD.info&&UPD.st!=='checking'?'available':'idle';UPD.msg=UPD.manual||UPD.st!=='idle'?'Update failed: '+String(d.why||''):''}

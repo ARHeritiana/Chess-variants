@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#17181a">
-<title>Chess Variants</title>
+<title>Chess</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/themes.css">
@@ -12,20 +12,32 @@
 <link rel="stylesheet" href="css/design.css">
 <link rel="stylesheet" href="css/mygames.css">
 <link rel="stylesheet" href="css/study.css">
+<link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
 <div class="amb" aria-hidden="true"></div>
-<div class="bar"><h1><img class="logo" src="img/logo.svg" alt="">Chess Variants</h1><div id="st" role="status" aria-live="polite"></div><button id="mn" aria-expanded="false" aria-controls="menu" aria-label="Menu">&#9776;</button></div>
+<div class="bar"><button id="bk" aria-label="Back">&#8249;</button><div id="st" role="status" aria-live="polite"></div><button id="mn" aria-expanded="false" aria-controls="menu" aria-label="Game options">&#8943;</button></div>
 <div id="sbg"></div>
-<div id="menu" role="dialog" aria-label="Menu">
-<button class="mx" id="mx" aria-label="Close menu">&#10005;</button>
+<div id="menu" role="dialog" aria-label="This game">
+<button class="mx" id="mx" aria-label="Close">&#10005;</button>
 <div class="grab" id="grab"></div>
-<div class="tabs" id="tabs"><i class="ind"></i><button data-t="new">Play</button><button data-t="game">Game</button><button data-t="learn">Learn</button><button data-t="lib">Library</button><button data-t="set">Settings</button></div>
+<div class="pane" id="p_game">
+<div class="lb">This game</div>
+<div class="list"><button id="rvg" disabled>Review game</button><button id="cl" disabled>Claim draw</button><button id="ag">Draw by agreement</button></div>
+<div class="lb">Share</div>
+<div class="list"><button id="cpg" data-l="Copy PGN">Copy PGN</button><button id="cfn" data-l="Copy FEN">Copy FEN</button></div>
+<div class="info" id="info"></div>
+</div>
+</div>
+<div id="page" hidden>
+<header class="pgh"><h1><img class="logo" src="img/logo.svg" alt=""><span id="pgT">Play</span></h1><button id="bsw" aria-haspopup="dialog" aria-expanded="false" aria-controls="vd"></button></header>
+<main id="pgb">
 <div class="pane" id="p_new">
+<button id="cont" class="cont" hidden></button>
 <div class="lb">Mode</div><div class="row ibr" id="to"></div>
 <div class="lb" id="lb_m">What to play</div><div class="opts grid" id="wd" role="group" aria-label="What to play"></div><div id="vbox" hidden><div class="lb">Variant</div><div class="opts grid g3" id="tm"></div><div class="info" id="sinfo"></div></div>
 
-<div id="egbox"><div class="lb">Engine</div><div class="row ibr" id="eg"></div><div class="cap" id="mcap"></div></div>
+<div id="egbox"><details class="dd more fold" id="egF"><summary>Engine: <b id="egName"></b></summary><div class="sb"><div class="row ibr" id="eg"></div><div class="cap" id="mcap"></div></div></details></div>
 <div id="lanbox" hidden><div class="row ibr"><button class="ib" id="lan_h">Host a game</button><button class="ib" id="lan_j">Join a game</button></div>
 <div class="info" id="lanst"></div><div class="list" id="lanfound" hidden></div>
 <div class="row" id="lanman" hidden><input id="lanip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Host address, e.g. 192.168.1.20" aria-label="Host address"><button id="lango">Join</button></div>
@@ -34,18 +46,14 @@
 <div id="lvbox"><div class="lb" id="lvlb">Level</div><div class="row ibr" id="tm2"></div></div>
 <div class="cap" id="ocap"></div>
 <div id="sc"><div class="lb">Play as</div><div class="row ibr" id="tc"></div><div class="cap" id="scap"></div></div>
-<div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div><div id="tcs"></div>
+<div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div><details class="dd more fold" id="tcsF"><summary>Custom time</summary><div class="sb"><div id="tcs"></div></div></details>
 <div class="pend" id="pend" hidden></div>
 <button class="go" id="ng">Start game</button>
+</div>
+<div class="pane" id="p_pz" hidden>
 <div id="pzSec"><div class="lb">Puzzles</div>
 <div class="list"><button id="pzOpen">Puzzles</button><button id="pzMineGo">My mistakes</button></div><div class="cap" id="pzWhy"></div></div>
-</div>
-<div class="pane" id="p_game" hidden>
-<div class="lb">This game</div>
-<div class="list"><button id="rvg" disabled>Review game</button><button id="cl" disabled>Claim draw</button><button id="ag">Draw by agreement</button></div>
-<div class="lb">Share</div>
-<div class="list"><button id="cpg" data-l="Copy PGN">Copy PGN</button><button id="cfn" data-l="Copy FEN">Copy FEN</button></div>
-<div class="info" id="info"></div>
+<div class="cap">Tactics rated to your level. Your own mistakes from game reviews come back under My mistakes.</div>
 </div>
 <div class="pane" id="p_learn" hidden>
 <div class="lb">Lessons</div><div class="list" id="lnL"></div>
@@ -56,17 +64,30 @@
 <details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li><b>Opening traps</b> show how each trap works, and how not to fall into it.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
 </div>
 <div class="pane" id="p_lib" hidden>
-<div class="list" style="margin-bottom:10px"><button id="mgOpen">My games and stats</button></div>
-<div class="lb">Import a game</div>
+<div id="mgBox"><div class="lb">Stats and players</div><div class="list"><button id="mgOpen">My games</button><button data-mg="players">Players</button><button data-mg="stats">My stats</button><button data-mg="imp">Import from chess.com, Lichess or a file</button></div></div>
+<div class="lb">Saved games <span id="hcount"></span></div><div id="hl"></div>
+<div class="lb">Paste a game</div>
 <textarea id="imp" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste a PGN, or a FEN to play from a position"></textarea>
 <div class="row"><button id="impGo">Load</button><button id="impPaste">Paste</button></div><div class="cap" id="impMsg"></div>
-<div class="lb">Saved games <span id="hcount"></span></div><div id="hl"></div>
 </div>
 <div class="pane" id="p_set" hidden>
 <details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
 <details class="dd sec" data-k="board"><summary>Board</summary><div class="sb list"><button id="hint"></button><button id="coach"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div></details>
-<details class="dd sec" data-k="analysis"><summary>Game review</summary><div class="sb"><div class="list"><button id="advb"></button><button id="wdlb"></button></div>
-<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical games.</div></div></details>
+<details class="dd sec" data-k="analysis"><summary>Game review</summary><div class="sb">
+<div class="srow" id="rvr_def"><span id="rvs_defL">Default review engine</span><div class="sg" id="rvs_def" role="group" aria-labelledby="rvs_defL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button><button data-v="bi">Built-in</button></div><div class="cap scap" id="rvc_def"></div></div>
+<div class="srow" id="rvr_ml"><span id="rvs_mlL">Maia rating</span><div class="sg" id="rvs_ml" role="group" aria-labelledby="rvs_mlL"><button data-v="1100">1100</button><button data-v="1500">1500</button><button data-v="1900">1900</button></div></div>
+<div class="srow" id="rvr_q"><span id="rvs_qL">Time per move (Stockfish, Built-in)</span><div class="sg" id="rvs_q" role="group" aria-labelledby="rvs_qL"><button data-v="0">Fast</button><button data-v="1">Standard</button><button data-v="2">Deep</button></div></div>
+<div class="cap scap">The Cylinder and Bounce boards are always reviewed by the built-in engine.</div>
+<div class="list"><button id="advb"></button><button id="wdlb"></button></div>
+<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical games.</div>
+<details class="dd"><summary>Advanced settings</summary><div class="sb">
+<div class="srow" id="rvr_win"><span id="rvs_winL">Win chance (eval bar, accuracy, labels)</span><div class="sg" id="rvs_win" role="group" aria-labelledby="rvs_winL"><button data-v="li">Lichess</button><button data-v="wdl">Stockfish</button><button data-v="pawn">Pawns</button></div><div class="cap scap" id="rvc_win"></div></div>
+<div class="srow" id="rvr_lab"><span id="rvs_labL">Move labels</span><div class="sg" id="rvs_lab" role="group" aria-labelledby="rvs_labL"><button data-v="std">Standard</button><button data-v="li">Lichess</button><button data-v="cp">Centipawns</button></div><div class="cap scap" id="rvc_lab"></div></div>
+<div class="srow" id="rvr_ac"><span id="rvs_acL">Accuracy</span><div class="sg" id="rvs_ac" role="group" aria-labelledby="rvs_acL"><button data-v="avg">Average</button><button data-v="li">Lichess</button></div><div class="cap scap" id="rvc_ac"></div></div>
+<div class="srow" id="rvr_wsrc"><span id="rvs_wsrcL">Win / draw / loss bar (advanced analysis)</span><div class="sg" id="rvs_wsrc" role="group" aria-labelledby="rvs_wsrcL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button></div><div class="cap scap" id="rvc_wsrc"></div></div>
+<div class="srow" id="rvr_bd"><span id="rvs_bdL">Theme breakdown (mobility, king safety...)</span><div class="sg" id="rvs_bd" role="group" aria-labelledby="rvs_bdL"><button data-v="off">Off</button><button data-v="on">On</button></div><div class="cap scap" id="rvc_bd"></div></div>
+<div class="cap scap">My games statistics always use the standard methods.</div></div></details>
+</div></details>
 <details class="dd sec" data-k="moves"><summary>Piece movement</summary><div class="sb">
 <div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
 <div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>
@@ -88,9 +109,15 @@
 <div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
 </div></details>
 <details class="dd sec" data-k="screen"><summary>Screen</summary><div class="sb list"><button id="fs"></button><button id="wake"></button></div></details>
-<details class="dd sec" data-k="upd" id="updsec" hidden><summary>Updates</summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div></div></details>
+<details class="dd sec" data-k="upd" id="updsec" hidden><summary>Updates</summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div>
+<div id="compbox" hidden><details class="dd more"><summary id="compsum">Engines and data</summary><div class="sb"><ul class="tips" id="compl"></ul>
+<div class="cap scap">A newer one reaches the app with a later app update.</div></div></details></div></div></details>
 </div>
+</main>
 </div>
+<div id="vsc" hidden></div>
+<div id="vd" role="dialog" aria-modal="true" aria-labelledby="vdT" hidden><div class="vdh"><h2 id="vdT">Choose a game</h2><button id="vdX" aria-label="Close">&#10005;</button></div><div id="vdL"></div></div>
+<nav id="tabs" aria-label="Sections" hidden><button data-t="new">Play</button><button data-t="pz">Puzzles</button><button data-t="learn">Learn</button><button data-t="lib">Games</button><button data-t="set">Settings</button></nav>
 <div class="lanbar" id="lanbar" role="alert" hidden><span></span><button id="lanb1" hidden></button><button id="lanb2" hidden></button></div>
 <div class="lanbar" id="updbar" role="status" hidden><span></span><button id="updb1" hidden></button><button id="updb2" hidden></button></div>
 <div class="strip" id="ts2"></div>
@@ -145,6 +172,9 @@
 <div id="rvSumBox">
 <div class="rl" id="rvOp" style="margin:0 0 6px" hidden></div>
 <div class="rvac" id="rvAcc"></div>
+<div class="sg" id="rva_ac" role="group" aria-label="Accuracy formula"><button data-v="avg">Average</button><button data-v="li">Lichess formula</button></div>
+<div class="cap scap" id="rvAccF"></div>
+<details class="dd more" id="rvAccHow"><summary>Full formula</summary><div class="sb"><ul class="tips" id="rvAccL"></ul></div></details>
 <canvas id="rvG" height="64" aria-label="Evaluation graph"></canvas>
 <div class="rvt" id="rvS"></div>
 <div id="rvPh"></div>
@@ -160,6 +190,7 @@
 <canvas id="rvG2" height="64" aria-label="Evaluation graph"></canvas>
 <div class="rvn rvn5"><button id="rvBack">Summary</button><button id="rvPM" class="ic" aria-label="Previous mistake" title="Previous mistake"><span aria-hidden="true">&#9664;</span><b class="q">?</b></button><button id="rvM" class="ic" aria-label="Next mistake" title="Next mistake"><b class="q">?</b><span aria-hidden="true">&#9654;</span></button><button class="rvflip ic" aria-label="Flip board" title="Flip board"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg></button><button class="rvclose ic" aria-label="Close review" title="Close review">&#10005;</button></div>
 <div class="rvadv" id="rvAdv" hidden></div>
+<div class="rvadv" id="rvBd" hidden></div>
 </div>
 </div>
 </div>
@@ -189,6 +220,7 @@
 <script src="js/games.js"></script>
 <script src="js/explain.js"></script>
 <script src="js/marks.js"></script>
+<script src="js/breakdown.js"></script>
 <script src="js/phases.js"></script>
 <script src="js/review.js"></script>
 <script src="js/voice-bank.js"></script>
@@ -212,7 +244,9 @@
 <script src="js/analyser.js"></script>
 <script src="js/gamestats.js"></script>
 <script src="js/mygames.js"></script>
+<script src="js/components.js"></script>
 <script src="js/update.js"></script>
+<script src="js/components-ui.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

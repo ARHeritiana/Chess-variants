@@ -9,10 +9,6 @@
 .list button.hasi:disabled>.ico:first-child{color:inherit}
 .list button.lnr.hasi>.lnrt{flex:1;min-width:0}
 details.dd>summary.hasi>.ico:first-child{width:22px;height:22px;color:var(--accent)}
-/* the five tabs: icon above the label, so the row still fits a narrow phone */
-.tabs button.hasi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;line-height:1.1}
-.tabs button.hasi>.ico:first-child{width:19px;height:19px;opacity:.75}
-.tabs button.hasi.on>.ico:first-child{opacity:1}
 /* labelled buttons in rows, result card and panels: icon before the label */
 .row button.hasi,.rbt button.hasi,.go.hasi,.rvhb button.hasi,.lnh button.hasi,#pzSec .list button.hasi{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .row button.hasi>.ico:first-child,.rbt button.hasi>.ico:first-child,.rvhb button.hasi>.ico:first-child,.lnh button.hasi>.ico:first-child{width:18px;height:18px}

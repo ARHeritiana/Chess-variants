@@ -62,7 +62,7 @@ function shelveGame(){
 let histAll=false;
 function histRender(){
  const all=histRead(),el=$g('hl');if(!el)return;
- const mgo=$g('mgOpen');if(mgo)mgo.parentNode.hidden=typeof sM!=='undefined'&&sM!=='flat';
+ const mgb=$g('mgBox');if(mgb)mgb.hidden=typeof sM!=='undefined'&&sM!=='flat';
  /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
@@ -72,13 +72,16 @@ function histRender(){
   /* an unfinished game against the computer is continued, not reviewed: the computer may be to move */
   const review=!(open&&r.g&&r.g.o!=='h');
   const row=document.createElement('div');row.className='hr';
-  row.innerHTML='<div class="hm"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+w+'</b><span>'+String(r.opp||'').replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+MODES[of(r)].name:'')+'</span><small>'+Math.ceil(r.n/2)+' moves · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small></div>'+
-   '<button data-a="o">Open</button>'+(review?'<button data-a="r">Review</button>':'')+'<button data-a="c" aria-label="Copy PGN">PGN</button><button data-a="d" aria-label="Delete">✕</button>';
+  /* a tap on the game opens its review (or goes on with it); the rest is behind ⋯ */
+  row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+w+'</b><span>'+String(r.opp||'').replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+MODES[of(r)].name:'')+'</span><small>'+Math.ceil(r.n/2)+' moves · '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small></button>'+
+   '<button class="hmore" aria-label="More for this game" aria-expanded="false">\u22ef</button>'+
+   '<div class="hx" hidden>'+(review?'<button data-a="o">Open on the board</button>':'')+'<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>';
   row.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
+   if(b.classList.contains('hmore')){const x=row.querySelector('.hx');x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);return}
    if(b.dataset.a==='o')guardGo(b,()=>openSaved(r.id));
    else if(b.dataset.a==='r')guardGo(b,()=>{if(openSaved(r.id))openReview()});
-   else if(b.dataset.a==='c'){b.dataset.l='PGN';cpt(r.pgn,b)}
+   else if(b.dataset.a==='c'){b.dataset.l='Copy PGN';cpt(r.pgn,b)}
    else if(b.dataset.a==='d')arm(b,'Delete?',()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
   el.appendChild(row);

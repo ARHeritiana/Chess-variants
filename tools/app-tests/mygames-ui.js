@@ -26,14 +26,14 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
   }});
  const w=dom.window,ev=x=>w.eval(x);
  const until=async(x,ms=20000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>ms)throw new Error('timeout: '+x);await wait(20)}};
- await until("typeof HOME==='object'&&typeof MG==='object'&&!!s");
+ await until("typeof NAV==='object'&&typeof MG==='object'&&!!s");
  await wait(500);
  const $=q=>w.document.querySelector(q),click=q=>$(q).click(),text=()=>$('#mg').textContent;
 
- ev("HOME.pick('flat')");await wait(400);
- ok(!!$('#home [data-k="games"]'),'the Classical start screen offers My games');
- $('#home [data-k="games"]').click();
- ok(ev('MG.on')&&!ev('HOME.on'),'it opens My games');
+ ev("openMenu('lib')");await wait(100);
+ ok(ev('NAV.on')&&!$('#mgBox').hidden,'the Games tab offers My games');
+ $('#mgOpen').click();
+ ok(ev('MG.on')&&!ev('NAV.on'),'it opens My games');
  ok(/No games yet/.test(text()),'empty list says how to start');
 
  await ev(`GDB.add([Online.liRecord(${JSON.stringify(li)})])`);

@@ -6,7 +6,15 @@ RV.adv=false;RV.wdl=true;RV.advC={};RV.advT=0;RV.advMore=false;
 try{RV.adv=localStorage.cos_rvadv==='1';RV.wdl=localStorage.cos_rvwdl!=='0'}catch(e){}
 RV.top=false;/* also mark great and brilliant moves (marks.js) */
 try{RV.top=localStorage.cos_rvtop==='1'}catch(e){}
-try{RV.eng=localStorage.cos_rveng||'sf';RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
+try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
+/* ───── what the user can choose in Settings > Game review ─────
+   def: the engine a review starts with (the buttons in a review change that review only);
+   win: how an evaluation becomes a win chance; lab: how moves are graded; ac: how a side's accuracy is put together;
+   wsrc: where advanced analysis takes win / draw / loss from; bd: the theme breakdown. The first value is the default. */
+const RVOPT={def:['cos_rveng',['sf','mj','bi']],win:['cos_rvwin',['li','wdl','pawn']],lab:['cos_rvlab',['std','li','cp']],
+ ac:['cos_rvacc',['avg','li']],wsrc:['cos_rvwsrc',['sf','mj']],bd:['cos_rvbd',['on','off']]};
+for(const k in RVOPT){const[key,vals]=RVOPT[k];let v='';try{v=localStorage[key]}catch(e){}RV[k]=vals.includes(v)?v:vals[0]}
+RV.eng=RV.def;RV.pickGid='';
 const $r=id=>document.getElementById(id);
 /* name, colour, plural, badge symbol */
 const CLS=[['Best','#2e9e5b','Best moves','★'],['Excellent','#62a84a','Excellent moves','!'],['Good','#98ad3a','Good moves','✓'],
@@ -14,10 +22,22 @@ const CLS=[['Best','#2e9e5b','Best moves','★'],['Excellent','#62a84a','Excelle
 /* a move's label: a special one (forced, great, brilliant) goes before its grade */
 const rvMark=(t,c)=>t?Marks.KIND[t]:CLS[c],rvKls=(t,c)=>t?' t-'+t:' k'+c;
 const QUAL=[['Fast',250,10],['Standard',600,14],['Deep',1500,18]];
-const rvEngine=()=>mode!=='flat'?'bi':RV.eng==='mj'?'mj':'sf';
+const rvEngine=()=>mode!=='flat'?'bi':RV.eng;
 const sameMv=(a,b)=>a&&b&&a.fx===b.fx&&a.fy===b.fy&&a.tx===b.tx&&a.ty===b.ty&&(a.pr||'q')===(b.pr||'q');
 const NAMES={sf:'Stockfish',mj:'Maia',bi:'Built-in'};
 const rvKey=eg=>eg==='mj'?'mj'+RV.ml:eg+'q'+RV.q;
+/* White's (or the mover's) win % from an engine's figures {cp, mate, wdl in permille}, by the method chosen */
+function rvWin(r){
+ if(r.mate==null){
+  if(RV.win==='wdl'&&r.wdl)return(r.wdl[0]+r.wdl[1]/2)/10;/* only Stockfish reports these odds */
+  if(RV.win==='pawn')return 100/(1+Math.pow(10,-(r.cp||0)/400));/* 1 / (1 + 10^(-pawns / 4)) */
+ }
+ return SF.winPct(r);
+}
+/* a stored or cached analysis can be shown again as it is, unless the method needs odds that were not kept with it */
+const rvUsable=(d,eg)=>!(eg==='sf'&&RV.win==='wdl'&&d.ex.some(x=>x&&!x.term&&x.mate==null&&!x.sw));
+/* the great and brilliant labels depend on the two methods they were worked out with */
+const rvTagKey=()=>RV.win+'|'+RV.lab,rvTagsStale=d=>!d.tg||(d.tgw||'li|std')!==rvTagKey();
 /* Maia has no search, so its value head misses tactics: add an exact mate-in-1 check */
 function mate1(P,L){for(const m of L){const Q=apply(P,m);if(!legal(Q).length&&check(Q,Q.t==='w'))return true}return false}
 
@@ -38,6 +58,7 @@ function openReview(){
  RV.saved={txt:st.textContent,cls:st.className};
  RV.POS=POS;RV.MV=mlog.slice();
  const gid=sans.join(' ')+'|'+mode+'|'+startFen;if(gid!==RV.gid){RV.gid=gid;RV.cache={}}
+ if(RV.pickGid!==gid)RV.eng=RV.def;/* another engine picked inside a review holds for that game only */
  if(typeof Voice!=='undefined')Voice.reviewClose();
  RV.want=RV.resume&&RV.resume.gid===RV.gid?RV.resume:null;/* closed by mistake? it opens again where you were */
  RV.on=true;RV.i=0;RV.data=null;RV.arrow=RV.arrow2=null;RV.advArr=RV.advD=null;RV.stage='sum';RV.x=null;RV.sel=null;RV.cur=null;sel=null;HINT=null;
@@ -56,10 +77,10 @@ function rvButtons(){
  const eg=rvEngine(),b=$r('rvEng'),l=$r('rvLv');
  b.innerHTML='';l.innerHTML='';
  const mk=(host,t,on,fn)=>{const e=document.createElement('button');e.textContent=t;e.className=on?'on':'';e.onclick=fn;host.appendChild(e)};
- if(eg==='bi')mk(b,'Built-in engine',true,()=>{});
- else for(const [k,t] of[['sf','Stockfish'],['mj','Maia']])mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;try{localStorage.cos_rveng=k}catch(x){}rvStart()});
- if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}rvStart()});
- else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}rvStart()}));
+ if(mode!=='flat')mk(b,'Built-in engine',true,()=>{});
+ else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi','Built-in']])mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
+ if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}updRvSet();rvStart()});
+ else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}updRvSet();rvStart()}));
  const g=$r('rvTopT');g.innerHTML='';
  mk(g,'Great and brilliant moves: '+(RV.top?'on':'off'),RV.top,rvTopFlip);
 }
@@ -67,15 +88,16 @@ function rvTopFlip(){
  RV.top=!RV.top;try{localStorage.cos_rvtop=RV.top?'1':'0'}catch(x){}rvButtons();
  const d=RV.data;if(!d)return;/* still analysing: the option is read when that is done */
  RV.want={i:RV.i,stage:RV.stage};
- if(RV.top&&!d.tg)rvStart();else{rvFinish(d,rvEngine());rvShow()}
+ if(RV.top&&rvTagsStale(d))rvStart();else{rvFinish(d,rvEngine());rvShow()}
 }
 /* the progress bar, while the review is being worked out */
 function rvWait(t){RV.data=null;RV.arrow=null;rvStage('sum');$r('rvR').hidden=true;$r('rvP').hidden=false;$r('rvBar').style.width='0';$r('rvPt').textContent=t}
 async function rvStart(){
  const eg=rvEngine(),key=rvKey(eg),tok=++RV.tok;
  if(typeof SF!=='undefined')SF.stop();if(RV.x){RV.x=null;RV.xt++;if(pend)cancelPromo()}RV.sel=null;
- rvButtons();RV.key=key;
+ rvButtons();RV.key=key;rvBdAhead();
  let d=RV.cache[key]||rvSaved(key,eg),fresh=false;
+ if(d&&!rvUsable(d,eg))d=null;
  if(!d){
   rvWait('Starting '+NAMES[eg]+'…');
   try{d=await rvAnalyse(eg,tok)}catch(e){
@@ -85,11 +107,12 @@ async function rvStart(){
   if(!d||tok!==RV.tok)return;
   fresh=true;RV.cache[key]=d;
  }
- if(RV.top&&!d.tg){
+ d=rvFinish(d,eg);/* by the methods chosen now */
+ if(RV.top&&rvTagsStale(d)){
   rvWait('Looking for great and brilliant moves…');
   let tg=null;try{tg=await rvTagPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without them the review still stands */
   if(tok!==RV.tok)return;
-  if(tg){d.tg=tg;fresh=true}
+  if(tg){d.tg=tg;d.tgw=rvTagKey();fresh=true}
  }
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
  if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
@@ -110,13 +133,13 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
  if(Marks.forced(P))return null;
  const w=P.t==='w',Q=QUAL[eg==='mj'?Math.max(1,RV.q):RV.q],uci=m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''),
   others=best=>Marks.choices(P).filter(m=>!sameMv(m,best));
- if(eg!=='mj'&&!(sameMv(e0.best,mv)&&rvGrade(P,e0,e1,mv).c===0))return null;
+ if(eg!=='mj'&&!(sameMv(e0.best,mv)&&rvGrade(P,e0,e1,mv,RV.lab).c===0))return null;
  if(eg==='bi'){
   /* every move is judged the same way, by searching the position it leads to; stops at the first that is about as good */
   const value=async m=>{
    const X=apply(P,m),L=legal(X);if(!L.length)return check(X,X.t==='w')?100:50;
    const r=await Eng.searchAsync(mode,X,{ms:[60,120,300][RV.q],noise:L.length===1?1e-6:0});
-   return 100-SF.winPct({cp:r.cp,mate:rvMateIn(r.cp)});
+   return 100-rvWin({cp:r.cp,mate:rvMateIn(r.cp)});
   };
   return Marks.of(P,mv,async()=>{
    const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>P.b[m.ty*8+m.tx]?0:1;
@@ -125,16 +148,16 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
   });
  }
  await SF.init();
- const fen=SF.toFen(P,ply),opt={depth:Q[2],movetime:Q[1]};
+ const fen=SF.toFen(P,ply),opt={depth:Q[2],movetime:Q[1],wdl:true};
  let top=w?e0.ev:100-e0.ev;
  if(eg==='mj'){
   const r=await SF.search(fen,opt);
   if(!r.best||r.best==='(none)'||!sameMv(SF.fromUci(r.best),mv))return null;
-  top=SF.winPct(r);
+  top=rvWin(r);
  }
  return Marks.of(P,mv,async()=>{
   const r=await SF.search(fen,{...opt,searchmoves:others(mv).map(uci)});
-  return(r.cp!=null||r.mate!=null)&&SF.winPct(r)<=top-Marks.GAP;
+  return(r.cp!=null||r.mate!=null)&&rvWin(r)<=top-Marks.GAP;
  });
 }
 /* analysed games are kept with their saved game, so reopening a review is instant */
@@ -142,7 +165,7 @@ function rvSaved(key,eg){
  try{const raw=typeof histRvGet==='function'&&histRvGet(key);return raw&&raw.ev&&raw.ev.length===RV.POS.length?rvFinish(raw,eg):null}catch(e){return null}
 }
 function rvSave(key,d){
- try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg})}catch(e){}
+ try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg,tgw:d.tgw})}catch(e){}
 }
 async function rvAnalyse(eg,tok){
  const n=RV.POS.length,ev=new Array(n),best=new Array(n),ex=new Array(n),Q=QUAL[RV.q];
@@ -163,25 +186,36 @@ async function rvEval1(eg,P,ply,hist,mv,net){
  const L=legal(P),w=P.t==='w',Q=QUAL[RV.q];
  if(!L.length){const c=check(P,w);return{ev:c?(w?0:100):50,best:null,ex:{term:c?(w?'0–1':'1–0'):'½–½'}}}
  if(eg==='sf'){
-  const r=await SF.search(SF.toFen(P,ply),{depth:Q[2],movetime:Q[1]}),wp=SF.winPct(r);
+  const r=await SF.search(SF.toFen(P,ply),{depth:Q[2],movetime:Q[1],wdl:true}),wp=rvWin(r),
+   sw=r.wdl?(w?r.wdl:[r.wdl[2],r.wdl[1],r.wdl[0]]):undefined;
   return{ev:w?wp:100-wp,best:r.best&&r.best!=='(none)'?SF.fromUci(r.best):null,
-   ex:{cp:r.cp==null?null:(w?r.cp:-r.cp),mate:r.mate==null?null:(w?r.mate:-r.mate),pv:(r.pv||[]).slice(0,8)}};
+   ex:{cp:r.cp==null?null:(w?r.cp:-r.cp),mate:r.mate==null?null:(w?r.mate:-r.mate),pv:(r.pv||[]).slice(0,8),sw}};
  }
  if(eg==='mj'){
   const a=await Maia.analyse(net||RV.ml,hist,L,mv),m1=mate1(P,L),sc=m1?100:(a.wdl[0]+a.wdl[1]/2)*100;
   return{ev:w?sc:100-sc,best:a.best,ex:{m1,wdl:w?a.wdl:[a.wdl[2],a.wdl[1],a.wdl[0]],pp:a.pPlayed,rank:a.rank,bp:a.best&&a.best.p}};
  }
  /* with a single legal move the built-in engine answers at once, without a score: a trace of noise makes it search */
- const r=await Eng.searchAsync(mode,P,{ms:[150,350,900][RV.q],noise:L.length===1?1e-6:0}),mt=rvMateIn(r.cp),wp=SF.winPct({cp:r.cp,mate:mt});
+ const r=await Eng.searchAsync(mode,P,{ms:[150,350,900][RV.q],noise:L.length===1?1e-6:0}),mt=rvMateIn(r.cp),wp=rvWin({cp:r.cp,mate:mt});
  return{ev:w?wp:100-wp,best:r.move,ex:mt==null?{cp:w?r.cp:-r.cp}:{cp:null,mate:w?mt:-mt}};
 }
 /* the built-in engine reports a forced mate as a score near 30000 (30000 minus the plies to it): moves to mate, or null */
 const rvMateIn=cp=>cp!=null&&Math.abs(cp)>29000?Math.sign(cp)*Math.max(1,Math.ceil((30000-Math.abs(cp))/2)):null;
-/* grade a move from position P: e0 / e1 are the evaluations before and after it.
+/* an evaluation as centipawns for White, for grading by centipawns lost; null when the engine gives none (Maia) */
+function rvCp(e){
+ const x=e.ex||{},cap=v=>Math.max(-1000,Math.min(1000,v));
+ if(x.term)return x.term==='1\u20130'?1000:x.term==='0\u20131'?-1000:0;
+ return x.mate!=null?(x.mate>0?1000:-1000):x.cp!=null?cap(x.cp):null;
+}
+/* grade a move from position P: e0 / e1 are the evaluations before and after it. rule: 'std' or 'li' (win chance given
+   away, the blunder starting at 20 or at 15 points, as Lichess has it) or 'cp' (centipawns given away: 50 / 100 / 300).
+   My games' stats pass no rule, so they are always counted the standard way.
    A move that lets the opponent force mate, when no mate was forced before, is at least a mistake, whatever the win % says. */
-function rvGrade(P,e0,e1,mv){
- const w=P.t==='w',l=Math.max(0,w?e0.ev-e1.ev:e1.ev-e0.ev);
- let c=(sameMv(e0.best,mv)&&l<5)||l<.5?0:l<2?1:l<5?2:l<10?3:l<20?4:5;
+function rvGrade(P,e0,e1,mv,rule){
+ const w=P.t==='w',l=Math.max(0,w?e0.ev-e1.ev:e1.ev-e0.ev),k0=rule==='cp'?rvCp(e0):null,k1=rule==='cp'?rvCp(e1):null;
+ let c;
+ if(k0!=null&&k1!=null){const d=Math.max(0,w?k0-k1:k1-k0);c=(sameMv(e0.best,mv)&&d<50)||d<5?0:d<20?1:d<50?2:d<100?3:d<300?4:5}
+ else c=(sameMv(e0.best,mv)&&l<5)||l<.5?0:l<2?1:l<5?2:l<10?3:l<(rule==='li'?15:20)?4:5;
  const ma=e1.ex&&e1.ex.mate,mb=e0.ex&&e0.ex.mate,matedA=ma!=null&&(w?ma<0:ma>0),matedB=mb!=null&&(w?mb<0:mb>0);
  if(matedA&&!matedB)c=Math.max(c,(w?e0.ev:100-e0.ev)<10?4:5);
  if(e1.ex&&e1.ex.m1&&!(e0.ex&&e0.ex.term)&&!sameMv(e0.best,mv))c=Math.max(c,4);
@@ -189,15 +223,29 @@ function rvGrade(P,e0,e1,mv){
 }
 /* ev = White's win % per position; a move's loss is how much the mover's win % fell */
 const rvE=(i,d)=>{d=d||RV.data;return{ev:d.ev[i],best:d.best[i],ex:d.ex[i]}};
+/* Lichess's accuracy for a game (lila AccuracyPercent): each move weighted by how sharp the game was around it, that mean
+   averaged with the harmonic mean, so one bad move counts for more. ev: White's win % per position; -> (move numbers) => % */
+function rvLichessScore(ev,loss){
+ const n=ev.length,ws=Math.max(2,Math.min(8,Math.floor((n-1)/10))),win=[];
+ for(let i=2;i<Math.min(ws,n);i++)win.push(ev.slice(0,ws));
+ if(n<ws)win.push(ev);else for(let i=0;i+ws<=n;i++)win.push(ev.slice(i,i+ws));
+ const wt=win.map(a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.max(.5,Math.min(12,Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length)))});
+ const acc=j=>loss[j]<=0?100:Math.max(0,Math.min(100,103.1668100711649*Math.exp(-0.04354415386753951*loss[j])-3.166924740191411+1));
+ return js=>{let s=0,t=0,h=0;for(const j of js){const a=acc(j),w=wt[j]||.5;s+=a*w;t+=w;h+=1/Math.max(1,a)}return js.length?(s/t+js.length/h)/2:null};
+}
 function rvFinish(d,eg){
- const n=RV.POS.length;d.loss=[];d.cls=[];d.tag=[];d.acc=[0,0];d.nm=[0,0];d.cnt=[[0,0,0,0,0,0],[0,0,0,0,0,0]];d.tcnt=[{forced:0,great:0,brilliant:0},{forced:0,great:0,brilliant:0}];
+ const n=RV.POS.length;d.loss=[];
+ /* engines that score in centipawns: the win chance follows the method chosen (Maia gives its own odds) */
+ for(let i=0;i<n;i++){const x=d.ex&&d.ex[i];if(x&&!x.term&&(x.cp!=null||x.mate!=null))d.ev[i]=rvWin({cp:x.cp,mate:x.mate,wdl:x.sw})}d.cls=[];d.tag=[];d.acc=[0,0];d.nm=[0,0];d.cnt=[[0,0,0,0,0,0],[0,0,0,0,0,0]];d.tcnt=[{forced:0,great:0,brilliant:0},{forced:0,great:0,brilliant:0}];
  for(let j=0;j<n-1;j++){
-  const w=RV.POS[j].t==='w',g=rvGrade(RV.POS[j],rvE(j,d),rvE(j+1,d),RV.MV[j]),
+  const w=RV.POS[j].t==='w',g=rvGrade(RV.POS[j],rvE(j,d),rvE(j+1,d),RV.MV[j],RV.lab),
    t=Marks.forced(RV.POS[j])?'forced':RV.top&&d.tg&&d.tg[j]||null,l=t?0:g.l,c=t?0:g.c;/* a labelled move gave nothing away */
   d.loss[j]=l;d.cls[j]=c;d.tag[j]=t;const sd=w?0:1;
   d.acc[sd]+=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));d.nm[sd]++;if(t)d.tcnt[sd][t]++;else d.cnt[sd][c]++;
  }
  d.acc=d.acc.map((v,i)=>d.nm[i]?v/d.nm[i]:null);
+ d.score=RV.ac==='li'?rvLichessScore(d.ev,d.loss):null;
+ if(d.score)d.acc=[0,1].map(sd=>d.score(d.loss.map((l,j)=>j).filter(j=>(RV.POS[j].t==='w'?0:1)===sd)));
  return d;
 }
 /* the evaluation as a number, from White's point of view: +0.3, −1.2, +M3 (White mates in 3), −M1, or a result */
@@ -236,6 +284,7 @@ function rvShow(){
  const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?'Opening: <b>'+op.eco+'</b> '+op.name:'';
  const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>accuracy</small></div>';
  $r('rvAcc').innerHTML=card('White',d.acc[0])+card('Black',d.acc[1]);
+ rvAccSay();
  const tr=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
  $r('rvS').innerHTML='<span></span><b>White</b><b>Black</b>'+(RV.top&&d.tg?tr('brilliant')+tr('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   (d.tcnt[0].forced+d.tcnt[1].forced?tr('forced'):'');
@@ -248,6 +297,7 @@ function rvShow(){
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
  rvPhases();
  if(typeof pzHarvest==='function')pzHarvest();/* your mistakes and blunders become puzzles (puzzles.js) */
+ rvFill();
 }
 /* ───── by phase (phases.js): accuracy and what went wrong in the opening, middlegame and endgame ───── */
 /* which side the user played: 'w', 'b', or '' when the app cannot tell */
@@ -269,7 +319,7 @@ const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+san
 function rvPhases(){
  const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
  if(mode!=='flat'||!d||!RV.MV.length)return;
- const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,why:rvEngine()==='sf'?rvFindings:null});
+ const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:rvEngine()==='sf'?rvFindings:null});
  const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?'You':'Opponent'):['White','Black'][k];
  const op=rvOpening(RV.POS);
  let h='<div class="lb">By phase</div>';
@@ -409,7 +459,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
   h='<div class="rh"><div><b>'+num+sn+'</b><br><span class="dim">'+(P.t==='w'?'White':'Black')+' · evaluating…</span></div>'+rvChip(null,Q)+'</div>';
   return{h,arrow,arrow2,c};
  }
- const g=rvGrade(P,e0,e1,mv),ex=e0.ex||{},bm=e0.best,t=Marks.forced(P)?'forced':RV.top&&tag||null;c=t?0:g.c;
+ const g=rvGrade(P,e0,e1,mv,RV.lab),ex=e0.ex||{},bm=e0.best,t=Marks.forced(P)?'forced':RV.top&&tag||null;c=t?0:g.c;
  const[name,colour,,symbol]=rvMark(t,c);
  const lossT=!t&&g.l>=1?' <span class="dim">(−'+g.l.toFixed(0)+'% win chance)</span>':'';
  const why=rvWhy(P,mv,prev,e0,e1,c,rvRepaint),said=(side)=>why&&why.some(f=>f.kind==='mate'&&f.side===side);
@@ -483,6 +533,8 @@ function rvView(){
    Win/draw/loss, the NNUE evaluation split into material and positional parts (per output bucket), the engine's own
    figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
    mobility, pawn structure and the like are not reported by it, and are not shown. */
+/* the upright bars in the board's side margins: distance from the canvas edge, and width */
+const BARX=6,BARW=14;
 /* Every evaluation bar looks the same: dark, with White's share light from White's end (bottom, or left when the bar lies
    across; the other end when the board is flipped) and a line in the middle. wp = White's share, 0 to 1; null = no figure. */
 function rvBar(x,y,w,h,wp,across){
@@ -492,30 +544,20 @@ function rvBar(x,y,w,h,wp,across){
  ctx.strokeStyle='rgba(128,128,128,.8)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
  ctx.beginPath();if(across){ctx.moveTo(x+w/2,y);ctx.lineTo(x+w/2,y+h)}else{ctx.moveTo(x,y+h/2);ctx.lineTo(x+w,y+h/2)}ctx.stroke();
 }
-/* pawns (White's view) to White's share of a bar: the same win-chance curve as the classic bar */
-const rvShare=v=>v==null?null:SF.winPct({cp:v*100})/100;
 /* advanced analysis on the board: it keeps its layout the whole walk-through, so the classic bar never flashes up in between */
 const rvAdvOn=()=>RV.on&&RV.adv&&rvEngine()==='sf'&&!!RV.data&&RV.stage==='walk';
-/* the advanced bars in the board's margins: material on the left, positional on the right, win / draw / loss along the top,
-   the total (the card's EVAL figure) along the bottom. D is null or D.old while the position is still being analysed:
-   empty frames, or the last figures dimmed. */
+/* the advanced bars in the board's margins: win / draw / loss along the top, the total (the card's EVAL figure) along the
+   bottom. D is null or D.old while the position has no figures yet: an empty frame, or the last figures dimmed. */
 function rvAdvBars(D,cu){
- const x0=P,x1=S-P,y0=P,h=8*C;D=D||{};ctx.save();
+ const x0=P,x1=S-P;D=D||{};ctx.save();
  ctx.globalAlpha=D.old?.45:1;
- const side=(x,mid,name,v)=>{
-  rvBar(x,y0,10,h,rvShare(v));
-  ctx.fillStyle='rgba(128,128,128,.95)';ctx.font='700 9px sans-serif';ctx.textAlign='center';
-  ctx.textBaseline='bottom';ctx.fillText(name,mid,y0-3);
-  ctx.textBaseline='top';ctx.fillText(v==null?'\u2013':(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1),mid,y0+h+3);
- };
- side(4,13,'MAT',D.mat);side(S-14,S-13,'POS',D.pos);
- const by=6,bh=14;
+ const by=5,bh=17;
  if(!RV.wdl){}
  else if(D.wdl){
   const p=D.wdl.map(v=>v/1000),cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];let x=x0;
   const ord=FLP?[2,1,0]:[0,1,2];
   for(const k of ord){const w=p[k]*(x1-x0);ctx.fillStyle=cols[k];ctx.fillRect(x,by,w,bh);
-   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
+   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
  }else{ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x0,by,x1-x0,bh)}
  if(RV.wdl){ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x0+.5,by+.5,x1-x0-1,bh-1)}
  /* the total comes from the review itself, not from the analysis in progress, so it is dimmed only while it is unknown */
@@ -529,27 +571,79 @@ function rvAdvBars(D,cu){
  }
  ctx.restore();
 }
+/* the review's analysis of the position on the board (the game's, or your own line's), if it is there yet */
+const rvAdvE=()=>{const X=RV.x;if(X)return X.E[X.k];return RV.data?rvE(Math.min(curView(),RV.POS.length-1)):null};
+/* The win / draw / loss odds (White's view, permille) of a position: taken from the review's analysis, so the bar is
+   there with the position; the detailed search r (or null) only fills what that analysis does not have. */
+function rvAdvWdl(P,e,r){
+ const x=e&&e.ex||{},top=r&&r.lines[0];
+ if(x.term)return x.term==='1\u20130'?[1000,0,0]:x.term==='0\u20131'?[0,0,1000]:[0,1000,0];
+ if(RV.wsrc==='mj')return x.mj&&x.mj[RV.ml]||r&&r.mj&&r.mj[RV.ml]||null;
+ return x.sw||(top&&top.wdl?(P.t==='w'?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]]):null);
+}
+/* the bar of the position on the board; while it has no figures yet, the last ones stay, dimmed */
+function rvAdvSet(P,r){
+ const wdl=rvAdvWdl(P,rvAdvE(),r);
+ if(wdl)RV.advD={wdl};else if(RV.advD)RV.advD={...RV.advD,old:true};
+}
+/* Odds an older analysis (or one from Lichess) did not keep are worked out behind the walk-through, the positions
+   nearest the one shown first, and kept with the game: each position is done once. */
+async function rvFill(){
+ const d=RV.data,tok=RV.tok;
+ if(!RV.on||!d||!RV.adv||!RV.wdl||rvEngine()!=='sf'||RV.filling===tok)return;
+ RV.filling=tok;
+ const stale=()=>tok!==RV.tok||!RV.on||RV.data!==d,elo=RV.ml,mj=RV.wsrc==='mj';
+ const need=i=>{const x=d.ex[i];return !!x&&!x.term&&(mj?!(x.mj&&x.mj[elo]):!x.sw)};
+ let done=0;
+ try{
+  await SF.init();
+  for(;;){
+   let i=-1;for(let j=0;j<d.ex.length;j++)if(need(j)&&(i<0||Math.abs(j-RV.i)<Math.abs(i-RV.i)))i=j;
+   if(i<0||stale())break;
+   const P=RV.POS[i],x=d.ex[i],fen=SF.toFen(P,i+startPly),w=P.t==='w',white=p=>w?p:[p[2],p[1],p[0]];
+   if(!mj){const r=await SF.search(fen,{depth:10,movetime:150,wdl:true});if(stale()||!r.wdl)break;x.sw=white(r.wdl)}
+   else{
+    const a=await Maia.analyse(await Maia.load(elo),RV.POS.slice(Math.max(0,i-7),i+1),legal(P),null);if(stale())break;
+    (x.mj||(x.mj={}))[elo]=white(a.wdl.map(v=>Math.round(v*1000)))}
+   done++;
+   if(!RV.x&&i===Math.min(curView(),RV.POS.length-1)&&rvAdvOn()){rvAdvSet(P,RV.advC[fen]);draw()}
+  }
+ }catch(e){console.warn(e)}
+ if(done){rvSave(RV.key,d);if(typeof AN!=='undefined'&&typeof curDb!=='undefined'&&curDb)AN.extend(curDb,d).catch(e=>console.warn(e))}
+ if(RV.filling===tok)RV.filling=null;
+}
 /* the board gets one arrow, for the best line; the others are listed under the controls */
 function rvAdvArrows(r,P){
- const u=r.rows.find(x=>x.b===r.used),t=r.lines[0],w=P.t==='w';
- RV.advD={mat:u?u.mat:null,pos:u?u.pos:null,wdl:t.wdl?(w?t.wdl:[t.wdl[2],t.wdl[1],t.wdl[0]]):null};
+ const t=r.lines[0];
+ rvAdvSet(P,r);
  const m=t.pv&&t.pv[0]?SF.fromUci(t.pv[0]):null;
  RV.advArr=m?[{a:[m.fx,m.fy,m.tx,m.ty]}]:null;
  draw();
 }
+/* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
+function rvMaiaWdl(r,P,ply,t){
+ if(RV.wsrc!=='mj'||!RV.wdl||r.mj&&r.mj[RV.ml])return;
+ const X=RV.x,elo=RV.ml,hist=(X?RV.POS.slice(0,X.b+1).concat(X.P.slice(1,X.k+1)):RV.POS.slice(0,Math.min(curView(),RV.POS.length-1)+1)).slice(-8);
+ Maia.load(elo).then(n=>Maia.analyse(n,hist,legal(P),null)).then(a=>{
+  const p=a.wdl.map(v=>Math.round(v*1000));(r.mj||(r.mj={}))[elo]=P.t==='w'?p:[p[2],p[1],p[0]];
+  if(t!==RV.advT||!rvAdvOn())return;
+  const box=$r('rvAdv');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);
+ }).catch(e=>console.error(e));
+}
 const rvF=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2);
 const rvN=n=>n==null?'\u2013':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':''+n;
 function rvAdvUpdate(){
+ rvBdUpdate();
  const box=$r('rvAdv');if(!box)return;
  const on=rvAdvOn(),was=!box.hidden;
  box.hidden=!on;RV.advT++;
  if(!on){RV.advArr=RV.advD=null;if(was)draw();if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){RV.advArr=RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
+ if(!legal(P).length){RV.advArr=RV.advD=null;if(rvAdvE())rvAdvSet(P,null);draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">Game over: nothing left to analyse.</div>';return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
- if(c){box.classList.remove('old');box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);return}
+ if(c){box.classList.remove('old');box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);rvMaiaWdl(c,P,ply,RV.advT);return}
  /* hold the last figures, dimmed, until the new ones arrive: nothing disappears or changes shape in between */
- RV.advArr=null;if(RV.advD)RV.advD={...RV.advD,old:true};draw();
+ RV.advArr=null;rvAdvSet(P,null);draw();
  if(box.querySelector('.ast'))box.classList.add('old');else{box.classList.remove('old');box.innerHTML=rvAdvHTML(null)}
  const fail=msg=>{RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+msg+'</div>'};
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
@@ -558,18 +652,46 @@ function rvAdvUpdate(){
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
   if(!r.lines.length)return fail('No result.');
-  box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);
+  box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);rvMaiaWdl(r,P,ply,t);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail('Detailed analysis failed.')});
+}
+/* ───────── theme breakdown (breakdown.js): the position's mobility, king safety, pawns and so on ───────── */
+function rvBdHTML(r){
+ const head='<div class="adl"><span>By theme</span><span>Fairy-Stockfish, classical</span></div>';
+ if(!r)return head+'<div class="rl dim">Working\u2026</div>';
+ if(r.check)return head+'<div class="rl dim">No breakdown while the side to move is in check.</div>';
+ if(r.special)return head+'<div class="rl dim">The engine judges this endgame by a rule of its own, so there are no parts to show.</div>';
+ const f=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2),row=(n,a,b,c)=>'<tr'+(c?' class="'+c+'"':'')+'><td style="text-align:left">'+n+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>';
+ return head+'<table><tr><th style="text-align:left">Theme</th><th>Middlegame</th><th>Endgame</th></tr>'+r.rows.map(x=>row(...x)).join('')+row('Total',...r.total,'u')+
+  '</table>'+(r.short?'<div class="rl dim">This position is so one-sided that the engine settled it before working out the other parts.</div>':'')+'<div class="rl dim">In pawns. + helps White, \u2212 helps Black. The fewer pieces are left, the more the endgame column counts.</div>';
+}
+function rvBdUpdate(){
+ const box=$r('rvBd');if(!box)return;
+ const on=RV.on&&RV.bd==='on'&&mode==='flat'&&!!RV.data&&RV.stage==='walk';
+ box.hidden=!on;RV.bdT=(RV.bdT||0)+1;
+ if(!on)return;
+ const P=rvPos(),X=RV.x,fen=SF.toFen(P,(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly),c=Breakdown.get(fen),t=RV.bdT;
+ if(c){box.classList.remove('old');box.innerHTML=rvBdHTML(c);return}
+ /* it takes a few milliseconds: the last table stays as it is, and only a wait long enough to notice says so */
+ const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('table'))box.classList.add('old');else box.innerHTML=rvBdHTML(null)},400);
+ const show=h=>{clearTimeout(wait);if(t!==RV.bdT)return;box.classList.remove('old');box.innerHTML=h};
+ Breakdown.eval(fen).then(r=>show(rvBdHTML(r))).catch(e=>{console.warn(e);show('<div class="rl dim">The theme breakdown could not run here.</div>')});
+}
+/* the breakdown of every position of the game, worked out as the review opens, so it is there when a position is shown */
+function rvBdAhead(){
+ if(RV.bd!=='on'||mode!=='flat'||!RV.on)return;
+ RV.POS.forEach((P,i)=>Breakdown.eval(SF.toFen(P,i+startPly)).catch(()=>{}));
 }
 /* The panel under the controls: the best lines (and win / draw / loss, if chosen in Settings) up front, everything else the
    engine reports folded away under "Engine details". r = null draws the same shape, empty, while the first answer is awaited. */
 function rvAdvHTML(r,P,ply){
  const w=P&&P.t==='w',L=r?r.lines:[],top=L[0],sg=w?1:-1;
  let h='';
- if(RV.wdl){/* the engine's win / draw / loss odds, White's view */
-  const a=top&&top.wdl?(w?top.wdl:[top.wdl[2],top.wdl[1],top.wdl[0]]):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
-  h+='<div class="awdl">'+(p?'<i class="aw" style="width:'+p[0]+'%"></i><i class="ad" style="width:'+p[1]+'%"></i><i class="ab" style="width:'+p[2]+'%"></i>':'')+'</div>'+
-   '<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
+ if(RV.wdl){/* win / draw / loss odds, White's view */
+  const a=top?rvAdvWdl(P,rvAdvE(),r):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
+  /* the bar itself is above the board: here only the three figures */
+  h+='<div class="alg"><span>White '+n(0)+'</span><span>Draw '+n(1)+'</span><span>Black '+n(2)+'</span></div>';
+  if(RV.wsrc==='mj')h+='<div class="rl dim">Maia '+RV.ml+': how games between players of that rating tend to end.</div>';
  }
  h+='<div class="adl"><span>Best lines</span><span>'+(top?'depth '+top.depth:'analysing\u2026')+'</span></div>';
  for(let i=0;i<3;i++){const x=L[i];
@@ -583,7 +705,7 @@ function rvAdvHTML(r,P,ply){
   h+='<div class="ast"><span><small>Depth</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>Nodes</small>'+rvN(top.nodes)+'</span><span><small>Speed</small>'+rvN(top.nps)+'/s</span><span><small>Hash</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
   if(u){
    h+='<table><tr><th>Bucket</th><th>Material</th><th>Positional</th><th>Total</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
-   h+='<p>The side bars show the highlighted row, picked by the number of pieces on the board. Figures are in pawns, from White\u2019s view.'+(r.fin!=null?' Network '+(r.nnue!=null?rvF(r.nnue):'\u2013')+', final '+rvF(r.fin)+'.':'')+' Stockfish does not report king safety, mobility or pawn structure.</p>';
+   h+='<p>The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White\u2019s view.'+(r.fin!=null?' Network '+(r.nnue!=null?rvF(r.nnue):'\u2013')+', final '+rvF(r.fin)+'.':'')+' Stockfish does not report king safety, mobility or pawn structure.</p>';
   }else h+='<p>No material or positional figures here: the side to move is in check.</p>';
  }
  return h+'</details>';
@@ -600,12 +722,59 @@ function advSet(){
  const box=$r('rvAdv');if(box)box.innerHTML='';
  if(!RV.on||!RV.data)return;
  if(RV.x)rvXShow();else rvView();/* the card, the panel and the bars follow at once */
- draw();
+ draw();rvFill();
 }
 $r('advb').onclick=()=>{RV.adv=!RV.adv;advSet()};
 $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
 $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
 updAdv();
+/* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
+const RVACC={
+ L:'L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.',
+ avg:{short:'Accuracy = the average over a side\u2019s moves of 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100.',
+  full:['Each move: 103.1668 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.1669, kept between 0 and 100.','A side\u2019s accuracy: the sum of its moves\u2019 figures \u00f7 the number of its moves.']},
+ li:{short:'Accuracy = (weighted mean + harmonic mean) \u00f7 2 of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 2.17 (100 if L is 0), from 0 to 100.',
+  full:['Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.',
+   'A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.',
+   'Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).',
+   'A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.']}};
+/* how the win chance behind L is worked out, for an engine */
+function rvWinSay(eg){
+ if(eg==='mj')return'Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).';
+ if(RV.win==='pawn')return'Win chance: 100 \u00f7 (1 + 10^(\u2212pawns \u00f7 4)); a forced mate is 100 or 0.';
+ if(RV.win==='wdl'&&eg==='sf')return'Win chance: Stockfish\u2019s win % + half its draw %; a forced mate is 100 or 0.';
+ return'Win chance: 100 \u00f7 (1 + e^(\u22120.00368208 \u00d7 centipawns)), Lichess\u2019s curve; a forced mate is 100 or 0.';
+}
+/* under the two accuracy figures of a review */
+function rvAccSay(){
+ segSet('rva_ac',RV.ac);
+ $r('rvAccF').textContent=RVACC[RV.ac].short+' L = win chance the move gave away.';
+ $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,RVACC.L,rvWinSay(rvEngine()),'By phase uses the same formula on that phase\u2019s moves.'].map(t=>'<li>'+t+'</li>').join('');
+}
+/* the choices in Settings > Game review, with a line saying what the one in use does */
+const RVSAY={
+ def:{sf:'The strongest, and the only one with full best lines and advanced analysis.',mj:'Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.',bi:'The app\u2019s own engine. Weaker than Stockfish.'},
+ win:{li:'Lichess\u2019s curve from the engine\u2019s score.',wdl:'Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.',pawn:'The classic formula 1 / (1 + 10^(\u2212pawns / 4)).'},
+ lab:{std:'By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.',li:'As above, but a blunder starts at 15%, as on Lichess.',cp:'By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.'},
+ wsrc:{sf:'The odds Stockfish reports.',mj:'Maia\u2019s odds at the rating chosen for it: how human games tend to end.'},
+ bd:{off:'Classical games only.',on:'Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.'}};
+function updRvSet(){
+ for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
+ $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
+ segSet('rvs_ml',String(RV.ml));segSet('rvs_q',String(RV.q));
+}
+/* a changed choice shows at once in a review that is open */
+function rvSetOpt(k,v){
+ if(k==='ml'||k==='q'){v=+v;RV[k]=v;try{localStorage[k==='ml'?'cos_rvml':'cos_rvq']=v}catch(x){}}
+ else{RV[k]=v;try{localStorage[RVOPT[k][0]]=v}catch(x){}if(k==='def'){RV.eng=v;RV.pickGid=''}}
+ updRvSet();
+ if(!RV.on)return;
+ if(RV.data){RV.want={i:RV.i,stage:RV.stage};RV.advArr=RV.advD=null;const box=$r('rvAdv');if(box)box.innerHTML=''}
+ rvStart();
+}
+for(const k of[...Object.keys(RVOPT),'ml','q'])segOn('rvs_'+k,v=>rvSetOpt(k,v));
+segOn('rva_ac',v=>{if(v!==RV.ac)rvSetOpt('ac',v)});
+updRvSet();
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}
 /* the voice's remark on the position shown (voice.js); said once per position, once the engine's verdict is there */
@@ -741,7 +910,7 @@ function rvListHTML(){
   const c=RV.data.cls[i];h+='<span class="pl'+(c!=null?rvKls(RV.data.tag[i],c):'')+(X.k===0&&i+1===X.b?' cur':'')+'" data-p="'+(i+1)+'">'+sans[i]+'</span>'}
  h+='<span class="xs" aria-hidden="true"></span>';
  for(let j=0;j<X.M.length;j++){const pl=X.b+j+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(j===0)h+='<b>'+((pl>>1)+1)+'…</b>';
-  const e0=X.E[j],e1=X.E[j+1],t=Marks.forced(X.P[j])?'forced':RV.top&&e1&&e1.tag||null,c=e0&&e1?t?0:rvGrade(X.P[j],e0,e1,X.M[j]).c:null;
+  const e0=X.E[j],e1=X.E[j+1],t=Marks.forced(X.P[j])?'forced':RV.top&&e1&&e1.tag||null,c=e0&&e1?t?0:rvGrade(X.P[j],e0,e1,X.M[j],RV.lab).c:null;
   h+='<span class="pl xl'+(c!=null?rvKls(t,c):'')+(j+1===X.k?' cur':'')+'" data-x="'+(j+1)+'">'+X.S[j]+'</span>'}
  return h;
 }
@@ -758,7 +927,7 @@ function drawRev(){
  if(d&&cu){
   if(rvAdvOn())rvAdvBars(RV.advD,cu);
   else{ctx.save();ctx.globalAlpha=cu.ev==null?.45:1;
-   rvBar(4,P,10,8*C,Math.max(0,Math.min(100,cu.ev==null?50:cu.ev))/100);
+   rvBar(BARX,P,BARW,8*C,Math.max(0,Math.min(100,cu.ev==null?50:cu.ev))/100);
    ctx.restore()}
  }
  if(RV.advArr)arrowAt(RV.advArr[0].a,'#3a78c2');/* the engine's best move here */

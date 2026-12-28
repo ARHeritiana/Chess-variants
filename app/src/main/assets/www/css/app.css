@@ -108,18 +108,11 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card
 .mx{display:none;position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;padding:0;border-radius:50%;font-size:15px;line-height:1}
 .lb{font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
 .cap{text-align:center;color:var(--muted);font-size:13px;margin:0 0 12px;min-height:18px}
-#menu .info{text-align:left;min-height:0;margin:4px 0 8px;font-size:13px}
-#menu .row{justify-content:flex-start}
-#menu .row button{min-height:42px;padding:8px 14px}
-#menu .ibr{flex-wrap:nowrap;gap:8px;margin-bottom:6px}
-#menu .ib{flex:1;min-height:66px;padding:8px 4px;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--rb)*1.3)}
-
-/* tabs with a sliding indicator */
-.tabs{position:relative;display:flex;gap:4px;margin-bottom:12px;flex:none}
-.tabs .ind{position:absolute;left:0;width:0;pointer-events:none;transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
-.tabs button{position:relative;z-index:1;flex:1;min-height:40px;font-weight:600;font-family:var(--fd);letter-spacing:var(--tls);text-transform:var(--tt);
-  --bbg:transparent;--bbd:transparent;--bsh:none;--bshp:none;--bf:none;--bcl:var(--muted);--press:scale(.97);background:transparent;border:0;box-shadow:none}
-.tabs button.on{--bcl:var(--tabon,var(--fg));background:transparent;border:0}
+:is(#menu,#page) .info{text-align:left;min-height:0;margin:4px 0 8px;font-size:13px}
+:is(#menu,#page) .row{justify-content:flex-start}
+:is(#menu,#page) .row button{min-height:42px;padding:8px 14px}
+:is(#menu,#page) .ibr{flex-wrap:nowrap;gap:8px;margin-bottom:6px}
+:is(#menu,#page) .ib{flex:1;min-height:66px;padding:8px 4px;display:flex;align-items:center;justify-content:center;border-radius:calc(var(--rb)*1.3)}
 
 /* panes: staggered entrance */
 .pane[hidden]{display:none}
@@ -211,10 +204,10 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{anima
 .pane.in>.go.attn{animation:var(--ent) var(--dur) var(--ease) both,attn 1.6s ease-in-out 1s infinite}
 
 /* Maia opponent buttons */
-#menu .ib.mi{flex-direction:column;gap:2px;min-height:54px}
-#menu .ib.mi .mt{font-weight:800;font-size:17px;line-height:1}
-#menu .ib.mi .ms{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
-#menu .ib:disabled{opacity:.38;pointer-events:none}
+:is(#menu,#page) .ib.mi{flex-direction:column;gap:2px;min-height:54px}
+:is(#menu,#page) .ib.mi .mt{font-weight:800;font-size:17px;line-height:1}
+:is(#menu,#page) .ib.mi .ms{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+:is(#menu,#page) .ib:disabled{opacity:.38;pointer-events:none}
 
 .ib.mi .mt.sm{font-size:13px}
 /* Game review */
@@ -268,8 +261,8 @@ body.rvm .tb,body.rvm .res{display:none}
 .hm .r{font-size:15px}.hm .r.win{color:var(--accent)}.hm .r.loss{color:#c0392b}
 .hm span{font-size:13px}.hm small{color:var(--muted);font-size:12px}
 .hr button{min-height:38px;padding:4px 10px;font-size:13px}
-#menu .ib{min-width:0;overflow:hidden}
-#menu .ib.mi .mt.sm{font-size:12px}
+:is(#menu,#page) .ib{min-width:0;overflow:hidden}
+:is(#menu,#page) .ib.mi .mt.sm{font-size:12px}
 
 /* ───────── review panel ───────── */
 /* walk-through controls: one row. The move strip's arrows step through the moves; this row holds what they don't. */
@@ -335,8 +328,8 @@ body.rvm .vbadge{display:none}
 .lnk{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;box-shadow:none;font-size:inherit}
 
 /* ───────── menu: flat standard sections ───────── */
-#menu .lb{margin:16px 0 8px}
-#menu .pane>.lb:first-child{margin-top:4px}
+:is(#menu,#page) .lb{margin:16px 0 8px}
+:is(#menu,#page) .pane>.lb:first-child{margin-top:4px}
 .opts.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:none;overflow:visible}
 .opts.grid .opt{flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-height:78px;padding:10px 6px;border:var(--bw) solid var(--line);background:var(--card)}
 .opts.grid .opt.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -344,10 +337,9 @@ body.rvm .vbadge{display:none}
 .opts.grid .opt.th{min-height:92px}
 .opts.grid .opt.th .tn{align-items:center}.opts.grid .opt.th .tn small{display:none}
 .opts.grid .opt.th .sw5{margin:0}
-#menu .list{margin-bottom:0}
-#menu .pane .info{margin-top:14px}
+:is(#menu,#page) .list{margin-bottom:0}
+:is(#menu,#page) .pane .info{margin-top:14px}
 #hl:empty{display:none}
-.tabs button{padding:6px 2px;min-width:0;font-size:clamp(12px,3.9vw,15px)}
 
 /* ───────── tablets and landscape ─────────
    --w  width of the controls column (strips, toolbar, move list, review)
@@ -445,9 +437,6 @@ html[data-mode=dark] .lnc .lnf.ok{color:#5fd08a}html[data-mode=dark] .lnc .lnf.b
 .lnrt small{font-size:12px;color:var(--muted);white-space:normal}
 .lnrs{flex:none;font-size:13px;color:var(--accent);white-space:nowrap;letter-spacing:1px}
 /* five tabs: the labels scale with the menu's width (measured against each theme's display font) */
-.tabs{container-type:inline-size}
-.tabs button{font-size:clamp(9px,3.1vw,15px)}
-@supports (font-size:1cqi){.tabs button{font-size:clamp(9px,calc(5cqi - 2.5px),15px)}}
 @media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){
   .ln{grid-column:2;grid-row:2/9;width:100%;margin-top:0}
   .lnc{height:calc(10 * 1.45em + 16px)}
@@ -459,26 +448,10 @@ button.armed{--bbg:#c0392b;--bcl:#fff;--bbd:#c0392b;animation:pop var(--dur) var
 .grab{touch-action:none}
 .opts.grid.g3{grid-template-columns:repeat(3,1fr)}
 .opts.grid.g3 .opt{min-height:72px;font-size:14px}
-#xpM[hidden],#vbox[hidden],#home[hidden]{display:none!important}
+#xpM[hidden],#vbox[hidden]{display:none!important}
 button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-style:dashed;color:var(--muted);font-size:14px}
 .rvn5 .rvclose{margin-left:14px}
 
-/* --- start screen: Classical or Variants --- */
-html.home{overflow:hidden}
-#home{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;overflow:auto;
-  padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:var(--bgimg),var(--bg);color:var(--fg)}
-#home .hb{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;animation:pop var(--dur) var(--ease) both}
-#home .hl{width:64px;height:64px;margin-bottom:10px}
-#home h2{font:var(--fdw) clamp(20px,6vw,26px)/1.25 var(--fd);text-align:center;margin:0 0 18px}
-#home .hcs{display:flex;flex-direction:column;gap:12px;width:100%}
-#home .hc{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;text-align:left;border-radius:var(--r)}
-#home .hc:first-child{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-#home .hi .ico{width:34px;height:34px}
-#home .ht{display:flex;flex-direction:column;gap:3px;min-width:0}
-#home .ht b{font-size:18px}
-#home .ht small{font-size:14px;line-height:1.35;color:var(--muted)}
-#home .hback{align-self:center;margin-top:6px;min-width:140px;min-height:44px}
-.bar h1{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #menu.drag{transition:none!important}
 
 /* advanced analysis panel (review): win / draw / loss, three best lines, the rest folded away */

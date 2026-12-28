@@ -33,7 +33,7 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
  const solve=async()=>{while(!ev('PZ.done')){await until('PZ.done||(!PZ.busy&&pzPos().t===PZ.side)');if(ev('PZ.done'))break;await play(ev('PZ.cur.sol[PZ.i]'))}};
  ev("localStorage.clear();vsAI=false;newGame()");await play('e2e4');const g0=ev('fen()+"|"+mode+"|"+sans.join()');
  ev("openMenu('new')");ok(/Puzzles/.test(ev("document.getElementById('pzOpen').textContent")),'menu has Puzzles');
- ok(ev("(document.getElementById('pzSec').parentNode.id==='p_learn')===!!document.getElementById('p_learn')"),'Puzzles sits in the Learn tab when the app has one');
+ ok(ev("document.getElementById('pzSec').parentNode.id")==='p_pz','Puzzles has its own tab');
  click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');
  ok(ev("!document.getElementById('pz').hidden&&document.body.classList.contains('pzm')&&!document.getElementById('menu').classList.contains('open')"),'puzzle panel open, menu closed');
  ok(ev('PZ.i===1&&pzPos().t===PZ.side'),'the opponent\'s first move is played, solver to move');
@@ -56,10 +56,15 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
  click('pzNext');await until('PZ.cur&&!PZ.busy');
  click('pzSol');await until('PZ.done&&!PZ.solving',20000);ok(ev('PZ.i===PZ.cur.sol.length'),'Solution plays the whole line');
  click('pzRetry');await until('PZ.cur&&!PZ.busy&&!PZ.done');ok(ev('PZ.i===1&&PZ.k===1'),'Retry starts the puzzle again');
+ /* the set list only offers the surface picked for Play (and My mistakes): each variant is picked first */
+ const sets=()=>ev("[...document.querySelectorAll('.pzo')].map(b=>b.dataset.k).join()");
  for(const k of['cyl','bs','ba','flat']){
-  click('pzSet');ok(ev("!document.getElementById('pzL').hidden&&document.getElementById('pzA').hidden"),'set list replaces the buttons');
-  w.document.querySelector('.pzo[data-k="'+k+'"]').click();await until('PZ.cur&&!PZ.busy');
+  if(ev('PZ.on'))click('pzX');
+  ev("setWorld('"+k+"')");ev("openMenu('new')");click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');
   ok(ev('PZ.cur.m')===k&&ev('mode')==='flat',k+' puzzle loaded, the game\'s surface untouched');
+  click('pzSet');ok(ev("!document.getElementById('pzL').hidden&&document.getElementById('pzA').hidden"),'set list replaces the buttons');
+  ok(sets()===k+',mine',k+' offers its own puzzles and My mistakes only ('+sets()+')');
+  w.document.querySelector('.pzo[data-k="'+k+'"]').click();await until('PZ.cur&&!PZ.busy');
   await solve();ok(ev('PZ.done'),k+' puzzle solved by tapping');
  }
  click('pzFlip');ok(ev("flipped()===(PZ.side==='w')"),'Flip board');
@@ -69,6 +74,7 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
  ev("mode='cyl';vsAI=false;newGame()");
  for(const u of['f2f3','e7e5','g2g4','d8h4'])await play(u);
  ev("RV.q=0;openReview()");await until('RV.data',90000);
+ ev("setWorld('cyl')");/* My mistakes lists the picked surface's */
  const n=ev('pzMine().length');ok(n>=1,'mistakes saved from the review ('+n+': '+ev("pzMine().map(x=>x.ps+' '+['','','','?!','?','??'][x.g]).join(', ')")+')');
  ev("RV.on&&closeReview();openReview()");await until('RV.data');ok(ev('pzMine().length')===n,'reviewing again adds no duplicates');
  ev('closeReview()');

@@ -1,0 +1,58 @@
+/* The theme breakdown (the committed Fairy-Stockfish WebAssembly, run as the page's worker runs it) and the look-out for
+   newer versions of the app's parts. node tools/app-tests/breakdown.js  (exits 1 on a failure) */
+const fs=require('fs'),path=require('path'),vm=require('vm'),crypto=require('crypto');
+const ROOT=path.join(__dirname,'../..'),JS=path.join(ROOT,'app/src/main/assets/www/js/');
+let n=0,bad=0;const ok=(c,m,got)=>{n++;if(!c){bad++;console.error('FAIL: '+m+(got===undefined?'':'  → '+JSON.stringify(got)))}else console.log('ok  '+m)};
+const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'components.js'),{check,report}=require('../updates/check.js');
+
+(async()=>{
+ /* the worker, outside a browser */
+ const out=[];let done=null;
+ const c=vm.createContext({WebAssembly,TextEncoder,TextDecoder,Uint8Array,DataView,BigInt,Date,Error,Object,String,
+  fetch:async u=>{const b=fs.readFileSync(JS+u);return{ok:true,arrayBuffer:async()=>b}},postMessage:m=>{out.push(m);done&&done()}});
+ vm.runInContext(fs.readFileSync(JS+'breakdown-worker.js','utf8'),c);
+ const ask=fen=>new Promise(res=>{done=()=>res(out[out.length-1]);c.onmessage({data:{id:out.length+1,fen}})});
+ const italian='r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5';
+ let m=await ask(italian);
+ ok(!m.err&&/^Fairy-Stockfish 20261228-8bb355a|Fairy-Stockfish dev-20261228-8bb355a/.test(m.name),'the engine answers and names its build',m.err||m.name);
+ let r=Breakdown.parse(m.text);
+ const themes=r.rows.map(x=>x[0]);
+ ok(['Material and placement','Pawns','Knights','Bishops','Rooks','Queens','Mobility','King safety','Threats','Passed pawns','Space','Winning chances'].every(t=>themes.includes(t)),'every theme is there',themes);
+ ok(r.total.length===2&&r.total.every(Number.isFinite),'with a total for middlegame and endgame',r.total);
+ const first=m.text;
+ m=await ask('r1bqk2r/pppp1ppp/5n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 5');r=Breakdown.parse(m.text);
+ ok(r.rows[0][0]==='Material and placement'&&r.rows[0][1]>2&&!r.short,'a knight up: the material line says White, whoever is to move',r.rows&&r.rows[0]);
+ m=await ask('4k3/pppp4/8/8/8/8/PPPP4/QQ2K3 b - - 0 1');r=Breakdown.parse(m.text);
+ ok(r.short===true&&r.rows[0][1]>5&&!r.rows.some(x=>x[0]==='Mobility'),'a lopsided position: only the parts the engine used',r);
+ m=await ask('4k3/8/8/8/8/8/8/QQ2K3 b - - 0 1');
+ ok(Breakdown.parse(m.text).special===true,'an endgame with a rule of its own has no parts',m.text);
+ m=await ask('4k3/8/8/8/8/8/4R3/4K3 b - - 0 1');
+ ok(Breakdown.parse(m.text).check===true,'in check there is no table',m.text);
+ m=await ask(italian);ok(m.text===first,'the same position gives the same table again');
+
+ /* versions */
+ ok(Components.later('19.0.2','19.0.1')&&!Components.later('19.0.1','19.0.1')&&Components.later('1.100.0','1.99.9')&&!Components.later('1.32','1.32.0'),'versions compare by number');
+ const by=id=>COMPONENTS.find(x=>x.id===id),read=(id,body)=>Components.read(by(id),body);
+ ok(read('stockfish','{"version":"19.0.3"}').newer&&!read('stockfish','{"version":"19.0.2"}').newer,'npm');
+ ok(read('onnxruntime','<metadata><versioning><release>1.33.0</release></versioning></metadata>').newer,'Maven');
+ ok(read('maia',JSON.stringify([{commit:{committer:{date:'2027-02-01T00:00:00Z'}}}])).newer&&!read('maia',JSON.stringify([{commit:{committer:{date:'2020-01-01T00:00:00Z'}}}])).newer,'a later commit');
+ ok(!read('openings',JSON.stringify([{sha:'48a8c0e733facfdc9a3723fe882e51ec28014074'}])).newer&&read('openings',JSON.stringify([{sha:'0123456789abcdef'}])).newer,'another commit');
+ ok(read('kokoro-onnx','{"published_at":"2027-01-05T00:00:00Z","tag_name":"v9<img>"}').found==='v9img (2027-01-05)','a release, its name made harmless');
+ ok(read('kokoro','{"lastModified":"2027-01-05T00:00:00.000Z"}').newer,'a model');
+ ok(read('lichess-db','https://database.lichess.org/standard/lichess_db_standard_rated_2026-12.pgn.zst\n').newer,'a new month of games');
+ let threw=0;for(const[id,body]of[['stockfish','{"version":"x"}'],['maia','{"message":"rate limit"}'],['lichess-db','<html>']])try{read(id,body)}catch(e){threw++}
+ ok(threw===3,'an unexpected answer is an error, never "up to date"');
+ const res=await check(async u=>{if(u.includes('registry.npmjs'))return'{"version":"19.0.3"}';throw new Error('HTTP 500')});
+ ok(res.newer.length===1&&res.failed.length===COMPONENTS.length-1&&/Stockfish\.js\*\* .*19\.0\.2, newer: 19\.0\.3/.test(report(res)),'the weekly report lists what is newer and what failed');
+ ok(report({newer:[],failed:[]})==='','and is empty when all is up to date');
+
+ /* what components.js says the app has is what it has */
+ const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+ ok(by('stockfish').have==='19.0.2'&&sha(JS+'sf/stockfish.js')==='2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c','the Stockfish.js in the app is the version listed (change both together)',sha(JS+'sf/stockfish.js'));
+ ok(fs.existsSync(path.join(ROOT,'app/live-libs/onnxruntime-android-'+by('onnxruntime').have+'-classes.jar')),'and so is ONNX Runtime');
+ const UP=fs.readFileSync(path.join(ROOT,'app/src/main/java/app/chessonsurfaces/Updater.java'),'utf8');
+ const allowed=[...UP.slice(UP.indexOf('SOURCES = {'),UP.indexOf('};',UP.indexOf('SOURCES = {'))).matchAll(/"(https:[^"]+)"/g)].map(x=>x[1]);
+ ok(COMPONENTS.every(x=>allowed.some(a=>Components.url(x).startsWith(a))),'the app may ask every address on the list',allowed);
+
+ console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});

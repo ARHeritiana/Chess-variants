@@ -98,11 +98,11 @@ function closeCoords(){
  viewTo(sans.length);cdSync();
 }
 
-/* ───────── wiring: the menu entry at the top of the Learn tab, after the puzzles ───────── */
+/* ───────── wiring: the entry at the top of the Learn tab ───────── */
 {const L=$cd('p_learn');if(L){
  const lb=document.createElement('div'),li=document.createElement('div');
  lb.className='lb';lb.textContent='Board vision';li.className='list';li.innerHTML='<button id="cdOpen"></button>';
- const at=$cd('pzSec'),ref=at&&at.parentNode===L?at.nextSibling:L.firstChild;
+ const ref=L.firstChild;
  L.insertBefore(lb,ref);L.insertBefore(li,ref);
  $cd('cdOpen').onclick=openCoords;
 }}

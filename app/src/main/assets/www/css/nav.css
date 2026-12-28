@@ -1,0 +1,97 @@
+/* Navigation (js/start.js): tab pages with a bottom bar, the board as its own screen, and touch targets of at least
+   48px for the main controls. Loaded last. */
+:root{--navh:calc(62px + env(safe-area-inset-bottom,0px))}
+#page[hidden],#tabs[hidden],#vd[hidden],#vsc[hidden],#cont[hidden]{display:none!important}
+
+/* ── the board screen's header ── */
+.bar{min-height:48px}
+#bk,#mn{flex:none;width:48px;min-width:48px;min-height:48px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#bk .ico,#mn .ico{width:24px;height:24px}
+body.lnm #mn,body.pzm #mn,body.exm #mn{visibility:hidden}
+
+/* ── tab pages ── */
+html.nav{overflow:hidden}
+#page{position:fixed;left:0;right:0;top:0;bottom:var(--navh);z-index:18;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--bgimg),var(--bg);color:var(--fg);padding:env(safe-area-inset-top,0px) max(14px,calc((100vw - 600px)/2)) 0}
+.pgh{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 8px;background:var(--bg)}
+.pgh h1{display:flex;align-items:center;gap:.45em;margin:0;font-size:22px;min-width:0}
+.pgh .logo{width:1.4em;height:1.4em;flex:none}
+#bsw{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:6px 14px;border-radius:var(--rs);font-weight:600;font-size:14px}
+#bsw i{font-style:normal}
+#pgb{padding-bottom:18px}
+#pgb>.pane>.lb:first-child{margin-top:4px}
+#page .list{margin-bottom:8px}
+
+/* ── the side menu of variants: from the right, where its button is ── */
+#vsc{position:fixed;inset:0;z-index:29;background:var(--scrim);animation:fade var(--dur) ease both}
+#vd{position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(86vw,360px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);color:var(--fg);
+  border-left:var(--bw) solid var(--line);box-shadow:var(--msh);padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px));animation:vdin var(--dur) var(--ease) both}
+@keyframes vdin{from{transform:translateX(100%)}to{transform:none}}
+.vdh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.vdh h2{margin:0;font:var(--fdw) 20px var(--fd)}
+#vdX{width:48px;height:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+#vdX .ico{width:22px;height:22px}
+#vd .lb,.vds>summary{margin:16px 4px 6px}
+.vdi{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;margin-bottom:6px;padding:8px 12px;text-align:left;border-radius:var(--r)}
+html[data-btn] .vdi.on,.vdi.on{--bcl:var(--fg);color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,var(--card));border-color:var(--accent)}
+.vdi .ico{width:28px;height:28px}.vdi.on .ico{color:var(--accent)}
+.vdi span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vdi b{font-size:16px}.vdi small{font-size:13px;line-height:1.35;color:var(--muted);text-transform:none;letter-spacing:0}
+.vds>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted)}
+.vds>summary::-webkit-details-marker{display:none}
+.vds>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.vds[open]>summary::after{transform:rotate(-135deg)}
+.vds .vdi{width:calc(100% - 12px);margin-left:12px}
+
+/* the board is chosen at the top, so Play's own Classical / Variants picker stays out of sight (its note stays) */
+#p_new #lb_m,#p_new #wd,#p_new #tm,#p_new #vbox>.lb{display:none!important}
+#p_new #sinfo{margin:8px 0 4px}
+#p_new .go{bottom:8px;min-height:54px}
+.cont{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;margin:4px 0 8px;padding:10px 16px;text-align:left;
+  border-radius:var(--r);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cont span{display:flex;flex-direction:column;gap:2px}.cont b{font-size:17px}.cont small{color:var(--muted);font-size:13px}
+.cont .ico{width:28px;height:28px;color:var(--accent)}
+details.dd.more.fold{margin:4px 0 8px}
+details.dd.more.fold>summary{justify-content:flex-start;gap:6px;min-height:48px}
+details.dd.more.fold>summary b{color:var(--fg)}
+details.dd.more.fold .sb{padding:6px 10px 8px}
+#lnL:empty,#lnTr:empty,#lnD:empty,#lnV:empty{display:none}
+
+/* ── the bar at the bottom ── */
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:18;display:flex;justify-content:center;height:var(--navh);
+  padding:4px 4px env(safe-area-inset-bottom,0px);background:var(--card);border-top:var(--bw) solid var(--line)}
+#tabs button{flex:1;max-width:124px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 0;
+  border:0;background:transparent;box-shadow:none;--bbg:transparent;--bbd:transparent;--bsh:none;--bshp:none;--bf:none;--bcl:var(--muted);color:var(--muted);font-size:12px;font-weight:600;line-height:1.2}
+#tabs button .ico{width:24px;height:24px;box-sizing:content-box;padding:2px 14px;border-radius:99px;transition:background-color .18s}
+#tabs button.on{--bcl:var(--fg);color:var(--fg)}
+#tabs button.on .ico{color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+
+/* My games opens over everything, as a screen of its own, with the same back arrow as the board */
+#mg{z-index:55}
+#mg .mgh{justify-content:flex-start;gap:10px}
+#mg #mgX{order:-1;width:48px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+#mgX .ico{width:24px;height:24px}
+/* only the ⋯ panel is a menu now, so its style has no setting of its own */
+#mst{display:none!important}
+/* messages from the other phone and about updates show on the tabs too */
+html.nav .lanbar:not([hidden]){position:fixed;left:8px;right:8px;width:auto;bottom:calc(var(--navh) + 8px);z-index:21;background:var(--card)}
+html.nav #toast{bottom:calc(var(--navh) + 16px)}
+
+/* ── saved games: the row is the button, the rest behind ⋯ ── */
+.hr{flex-wrap:wrap}
+.hr button.hm{align-items:flex-start;text-align:left;min-height:56px;padding:6px 8px;font-size:14px;border:0;background:transparent;box-shadow:none;--bbg:transparent}
+.hr button.hmore{width:48px;min-height:48px;padding:0;font-size:20px}
+.hr .hx{display:flex;flex-basis:100%;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.hr .hx[hidden]{display:none}
+.hr .hx button{min-height:48px;padding:6px 12px;font-size:14px}
+
+/* ── touch targets ── */
+.mx{width:44px;height:44px;top:8px;right:8px}
+.rvhb button,.km,.xpc .opgGo{min-height:44px}
+.sg button,.srow .sg button,.rvn button,.lanbar button,#mg button{min-height:48px}
+.tb button{min-height:56px}
+/* the full screens close with the back arrow at the top left */
+#lnX,#pzX,#xpX,#opX,#cdX,#rpX{display:none!important}
+.rvclose,#rvX{display:none!important}
+.rvn5{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}
+.rvn3{grid-template-columns:repeat(2,minmax(0,1fr))}

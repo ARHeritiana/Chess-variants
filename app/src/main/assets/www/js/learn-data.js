@@ -1,4 +1,4 @@
-/* Lessons and endgame drills (shown under Menu > Learn, run by learn.js).
+/* Lessons and endgame drills (shown under the Learn tab, run by learn.js).
    Every position, move and claim here is checked against the app's own move rules by tools/learn-tests/check.js,
    and the drills' results and par (fewest moves that win) by its endgame tables, so keep that test passing after an edit.
 

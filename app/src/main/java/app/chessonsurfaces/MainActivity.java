@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
             NsdManager m = nsd();
             if (m == null) return;
             NsdServiceInfo si = new NsdServiceInfo();
-            si.setServiceName("Chess Variants " + Build.MODEL);
+            si.setServiceName("Chess " + Build.MODEL);
             si.setServiceType(NSD_TYPE);
             si.setPort(port);
             nsdReg = new NsdManager.RegistrationListener() {
@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
                 public void onResolveFailed(NsdServiceInfo si, int e) { done(); }
                 public void onServiceResolved(NsdServiceInfo si) {
                     if (nsdFind != null && si.getHost() != null)
-                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess Variants ", ""))
+                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess (Variants )?", ""))
                             + ",\"host\":" + LanLink.q(si.getHost().getHostAddress()) + ",\"port\":" + si.getPort() + "}");
                     done();
                 }
@@ -494,6 +494,15 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String appVersion() { return Updater.version(MainActivity.this); }
         @JavascriptInterface public void updCheck() { updater().check(); }
+        @JavascriptInterface public void componentCheck(String id, String url) {
+            Updater.look(id, url, new Updater.Answer() {
+                public void on(final String i, final String body, final String error) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (!destroyed) wv.evaluateJavascript("window.__comp&&__comp(" + LanLink.q(i) + "," + LanLink.q(body) + "," + LanLink.q(error) + ")", null);
+                    }});
+                }
+            });
+        }
         @JavascriptInterface public void updDownload() { updater().download(); }
         @JavascriptInterface public void updInstall() { runOnUiThread(new Runnable() { public void run() { updater().install(); } }); }
         /** rate 0.5..2 (1 normal), volume 0..1 */

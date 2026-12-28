@@ -28,7 +28,7 @@ async function boot(store){
   }});
  const w=dom.window,ev=x=>w.eval(x);
  const until=async(x,ms=20000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>ms)throw new Error('timeout: '+x);await wait(20)}};
- await until("typeof HOME==='object'&&typeof openSaved==='function'&&!!s");
+ await until("typeof NAV==='object'&&typeof openSaved==='function'&&!!s");
  await wait(500);/* the menu ignores clicks in the first 400 ms (the end of a swipe) */
  const $=id=>w.document.getElementById(id);
  /* a variable of the page, by value */
@@ -47,7 +47,7 @@ async function boot(store){
 const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist');localStorage.removeItem('cos_game');setWorld('${m}');mode='${m}';vsAI=false;tc=0;newGame();histAll=false;histRender();document.getElementById('imp').value='';setMsg('')`);
 
 (async()=>{
- const a=await boot();a.ev("HOME.pick('flat');HOME.hide()");
+ const a=await boot();a.ev("NAV.hide()");
 
  /* ── text that must load ── */
  const lichess=`[Event "Rated blitz game"]
@@ -246,14 +246,14 @@ const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist
  reset(a);a.ev("openMenu('new')");a.ev("sO='h';stg()");a.$('ng').click();a.play('e2e4');a.play('e7e5');a.play('g1f3');
  a.ev("openMenu('lib')");a.load('1. c4 *');a.ev("openMenu('lib')");a.btn(a.list().findIndex(r=>!r.imp),'o').click();a.play('b8c6');
  const store=a.snapshot(),was=a.state();a.dom.window.close();
- const b=await boot(store);b.ev("HOME.pick('flat');HOME.hide()");
+ const b=await boot(store);b.ev("NAV.hide()");
  ok(b.state().sans.join()===was.sans.join()&&b.val('curArchId')===was.curArchId,'after a restart the game is still tied to its saved record');
  b.ev("openMenu('lib')");b.load('1. d4 *');
  ok(b.list().length===3&&b.list().find(r=>r.id===was.curArchId).n===4,'so setting it aside updates that record ('+b.list().map(r=>r.n)+')');
  ok(b.rows().length===3,'list after restart');
  /* a list saved by version 2.10 still opens */
  const c=await boot({cos_hist:JSON.stringify([{id:1766000000000,pgn:'[Event "Chess Variants"]\n[White "You"]\n[Black "Maia 1500"]\n[Result "1-0"]\n\n1. e4 e5 1-0',res:'1-0',txt:'Black resigns — White wins',n:2,opp:'Maia 1500',mode:'flat',you:'w'},null,{id:2}])});
- c.ev("HOME.pick('flat');HOME.hide();openMenu('lib')");ok(c.rows().length===1,'old list, broken entries skipped');
+ c.ev("NAV.hide();openMenu('lib')");ok(c.rows().length===1,'old list, broken entries skipped');
  c.btn(0,'o').click();ok(c.$('rt').textContent==='Black resigns — White wins','an old saved game opens with its own result text');
 
  ok(errs.length===0,'no errors in the page: '+[...new Set(errs)].join(' | '));

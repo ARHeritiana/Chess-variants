@@ -1,5 +1,6 @@
-/* Start screen: the player first picks Classical or Variants (and then which variant).
-   That choice is the Play tab's surface (sM); the Learn, Library and puzzle lists follow it (worldSync). */
+/* Navigation. Five tabs along the bottom (Play, Puzzles, Learn, Games, Settings) are the app's pages; the board is its
+   own full screen over them, with a back arrow. The board (Classical or a variant) is picked with the button at the top
+   of every tab: it is the Play tab's surface (sM), and the Puzzles, Learn and Games lists follow it (worldSync). */
 let lastWorld=null;
 function worldSync(){
  if(typeof sM==='undefined'||sM===lastWorld)return;lastWorld=sM;
@@ -7,57 +8,99 @@ function worldSync(){
  if(typeof histRender==='function')histRender();
  if(typeof pzSync==='function')pzSync();
 }
-const HOME=(()=>{
- const R=document.documentElement,el=document.createElement('div');
- el.id='home';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','homeT');el.hidden=true;
- document.body.appendChild(el);
- const first=t=>String(t).replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
- let t0=0,step='top';
- const card=(id,ic,title,sub)=>'<button class="hc" data-k="'+id+'">'+(ic?'<span class="hi">'+ic+'</span>':'')+'<span class="ht"><b>'+title+'</b><small>'+sub+'</small></span></button>';
- function canGo(){return typeof sans!=='undefined'&&sans.length>0&&!over}
- function render(){
-  let h='<div class="hb"><img class="hl" src="img/logo.svg" alt=""><h2 id="homeT">'+(step==='top'?'What would you like to play?':step==='var'?'Which variant?':'What would you like to do?')+'</h2><div class="hcs">';
-  if(step==='top'){
-   if(canGo())h+=card('go',sv_('<path d="M8 5l11 7-11 7z"/>'),'Continue your game',MODES[mode].name+' \u00b7 move '+(Math.floor((sans.length-1)/2)+1));
-   h+=card('flat',ICO.flat,'Classical','Standard chess, like any other chess app.');
-   h+=card('var',ICO.cyl,'Variants','The same pieces on a Cylinder or with bouncing bishops and queens.');
-  }else if(step==='var'){
-   for(const k in MODES)if(k!=='flat')h+=card(k,ICO[k],MODES[k].name,first(MODES[k].info));
-   h+='<button class="hback" data-k="back">Back</button>';
-  }else{
-   const I=n=>typeof ico==='function'?ico(n):'';
-   h+=card('play',I('play'),'Play','On the board, on two devices, or against an engine.');
-   h+=card('puzzles',I('puzzle'),'Puzzles','Tactics to solve on '+MODES[sM].name+'.');
-   h+=card('learn',I('cap'),'Learn','Lessons and endgame drills.');
-   if(sM==='flat')h+=card('games',I('chart'),'My games and stats','Import games, yours or any player\u2019s, and see where they win and lose.');
-   h+=card('lib',I('book'),'Library','Saved games and importing a game.');
-   h+=card('set',I('sliders'),'Settings','Look, sound, board and more.');
-   h+='<button class="hback" data-k="back">Back</button>';
-  }
-  el.innerHTML=h+'</div></div>';
+const NAV=(()=>{
+ const R=document.documentElement,$=i=>document.getElementById(i),page=$('page'),bar=$('tabs'),sw=$('bsw'),drawer=$('vd'),scrim=$('vsc'),list=$('vdL');
+ const TITLE={new:'Play',pz:'Puzzles',learn:'Learn',lib:'Games',set:'Settings'};
+ /* the side menu's groups, by MODES key. A key that is not in MODES is skipped, and a mode that is in no group is
+    listed under "More variants", so a new variant shows up by itself. sub: a group that folds into a sub-menu. */
+ const GROUPS=[{keys:['flat']},{title:'Shuffled start',keys:['frc']},{title:'Joined edges',keys:['cyl']},
+  {title:'Bouncing bishops and queens',keys:['bs','ba'],sub:{bs:'Off the side walls',ba:'Off all four walls'}}];
+ /* from: the tab a full screen (puzzle, lesson, review, explorer, My games) was opened from, to go back to */
+ let from=null,cur='new';
+ const on=()=>!page.hidden;
+ const sub=()=>(typeof PZ!=='undefined'&&PZ.on)||(typeof LN!=='undefined'&&LN.on)||(typeof RV!=='undefined'&&RV.on)||(typeof BX!=='undefined'&&!!BX)||(typeof MG!=='undefined'&&MG.on);
+
+ /* ───── the pages ───── */
+ function show(t){
+  if(!TITLE[t])t='new';const same=on()&&t===cur;cur=t;
+  if(typeof closeMenu==='function'&&$('menu').classList.contains('open')){const f=from;closeMenu();from=f}
+  page.hidden=false;bar.hidden=false;R.classList.add('nav');
+  if(typeof stg==='function'){stg();updVw()}
+  $('pgT').textContent=TITLE[t];tab(t);cont();chip();pop(false);
+  if(!same){page.scrollTop=0;const p=$('p_'+t);if(p)stag(p)}
+  if(typeof NA!=='undefined'&&NA)try{NA.menuState(true)}catch(e){}
  }
- function show(){step='top';render();el.hidden=false;R.classList.add('home');t0=performance.now();
-  if(typeof closeMenu==='function'&&document.getElementById('menu').classList.contains('open'))closeMenu();
-  const b=el.querySelector('.hc');if(b)b.focus({preventScroll:true})}
- function hide(){el.hidden=true;R.classList.remove('home');if(typeof tk!=='undefined')tk=Date.now()}
- function pick(k){
-  if(k==='go'){sM=mode;stg();hide();return}
-  if(k==='var'){step='var';render();t0=performance.now();return}
-  if(k==='back'){step=step==='main'&&sM!=='flat'?'var':'top';render();t0=performance.now();return}
-  if(k==='play'||k==='learn'||k==='lib'||k==='set'){hide();openMenu(k==='play'?'new':k);return}
-  if(k==='games'){hide();if(typeof MG!=='undefined')MG.show();return}
-  if(k==='puzzles'){hide();if(typeof pzAllowed==='function'&&pzAllowed()&&typeof pzOpen==='function')pzOpen(typeof pzW==='function'?pzW():undefined);else openMenu('new');return}
-  setWorld(k);step='main';render();t0=performance.now();
+ function hide(){
+  if(!on())return;pop(false);page.hidden=true;bar.hidden=true;R.classList.remove('nav');
+  if(typeof tk!=='undefined')tk=Date.now();
+  if(typeof NA!=='undefined'&&NA)try{NA.menuState(false)}catch(e){}
  }
- /* a tap only counts once the screen has settled, so the tap that opened it (or a stray second tap) picks nothing */
- el.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||performance.now()-t0<350)return;pick(b.dataset.k)});
+ /* closeMenu() means "show the board": remember which tab that was from */
+ function left(){if(on()){from=cur;hide()}}
+ /* a full screen has closed: back to the tab it came from */
+ function ret(){if(!from||on()||sub())return;const f=from;from=null;show(f)}
+
+ /* ───── the running game, at the top of Play ───── */
+ function cont(){
+  const b=$('cont');if(!b)return;
+  const any=typeof sans!=='undefined'&&sans.length>0;b.hidden=!any;if(!any)return;
+  b.innerHTML='<span><b>'+(over?'Back to the last game':'Continue your game')+'</b><small>'+MODES[mode].name+' \u00b7 move '+(Math.floor((sans.length-1)/2)+1)+'</small></span>'+(typeof ico==='function'?ico('play'):'');
+ }
+ $('cont').addEventListener('click',()=>{sM=mode;stg();from=null;hide()});
+
+ /* ───── which game: the button at the top right opens the side menu of variants from its side ───── */
+ const guest=()=>typeof LAN!=='undefined'&&LAN.role==='join'&&typeof sO!=='undefined'&&sO==='n';
+ function chip(){
+  sw.innerHTML='<span>'+MODES[sM].name+'</span><i aria-hidden="true">\u25be</i>';
+  sw.setAttribute('aria-label','Game: '+MODES[sM].name+'. Change');sw.disabled=guest();
+ }
+ const first=t=>String(t||'').replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
+ function item(k,name,sub){
+  return'<button class="vdi'+(k===sM?' on':'')+'" data-w="'+k+'" aria-pressed="'+(k===sM)+'">'+(ICO[k]||ICO.flat)+'<span><b>'+name+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+ }
+ function variants(){
+  const seen=new Set(),group=g=>{
+   const keys=g.keys.filter(k=>MODES[k]);keys.forEach(k=>seen.add(k));if(!keys.length)return'';
+   const items=keys.map(k=>item(k,g.sub?g.sub[k]:MODES[k].name,g.sub?'':k==='flat'?'Standard chess.':first(MODES[k].info))).join('');
+   if(g.sub)return'<details class="vds"'+(keys.includes(sM)?' open':'')+'><summary>'+g.title+'</summary>'+items+'</details>';
+   return(g.title?'<div class="lb">'+g.title+'</div>':'')+items;
+  };
+  let h=GROUPS.map(group).join('');
+  h+=group({title:'More variants',keys:Object.keys(MODES).filter(k=>!seen.has(k))});
+  list.innerHTML=h;
+ }
+ function pop(open){
+  drawer.hidden=scrim.hidden=!open;sw.setAttribute('aria-expanded',open);
+  if(open){variants();const b=list.querySelector('.on');if(b)b.focus({preventScroll:true})}
+ }
+ sw.addEventListener('click',()=>pop(true));
+ $('vdX').addEventListener('click',()=>pop(false));
+ scrim.addEventListener('click',()=>pop(false));
+ list.addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;setWorld(b.dataset.w);chip();cont();pop(false)});
+
+ bar.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){from=null;show(b.dataset.t)}});
+ document.querySelectorAll('[data-mg]').forEach(b=>b.addEventListener('click',()=>{if(typeof MG!=='undefined')MG.show(b.dataset.mg)}));
+ $('bk').addEventListener('click',()=>window.__back());
+
+ /* a tap on the board's own screen means the player has moved on there */
+ document.addEventListener('pointerdown',e=>{
+  if(!on()&&!sub())from=null;
+ },true);
+ /* the full screens' own buttons (a lesson's Done, a puzzle's Close) */
+ document.addEventListener('click',()=>{if(!on()&&sub())setTimeout(ret,0)},true);
+
+ /* ───── Back: close what is on top, then return to the tabs, then leave the app from Play ───── */
  const prevBack=window.__back;
- window.__back=()=>{if(!el.hidden){if(step!=='top'){pick('back');return true}if(canGo()){hide();return true}return false}return prevBack?prevBack():false};
- return{show,hide,get on(){return!el.hidden},pick};
+ window.__back=()=>{
+  if(!drawer.hidden){pop(false);return true}
+  if($('menu').classList.contains('open')){closeMenu();return true}
+  if(on()){if(sub()){hide();return true}if(cur!=='new'){show('new');return true}return false}
+  const was=sub();
+  if(prevBack&&prevBack()){if(was)setTimeout(ret,0);return true}
+  const f=from||cur;from=null;show(f);return true;
+ };
+ return{show,hide,left,ret,get on(){return on()},get tab(){return cur}};
 })();
-/* the title takes you back to the start screen */
-{const h=document.querySelector('.bar h1');if(h){h.setAttribute('role','button');h.tabIndex=0;h.title='Start screen';
- h.addEventListener('click',()=>{if(typeof BX!=='undefined'&&BX)return;HOME.show()});
- h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();HOME.show()}})}}
 worldSync();
-HOME.show();
+/* a phone that joined from its browser goes straight to the host's board */
+if(!(typeof LAN_WEB!=='undefined'&&LAN_WEB))NAV.show('new');

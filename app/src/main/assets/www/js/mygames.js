@@ -11,7 +11,7 @@ const MG=(()=>{
  document.body.appendChild(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let tab='list',shown=40,ret=false,msg='',engWas=null,last='';
+ let tab='list',shown=40,ret=false,msg='',last='';
  /* cur: a name of the player whose page is open; sub: their games or their stats; pq: the search among players */
  let cur='',sub='games',pq='',pshown=60;
  const blank=()=>({q:'',color:'',speed:'',src:'',days:0,res:'',order:'new',opening:''});
@@ -100,7 +100,7 @@ const MG=(()=>{
    card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
   if(S.analysed){
    h+=card('Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
-    'From '+S.analysed+' analysed game'+(S.analysed===1?'':'s')+'.');
+    'From '+S.analysed+' analysed game'+(S.analysed===1?'':'s')+'. Accuracy here is always the average of each move\u2019s 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100, where L is the win chance the move gave away on Lichess\u2019s curve. The accuracy selector in Game review does not change these figures.');
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=card('What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+label+'</span><b>'+x.n+'</b><small>in '+pct(100*x.games/S.analysed)+' of games</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+', move '+((e.j>>1)+1)+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
@@ -249,14 +249,14 @@ const MG=(()=>{
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
-  /* the analysis already made: the review opens at once (the engine chosen for reviews is put back afterwards) */
-  if(an&&an.pos.length===list.length+1){if(engWas==null)engWas=RV.eng;RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.eng='sf';RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
+  /* the analysis already made: a Stockfish review opens at once */
+  if(an&&an.pos.length===list.length+1){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
   openReview();ret=RV.on;
   if(ply&&RV.on){const go=()=>{if(!RV.on||curDb!==id)return;if(!RV.data)return setTimeout(go,200);rvStage('walk');viewTo(ply)};go()}
   return true;
  }
  /* the review was closed by hand: back to where the game was picked */
- function back(){if(RV.on)return;if(engWas!=null){RV.eng=engWas;engWas=null}if(ret){ret=false;show()}}
+ function back(){if(RV.on)return;if(ret){ret=false;show()}}
  document.querySelectorAll('#rvX,.rvclose').forEach(b=>b.addEventListener('click',back));
 
  /* ───── games finished or imported elsewhere in the app ───── */
