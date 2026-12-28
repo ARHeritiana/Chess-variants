@@ -245,7 +245,54 @@ function rvShow(){
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
  const W=RV.want;RV.want=null;
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
+ rvPhases();
  if(typeof pzHarvest==='function')pzHarvest();/* your mistakes and blunders become puzzles (puzzles.js) */
+}
+/* ───── by phase (phases.js): accuracy and what went wrong in the opening, middlegame and endgame ───── */
+/* which side the user played: 'w', 'b', or '' when the app cannot tell */
+function rvYou(){
+ const r=typeof curArchId!=='undefined'&&curArchId&&typeof histRead==='function'&&histRead().find(x=>x.id===curArchId);
+ return r&&r.you?r.you:vsAI||net?(hw?'w':'b'):'';
+}
+/* the findings for move j, from the lines the analysis already holds (Stockfish only: the other engines keep none) */
+function rvFindings(j){
+ const d=RV.data,P=RV.POS[j],mv=RV.MV[j],e0=rvE(j,d),e1=rvE(j+1,d);
+ if(!e0.ex||!e1.ex||!e0.ex.pv&&!e0.best)return[];
+ try{const I=rvWhyInput(P,mv,j>0?{P:RV.POS[j-1],m:RV.MV[j-1]}:null,e0,e1),Q=apply(P,mv);
+  I.bestLine=e0.ex.pv&&e0.ex.pv.length?rvUci(P,e0.ex.pv):e0.best?[e0.best]:[];
+  I.replyLine=e1.ex.pv&&e1.ex.pv.length?rvUci(Q,e1.ex.pv):e1.best?[e1.best]:[];
+  return Explain.why(I)}catch(e){console.error(e);return[]}
+}
+const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+sans[j]};
+function rvPhases(){
+ const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
+ if(mode!=='flat'||!d||!RV.MV.length)return;
+ const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,why:rvEngine()==='sf'?rvFindings:null});
+ const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?'You':'Opponent'):['White','Black'][k];
+ const op=rvOpening(RV.POS);
+ let h='<div class="lb">By phase</div>';
+ const ex=you&&Phases.extremes(R.side[you==='b'?1:0]);
+ if(ex)h+='<div class="rl ph-sum">Your best phase here was the <b>'+Phases.NAMES[ex.best].toLowerCase()+'</b>, your weakest the <b>'+Phases.NAMES[ex.worst].toLowerCase()+'</b>.</div>';
+ for(let ph=0;ph<3;ph++){
+  const n=R.side[0].ph[ph].n+R.side[1].ph[ph].n;if(!n)continue;
+  let first=-1,last=-1;for(let j=0;j<RV.MV.length;j++)if(Phases.phaseOf(j,R.div)===ph){if(first<0)first=j;last=j}
+  const num=j=>((j+startPly)>>1)+1,fig=k=>{const p=R.side[k].ph[ph];return'<span class="ph-a"><small>'+who(k)+'</small> <b>'+(p.acc==null?'\u2013':Math.round(p.acc)+'%')+'</b></span>'};
+  h+='<div class="ph"><div class="ph-h"><div><b>'+Phases.NAMES[ph]+'</b><br><span class="dim">moves '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</span></div>'+order.map(fig).join('')+'</div>';
+  if(ph===0&&op)h+='<div class="rl dim">'+op.name+'</div>';
+  for(const k of order){
+   const s=R.side[k],p=s.ph[ph];if(!p.n)continue;
+   const ev=s.ev.filter(e=>e.ph===ph);
+   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+':</b> '+(p.inacc?p.inacc+' inaccurac'+(p.inacc>1?'ies':'y')+', nothing worse.':p.n>1?'no slips.':'one good move.')+'</div>';continue}
+   h+='<div class="rl ph-l"><b>'+who(k)+':</b></div>';
+   for(const[key,label]of Phases.KINDS){
+    const L=ev.filter(e=>e.k===key);if(!L.length)continue;
+    h+='<div class="ph-ev"><span>'+label+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
+   }
+  }
+  h+='</div>';
+ }
+ box.innerHTML=h;
+ box.onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
 }
 function rvGraph(){for(const id of['rvG','rvG2'])rvGraph1($r(id))}
 function rvGraph1(cv){
