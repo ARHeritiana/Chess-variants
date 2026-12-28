@@ -51,13 +51,15 @@ let net=null;
 let PNAMES=null;
 /* the saved game (games.js) that is on the board, if it is one */
 let curArchId=null;
+/* the game of the database (gamedb.js, My games) that is on the board, if it is one */
+let curDb=null;
 /* BX: another screen that borrows the board (the opening explorer, explore.js): {board,sel,moves,pos,play,list,strip,nav,go,click,key,close,draw}; null for the game */
 let BX=null;
 let tc=0,clk=[0,0],tk=Date.now(),snaps=[],mf=false,viewI=-1,HINT=null,startFen='',startPly=0,autoQ=false,coords=true,archived=false,hintBusy=false;
 try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_crd')!=='0'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
-function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on)||(!net&&document.documentElement.classList.contains('home')))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
+function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on)||(!net&&(document.documentElement.classList.contains('home')||document.documentElement.classList.contains('mg'))))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
 function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
@@ -294,7 +296,7 @@ function newGame(f0){
  mlog=[];PNAMES=null;
  hw=side==='r'?Math.random()<.5:side==='w';
  const p0=(typeof f0==='string'&&parseFEN(f0))||parseFEN(START);
- startFen=p0.s.b.join()===parseFEN(START).s.b.join()&&p0.s.t==='w'&&p0.s.c==='KQkq'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;curArchId=null;
+ startFen=p0.s.b.join()===parseFEN(START).s.b.join()&&p0.s.t==='w'&&p0.s.c==='KQkq'?'':f0;startPly=p0.ply;viewI=-1;HINT=null;archived=false;curArchId=null;curDb=null;
  ANIM=VANIM=null;FXL=[];s=p0.s;sel=null;over=false;pend=null;hist={};last=null;sans=[];caps=[];gameH=new Map();gameH.set(hashOf(s),1);hidePromo();clk=[TCS[tc][0]*60000,TCS[tc][0]*60000];tk=Date.now();snaps=[];
  {const ie=document.getElementById('info');if(typeof rulesHTML==='function')ie.innerHTML=rulesHTML(mode);else ie.textContent=MODES[mode].info}
  for(const k in MODES){const e=document.getElementById('m_'+k);if(e)e.classList.toggle('on',k===mode)}

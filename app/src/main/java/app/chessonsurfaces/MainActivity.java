@@ -161,6 +161,33 @@ public class MainActivity extends Activity {
         return live;
     }
 
+    /* ───────── game imports (Importer, www/js/online.js) and the battery, which the background analysis watches ───────── */
+    private static final int REQ_PGN = 8;
+    private Importer importer;
+    private int pickId;
+    private synchronized Importer importer() {
+        if (importer == null) importer = new Importer(new Importer.Out() {
+            @Override public void on(String type, String json) { call("__imp", type, json); }
+        }, "ChessVariants/" + Updater.version(this) + " (Android app)");
+        return importer;
+    }
+
+    private void pickPgn(int id) {
+        pickId = id;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*"); // .pgn files have no settled type: any file can be chosen
+        try { startActivityForResult(android.content.Intent.createChooser(i, "Choose a PGN file"), REQ_PGN); }
+        catch (Exception e) { importer().failed(id, "No app on this phone can pick a file."); }
+    }
+
+    @Override protected void onActivityResult(int code, int result, android.content.Intent data) {
+        if (code != REQ_PGN) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) { importer().cancelled(pickId); return; }
+        try { importer().read(pickId, getContentResolver().openInputStream(data.getData())); }
+        catch (Exception e) { importer().failed(pickId, "That file could not be read."); }
+    }
+
     private synchronized Updater updater() {
         if (updater == null) updater = new Updater(this, new Updater.Out() {
             @Override public void on(String type, String json) { call("__upd", type, json); }
@@ -447,6 +474,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void lanSend(String line) { if (line != null && lan != null) lan.send(line); }
         @JavascriptInterface public void lanHotspot(final boolean on) {
             runOnUiThread(new Runnable() { public void run() { if (on) hotspotStart(); else hotspotStop(); } });
+        }
+        @JavascriptInterface public void netGet(int id, String url, String accept) { importer().get(id, url, accept); }
+        @JavascriptInterface public void netNext(int id) { importer().next(id); }
+        @JavascriptInterface public void netStop(int id) { importer().stop(id); }
+        @JavascriptInterface public void pickPgn(final int id) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.pickPgn(id); } });
+        }
+        /** {"level": 0-100 or -1, "charging": true|false} */
+        @JavascriptInterface public String battery() {
+            try {
+                android.content.Intent b = getApplicationContext().registerReceiver(null,
+                    new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                if (b == null) return "";
+                int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+                int plug = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+                return "{\"level\":" + (level < 0 || scale <= 0 ? -1 : level * 100 / scale) + ",\"charging\":" + (plug != 0) + "}";
+            } catch (Exception e) { return ""; }
         }
         @JavascriptInterface public String appVersion() { return Updater.version(MainActivity.this); }
         @JavascriptInterface public void updCheck() { updater().check(); }

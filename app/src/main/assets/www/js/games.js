@@ -41,6 +41,7 @@ function archiveGame(){
  curArchId=r.id;a.unshift(r);
  if(!histWrite(a))toast('Not enough room to save this game: delete some saved games.');
  histRender();
+ if(typeof MG!=='undefined')MG.played(r);
 }
 /* The game on the board, if it is not over, goes to the saved list before another one takes the board, so it is never lost.
    An imported game that was played on is added beside the import, which keeps its own moves.
@@ -61,6 +62,7 @@ function shelveGame(){
 let histAll=false;
 function histRender(){
  const all=histRead(),el=$g('hl');if(!el)return;
+ const mgo=$g('mgOpen');if(mgo)mgo.parentNode.hidden=typeof sM!=='undefined'&&sM!=='flat';
  /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
@@ -77,7 +79,7 @@ function histRender(){
    if(b.dataset.a==='o')guardGo(b,()=>openSaved(r.id));
    else if(b.dataset.a==='r')guardGo(b,()=>{if(openSaved(r.id))openReview()});
    else if(b.dataset.a==='c'){b.dataset.l='PGN';cpt(r.pgn,b)}
-   else if(b.dataset.a==='d')arm(b,'Delete?',()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender()});/* a saved game is gone for good: ask */
+   else if(b.dataset.a==='d')arm(b,'Delete?',()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
   el.appendChild(row);
  }
@@ -221,7 +223,7 @@ function addRecord(a,g){
  const P=pgnPlayers(g.tags),w=g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':g.res==='*'?'':'Draw';
  const r={id:newId(a),pgn:g.raw,res:g.res,txt:w?w+' — imported game':'',n:g.list.length,ms,
   opp:P?(P.wn||'?')+' – '+(P.bn||'?'):'Imported game',mode:g.mode,you:'',imp:1};
- a.unshift(r);return{r,dup:false};
+ a.unshift(r);if(typeof MG!=='undefined')MG.imported(g);return{r,dup:false};
 }
 /* puts a saved game on the board; g is its parsed form when already known */
 function showRecord(r,g){

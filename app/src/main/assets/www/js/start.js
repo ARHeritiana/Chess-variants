@@ -29,6 +29,7 @@ const HOME=(()=>{
    h+=card('play',I('play'),'Play','On the board, on two devices, or against an engine.');
    h+=card('puzzles',I('puzzle'),'Puzzles','Tactics to solve on '+MODES[sM].name+'.');
    h+=card('learn',I('cap'),'Learn','Lessons and endgame drills.');
+   if(sM==='flat')h+=card('games',I('chart'),'My games and stats','Import, analyse, and see where you win and lose.');
    h+=card('lib',I('book'),'Library','Saved games and importing a game.');
    h+=card('set',I('sliders'),'Settings','Look, sound, board and more.');
    h+='<button class="hback" data-k="back">Back</button>';
@@ -44,6 +45,7 @@ const HOME=(()=>{
   if(k==='var'){step='var';render();t0=performance.now();return}
   if(k==='back'){step=step==='main'&&sM!=='flat'?'var':'top';render();t0=performance.now();return}
   if(k==='play'||k==='learn'||k==='lib'||k==='set'){hide();openMenu(k==='play'?'new':k);return}
+  if(k==='games'){hide();if(typeof MG!=='undefined')MG.show();return}
   if(k==='puzzles'){hide();if(typeof pzAllowed==='function'&&pzAllowed()&&typeof pzOpen==='function')pzOpen(typeof pzW==='function'?pzW():undefined);else openMenu('new');return}
   setWorld(k);step='main';render();t0=performance.now();
  }

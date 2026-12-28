@@ -1,5 +1,6 @@
 /* Stockfish (WASM, single-thread lite) wrapper: one worker, one search at a time. Classical rules only. */
-(function(){
+/* each call gives an independent engine of its own: the game and review use SF, the background analysis another */
+function createSF(){
 const FL='abcdefgh';
 let w=null,ready=null,cur=null,chain=Promise.resolve();
 function init(){
@@ -113,5 +114,6 @@ function winPct(r){
  if(r.mate!=null)return r.mate>0?100:r.mate<0?0:50;
  return 50+50*(2/(1+Math.exp(-0.00368208*(r.cp||0)))-1);
 }
-window.SF={init,search,detail,stopDet,stop,reset,toFen,fromUci,winPct};
-})();
+return{init,search,detail,stopDet,stop,reset,toFen,fromUci,winPct};
+}
+window.SF=createSF();
