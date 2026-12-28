@@ -289,7 +289,7 @@ function rvShow(){
  $r('rvAcc').innerHTML=card(tr('White'),d.acc[0])+card(tr('Black'),d.acc[1]);
  rvAccSay();
  const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
- $r('rvS').innerHTML='<span></span><b>White</b><b>Black</b>'+(RV.top&&d.tg?trow('brilliant')+trow('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
+ $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(RV.top&&d.tg?trow('brilliant')+trow('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   (d.tcnt[0].forced+d.tcnt[1].forced?trow('forced'):'');
  const km=[];d.cls.forEach((c,j)=>{if(c>=4)km.push(j)});
  $r('rvK').innerHTML=km.length?'<div class="lb">'+tr('Key moments')+'</div>'+km.slice(0,16).map(j=>{const pl=j+startPly;
@@ -705,9 +705,9 @@ function rvAdvHTML(r,P,ply){
  h+='<details class="adt"'+(RV.advMore?' open':'')+'><summary>'+tr('Engine details')+'</summary>';
  if(r){
   const u=r.rows.find(x=>x.b===r.used);
-  h+='<div class="ast"><span><small>'+tr('Depth')+'</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>'+tr('Nodes')+'</small>'+rvN(top.nodes)+'</span><span><small>'+tr('Speed')+'</small>'+rvN(top.nps)+'/s</span><span><small>Hash</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
+  h+='<div class="ast"><span><small>'+tr('Depth')+'</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>'+tr('Nodes')+'</small>'+rvN(top.nodes)+'</span><span><small>'+tr('Speed')+'</small>'+rvN(top.nps)+'/s</span><span><small>'+tr('Hash')+'</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
   if(u){
-   h+='<table><tr><th>Bucket</th><th>Material</th><th>Positional</th><th>Total</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
+   h+='<table><tr><th>'+tr('Bucket')+'</th><th>'+tr('Material')+'</th><th>'+tr('Positional')+'</th><th>'+tr('Total')+'</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
    h+='<p>'+tr('The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.')+(r.fin!=null?tr(' Network ')+(r.nnue!=null?rvF(r.nnue):'\u2013')+tr(', final ')+rvF(r.fin)+'.':'')+tr(' Stockfish does not report king safety, mobility or pawn structure.')+'</p>';
   }else h+='<p>'+tr('No material or positional figures here: the side to move is in check.')+'</p>';
  }

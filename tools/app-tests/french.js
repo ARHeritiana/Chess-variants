@@ -71,4 +71,17 @@ ok('better move',E('Explain.better')(4,0,'Cf3')==='Il fallait jouer Cf3.');
   ok('says '+m,say(m)===w,say(m));
 }
 
+/* every literal handed to tr() or I18N.tn() in the app has a French entry */
+{
+ const c=vm.createContext({});const D={};c.I18N={add:o=>Object.assign(D,o)};
+ for(const f of['fr-ui.js','fr-lessons.js','fr-openings.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ const S="'((?:[^'\\\\\\n]|\\\\.)*)'",missing=[];
+ for(const f of fs.readdirSync(W).filter(f=>f.endsWith('.js')&&!f.startsWith('fr-'))){
+  const src=fs.readFileSync(W+f,'utf8');
+  for(const re of[new RegExp('(?<![A-Za-z0-9_$.])(?:I18N\\.)?tr\\('+S,'g'),new RegExp('I18N\\.tn\\([^\']*?,'+S+','+S,'g')])
+   for(const m of src.matchAll(re))for(const g of m.slice(1)){const k=vm.runInNewContext("'"+g+"'");if(D[k]===undefined)missing.push(f+': '+k)}
+ }
+ ok('every translated sentence has French',!missing.length,missing);
+}
+
 console.log(bad?bad+' of '+n+' checks FAILED':n+' checks passed');process.exit(bad?1:0);
