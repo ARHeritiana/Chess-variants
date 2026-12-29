@@ -47,6 +47,8 @@ html[data-btn] .vdi.on,.vdi.on{--bcl:var(--fg);color:var(--fg);background:color-
 #p_new #lb_m,#p_new #wd,#p_new #tm,#p_new #vbox>.lb{display:none!important}
 #p_new #sinfo{margin:8px 0 4px}
 #p_new .go{bottom:8px;min-height:54px}
+/* two buttons under a box share its width */
+#impGo,#impPaste{flex:1}
 .cont{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;margin:4px 0 8px;padding:10px 16px;text-align:left;
   border-radius:var(--r);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cont span{display:flex;flex-direction:column;gap:2px}.cont b{font-size:17px}.cont small{color:var(--muted);font-size:13px}

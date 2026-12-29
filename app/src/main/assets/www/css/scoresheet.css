@@ -133,7 +133,6 @@ html[data-theme=scoresheet] .mgt>b,html[data-theme=scoresheet] .mgrt>b{font-fami
 
 /* browsing a long list: jump buttons, the drag handle and the folds */
 html[data-theme=scoresheet] #mg .mgnav :is(button,select){border-radius:0}
-html[data-theme=scoresheet] #mgSc .mgth{border:1.4px solid var(--fg);border-radius:2px;color:var(--fg)}
 html[data-theme=scoresheet] #mgSc .mgbub{border-radius:2px;font-family:var(--fd)}
 html[data-theme=scoresheet] :is(.mgfold,details.dd.grp){border-radius:2px}
 html[data-theme=scoresheet] details.dd.grp>summary small{font-family:var(--fd);font-style:italic;font-size:15px}

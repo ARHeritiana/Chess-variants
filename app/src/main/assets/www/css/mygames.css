@@ -1,7 +1,7 @@
 /* My games (js/mygames.js): a full screen over the board */
 #mg[hidden]{display:none!important}
 html.mg{overflow:hidden}
-#mg{position:fixed;inset:0;z-index:55;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--fg);padding:10px max(12px,calc((100vw - 620px)/2)) 24px;box-sizing:border-box}
+#mg{position:fixed;inset:0;z-index:55;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--fg);padding:10px max(14px,calc((100vw - 620px)/2)) 24px;box-sizing:border-box}
 #mg *{box-sizing:border-box}
 #mg{overflow-anchor:none}/* lists keep their own place when games are added above */
 #mgL [hidden]{display:none!important}
@@ -14,6 +14,10 @@ html.mg{overflow:hidden}
 #mg .row{display:flex;gap:8px;justify-content:flex-start;margin:0}
 #mg .row select{flex:1;margin:0}
 #mg .row button{min-height:44px;padding:8px 16px}
+/* one right edge: buttons in a row share its whole width, two of them in equal halves */
+#mg .row>button,#mg .row>select{flex:1 1 40%;min-width:0}
+/* "Show more" and its like sit at the end of their list and never ride over its rows */
+#mg .go{position:static}
 .mgf{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .mgs{font-size:14px;line-height:1.4;margin:0 0 8px;color:var(--muted)}.mgs:empty{display:none}
 .mgs .rvb{margin:0 0 6px}
@@ -75,6 +79,13 @@ html.mg{overflow:hidden}
 #mg .mgopp>button:not(.mgp){flex:none;min-height:40px}
 #mg .mgask .row,#mg .mgwho .row{flex-wrap:wrap}
 .mgfold{padding-top:0;padding-bottom:0}
+/* folding sections and "new games" are rows between thin lines, not boxes of their own */
+#mg .mgfold{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;margin:0;padding-left:0;padding-right:0}
+#mg :not(.mgfold):not(.mgnew)+.mgfold{border-top:1px solid var(--line)}
+#mg .mgfold+:not(.mgfold){margin-top:10px}
+#mg .mgnew{flex-direction:column;gap:0;margin:0;border-top:1px solid var(--line)}
+#mg .mgnew>button{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;color:inherit;font-weight:600}
+#mg .mgnew>button::after{content:'';flex:none;width:8px;height:8px;margin:0 3px 0 auto;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg)}
 .mgfold>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none;font-weight:600}
 .mgfold>summary::-webkit-details-marker{display:none}
 .mgfold>summary>span{flex:1;min-width:0}
@@ -87,9 +98,10 @@ html.mg{overflow:hidden}
 #mg .mgstick>.mgnav+*{margin-top:6px}
 #mg .mgnav button{flex:none;min-height:44px;padding:6px 10px}
 #mg .mgnav select{flex:1;min-width:0;margin:0}
-#mg.hasSc{padding-right:44px}
-#mgSc{position:fixed;right:2px;top:22vh;bottom:8vh;width:40px;z-index:3;touch-action:none;user-select:none;-webkit-user-select:none}
+/* the handle floats over the screen's margin and takes no room from the page: only the handle itself takes a finger */
+#mgSc{position:fixed;right:0;top:22vh;bottom:8vh;width:30px;z-index:3;pointer-events:none;user-select:none;-webkit-user-select:none}
 #mgSc[hidden]{display:none}
-#mgSc .mgth{position:absolute;right:0;top:0;width:36px;height:52px;display:flex;align-items:center;justify-content:center;background:var(--card);border:2px solid var(--accent);border-radius:10px;color:var(--accent);font-size:20px;font-weight:700}
-#mgSc .mgbub{position:absolute;right:46px;top:0;min-height:52px;display:flex;align-items:center;white-space:nowrap;background:var(--fg);color:var(--bg);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:600;pointer-events:none}
+#mgSc .mgth{position:absolute;right:0;top:0;width:30px;height:56px;pointer-events:auto;touch-action:none}
+#mgSc .mgth::before{content:'';position:absolute;right:2px;top:2px;bottom:2px;width:9px;border-radius:99px;background:var(--fg);opacity:.55}
+#mgSc .mgbub{position:absolute;right:34px;top:0;min-height:52px;display:flex;align-items:center;white-space:nowrap;background:var(--fg);color:var(--bg);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:600;pointer-events:none}
 #mgSc .mgbub[hidden]{display:none}
