@@ -1,14 +1,16 @@
-/* Automatic analysis: every game in the database is analysed, newest first, by a second Stockfish of its own, while the app
-   is open. It stops when the app is put away, while the computer opponent is thinking, while a review is being worked out
-   and when the battery is low, and takes up where it was the next time. Games that Lichess had already analysed need no
-   engine. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
+/* Analysis of My games: the games asked for, and only those, are analysed by a second Stockfish of its own while the app is
+   open. Each request (a player, chosen games) can be stopped by itself; what is finished stays. It waits while the app is
+   put away, while the computer opponent is thinking, while a review is being worked out and when the battery is low.
+   Requests are not kept when the app closes. Games that Lichess had already analysed need no engine and are taken as they
+   come. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
 const AN=(()=>{
  const SET_KEY='cos_an',VER=1;
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
- let first=new Set();
- function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SET_KEY)||'{}')}catch(e){}return{on:s.on!==false,q:s.q==='better'?'better':'quick',charging:!!s.charging}}
+ /* the requests, the latest first: {key, info, ids: Set of game ids} */
+ let jobs=[];
+ function settings(){let s={};try{s=JSON.parse(localStorage.getItem(SET_KEY)||'{}')}catch(e){}return{q:s.q==='better'?'better':'quick',charging:!!s.charging}}
  function set(o){try{localStorage.setItem(SET_KEY,JSON.stringify({...settings(),...o}))}catch(e){}dead=false;tell();kick()}
  const tell=()=>{for(const f of subs)try{f()}catch(e){console.error(e)}};
  const flat=f=>{const m=mode;mode='flat';try{return f()}finally{mode=m}};
@@ -21,7 +23,6 @@ const AN=(()=>{
  }
  function blocked(){
   const s=settings();
-  if(!s.on)return'off';
   if(document.visibilityState==='hidden')return'away';
   if(typeof busy!=='undefined'&&busy||typeof net!=='undefined'&&net||typeof RV!=='undefined'&&RV.on&&!RV.data)return'playing';
   const b=battery();
@@ -31,13 +32,41 @@ const AN=(()=>{
  }
  /* a game waits until it has a summary; one that failed twice is left alone */
  const wants=g=>(g.fail||0)<2&&g.n>0&&(!g.st||g.st.v!==VER);
- const queue=()=>GDB.all().filter(wants).sort((a,b)=>(first.has(b.id)-first.has(a.id))||(!!b.you-!!a.you)||b.date-a.date);
- /* the games of the player on screen are analysed before the others */
- function focus(ids){first=new Set(ids||[]);kick()}
- /* of: some of the games, or nothing for all of them */
+ const byId=()=>new Map(GDB.all().map(g=>[g.id,g]));
+ const queued=id=>jobs.some(j=>j.ids.has(id));
+ function queue(){
+  const G=byId(),out=[],seen=new Set();
+  for(const j of jobs)for(const g of[...j.ids].map(id=>G.get(id)).filter(g=>g&&wants(g)).sort((a,b)=>b.date-a.date))if(!seen.has(g.id)){seen.add(g.id);out.push(g)}
+  return out;
+ }
+ /* what to do next: a game Lichess analysed costs nothing; after those, only what was asked for */
+ const next=()=>GDB.all().find(g=>g.lev&&wants(g))||queue().find(g=>!dead||g.lev);
+ /* the games of those given that would need the engine -> a rough number of seconds */
+ function estimate(games){
+  const each=speed||(settings().q==='quick'?200:600);
+  return Math.round(each*games.reduce((n,g)=>n+(wants(g)&&!g.lev?g.n+1:0),0)/1000);
+ }
+ /* asks for these games; info is kept with the request for the screen */
+ function request(key,info,ids){
+  const G=byId(),old=jobs.find(j=>j.key===key),set=new Set(old?old.ids:[]);
+  for(const id of ids){const g=G.get(id);if(g&&wants(g))set.add(id)}
+  if(!set.size)return;
+  jobs=jobs.filter(j=>j!==old);jobs.unshift({key,info,ids:set});dead=false;why='';tell();kick();
+ }
+ function stop(key){jobs=jobs.filter(j=>j.key!==key);if(!jobs.length)why='';tell()}
+ /* the requests with work left: {key, info, total, done, left, secs, why, active} */
+ function list(){
+  const G=byId();
+  jobs=jobs.filter(j=>[...j.ids].some(id=>{const g=G.get(id);return g&&wants(g)}));
+  return jobs.map((j,i)=>{
+   const games=[...j.ids].map(id=>G.get(id)).filter(g=>g&&(g.fail||0)<2),left=games.filter(wants);
+   return{key:j.key,info:j.info,total:games.length,done:games.length-left.length,left:left.length,active:i===0,why:i===0?why:'',secs:speed?estimate(left):0};
+  });
+ }
+ /* of: some of the games, or nothing for all of them: how many have their summary */
  function progress(of){
-  const all=of||GDB.all(),todo=all.filter(wants),left=todo.length,total=all.filter(g=>(g.fail||0)<2&&g.n>0).length;
-  return{total,done:total-left,left,running:!!current,why:left?why:'',secs:speed&&left?Math.round(speed*todo.reduce((n,g)=>n+(g.lev?0:g.n+1),0)/1000):0};
+  const all=of||GDB.all(),left=all.filter(wants).length,total=all.filter(g=>(g.fail||0)<2&&g.n>0).length;
+  return{total,done:total-left,left,running:!!current,why:jobs.length?why:''};
  }
 
  /* ───── positions and evaluations ───── */
@@ -116,16 +145,20 @@ const AN=(()=>{
   if(key){if(cache.size>30000)cache.clear();cache.set(key,x)}
   return x;
  }
- /* one game; false when it had to stop half way (the positions done so far are kept in current) */
+ /* one game; false when it had to stop half way, 'dropped' when nobody wants it any more (the positions done so far are
+    kept in current in both cases) */
  async function one(g){
   const{P,MV}=positions(g),q=settings().q;
   if(!current||current.id!==g.id||current.q!==q)current={id:g.id,q,pos:[]};
   let pos=g.lev&&fromLichess(g,P);
   if(!pos){
+   /* a Lichess analysis with gaps waits to be asked for like any other game */
+   if(!queued(g.id)){if(g.lev){g.lev=null;await GDB.save(g,true)}return true}
    if(dead)throw Object.assign(new Error('no engine'),{engine:true});
    if(!eng)try{const e=createSF();await e.init();eng=e}catch(x){throw Object.assign(new Error('Stockfish did not start: '+(x&&x.message)),{engine:true})}
    const t0=Date.now(),from=current.pos.length,first=g.fen0?+(g.fen0.split(' ')[5]||1)*2-2+(P[0].t==='b'?1:0):0;
    for(let i=current.pos.length;i<P.length;i++){
+    if(!queued(g.id))return'dropped';
     if(blocked()){why=blocked();return false}
     const t=terminal(P[i]);current.pos.push(t?[t]:await evaluate(P[i],first+i,q));
    }
@@ -145,9 +178,9 @@ const AN=(()=>{
    for(;;){
     why=blocked();if(why)break;
     /* without an engine only the games Lichess analysed can go on */
-    const g=queue().find(g=>!dead||g.lev);if(!g){if(dead&&queue().length)why='engine';break}
+    const g=next();if(!g){if(dead&&queue().length)why='engine';break}
     tell();
-    try{if(!await one(g))break;current=null}
+    try{const r=await one(g);if(r===false)break;if(r!=='dropped')current=null}
     catch(e){
      console.warn('analysis of game '+g.id+': '+(e&&e.message||e));current=null;eng=null;
      if(e&&e.engine){dead=true;if(g.lev){g.lev=null;await GDB.save(g,true)}}
@@ -177,8 +210,8 @@ const AN=(()=>{
  function start(){
   GDB.onChange(()=>kick());
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){batAt=0;kick()}});
-  setInterval(()=>{if(!running&&queue().some(g=>!dead||g.lev))kick()},5000);/* it waited: see whether the reason has gone */
+  setInterval(()=>{if(!running&&next())kick()},5000);/* it waited: see whether the reason has gone */
   setTimeout(kick,1500);
  }
- return{start,kick,focus,settings,set,progress,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,extend,blocked,VER};
+ return{start,kick,request,stop,list,queued,wants,estimate,settings,set,progress,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,extend,blocked,VER};
 })();
