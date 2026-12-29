@@ -13,7 +13,7 @@ const COMPONENTS=[
  {id:'sherpa',name:'sherpa-onnx',use:'the live voice’s word lists',kind:'release',repo:'k2-fsa/sherpa-onnx',have:'2026-12-28'},
  {id:'onnxruntime',name:'ONNX Runtime',use:'the live voice',kind:'maven',group:'com/microsoft/onnxruntime/onnxruntime-android',have:'1.32.0'},
  {id:'openings',name:'Lichess opening names',use:'opening names and explorer',kind:'sha',repo:'lichess-org/chess-openings',have:'48a8c0e'},
- {id:'lichess-db',name:'Lichess game database',use:'opening setups, puzzles, lessons',kind:'month',have:'2026-11'},
+ {id:'lichess-db',name:'Lichess game database',use:'opening setups, puzzles, lessons, bot strengths',kind:'month',have:'2026-11'},
  {id:'accuracy',name:'Lichess accuracy formula',use:'review accuracy',kind:'commit',repo:'lichess-org/lila',path:'modules/analyse/src/main/AccuracyPercent.scala',have:'2026-12-28'},
  {id:'advice',name:'Lichess move-label rule',use:'review labels',kind:'commit',repo:'lichess-org/lila',path:'modules/tree/src/main/Advice.scala',have:'2026-12-28'},
  {id:'phases',name:'Lichess game-phase rule',use:'review by phase',kind:'commit',repo:'lichess-org/scalachess',path:'core/src/main/scala/Divider.scala',have:'2026-12-28'},

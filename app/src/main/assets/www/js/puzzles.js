@@ -5,7 +5,8 @@
    Loaded after app.js, games.js and review.js and shares their globals. */
 const PZ={on:false,set:'flat',cur:null,P:[],M:[],i:0,k:0,sel:null,anim:null,side:'w',flip:false,busy:false,hint:0,failed:false,done:false,
  rated:false,arrow:null,mark:null,bad:null,sets:false,list:null,tok:0,lm:null,msg:'',solving:false};
-const PZSETS=[['flat',tr('Classical')],['frc',tr('Fischer random')],['cyl',tr('Cylinder')],['bs',tr('Bounce · sides')],['ba',tr('Bounce · all')],['mine',tr('My mistakes')]];
+const PZSETS=[['flat',tr('Classical')],['frc',tr('Fischer random')],['cyl',tr('Cylinder')],['bs',tr('Bounce · sides')],['ba',tr('Bounce · all')],['you',tr('For you')],['mine',tr('My mistakes')]];
+const PZTHEME={hangingPiece:tr('Loose pieces'),fork:tr('Forks'),pin:tr('Pins'),skewer:tr('Skewers'),discoveredAttack:tr('Discovered attacks'),deflection:tr('Deflection'),trappedPiece:tr('Trapped pieces'),backRankMate:tr('Back-rank mates'),mateIn1:tr('Mate in one'),mateIn2:tr('Mate in two'),defensiveMove:tr('Defence'),endgame:tr('Endgames'),promotion:tr('Promotion')};
 const PZK='cos_pz',PZMK='cos_pzmine',PZMAX=200,DAY=864e5;
 const $p=id=>document.getElementById(id);
 let PZST={r:{},n:{},done:{},ok:{},set:'flat'};
@@ -37,6 +38,24 @@ function pzData(){
   e.onerror=()=>{pzLoading=null;rej(new Error('load failed'))};document.head.appendChild(e)});
  return pzLoading;
 }
+/* "For you": themed puzzles (puzzles-themes.js), loaded on first use like the rest */
+let PZT=null,pzTLoading=null;
+function pzThemes(){
+ if(PZT)return Promise.resolve(PZT);
+ if(!pzTLoading)pzTLoading=new Promise((res,rej)=>{
+  const ok=()=>{PZT=pzPrep(Object.fromEntries(Object.keys(PUZ_THEMES).map(k=>[k,PUZ_THEMES[k]])));for(const k in PZT)for(const p of PZT[k]){p.theme=k;p.m='flat'}res(PZT)};
+  if(typeof PUZ_THEMES!=='undefined')return ok();
+  const e=document.createElement('script');e.src='js/puzzles-themes.js';e.onload=ok;e.onerror=()=>{pzTLoading=null;rej(new Error('load failed'))};document.head.appendChild(e)});
+ return pzTLoading;
+}
+function pzNextYou(){
+ const S=typeof Bots!=='undefined'?Bots.study():null,W=BotStudy.puzzleWeights(S&&S.n>=BotStudy.MIN?S.profile:{kinds:{},phase:null});
+ const done=new Set(PZST.done.flat||[]),r=pzRating('flat');
+ for(const k in W)if(!PZT[k]||!PZT[k].some(p=>!done.has(p.id)))delete W[k];
+ if(!Object.keys(W).length){const all=new Set(Object.values(PZT).flat().map(p=>p.id));PZST.done.flat=[...done].filter(id=>!all.has(id));pzSave();return pzNextYou()}
+ const free=PZT[BotStudy.pick(W)].filter(p=>!done.has(p.id)),c=free.sort((a,b)=>Math.abs(a.rating-r)-Math.abs(b.rating-r)).slice(0,6);
+ pzLoad(c[Math.random()*c.length|0],S&&S.profile.analysed>=5?'':tr('Analyse a few of your games in My games, and these will follow your mistakes.'));
+}
 function pzPrep(D){const o={};for(const k in D)o[k]=D[k].map(a=>({id:pzHash(a[0]+a[1]),m:k,fen:a[0],sol:a[1].split(' '),rating:a[2],goal:a[3]||''}));return o}
 
 /* ───────── opening and closing ───────── */
@@ -46,20 +65,21 @@ function pzSync(){
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
   /* there is no puzzle set for Fischer random: only the player's own mistakes */
  const none=pzW()==='frc';b.disabled=none||!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
+ const y=$p('pzYouGo');if(y){y.hidden=pzW()!=='flat';y.disabled=!pzAllowed();y.innerHTML='<span>'+tr('For you')+'</span><b class="sw">'+tr('From your games')+'</b>'}
  b.innerHTML='<span>'+tr('Puzzles')+'</span><b class="sw">'+(none?tr('None for this board'):pzRating(pzW()))+'</b>';
  $p('pzMineGo').innerHTML='<span>'+tr('My mistakes')+'</span><b class="sw'+(due?' on':'')+'">'+(due?tr('{n} due',{n:due}):a.length?tr('{n} saved',{n:a.length}):tr('None yet'))+'</b>';
  $p('pzWhy').textContent=pzAllowed()?'':tr('Puzzles open between moves: finish the computer’s turn or the game on another device first.');
 }
 async function pzOpen(set){
  if(!pzAllowed())return;
- if(set)PZST.set=set;if(PZST.set!=='mine')PZST.set=pzW();pzSave();
+ if(set)PZST.set=set;if(PZST.set!=='mine'&&!(PZST.set==='you'&&pzW()==='flat'))PZST.set=pzW();pzSave();
  closeMenu();if(pend)cancelPromo();
  if(typeof lnClose==='function')try{lnClose()}catch(e){}/* a lesson or drill in progress (learn.js) makes way */
  if(BX&&BX.close)BX.close();/* and so does the opening explorer (explore.js) or the repertoire */
  PZ.on=true;PZ.sets=false;PZ.flip=false;sel=null;HINT=null;
  document.body.classList.add('pzm');$p('pz').hidden=false;
  pzCard('<div class="pzh"><b>'+tr('Loading puzzles…')+'</b></div>');pzBtns();
- try{await pzData()}catch(e){if(PZ.on){pzCard('<div class="pzh"><b>'+tr('The puzzles could not be loaded.')+'</b><span class="dim">'+tr('Close and try again.')+'</span></div>')}return}
+ try{await pzData();if(PZST.set==='you'){await pzThemes();if(typeof GDB!=='undefined')await GDB.ready()}}catch(e){if(PZ.on){pzCard('<div class="pzh"><b>'+tr('The puzzles could not be loaded.')+'</b><span class="dim">'+tr('Close and try again.')+'</span></div>')}return}
  if(PZ.on)pzNext();
 }
 /* a set of positions handed over by another screen (the opening pages), solved in order and not counted in the rating;
@@ -89,6 +109,7 @@ function pzNext(){
  PZ.sets=false;
  if(PZ.list){const L=PZ.list,n=L.items.length;L.i=PZ.cur&&L.items.includes(PZ.cur)?(L.items.indexOf(PZ.cur)+1)%n:0;pzLoad(L.items[L.i],'');return}
  if(PZST.set==='mine')return pzNextMine();
+ if(PZST.set==='you'){pzThemes().then(()=>{if(PZ.on&&PZST.set==='you')pzNextYou()});return}
  const L=PZD[PZST.set]||[];
  if(!L.length){pzCard('<div class="pzh"><b>'+tr('No puzzles for this surface yet.')+'</b></div>');pzBtns();return}
  const done=new Set(PZST.done[PZST.set]||[]);let free=L.filter(p=>!done.has(p.id)),note='';
@@ -232,7 +253,7 @@ function pzGoal(){
 }
 function pzPrompt(kind,d){
  const p=PZ.cur;if(!p)return;
- const who=PZ.side==='w'?tr('White'):tr('Black'),set=PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=tr(MODES[p.m].name);
+ const who=PZ.side==='w'?tr('White'):tr('Black'),set=p.theme?tr('For you')+': '+PZTHEME[p.theme]:PZSETS.find(z=>z[0]===(p.mine?'mine':p.m))[1],sur=tr(MODES[p.m].name);
  const rt=p.free?'<span class="pzr"><small>Position</small>'+tr('{i} of {n}',{i:PZ.list.i+1,n:PZ.list.items.length})+'</span>'
   :p.mine?'<span class="pzr"><small>'+(p.mine.t?tr('Seen {n}×',{n:p.mine.t}):tr('New'))+'</small>'+sur+'</span>'
   :'<span class="pzr"><small>'+tr('Your rating')+'</small>'+pzRating(p.m)+(PZ.rated&&PZ.delta!=null?'<i class="'+(PZ.delta>=0?'up':'dn')+'">'+(PZ.delta>=0?'+':'−')+Math.abs(PZ.delta)+'</i>':'')+'</span>';
@@ -263,15 +284,15 @@ function pzBtns(early){
 }
 function pzList(){
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
- $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()&&k!=='frc'||k==='mine').map(([k,n])=>{
-  const c=k==='mine'?(due?tr('{n} due',{n:due})+' · ':'')+tr('{n} saved',{n:a.length}):tr('{n} puzzles · rating {r}',{n:PZD&&PZD[k]?PZD[k].length:0,r:pzRating(k)});
+ $p('pzL').innerHTML=PZSETS.filter(([k])=>k===pzW()&&k!=='frc'||k==='mine'||k==='you'&&pzW()==='flat').map(([k,n])=>{
+  const c=k==='you'?tr('Themes picked from your mistakes'):k==='mine'?(due?tr('{n} due',{n:due})+' · ':'')+tr('{n} saved',{n:a.length}):tr('{n} puzzles · rating {r}',{n:PZD&&PZD[k]?PZD[k].length:0,r:pzRating(k)});
   return '<button class="pzo'+(k===PZST.set?' on':'')+'" data-k="'+k+'"><b>'+n+'</b><small>'+c+'</small></button>'}).join('');
 }
 $p('pzL').onclick=e=>{const b=e.target.closest('.pzo');if(!b)return;PZST.set=b.dataset.k;pzSave();PZ.sets=false;pzNext()};
 $p('pzSet').onclick=()=>{if(PZ.list){pzQuit();return}PZ.sets=!PZ.sets;pzBtns();if(!PZ.sets){if(PZ.cur)pzPrompt();}};
 $p('pzHint').onclick=pzHintBtn;$p('pzRetry').onclick=pzRetry;$p('pzSol').onclick=pzShow;
 $p('pzFlip').onclick=()=>{PZ.flip=!PZ.flip;draw()};$p('pzX').onclick=pzQuit;
-$p('pzOpen').onclick=()=>pzOpen(pzW());$p('pzMineGo').onclick=()=>pzOpen('mine');
+$p('pzOpen').onclick=()=>pzOpen(pzW());$p('pzYouGo').onclick=()=>pzOpen('you');$p('pzMineGo').onclick=()=>pzOpen('mine');
 
 /* ───────── the board ───────── */
 function pzBoard(){
