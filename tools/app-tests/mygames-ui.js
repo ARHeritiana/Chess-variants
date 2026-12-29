@@ -99,7 +99,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  click('#mg [data-split="bob"]');await wait(100);
  ok(w.document.querySelectorAll('#mg .mgrow').length===1,'and separated');
  ev('window.__back()');
- ok(ev('MG.on')&&$('#mg .mgpn').textContent==='alice','back goes to the player whose opponent this was',text().slice(0,200));
+ ok(ev('MG.on')&&$('#mg .mgpn').textContent==='alice (you)','back goes to the player whose opponent this was',text().slice(0,200));
  ev('window.__back()');
  ok(ev('MG.on')&&!!$('#mgPQ'),'then to the player list');
  click('#mgTabs [data-t="imp"]');
