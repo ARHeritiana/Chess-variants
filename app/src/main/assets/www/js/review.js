@@ -39,8 +39,9 @@ function rvWin(r){
 }
 /* a stored or cached analysis can be shown again as it is, unless the method needs odds that were not kept with it */
 const rvUsable=(d,eg)=>!(eg==='sf'&&RV.win==='wdl'&&d.ex.some(x=>x&&!x.term&&x.mate==null&&!x.sw));
-/* the great and brilliant labels depend on the two methods they were worked out with */
-const rvTagKey=()=>RV.win+'|'+RV.lab,rvTagsStale=d=>!d.tg||(d.tgw||'li|std')!==rvTagKey();
+/* the great and brilliant labels depend on the two methods they were worked out with, and on the rules in marks.js (the number
+   in front: raise it when they change, so that stored games are looked at again) */
+const rvTagKey=()=>'2|'+RV.win+'|'+RV.lab,rvTagsStale=d=>!d.tg||d.tgw!==rvTagKey();
 /* Maia has no search, so its value head misses tactics: add an exact mate-in-1 check */
 function mate1(P,L){for(const m of L){const Q=apply(P,m);if(!legal(Q).length&&check(Q,Q.t==='w'))return true}return false}
 
@@ -144,7 +145,7 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
    const r=await Eng.searchAsync(mode,X,{ms:[60,120,300][RV.q],noise:L.length===1?1e-6:0});
    return 100-rvWin({cp:r.cp,mate:rvMateIn(r.cp)});
   };
-  return Marks.of(P,mv,async()=>{
+  return Marks.of(P,mv,w?e1.ev:100-e1.ev,async()=>{
    const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>captured(P,m)?0:1;
    for(const m of others(mv).sort((a,b)=>taking(a)-taking(b)))if(await value(m)>floor)return false;
    return true;
@@ -158,7 +159,7 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
   if(!r.best||r.best==='(none)'||!sameMv(SF.fromUci(r.best),mv))return null;
   top=rvWin(r);
  }
- return Marks.of(P,mv,async()=>{
+ return Marks.of(P,mv,eg==='mj'?top:w?e1.ev:100-e1.ev,async()=>{
   const r=await SF.search(fen,{...opt,searchmoves:others(mv).map(uci)});
   return(r.cp!=null||r.mate!=null)&&rvWin(r)<=top-Marks.GAP;
  });
@@ -467,7 +468,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  const lossT=!t&&g.l>=1?' <span class="dim">'+tr('(−{p}% win chance)',{p:g.l.toFixed(0)})+'</span>':'';
  const why=rvWhy(P,mv,prev,e0,e1,c,rvRepaint),said=(side)=>why&&why.some(f=>f.kind==='mate'&&f.side===side);
  /* the comment: the verdict (or what makes a forced, great or brilliant move), what was wrong, and from an inaccuracy on the move to play instead. The ply picks the wording */
- const special={forced:tr('The only legal move.'),great:tr('A great move: no other was nearly as good.'),brilliant:tr('A brilliant move: the best one, and it sacrifices a piece.')}[t];
+ const special={forced:tr('The only legal move.'),great:tr('A great move: no other was nearly as good.'),brilliant:tr('A brilliant move: it sacrifices a piece, and no other move was nearly as good.')}[t];
  const v=pl,pend_=why===undefined,reasons=(why||[]).map(f=>Explain.text(f,null,null,false,{v,who:rvWho(P)})),wv=rvWhyVoice(why,P,v);
  /* a named mate or sacrifice (explain.js). Maia's likely move is not a better one, so it is not spoken of as one */
  const names=(S)=>{try{return Explain.names({P,m:mv,c:t==='forced'?0:g.c,best:eg==='mj'?null:bm,reply:eg==='mj'?null:e1.best,S})}catch(e){console.error(e);return[]}},

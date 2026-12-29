@@ -39,6 +39,8 @@ ok('a queen left to be taken counts',sac('flat','4k3/8/5n2/8/8/8/3Q4/4K3 w - - 0
 ok('not: a simple recapture',!sac('flat','4k3/2p5/3N4/8/8/8/3R4/4K3 b - - 0 1','c7d6'));
 ok('not: an even trade, piece for piece',!sac('flat','4k3/2p5/3n4/8/4N3/8/8/4K3 w - - 0 1','e4d6'));
 ok('not: taking a free piece',!sac('flat','4k3/8/3b4/8/8/8/3R4/4K3 w - - 0 1','d2d6'));
+ok('not: a knight taken back at once by a piece of the same worth, a pawn down',!sac('flat','r6k/1pp3pp/1pnp2n1/5r2/1PB2P1q/P3PQ1P/1BP5/R4RK1 b - - 2 1','c6e5'));
+ok('a queen given when every other move gets mated (Anderssen, Evergreen game)',sac('flat','1r2k1r1/pbppnp1p/1b3P2/8/Q7/B1PB1q2/P4PPP/3R2K1 w - - 0 21','a4d7'));
 ok('not: a pawn offered (the Queen’s Gambit)',!sac('flat','rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2','c2c4'));
 ok('not: a move that loses nothing',!sac('flat','rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1','g1f3'));
 /* the queen on a1 is trapped: every move loses it, so nothing is given up by choice */
@@ -70,8 +72,10 @@ const run=(...a)=>ev(`run(${a.map(q).join()})`),calls=()=>ev('calls.join()');
 (async()=>{
  ok('Stockfish: the one good move is Great',await run('sf',fork,'d5c7',75)==='great'&&calls()==='others',calls());
  ev('OTHER=300');ok('Stockfish: not Great when another move is as good',await run('sf',fork,'d5c7',75)===null);
- ok('Stockfish: a best sacrifice is Brilliant',await run('sf',bxh7,'d3h7',75)==='brilliant'&&calls()==='',calls());
- ok('Stockfish: a sacrifice already winning is still Brilliant (your rule)',await run('sf',bxh7,'d3h7',99)==='brilliant');
+ ev('OTHER=-300');ok('Stockfish: a sacrifice that is the only good move is Brilliant',await run('sf',bxh7,'d3h7',75)==='brilliant'&&calls()==='others',calls());
+ ev('OTHER=300');ok('Stockfish: not Brilliant when another move is as good',await run('sf',bxh7,'d3h7',75)===null);
+ ev('OTHER=900');ok('Stockfish: not Brilliant when already winning without it',await run('sf',bxh7,'d3h7',99)===null);
+ ev('OTHER=-900');ok('Stockfish: not Brilliant in a bad position (only Great)',await run('sf',bxh7,'d3h7',30)==='great');
  ev('OTHER=-300');
  ok('a move the engine did not choose gets nothing',await run('sf',bxh7,'d3h7',75,'e1g1')===null&&await run('sf',fork,'d5c7',75,'e1e2')===null);
  ok('few moves: not Great',await run('sf','7k/8/8/8/8/8/8/K7 w - - 0 1','a1b1',50)===null&&calls()==='');
