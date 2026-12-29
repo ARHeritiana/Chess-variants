@@ -44,7 +44,8 @@ const NAV=(()=>{
  function cont(){
   const b=$('cont');if(!b)return;
   const any=typeof sans!=='undefined'&&sans.length>0;b.hidden=!any;if(!any)return;
-  b.innerHTML='<span><b>'+(over?tr('Back to the last game'):tr('Continue your game'))+'</b><small>'+tr(MODES[mode].name)+' \u00b7 '+tr('move {n}',{n:Math.floor((sans.length-1)/2)+1})+'</small></span>'+(typeof ico==='function'?ico('play'):'');
+  let thumb='';try{const u=$('cv').toDataURL();if(u.length>100)thumb='<img class="cth" alt="" src="'+u+'">'}catch(e){}
+  b.innerHTML=thumb+'<span><b>'+(over?tr('Back to the last game'):tr('Continue your game'))+'</b><small>'+tr(MODES[mode].name)+' \u00b7 '+tr('move {n}',{n:Math.floor((sans.length-1)/2)+1})+'</small></span>'+(typeof ico==='function'?ico('play'):'');
  }
  $('cont').addEventListener('click',()=>{sM=mode;stg();from=null;hide()});
 

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/mygames.css">
 <link rel="stylesheet" href="css/study.css">
 <link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/scoresheet.css">
 </head>
 <body>
 <div class="amb" aria-hidden="true"></div>
@@ -34,7 +35,8 @@
 <main id="pgb">
 <div class="pane" id="p_new">
 <button id="cont" class="cont" hidden></button>
-<div class="lb">Mode</div><div class="row ibr" id="to"></div>
+<div class="lb pgs">New game</div>
+<div class="fr" id="obox"><div class="lb">Opponent</div><div class="row ibr" id="to"></div></div>
 <div class="lb" id="lb_m">What to play</div><div class="opts grid" id="wd" role="group" aria-label="What to play"></div><div id="vbox" hidden><div class="lb">Variant</div><div class="opts grid g3" id="tm"></div><div class="info" id="sinfo"></div></div>
 
 <div id="f960box" hidden><div class="lb">Start position</div><div class="row"><input id="f960n" type="number" inputmode="numeric" min="0" max="959" step="1" placeholder="0 to 959" aria-label="Start position number, 0 to 959"><button id="f960r" aria-pressed="true">Random</button></div><div class="cap" id="f960c"></div></div>
@@ -44,10 +46,10 @@
 <div class="row" id="lanman" hidden><input id="lanip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Host address, e.g. 192.168.1.20" aria-label="Host address"><button id="lango">Join</button></div>
 <div id="lanqr" hidden></div>
 <div class="list"><button id="lanx" hidden>Disconnect</button></div></div>
-<div id="lvbox"><div class="lb" id="lvlb">Level</div><div class="row ibr" id="tm2"></div></div>
+<div id="lvbox" class="fr"><div class="lb" id="lvlb">Level</div><div class="row ibr" id="tm2"></div></div>
 <div class="cap" id="ocap"></div>
-<div id="sc"><div class="lb">Play as</div><div class="row ibr" id="tc"></div><div class="cap" id="scap"></div></div>
-<div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div><details class="dd more fold" id="tcsF"><summary>Custom time</summary><div class="sb"><div id="tcs"></div></div></details>
+<div id="sc" class="fr"><div class="lb">Play as</div><div class="row ibr" id="tc"></div><div class="cap" id="scap"></div></div>
+<div class="fr" id="tbox"><div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div></div><details class="dd more fold" id="tcsF"><summary>Custom time</summary><div class="sb"><div id="tcs"></div></div></details>
 <div class="pend" id="pend" hidden></div>
 <button class="go" id="ng">Start game</button>
 </div>
@@ -57,9 +59,9 @@
 <div class="cap">Tactics rated to your level. Your own mistakes from game reviews come back under My mistakes.</div>
 </div>
 <div class="pane" id="p_learn" hidden>
-<div class="lb">Lessons</div><div class="list" id="lnL"></div>
-<div class="lb">Opening traps</div><div class="list" id="lnTr"></div>
-<div class="lb">Endgame drills</div><div class="list" id="lnD"></div>
+<details class="dd grp" open><summary>Lessons <small></small></summary><div class="sb"><div class="list" id="lnL"></div></div></details>
+<details class="dd grp"><summary>Opening traps <small></small></summary><div class="sb"><div class="list" id="lnTr"></div></div></details>
+<details class="dd grp"><summary>Endgame drills <small></small></summary><div class="sb"><div class="list" id="lnD"></div></div></details>
 <div class="lb">Drills on the other surfaces</div><div class="list" id="lnV"></div>
 <div class="cap" id="lnMsg"></div>
 <details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li><b>Opening traps</b> show how each trap works, and how not to fall into it.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
@@ -67,9 +69,10 @@
 <div class="pane" id="p_lib" hidden>
 <div id="mgBox"><div class="lb">Stats and players</div><div class="list"><button id="mgOpen">My games</button><button data-mg="players">Players</button><button data-mg="stats">My stats</button><button data-mg="imp">Import from chess.com, Lichess or a file</button></div></div>
 <div class="lb">Saved games <span id="hcount"></span></div><div id="hl"></div>
-<div class="lb">Paste a game</div>
+<details class="dd grp" id="pasteF"><summary>Paste a game</summary><div class="sb">
 <textarea id="imp" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste a PGN, or a FEN to play from a position"></textarea>
 <div class="row"><button id="impGo">Load</button><button id="impPaste">Paste</button></div><div class="cap" id="impMsg"></div>
+</div></details>
 </div>
 <div class="pane" id="p_set" hidden>
 <details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="srow"><span id="lgL">Language &middot; Langue</span><div class="sg" id="lg" role="group" aria-labelledby="lgL"><button data-v="auto">Auto</button><button data-v="en">English</button><button data-v="fr">Français</button></div></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
@@ -101,11 +104,11 @@
 <div class="list" id="vli"><button id="vlb"></button><button id="vlx" hidden></button></div>
 <div class="cap scap" id="vlmsg"></div>
 </div>
-<div id="voa" hidden>
+<div id="voa" hidden><details class="dd more"><summary>Speed, volume and how much it talks</summary><div class="sb">
 <div class="srow"><span id="volvL">How much it talks</span><div class="sg" id="volv" role="group" aria-labelledby="volvL"></div></div>
 <div class="srow"><span id="vorL">Speaking speed</span><div class="sg" id="vor" role="group" aria-labelledby="vorL"></div></div>
 <div class="srow"><span id="vovoL">Voice volume</span><div class="sg" id="vovo" role="group" aria-labelledby="vovoL"></div></div>
-</div>
+</div></details></div>
 <div class="cap scap" id="vomsg"></div>
 <div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
 </div></details>
@@ -177,6 +180,7 @@
 <div class="cap scap" id="rvAccF"></div>
 <details class="dd more" id="rvAccHow"><summary>Full formula</summary><div class="sb"><ul class="tips" id="rvAccL"></ul></div></details>
 <canvas id="rvG" height="64" aria-label="Evaluation graph"></canvas>
+<div class="rvadv evg" id="rvBdS" hidden></div>
 <div class="rvt" id="rvS"></div>
 <div id="rvPh"></div>
 <div id="rvK"></div>
@@ -191,7 +195,7 @@
 <canvas id="rvG2" height="64" aria-label="Evaluation graph"></canvas>
 <div class="rvn rvn5"><button id="rvBack">Summary</button><button id="rvPM" class="ic" aria-label="Previous mistake" title="Previous mistake"><span aria-hidden="true">&#9664;</span><b class="q">?</b></button><button id="rvM" class="ic" aria-label="Next mistake" title="Next mistake"><b class="q">?</b><span aria-hidden="true">&#9654;</span></button><button class="rvflip ic" aria-label="Flip board" title="Flip board"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg></button><button class="rvclose ic" aria-label="Close review" title="Close review">&#10005;</button></div>
 <div class="rvadv" id="rvAdv" hidden></div>
-<div class="rvadv" id="rvBd" hidden></div>
+<div class="rvadv evg" id="rvBd" hidden></div>
 </div>
 </div>
 </div>
@@ -215,6 +219,7 @@
 <script src="js/fr-ui.js"></script>
 <script src="js/fr-names.js"></script>
 <script src="js/pieces-classic.js"></script>
+<script src="js/pieces-merida.js"></script>
 <script src="js/pieces.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/design.js"></script>
@@ -229,6 +234,7 @@
 <script src="js/explain.js"></script>
 <script src="js/marks.js"></script>
 <script src="js/breakdown.js"></script>
+<script src="js/evalgraphs.js"></script>
 <script src="js/phases.js"></script>
 <script src="js/review.js"></script>
 <script src="js/voice-bank.js"></script>

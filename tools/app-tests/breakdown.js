@@ -35,6 +35,18 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  m=await ask('4k3/pppp4/8/8/8/8/PPPP4/4K3 w - - 0 1');r=Breakdown.parse(m.text);
  ok(!r.special&&!r.short,'a level pawn endgame too',r);
 
+ /* the two graphs' figures */
+ const G=require(JS+'evalgraphs.js'),mid='4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16';
+ m=await ask(mid);r=Breakdown.parse(m.text);
+ let t=G.themes(r,mid);
+ ok(r.sides.Mobility[0].length===2&&r.sides.Mobility[1].length===2&&r.sides['Material and placement'][0]===null,'White and Black figures are kept; material has only the difference',r.sides);
+ ok(t.diff.length===6&&t.diff.every((d,k)=>Math.abs(d-(t.white[k]-t.black[k]))<.03)&&t.white[0]===-t.black[0]&&t.white[0]<0,'the radar sides differ by the engine\u2019s figures',t);
+ ok(G.phase('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w')===1&&G.phase('4k3/pppp4/8/8/8/8/PPPP4/4K3 w')===0,'middlegame at the start, endgame with pawns only');
+ ok(G.radar(t,['a','b','c','d','e','f'],'x<y').includes('aria-label="x&lt;y"')&&!/NaN|undefined/.test(G.radar(t,['a','b','c','d','e','f'],'x')),'the radar draws');
+ const game=[{t:t.diff,s:-1.77,edge:0},{t:null,s:2,edge:0},{t:t.diff,s:null,edge:1},{t:null,s:null,edge:0}],st=G.stack(game,1,'s');
+ ok(st.top>=2&&st.top<=10&&!/NaN|undefined/.test(st.svg)&&st.svg.includes('class="t6"')&&st.svg.includes('st-line'),'the bars and the score line draw, with gaps where there is nothing',st);
+ ok(G.range([{t:null,s:40,edge:0}])===10,'a huge score does not flatten the chart');
+
  /* versions */
  ok(Components.later('19.0.2','19.0.1')&&!Components.later('19.0.1','19.0.1')&&Components.later('1.100.0','1.99.9')&&!Components.later('1.32','1.32.0'),'versions compare by number');
  const by=id=>COMPONENTS.find(x=>x.id===id),read=(id,body)=>Components.read(by(id),body);

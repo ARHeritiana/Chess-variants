@@ -29,12 +29,14 @@
 @media(max-height:760px){:root{--w:clamp(280px,min(calc(100vw - 24px),560px,calc(100dvh - 300px)),560px)}}
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:hidden;scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bgimg),var(--bg);background-attachment:fixed;color:var(--fg);
+body{margin:0;background:var(--bg);color:var(--fg);
   font:var(--fsz)/1.4 var(--fu);display:flex;flex-direction:column;align-items:center;
   padding:10px 10px 28px;min-height:100dvh;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent;transition:background-color .5s,color .5s}
 input,.ml{-webkit-user-select:text;user-select:text}
 .amb{position:fixed;inset:0;z-index:-1;pointer-events:none}
+/* the theme's background picture is its own fixed layer: pinned to body it was repainted on every scroll frame */
+body::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--bgimg)}
 h1{font:var(--fdw) 19px/1.2 var(--fd);letter-spacing:var(--tls);text-transform:var(--tt);margin:4px 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 
@@ -79,7 +81,7 @@ img.cp.dup{margin-left:-7px}
 /* ───────── board ───────── */
 .bw{position:relative;width:var(--bd,var(--w))}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card);border-radius:var(--r);
-  box-shadow:var(--sh);touch-action:none}
+  box-shadow:var(--sh);touch-action:pan-y}
 .bw.hit{animation:shake 340ms linear}
 #pk{position:absolute;inset:0;z-index:5;display:none;background:rgba(0,0,0,.18);border-radius:var(--r)}
 #pkp{position:absolute;display:flex;gap:4px;padding:4px;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:0 8px 22px rgba(0,0,0,.38);animation:pop var(--dur) var(--ease) both}
@@ -274,7 +276,7 @@ body.rvm .tb,body.rvm .res{display:none}
 .rvn .rvclose{font-size:15px}
 /* the move's feedback keeps one height whatever the move, so the controls under it never move.
    Engine lines stay on one row each and scroll sideways; anything taller scrolls inside the card. */
-.rvc{--rvch:calc(6 * 1.45em + 14px);height:var(--rvch);min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 10px;margin-bottom:6px}
+.rvc{--rvch:calc(6 * 1.45em + 14px);height:var(--rvch);min-height:0;overflow-y:auto;padding:6px 10px;margin-bottom:6px}
 .rvc .rh{margin-bottom:2px;min-height:40px}.rvc .bdg{width:30px;height:30px;font-size:14px}.rvc .rl{margin-top:1px}
 .rvc .rl.pv{white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .rvc .rl.pv::-webkit-scrollbar{display:none}
@@ -426,7 +428,7 @@ body.lnm #st{visibility:hidden}
 .lnb{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
 .lnb i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 /* fixed height, so the board and the buttons never move as the text changes (long text scrolls inside) */
-.lnc{height:calc(7 * 1.45em + 16px);overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
+.lnc{height:calc(7 * 1.45em + 16px);overflow-y:auto;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
 .lnc p{margin:0 0 6px}.lnc p:last-child{margin-bottom:0}
 .lnc .lns{color:var(--muted);font-size:13px}
 .lnc .lnf{font-weight:600}.lnc .lnf.ok{color:#2e9e5b}.lnc .lnf.bad{color:#d9534f}
@@ -490,3 +492,39 @@ button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-sty
 .ph-l{margin-top:6px}
 .ph-ev{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px}
 .ph-ev span{width:100%;color:var(--muted)}
+/* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The radar's
+   White is white and its Black is black on a mid grey that sets both off, in the light looks and the dark ones. */
+.evg{--t0:#257de0;--t1:#f47230;--t2:#00b894;--t3:#f2a600;--t4:#ee7fac;--t5:#008a17;--t6:#9a9a9a}
+html[data-mode=dark] .evg{--t0:#338ced;--t1:#e76624;--t2:#00a888;--t3:#d28e05;--t4:#e24d8b;--t5:#0aac23;--t6:#7b8193}
+.rdp{margin-bottom:12px}
+.rdw{position:relative;padding-top:14px}
+.rdw>.evn{position:absolute;top:0;right:0}
+.rdk{position:absolute;top:0;left:0;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.rdk span{display:flex;align-items:center;gap:6px}
+.rdk i{width:18px;height:12px;background:#fff;border:2px solid #7f889c;box-sizing:border-box}
+.rdk i.b{background:#000;border:2px dashed #7f889c}
+.radar{display:block;width:100%;max-width:400px;height:auto;margin:0 auto}
+.radar text{font-size:12px;fill:var(--fg)}
+.radar .rd-bg{fill:#7f889c}
+.radar .rd-ax{stroke:rgba(255,255,255,.28);stroke-width:1}
+.radar .rd-zero{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:1;stroke-dasharray:2 3}
+.radar .rd-wf{fill:#fff;fill-opacity:.5}
+.radar .rd-bf{fill:#000;fill-opacity:.42}
+.radar .rd-w,.radar .rd-b{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.radar .rd-w{stroke:#fff}
+.radar .rd-b{stroke:#000;stroke-dasharray:7 4}
+.stw{display:flex;gap:4px;margin-top:4px}
+.sty{display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:22px;font-size:11px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.stack{display:block;flex:1;min-width:0;height:150px;cursor:pointer}
+.stack .t0{fill:var(--t0)}.stack .t1{fill:var(--t1)}.stack .t2{fill:var(--t2)}.stack .t3{fill:var(--t3)}.stack .t4{fill:var(--t4)}.stack .t5{fill:var(--t5)}.stack .t6{fill:var(--t6)}
+.stack .st-cur{fill:var(--fg);fill-opacity:.14}
+.stack .st-zero{stroke:var(--fg);stroke-opacity:.55;stroke-width:1;vector-effect:non-scaling-stroke}
+.stack .st-line,.stack .st-halo{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.stack .st-halo{stroke:var(--card);stroke-width:4.5}
+.stack .st-line{stroke:var(--fg);stroke-width:2}
+.stk{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0 6px;font-size:12px}
+.stk span{display:flex;align-items:center;gap:6px;min-width:0}
+.stk b{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.stk .sw{width:10px;height:10px;min-width:0;padding:0;border-radius:2px;flex:none}
+.stk .sw.t0{background:var(--t0)}.stk .sw.t1{background:var(--t1)}.stk .sw.t2{background:var(--t2)}.stk .sw.t3{background:var(--t3)}.stk .sw.t4{background:var(--t4)}.stk .sw.t5{background:var(--t5)}.stk .sw.t6{background:var(--t6)}
+.stk .sw.ln{height:2px;background:var(--fg);border-radius:0}

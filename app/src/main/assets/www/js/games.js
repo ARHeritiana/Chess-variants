@@ -60,6 +60,9 @@ function shelveGame(){
  curArchId=r.id;histRender();return fresh?'kept':'';
 }
 let histAll=false;
+/* the latest games stay in view; older ones fold away, drawn only when asked for, a page at a time */
+const HSHOW=5,HPAGE=100;
+let histOld=false,histMore=HPAGE;
 function histRender(){
  const all=histRead(),el=$g('hl');if(!el)return;
  const mgb=$g('mgBox');if(mgb)mgb.hidden=typeof sM!=='undefined'&&sM!=='flat';
@@ -67,7 +70,7 @@ function histRender(){
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
  el.innerHTML=a.length?'':'<div class="cap">'+(histAll?tr('No saved games yet.'):tr('No saved {board} games yet.',{board:tr(MODES[wd].name)}))+'</div>';
- for(const r of a){
+ const add=(box,r)=>{
   const d=new Date(r.id),open=r.res==='*',w=open?'Unfinished':r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res,wl=tr(w);
   /* an unfinished game against the computer is continued, not reviewed: the computer may be to move */
   const review=!(open&&r.g&&r.g.o!=='h');
@@ -84,7 +87,21 @@ function histRender(){
    else if(b.dataset.a==='c'){b.dataset.l=tr('Copy PGN');cpt(r.pgn,b)}
    else if(b.dataset.a==='d')arm(b,tr('Delete?'),()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
-  el.appendChild(row);
+  box.appendChild(row);
+ };
+ for(const r of a.slice(0,HSHOW))add(el,r);
+ if(a.length>HSHOW){
+  const rest=a.slice(HSHOW),old=document.createElement('details');old.className='dd grp hold';old.open=histOld;
+  old.innerHTML='<summary></summary><div class="sb"></div>';
+  old.firstChild.textContent=I18N.tn(rest.length,'{n} older game','{n} older games');
+  const box=old.lastChild;
+  const draw=()=>{
+   box.textContent='';for(const r of rest.slice(0,histMore))add(box,r);
+   if(rest.length>histMore){const m=document.createElement('button');m.className='hall';m.textContent=tr('Show more');m.onclick=()=>{histMore+=HPAGE;draw()};box.appendChild(m)}
+  };
+  if(histOld)draw();
+  old.addEventListener('toggle',()=>{histOld=old.open;if(old.open&&!box.firstChild)draw()});
+  el.appendChild(old);
  }
  if(all.some(r=>of(r)!==wd)){const t=document.createElement('button');t.className='hall';
   t.textContent=histAll?tr('Show only {board} games',{board:tr(MODES[wd].name)}):tr('Show games on the other boards too ({n})',{n:hid});
@@ -206,7 +223,7 @@ function readGame(g){
 const readSaved=r=>{const g=pgnGames(r.pgn)[0];return g?readGame(g):{err:tr('That saved game is empty.')}};
 
 /* ───────── import and open ───────── */
-function setMsg(t,bad){const e=$g('impMsg');if(e){e.textContent=t;e.className='cap'+(bad?' bad':'')}}
+function setMsg(t,bad){const e=$g('impMsg');if(e){e.textContent=t;e.className='cap'+(bad?' bad':'');const f=t&&$g('pasteF');if(f)f.open=true}}
 const impFail=t=>{setMsg(t,1);const e=$g('impMsg');if(e&&e.scrollIntoView)e.scrollIntoView({block:'nearest'});return false};
 function toast(t){
  let e=$g('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.appendChild(e)}

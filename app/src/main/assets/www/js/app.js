@@ -91,7 +91,7 @@ try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
 function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on)||(!net&&(document.documentElement.classList.contains('nav')||document.documentElement.classList.contains('mg'))))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
-function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;e.textContent=fmt(clk[i]);e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
+function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;const v=fmt(clk[i]);if(e.textContent!==v)e.textContent=v;e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
 window.__resume=()=>{tk=Date.now()};
@@ -167,7 +167,7 @@ function stg(){if(oppBanned(sM,sO))sO=sM==='frc'?(sO==='m1900'?'s2000':'s1500'):
  $('tm2').style.display=$('lvbox').style.display=isE?'':'none';$('lvlb').textContent=eg==='b'?tr('Thinking time'):tr('Strength');
  $('mcap').textContent=eg==='n'?'':!stdBoard(sM)?(eg==='h'?'':tr('The built-in engine plays this surface. The longer it may think, the stronger it plays.')):eg==='m'?tr('Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.'):eg==='s'?tr('Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.'):eg==='b'?tr('The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.'):'';
  for(const [k,n] of SIDES){$('c_'+k).classList.toggle('on',k===sS);if(k===sS)$('scap').textContent=n}
- $('sc').style.display=sO!=='h'?'block':'none';
+ $('sc').style.display=sO!=='h'?'':'none';
  {const box=$('f960box'),inp=$('f960n');box.hidden=sM!=='frc';
   if(document.activeElement!==inp)inp.value=sN==null?'':sN;
   $('f960r').classList.toggle('on',sN==null);$('f960r').setAttribute('aria-pressed',sN==null);
@@ -388,7 +388,7 @@ function newGame(f0){
  for(const k in MODES){const e=document.getElementById('m_'+k);if(e)e.classList.toggle('on',k===mode)}
  for(const [k] of LV)document.getElementById('o_'+k).classList.toggle('on',vsAI&&k===oid());
  for(const k of['w','b','r'])document.getElementById('c_'+k).classList.toggle('on',k===side);
- document.getElementById('sc').style.display=vsAI?'block':'none';fb.disabled=pb.disabled=vsAI;updFlip();updFP();
+ document.getElementById('sc').style.display=vsAI?'':'none';fb.disabled=pb.disabled=vsAI;updFlip();updFP();
  setTimeout(maybeAI,50);
  moves=legal(s);status();draw();
  if(typeof Voice!=='undefined')Voice.gameStart();
@@ -624,12 +624,15 @@ function san(t,m,ms){
 function renderList(){
  const ml=document.getElementById('ml'),V={p:1,n:3,b:3,r:5,q:9};let h='';
  const shown=viewI<0?sans.length:viewI,xl=BX?BX.list():typeof rvListHTML==='function'?rvListHTML():null;
- if(xl!=null)h=xl;else for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b>';
+ if(xl!=null)h=xl;else for(let i=0;i<sans.length;i++){const pl=i+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(i===0)h+='<b>'+((pl>>1)+1)+'\u2026</b><i></i>';
   const rc=typeof RV!=='undefined'&&RV.on&&RV.data&&RV.data.cls[i]!=null?rvKls(RV.data.tag[i],RV.data.cls[i]):'';
   h+='<span class="pl'+rc+(i+1===shown?' cur':'')+'" data-p="'+(i+1)+'">'+I18N.san(sans[i])+'</span>'}
  if(over&&xl==null){const t=resText();h+='<b class="rz">'+(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'\u00BD-\u00BD')+'</b>'}
  ml.innerHTML=h||'<span class="mt">'+tr('Moves will appear here.')+'</span>';
+ /* the game's moves can be laid out as a scoresheet (two columns); a line being tried stays on one row */
+ ml.classList.toggle('sheet',xl==null&&sans.length>0);
  const c=ml.querySelector('.pl.cur');ml.scrollLeft=c?c.offsetLeft-ml.clientWidth/2+c.offsetWidth/2:sans.length?ml.scrollWidth:0;
+ ml.scrollTop=c?c.offsetTop-ml.clientHeight/2+c.offsetHeight/2:ml.scrollHeight;
  syncView();
  /* captures and material of the position on the board: while browsing or reviewing, only what was taken up to that move */
  const xs=BX?BX.strip():typeof rvStrip==='function'?rvStrip():null,vs=viewI>=0&&viewI<snaps.length?snaps[viewI]:null,
@@ -637,7 +640,8 @@ function renderList(){
  let bal=0;for(const p of cb)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
  const strip=(id,white,name)=>{
   const g=cc.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
-  document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  const el=document.getElementById(id),h='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h}/* rebuilding it for every move made the piece pictures be decoded again */
  };
  const hb=flipped(),op=net?(net.peer||tr('Opponent')):tr('Computer');
  const pn=!vsAI&&!net&&!BX&&PNAMES,pv=vsAI&&!BX,nm=(c,n)=>n?c+' · '+n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'):c;
@@ -753,6 +757,7 @@ function bgLayer(){
   const px=P+x*C,py=P+y*C;g.fillStyle=(x+y)%2?Q.ds:Q.ls;g.fillRect(px,py,C,C);
   if(V.tex==='sheen'){const gr=g.createLinearGradient(0,py,0,py+C);gr.addColorStop(0,'rgba(255,255,255,.17)');gr.addColorStop(.55,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.08)');g.fillStyle=gr;g.fillRect(px,py,C,C)}
   else if(V.tex==='grain'){g.strokeStyle='rgba(60,35,10,.11)';g.lineWidth=1;for(let k=0;k<6;k++){const r=((x*7+y*13+k*31)*9301%233280)/233280,yy=py+C*(.08+.84*(k+r*.8)/6);g.beginPath();g.moveTo(px,yy);g.bezierCurveTo(px+C*.3,yy+(r-.5)*7,px+C*.7,yy-(r-.5)*7,px+C,yy);g.stroke()}}
+  else if(V.tex==='hatch'&&(x+y)%2){g.save();g.beginPath();g.rect(px,py,C,C);g.clip();g.strokeStyle=Q.hatch;g.lineWidth=1.1;g.beginPath();const st=C/7;for(let k=st/2;k<2*C;k+=st){g.moveTo(px+k,py);g.lineTo(px+k-C,py+C)}g.stroke();g.restore()}
   else if(V.tex==='grid'){g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1;g.strokeRect(px+.5,py+.5,C-1,C-1)}
  }
  BGC={k:key,c};return c;
@@ -836,7 +841,7 @@ function drawBase(){
    if(V.lm==='edge'){ctx.fillStyle=Q.hlc;ctx.globalAlpha=.4;ctx.fillRect(px,py,C,C);ctx.globalAlpha=1;ctx.strokeStyle=Q.hls;ctx.lineWidth=3;ctx.strokeRect(px+1.5,py+1.5,C-3,C-3)}
    else{ctx.fillStyle=Q.hlc;ctx.fillRect(px,py,C,C)}
   }
-  ctx.font='bold 12px '+TH.fu;ctx.fillStyle=dk?Q.ls:Q.ds;
+  ctx.font='bold 12px '+TH.fu;ctx.fillStyle=Q.cc||(dk?Q.ls:Q.ds);
   if(coords&&x===0){ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(FLP?y+1:8-y,P+3,py+2)}
   if(coords&&y===7){ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(FL[FLP?7-x:x],P+(x+1)*C-3,P+8*C-2)}
   if(y*8+x===ki){ctx.fillStyle=mate?'rgba(217,40,40,.92)':'rgba(217,83,79,'+(.5+.16*pls)+')';ctx.fillRect(px,py,C,C)}
@@ -944,6 +949,9 @@ cv.addEventListener('pointerdown',e=>{
  }else{setSel(null)}
  draw();
 });
+/* the board lets a swipe scroll the page (touch-action:pan-y), except one that has picked up a piece or has one
+   selected: that one belongs to the board. pointerdown, which fills drag and the selection, comes before touchstart. */
+cv.addEventListener('touchstart',e=>{if(e.cancelable&&(drag.dn||inSel()))e.preventDefault()},{passive:false});
 cv.addEventListener('pointermove',e=>{
  if(!drag.dn||e.pointerId!==drag.dn.id)return;
  if(!drag.on){if(Math.hypot(e.clientX-drag.dn.x,e.clientY-drag.dn.y)<8)return;drag.on=true;if(typeof vib==='function')vib('lift')}

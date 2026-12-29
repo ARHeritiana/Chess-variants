@@ -658,32 +658,84 @@ function rvAdvUpdate(){
   box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);rvMaiaWdl(r,P,ply,t);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail(tr('Detailed analysis failed.'))});
 }
-/* ───────── theme breakdown (breakdown.js): the position's mobility, king safety, pawns and so on ───────── */
-function rvBdHTML(r){
- const head='<div class="adl"><span>'+tr('By theme')+'</span><span>Fairy-Stockfish, '+tr('classical')+'</span></div>';
- if(!r)return head+'<div class="rl dim">'+tr('Working…')+'</div>';
- if(r.check)return head+'<div class="rl dim">'+tr('No breakdown while the side to move is in check.')+'</div>';
- if(r.special)return head+'<div class="rl dim">'+tr('The engine judges this endgame by a rule of its own, so there are no parts to show.')+'</div>';
- const f=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(2),row=(n,a,b,c)=>'<tr'+(c?' class="'+c+'"':'')+'><td style="text-align:left">'+tr(n)+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>';
- return head+'<table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('Middlegame')+'</th><th>'+tr('Endgame')+'</th></tr>'+r.rows.map(x=>row(...x)).join('')+row('Total',...r.total,'u')+
-  '</table>'+(r.short?'<div class="rl dim">'+tr('This position is so one-sided that the engine settled it before working out the other parts.')+'</div>':'')+'<div class="rl dim">'+tr('In pawns. + helps White, − helps Black. The fewer pieces are left, the more the endgame column counts.')+'</div>';
+/* ───────── theme breakdown (breakdown.js), drawn by evalgraphs.js: a radar of the position, bars over the game ───────── */
+const rvBdOn=()=>RV.on&&RV.bd==='on'&&stdBoard(mode)&&!!RV.data;
+const rvBdFen=i=>SF.toFen(RV.POS[i],i+startPly);
+const rvSg=v=>Math.abs(v)<.05?'0.0':(v>0?'+':'\u2212')+Math.abs(v).toFixed(1);
+const rvBdNames=()=>EvalGraphs.THEMES.map(t=>tr(t[0]));
+/* what the bars need of each position of the game; a part not worked out yet, or with no table (check), is left empty */
+function rvBdGame(){
+ const d=RV.data;
+ return RV.POS.map((P,i)=>{
+  const fen=rvBdFen(i),t=EvalGraphs.themes(Breakdown.get(fen),fen),x=d.ex&&d.ex[i]||{};
+  const edge=x.term?(x.term==='1\u20130'?1:x.term==='0\u20131'?-1:0):x.mate!=null?(x.mate>0?1:-1):x.m1?(P.t==='w'?1:-1):0;
+  return{t:t&&t.diff,s:x.term==='\u00BD\u2013\u00BD'?0:!edge&&x.cp!=null&&x.mate==null?x.cp/100:null,edge};
+ });
+}
+/* the bars with their key. cur >= 0: the move on the board is marked and the key gives its figures */
+function rvStackHTML(cur){
+ const G=rvBdGame(),g=EvalGraphs.stack(G,cur,tr('What shaped the score, move by move')),p=cur>=0?G[cur]:null,names=rvBdNames();
+ const scored=G.some(x=>x.s!=null);
+ const val=v=>p?'<b>'+v+'</b>':'';
+ let key=names.map((n,k)=>'<span><i class="sw t'+k+'"></i>'+n+val(p&&p.t?rvSg(p.t[k]):'\u2013')+'</span>').join('');
+ if(scored)key+='<span><i class="sw t6"></i>'+tr('Tactics and the rest')+val(p&&p.t&&p.s!=null?rvSg(p.s-p.t.reduce((a,v)=>a+v,0)):'\u2013')+'</span>'+
+  '<span><i class="sw ln"></i>'+tr('Score')+val(p&&rvEvS(rvE(cur),RV.POS[cur]))+'</span>';
+ const pl=cur>0?cur-1+startPly:-1;
+ const head='<div class="adl"><span>'+tr('Move by move')+'</span><span>'+(cur<0?'':cur?((pl>>1)+1)+(pl%2?'\u2026 ':'. ')+I18N.san(sans[cur-1]):tr('Start position'))+'</span></div>';
+ return head+'<div class="stw"><div class="sty"><span>+'+g.top+'</span><span>0</span><span>\u2212'+g.top+'</span></div>'+g.svg+'</div><div class="stk">'+key+'</div>'+
+  '<div class="rl dim">'+(scored?tr('Above the line helps White, below it helps Black, in pawns. “Tactics and the rest” is what the themes do not explain of the score.'):tr('Above the line helps White, below it helps Black, in pawns. This review’s engine gives no score in pawns, so there is no score line.'))+'</div>';
+}
+/* the position: the radar with the score beside it, and its figures folded away. r = null: still being worked out */
+function rvRadarHTML(r,fen,e,P){
+ const head='<div class="adl"><span>'+tr('This position')+'</span><span>Fairy-Stockfish, '+tr('classical')+'</span></div>';
+ const say=t=>head+'<div class="rl dim">'+t+'</div>';
+ if(!r)return say(tr('Working…'));
+ if(r.check)return say(tr('No breakdown while the side to move is in check.'));
+ if(r.special)return say(tr('The engine judges this endgame by a rule of its own, so there are no parts to show.'));
+ if(r.short)return say(tr('This position is so one-sided that the engine settled it before working out all the parts, so there is no radar.'));
+ const t=EvalGraphs.themes(r,fen),names=rvBdNames(),f=rvSg;
+ return head+'<div class="rdw">'+EvalGraphs.radar(t,names,tr('White and Black, theme by theme'))+
+  '<div class="rdk"><span><i class="w"></i>'+tr('White')+'</span><span><i class="b"></i>'+tr('Black')+'</span></div>'+rvChip(e,P)+'</div>'+
+  '<details class="adt" id="rvBdF"'+(RV.bdFig?' open':'')+'><summary>'+tr('Figures')+'</summary><table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('White')+'</th><th>'+tr('Black')+'</th></tr>'+
+  names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+f(t.white[k])+'</td><td>'+f(t.black[k])+'</td></tr>').join('')+'</table>'+
+  '<p>'+tr('In pawns. The dashed ring is zero: further out is better for that side. For material the engine gives one balance, shared between the two; it counts where the pieces stand.')+'</p></details>';
+}
+/* a tap on the bars goes to that move */
+function rvStackTap(box){
+ const s=box.querySelector('svg.stack');if(!s)return;
+ s.onclick=e=>{const b=s.getBoundingClientRect(),i=Math.max(0,Math.min(RV.POS.length-1,Math.floor((e.clientX-b.left)/b.width*RV.POS.length)));rvStage('walk');viewTo(i)};
+}
+/* under the summary's graph */
+function rvBdSum(){
+ const box=$r('rvBdS');if(!box)return;
+ const on=rvBdOn()&&RV.stage==='sum';box.hidden=!on;
+ if(!on)return;
+ box.innerHTML=rvStackHTML(-1);rvStackTap(box);
 }
 function rvBdUpdate(){
+ rvBdSum();
  const box=$r('rvBd');if(!box)return;
- const on=RV.on&&RV.bd==='on'&&stdBoard(mode)&&!!RV.data&&RV.stage==='walk';
+ const on=rvBdOn()&&RV.stage==='walk';
  box.hidden=!on;RV.bdT=(RV.bdT||0)+1;
  if(!on)return;
  const P=rvPos(),X=RV.x,fen=SF.toFen(P,(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly),c=Breakdown.get(fen),t=RV.bdT;
- if(c){box.classList.remove('old');box.innerHTML=rvBdHTML(c);return}
- /* it takes a few milliseconds: the last table stays as it is, and only a wait long enough to notice says so */
- const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('table'))box.classList.add('old');else box.innerHTML=rvBdHTML(null)},400);
- const show=h=>{clearTimeout(wait);if(t!==RV.bdT)return;box.classList.remove('old');box.innerHTML=h};
- Breakdown.eval(fen).then(r=>show(rvBdHTML(r))).catch(e=>{console.warn(e);show('<div class="rl dim">'+tr('The theme breakdown could not run here.')+'</div>')});
+ const e=X?X.E[X.k]:rvE(RV.i),cur=Math.min(RV.i,RV.POS.length-1);
+ const paint=h=>{
+  box.classList.remove('old');box.innerHTML='<div class="rdp">'+h+'</div>'+rvStackHTML(cur);rvStackTap(box);
+  const f=box.querySelector('#rvBdF');if(f)f.ontoggle=()=>{RV.bdFig=f.open};
+ };
+ if(c){paint(rvRadarHTML(c,fen,e,P));return}
+ /* it takes a few milliseconds: the last picture stays as it is, and only a wait long enough to notice says so */
+ const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('.radar'))box.classList.add('old');else paint(rvRadarHTML(null))},400);
+ const show=h=>{clearTimeout(wait);if(t!==RV.bdT)return;paint(h)};
+ Breakdown.eval(fen).then(r=>show(rvRadarHTML(r,fen,e,P))).catch(err=>{console.warn(err);show('<div class="rl dim">'+tr('The theme breakdown could not run here.')+'</div>')});
 }
-/* the breakdown of every position of the game, worked out as the review opens, so it is there when a position is shown */
+/* the breakdown of every position of the game, worked out as the review opens: the bars fill in as it goes */
 function rvBdAhead(){
  if(RV.bd!=='on'||!stdBoard(mode)||!RV.on)return;
- RV.POS.forEach((P,i)=>Breakdown.eval(SF.toFen(P,i+startPly)).catch(()=>{}));
+ const POS=RV.POS;let wait=0;
+ const more=()=>{if(!wait)wait=setTimeout(()=>{wait=0;if(RV.POS===POS&&RV.data)rvBdUpdate()},300)};
+ POS.forEach((P,i)=>{const fen=SF.toFen(P,i+startPly);if(!Breakdown.get(fen))Breakdown.eval(fen).then(more,()=>{})});
 }
 /* The panel under the controls: the best lines (and win / draw / loss, if chosen in Settings) up front, everything else the
    engine reports folded away under "Engine details". r = null draws the same shape, empty, while the first answer is awaited. */
@@ -760,7 +812,7 @@ const RVSAY={
  win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
  lab:{std:tr('By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.'),li:tr('As above, but a blunder starts at 15%, as on Lichess.'),cp:tr('By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.')},
  wsrc:{sf:tr('The odds Stockfish reports.'),mj:tr('Maia\u2019s odds at the rating chosen for it: how human games tend to end.')},
- bd:{off:tr('Classical and Fischer random games only.'),on:tr('Shown under each move, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
+ bd:{off:tr('Classical and Fischer random games only.'),on:tr('A radar of each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');

@@ -106,10 +106,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  /* the theme breakdown: off until chosen, then under the move (the engine itself is tried in breakdown.js) */
  ok(!$('#rvBd').hidden&&on('rvs_bd')==='on','the theme breakdown is on by default');
  press('rvs_bd','off');await until('!!RV.data');ok($('#rvBd').hidden,'and can be turned off');
- ev(`var fens=[];Breakdown.eval=async f=>{fens.push(f);return{rows:[['Mobility',.27,.12],['King safety',-.31,-.11]],total:[-.04,.51]}};Breakdown.get=()=>null`);
- press('rvs_bd','on');await until("!!document.querySelector('#rvBd table')");
- ok(ev('new Set(fens).size>=RV.POS.length'),'every position of the game is worked out ahead',ev('[new Set(fens).size,RV.POS.length]'));
- ok(ls('cos_rvbd')==='on'&&!$('#rvBd').hidden&&/Mobility\+0\.27\+0\.12/.test($('#rvBd').textContent)&&/Total/.test($('#rvBd').textContent)&&ev('fens.length')>0,'the themes of the position are listed',$('#rvBd').textContent);
+ ev(`var fens=[];const BD={rows:[['Mobility',.27,.12],['King safety',-.31,-.11]],sides:{Mobility:[[.34,.34],[.07,.22]],'King safety':[[.13,-.29],[.45,-.18]]},total:[-.04,.51]};Breakdown.eval=async f=>{fens.push(f);return BD};Breakdown.get=()=>null`);
+ press('rvs_bd','on');await until("!!document.querySelector('#rvBd .radar')");
+ for(let i=0;i<80&&!ev('fens.length');i++)await sleep(25);
+ ok(ls('cos_rvbd')==='on'&&!$('#rvBd').hidden&&ev('fens.length')>0,'the graphs of the position are shown');
+ ok($('#rvBd .radar .rd-w')&&$('#rvBd .radar .rd-b')&&$('#rvBd .evn')&&/Activity\+0\.\d\+0\.\d/.test($('#rvBd table').textContent),'a radar with both sides, the score beside it and the figures',$('#rvBd').textContent);
+ ok($('#rvBd .stack')&&/Tactics and the rest/.test($('#rvBd .stk').textContent),'and the bars over the game with what the themes leave out');
  ev('rvStage("sum");viewTo(0)');ok($('#rvBd').hidden,'not on the summary');
  ok($('#compbox').hidden,'the engines-and-data list is for the Android app');
 

@@ -105,3 +105,7 @@ html.nav #toast{bottom:calc(var(--navh) + 16px)}
 .hvr{display:flex;gap:10px}
 .hvr button{flex:1;min-width:0;min-height:48px}
 .hvr .go{position:static;margin:0}
+/* long lists folded under their titles */
+details.dd.grp>summary small{font-weight:400;color:var(--muted)}
+details.dd.grp>summary small:empty{display:none}
+details.dd.hold{margin-top:6px}

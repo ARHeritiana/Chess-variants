@@ -55,8 +55,8 @@ function lnList(){
  LEARN.drills.forEach((x,i)=>{if(x.m!==w)return;const p=LP.d[x.id]||{};
   lnRow(D,tr(x.title),lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
  V.hidden=true;if(V.previousElementSibling&&V.previousElementSibling.classList.contains('lb'))V.previousElementSibling.hidden=true;
- /* a board with no lessons or drills shows no empty headings, only the line below */
- for(const H of[L,T,D].filter(Boolean))if(H.previousElementSibling&&H.previousElementSibling.classList.contains('lb'))H.previousElementSibling.hidden=!H.childElementCount;
+ /* each kind folds away under its title, which says how many it holds; an empty one is left out altogether */
+ for(const H of[L,T,D].filter(Boolean)){const d=H.closest('details');if(!d)continue;d.hidden=!H.childElementCount;d.querySelector('summary small').textContent=H.childElementCount||''}
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
  $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Classical board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
 }
