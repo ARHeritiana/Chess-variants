@@ -10,7 +10,7 @@
 const NA=window.NativeApp||null;           // Android bridge (null in a plain browser)
 let theme='club',TH=null,BGC=null,animOn=true,menuPref='theme';
 try{
-  /* 2.20: the Club look became the app's look; switch to it once, the other looks stay in Appearance */
+  /* 2.21: the Club look became the app's look; switch to it once, the other looks stay in Appearance */
   if(!localStorage.getItem('cos_look3')){localStorage.setItem('cos_look3','1');localStorage.removeItem('cos_theme')}
   theme=localStorage.getItem('cos_theme')||'club';
   menuPref=localStorage.getItem('cos_menu')||'theme';
