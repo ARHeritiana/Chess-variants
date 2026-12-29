@@ -67,6 +67,7 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
  ok(by('stockfish').have==='19.0.2'&&sha(JS+'sf/stockfish.js')==='2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c','the Stockfish.js in the app is the version listed (change both together)',sha(JS+'sf/stockfish.js'));
  ok(fs.existsSync(path.join(ROOT,'app/live-libs/onnxruntime-android-'+by('onnxruntime').have+'-classes.jar')),'and so is ONNX Runtime');
+ ok(['vosk-android-'+by('vosk').have+'-classes.jar','jna-'+by('jna').have+'-min.jar'].every(f=>fs.existsSync(path.join(ROOT,'app/listen-libs',f))),'and so are Vosk and JNA');
  const UP=fs.readFileSync(path.join(ROOT,'app/src/main/java/app/chessonsurfaces/Updater.java'),'utf8');
  const allowed=[...UP.slice(UP.indexOf('SOURCES = {'),UP.indexOf('};',UP.indexOf('SOURCES = {'))).matchAll(/"(https:[^"]+)"/g)].map(x=>x[1]);
  ok(COMPONENTS.every(x=>allowed.some(a=>Components.url(x).startsWith(a))),'the app may ask every address on the list',allowed);

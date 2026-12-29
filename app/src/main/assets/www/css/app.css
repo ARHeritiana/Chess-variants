@@ -528,3 +528,17 @@ html[data-mode=dark] .evg{--t0:#338ced;--t1:#e76624;--t2:#00a888;--t3:#d28e05;--
 .stk .sw{width:10px;height:10px;min-width:0;padding:0;border-radius:2px;flex:none}
 .stk .sw.t0{background:var(--t0)}.stk .sw.t1{background:var(--t1)}.stk .sw.t2{background:var(--t2)}.stk .sw.t3{background:var(--t3)}.stk .sw.t4{background:var(--t4)}.stk .sw.t5{background:var(--t5)}.stk .sw.t6{background:var(--t6)}
 .stk .sw.ln{height:2px;background:var(--fg);border-radius:0}
+
+/* ───────── speak a move (js/listen.js) ───────── */
+.tb.lsn6{grid-template-columns:repeat(6,minmax(max-content,1fr));column-gap:2px}
+html[data-theme] .tb.lsn6 button{padding-left:0;padding-right:0;font-size:min(12.5px,3.3vw)}
+#lsb[aria-pressed=true]{color:var(--accent)}
+#lsp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));width:var(--w);z-index:17;
+  padding:10px;border:var(--bw) solid var(--line);border-radius:var(--r);background:var(--card);color:var(--fg);box-shadow:var(--msh)}
+#lsp[hidden]{display:none}
+#lsc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#lsc:empty{display:none}
+#lsc button{min-height:48px;flex:1 1 90px}
+#lsx{display:block;width:100%;min-height:44px;margin-top:6px}
+body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #lsp,html.mg #lsp{display:none}
+@media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){#lsp{left:auto;right:20px;transform:none}}
