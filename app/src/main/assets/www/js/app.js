@@ -640,7 +640,8 @@ function renderList(){
  let bal=0;for(const p of cb)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
  const strip=(id,white,name)=>{
   const g=cc.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
-  document.getElementById(id).innerHTML='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  const el=document.getElementById(id),h='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h}/* rebuilding it for every move made the piece pictures be decoded again */
  };
  const hb=flipped(),op=net?(net.peer||tr('Opponent')):tr('Computer');
  const pn=!vsAI&&!net&&!BX&&PNAMES,pv=vsAI&&!BX,nm=(c,n)=>n?c+' · '+n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'):c;
