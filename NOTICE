@@ -44,6 +44,11 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
 - Classical puzzles (www/js/puzzles-data.js) and the positions of the lessons and endgame drills (www/js/learn-data.js):
   from the Lichess puzzle and standard game databases (database.lichess.org), released under CC0 1.0 (public domain).
   Each entry names its puzzle or game.
+- Human-style bots: their moves start from the Maia networks above. Their strengths (www/js/bots-data.js) and thinking
+  times are fitted to rapid games in the Lichess game database, and the "For you" puzzles (www/js/puzzles-themes.js) are
+  picked from the Lichess puzzle database (both database.lichess.org, CC0 1.0). Built by tools/bots/ and
+  tools/puzzles/themes.js.
+
 - Opening pages: the typical setups (www/js/openings-setups.js) are counted from rated games in the Lichess game database,
   and the positions from real games (www/js/openings-games.js) are picked from the Lichess puzzle database
   (both database.lichess.org, CC0 1.0). The plans (www/js/openings-plans.js) are original to this project.

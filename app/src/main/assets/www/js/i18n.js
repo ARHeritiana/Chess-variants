@@ -117,6 +117,7 @@ const I18N=(()=>{
   [/^Built-in engine \((\d+) s\)/,'Moteur intégré ($1 s)'],[/^Built-in (\d+) s$/,'Intégré $1 s'],
   [/ · waiting for the other device$/,' · en attente de l’autre appareil'],[/ · waiting for (.*)$/,' · en attente de $1'],
   [/^Computer is thinking…/,'L’ordinateur réfléchit…'],[/^(Maia \d+|Stockfish) is thinking…/,'$1 réfléchit…'],
+  [/ is thinking…$/,' réfléchit…'],[/^The bot could not load — using the built-in engine/,'Le robot n’a pas pu se charger : moteur intégré utilisé'],
   [/^Maia could not load — using the built-in engine/,'Maia n’a pas pu se charger : moteur intégré utilisé'],
   [/^Stockfish could not start — using the built-in engine/,'Stockfish n’a pas pu démarrer : moteur intégré utilisé'],
   [/^Choose a promotion piece$/,'Choisissez la pièce de promotion']

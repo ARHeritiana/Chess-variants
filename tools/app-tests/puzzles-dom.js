@@ -63,10 +63,14 @@ const until=async(x,ms=8000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>
   ev("setWorld('"+k+"')");ev("openMenu('new')");click('pzOpen');await until('PZ.on&&PZ.cur&&!PZ.busy');
   ok(ev('PZ.cur.m')===k&&ev('mode')==='flat',k+' puzzle loaded, the game\'s surface untouched');
   click('pzSet');ok(ev("!document.getElementById('pzL').hidden&&document.getElementById('pzA').hidden"),'set list replaces the buttons');
-  ok(sets()===k+',mine',k+' offers its own puzzles and My mistakes only ('+sets()+')');
+  ok(sets()===(k==='flat'?'flat,you,mine':k+',mine'),k+' offers its own puzzles (and For you on Classical) and My mistakes ('+sets()+')');
   w.document.querySelector('.pzo[data-k="'+k+'"]').click();await until('PZ.cur&&!PZ.busy');
   await solve();ok(ev('PZ.done'),k+' puzzle solved by tapping');
  }
+ // For you: themed Classical puzzles, loaded on first use
+ click('pzX');ev("setWorld('flat');openMenu('new')");click('pzYouGo');await until('PZ.on&&PZ.cur&&PZ.cur.theme&&!PZ.busy');
+ ok(ev("PZ.cur.m==='flat'&&/For you/.test(document.getElementById('pzC').textContent)"),'a For you puzzle, named by its theme ('+ev('PZ.cur.theme')+')');
+ await solve();ok(ev('PZ.done'),'For you puzzle solved by tapping');
  click('pzFlip');ok(ev("flipped()===(PZ.side==='w')"),'Flip board');
  ok(ev('w=__back()')&&!ev('PZ.on'),'Back closes the puzzles');
  ok(ev('fen()+"|"+mode+"|"+sans.join()')===g0,'the game in progress is unchanged');

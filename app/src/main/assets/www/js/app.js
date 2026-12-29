@@ -20,7 +20,7 @@ const MODES={
    movement, engines (but for Maia) and draw rules */
 const stdBoard=m=>m==='flat'||m==='frc';
 /* which computer opponents a board cannot have: Maia knows only the usual start, and Stockfish only the ordinary board */
-const oppBanned=(m,o)=>(m==='flat'?'':m==='frc'?'m':'ms').includes(o[0]);
+const oppBanned=(m,o)=>(m==='flat'?'':m==='frc'?'mx':'msx').includes(o[0]);
 /* start position n (0 to 959, Scharnagl's numbering; 518 is the usual one): White's back rank, a to h */
 function f960Rank(n){
  const r=Array(8).fill(''),empty=()=>[0,1,2,3,4,5,6,7].filter(i=>!r[i]);
@@ -62,7 +62,7 @@ function disarm(b){const A=b&&b._arm;if(!A)return;clearTimeout(A.to);b._arm=null
 /* buttons that appear by themselves (the result card, the bars from the other device or the updater) ignore taps for a
    moment, so a tap meant for what was under the finger a moment ago does not land on them */
 function freshen(el,ms){if(!el)return;el.classList.add('fresh');clearTimeout(el._fr);el._fr=setTimeout(()=>el.classList.remove('fresh'),ms||650)}
-let mode='flat',s,sel=null,moves=[],over=false,pend=null,hist={},vsAI=true,blv=3,mlv=1500,slv=0,mlog=[],busy=false,last=null,sans=[],caps=[],side='w',hw=true,FLP=false,KI=-1,showHints=true,prevSt='',snd=true,flipT=false,flipP=false,keep=true,mate=false,bn=true;
+let mode='flat',s,sel=null,moves=[],over=false,pend=null,hist={},vsAI=true,blv=3,mlv=1500,slv=0,bot='',mlog=[],busy=false,last=null,sans=[],caps=[],side='w',hw=true,FLP=false,KI=-1,showHints=true,prevSt='',snd=true,flipT=false,flipP=false,keep=true,mate=false,bn=true;
 try{showHints=localStorage.getItem('cos_hints')!=='0';snd=localStorage.getItem('cos_snd')!=='0';flipT=localStorage.getItem('cos_flip')==='1';keep=localStorage.getItem('cos_wake')!=='0';flipP=localStorage.getItem('cos_fp')==='1'}catch(e){}
 
 function step(x,y,dx,dy){
@@ -71,10 +71,11 @@ function step(x,y,dx,dy){
  if(ny<0||ny>7)return null;
  return [nx,ny,f];
 }
-const MAIAS=['m1100','m1500','m1900'],SFIDS=['s1500','s2000','s2500','s3190'],BIDS=['b1','b3','b10','b30'],LAST={m:'m1500',s:'s2000',b:'b3',n:'n'},
- oid=()=>slv?'s'+slv:mlv?'m'+mlv:'b'+blv,
- setOpp=o=>{mlv=slv=0;if(o[0]==='m')mlv=+o.slice(1);else if(o[0]==='s')slv=+o.slice(1);else blv=BIDS.includes(o)?+o.slice(1):3},
- engOf=o=>o==='h'?'h':o==='n'?'n':o[0]==='m'?'m':o[0]==='s'?'s':'b';
+const MAIAS=['m1100','m1500','m1900'],SFIDS=['s1500','s2000','s2500','s3190'],BIDS=['b1','b3','b10','b30'],LAST={m:'m1500',s:'s2000',b:'b3',n:'n',x:'xall1200'},
+ BOTIDS=typeof BotBrain!=='undefined'?BotBrain.IDS:[],
+ oid=()=>bot?bot:slv?'s'+slv:mlv?'m'+mlv:'b'+blv,
+ setOpp=o=>{mlv=slv=0;bot='';if(o[0]==='x'){bot=o;return}if(o[0]==='m')mlv=+o.slice(1);else if(o[0]==='s')slv=+o.slice(1);else blv=BIDS.includes(o)?+o.slice(1):3},
+ engOf=o=>o==='h'?'h':o==='n'?'n':o[0]==='x'?'x':o[0]==='m'?'m':o[0]==='s'?'s':'b';
 const tcl=(m,i)=>(m%1?m:m|0)+' | '+i,TCS=[[0,0,tr('No clock')],[5,0,'5 | 0']];
 /* net: null, or the network game played against another device {gid,role,peer,host,port} (see lan.js) */
 let net=null;
@@ -106,17 +107,18 @@ function undo(){
 }
 function fen(){let r=[];for(let y=0;y<8;y++){let t='',n=0;for(let x=0;x<8;x++){const p=s.b[y*8+x];if(p){if(n)t+=n;n=0;t+=p}else n++}if(n)t+=n;r.push(t)}return r.join('/')+' '+s.t+' '+castleField(s)+' '+(s.ep?'abcdefgh'[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+s.hm+' '+(((sans.length+startPly)>>1)+1)}
 function resText(){return typeof RV!=='undefined'&&RV.on&&RV.saved?RV.saved.txt:stEn(document.getElementById('st'))}
-function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=net?(net.peer||'Other device'):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
+function pgn(){const t=resText(),res=over?(/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2'):'*',d=new Date(),H=(k,v)=>'['+k+' "'+v+'"]\n',ai=net?(net.peer||'Other device'):bot?Bots.title(bot):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' ('+slv+')':''):'Built-in engine ('+blv+' s)';
  let o=H('Event','Chess')+H('Site','?')+H('Date',d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0'))+H('White',vsAI?(hw?'You':ai):PNAMES&&PNAMES.wn||'White')+H('Black',vsAI?(hw?ai:'You'):PNAMES&&PNAMES.bn||'Black')+(!vsAI&&PNAMES&&PNAMES.we?H('WhiteElo',PNAMES.we):'')+(!vsAI&&PNAMES&&PNAMES.be?H('BlackElo',PNAMES.be):'')+H('Result',res);
  if(startFen)o+=H('SetUp','1')+H('FEN',startFen);if(mode!=='flat')o+=H('Variant',mode==='frc'?'Chess960':MODES[mode].name);if(TCS[tc][0])o+=H('TimeControl',TCS[tc][0]*60+(TCS[tc][1]?'+'+TCS[tc][1]:''));
  let m='';for(let i=0;i<sans.length;i++){const pl=i+startPly;m+=(pl%2?(i?'':((pl>>1)+1)+'... '):((pl>>1)+1)+'. ')+sans[i]+' '}return o+'\n'+m+res}
 let sM=mode,sO=vsAI?oid():'h',sS=side,sT=tc,sMin=TCS[1][0],sInc=TCS[1][1],hapt=true,lastTab='set';
+try{const b=localStorage.getItem('cos_lastbot');if(b&&BOTIDS.includes(b))LAST.x=b}catch(e){}
 /* the Fischer random start position chosen on the Play tab: 0 to 959, or null for a new random one each game */
 let sN=null;
 try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos_tab')||'set';
  const j=JSON.parse(localStorage.getItem('cos_new')||'null');
  if(j){if(MODES[j.m])sM=j.m;if(/^[123]$/.test(j.o))j.o='b3';/* the old easy/medium/hard levels became a thinking time */
-  if(['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
+  if(['h','n'].concat(BIDS,MAIAS,SFIDS,BOTIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
   if(oppBanned(sM,sO))sO=sM==='frc'?'s1500':'b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
 function swr(b,l,v,on){b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,tr('Show valid moves'),tr(showHints?'On':'Off'),showHints)}
@@ -131,7 +133,7 @@ function vib(k){if(!hapt)return;const p=k==='mate'?[30,40,60]:k==='check'?[15,30
 const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>',
  dots=n=>[[12],[10.5,13.5],[9,12,15]][n-1].map(x=>'<circle cx="'+x+'" cy="15.3" r=".9" fill="currentColor" stroke="none"/>').join(''),
  cpu=n=>sv_('<rect x="4" y="6" width="16" height="13" rx="3"/><path d="M12 6V3"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/>'+dots(n)),
- ICO={h:sv_('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14.5 14.4c.8-.3 1.6-.4 2.5-.4 2.6 0 4.5 2 4.5 5"/>'),1:cpu(1),2:cpu(2),3:cpu(3),
+ ICO={bot:sv_('<circle cx="12" cy="7" r="3.2"/><path d="M8.5 11.2h7M10 11.5c0 3.6-1.4 5.6-3.2 6.7h10.4c-1.8-1.1-3.2-3.1-3.2-6.7M6 21h12"/>'),h:sv_('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14.5 14.4c.8-.3 1.6-.4 2.5-.4 2.6 0 4.5 2 4.5 5"/>'),1:cpu(1),2:cpu(2),3:cpu(3),
  flat:sv_('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".45"/>'),
  frc:sv_('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c5 0 6-10 11-10h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
  cyl:sv_('<path d="M7 5h10M7 19h10M7 5C3 8 3 16 7 19M17 5c4 3 4 11 0 14"/><path d="M12 8v8" opacity=".45"/>'),
@@ -145,7 +147,7 @@ const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
  SIDES=[['w',tr('Play White')],['b',tr('Play Black')],['r',tr('Random side')]];
 function pendNote(){
  const el=document.getElementById('pend'),go=document.getElementById('ng');if(!el||!go)return;disarm(go);
- const now_=(net?tr('Other device'):vsAI?OPS.find(o=>o[0]===oid())[1].split(':')[0]:tr('Two players'))+' · '+tr(MODES[mode].name)+' · '+(tc?TCS[1][2]:tr('No clock'));
+ const now_=(net?tr('Other device'):vsAI?(bot?Bots.title(bot):OPS.find(o=>o[0]===oid())[1].split(':')[0]):tr('Two players'))+' · '+tr(MODES[mode].name)+' · '+(tc?TCS[1][2]:tr('No clock'));
  const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]))||(sM==='frc'&&sN!=null&&startFen!==f960FEN(sN));
  el.hidden=!diff;el.textContent=tr('Playing now: {now}. Your new choices only apply when you start a new game.',{now:now_});
  go.textContent=diff?tr('Start new game with these settings'):tr('Start game');go.classList.toggle('attn',diff);
@@ -156,15 +158,16 @@ function stg(){if(oppBanned(sM,sO))sO=sM==='frc'?(sO==='m1900'?'s2000':'s1500'):
  for(const k in MODES){const e=$('m_'+k);if(e)e.classList.toggle('on',k===sM)}
  /* Classical or Variants first; the variants are listed only under Variants */
  const V=sM!=='flat';$('w_c').classList.toggle('on',!V);$('w_v').classList.toggle('on',V);$('w_c').setAttribute('aria-pressed',!V);$('w_v').setAttribute('aria-pressed',V);$('vbox').hidden=!V;if(V)LASTV=sM;
- const eg=engOf(sO);if(eg!=='h')LAST[eg]=sO;
+ const eg=engOf(sO);if(eg!=='h')LAST[eg]=sO;if(eg==='x')try{localStorage.setItem('cos_lastbot',sO)}catch(e){}
  for(const [k,n] of LV){const e=$('o_'+k);e.classList.toggle('on',k===sO);e.style.display=eg!=='h'&&engOf(k)===eg?'':'none';if(k===sO)$('ocap').textContent=n}
  if(eg==='h')$('ocap').textContent=tr('Two players on this device');
  if(eg==='n')$('ocap').textContent=tr('Play against another phone on the same Wi-Fi or hotspot');
- const isE=eg!=='h'&&eg!=='n';
- for(const e of['h','n','e'])$('e_'+e).classList.toggle('on',e==='e'?isE:e===eg);
+ const isB=eg==='x',isE=eg!=='h'&&eg!=='n'&&!isB;
+ for(const e of['h','n','x','e'])$('e_'+e).classList.toggle('on',e==='e'?isE:e===eg);
+ $('e_x').style.display=sM==='flat'?'':'none';if(typeof Bots!=='undefined')Bots.ui();if(isB)$('ocap').textContent='';
  for(const e of['m','s','b']){const b=$('g_'+e);b.classList.toggle('on',e===eg);b.style.display=(e==='m'&&sM!=='flat')||(e==='s'&&!stdBoard(sM))?'none':''}
  $('egbox').style.display=isE?'':'none';$('egName').textContent={m:'Maia',s:'Stockfish',b:tr('Built-in')}[eg]||'';
- $('tm2').style.display=$('lvbox').style.display=isE?'':'none';$('lvlb').textContent=eg==='b'?tr('Thinking time'):tr('Strength');
+ $('tm2').style.display=$('lvbox').style.display=isE?'':'none';$('ocap').style.display=isB?'none':'';$('lvlb').textContent=eg==='b'?tr('Thinking time'):tr('Strength');
  $('mcap').textContent=eg==='n'?'':!stdBoard(sM)?(eg==='h'?'':tr('The built-in engine plays this surface. The longer it may think, the stronger it plays.')):eg==='m'?tr('Maia: a neural net trained on human games. It plays like a person of that rating, mistakes included.'):eg==='s'?tr('Stockfish: the strongest open-source engine. Pick an Elo to weaken it, or Max for full strength.'):eg==='b'?tr('The app\'s own search engine: the longer it may think, the stronger it plays. It also plays the Cylinder and Bounce surfaces.'):'';
  for(const [k,n] of SIDES){$('c_'+k).classList.toggle('on',k===sS);if(k===sS)$('scap').textContent=n}
  $('sc').style.display=sO!=='h'?'':'none';
@@ -184,7 +187,7 @@ let LASTV='cyl',LASTCO='';
 try{const v=localStorage.getItem('cos_lastv');if(v&&v!=='flat'&&MODES[v])LASTV=v;LASTCO=localStorage.getItem('cos_lastco')||''}catch(e){}
 if(sM!=='flat')LASTV=sM;
 function setWorld(v){
- if(v==='flat'){if(sM!=='flat'){LASTV=sM;sM='flat';if(LASTCO==='h'||LASTCO==='n'||LV.some(x=>x[0]===LASTCO))sO=LASTCO}}
+ if(v==='flat'){if(sM!=='flat'){LASTV=sM;sM='flat';if(LASTCO==='h'||LASTCO==='n'||LV.some(x=>x[0]===LASTCO)||BOTIDS.includes(LASTCO))sO=LASTCO}}
  else{if(sM==='flat'){LASTCO=sO;try{localStorage.setItem('cos_lastco',sO)}catch(e){}}sM=MODES[v]&&v!=='flat'?v:LASTV}
  try{localStorage.setItem('cos_lastv',LASTV)}catch(e){}
  stg();
@@ -373,7 +376,8 @@ function newGame(f0){
  if(BX&&BX.close)BX.close();
  if(typeof lnClose==='function')lnClose();
  if(net&&typeof lanDrop==='function')lanDrop();net=null;
- if(mode!=='flat')mlv=0;if(!stdBoard(mode))slv=0;
+ if(mode!=='flat'){mlv=0;bot=''}if(!stdBoard(mode))slv=0;
+ if(typeof Bots!=='undefined')Bots.reset();if(bot){const p=BotBrain.parse(bot),N=BotBrain.nets(p.level);Maia.load(N[0]).catch(()=>{});if(N[2])Maia.load(N[1]).catch(()=>{});SF.init().catch(()=>{})}
  if(mlv)Maia.load(mlv).catch(()=>{});
  if(slv)SF.init().catch(()=>{});
  if(typeof Eng.cancel==='function')Eng.cancel();if(typeof SF!=='undefined')SF.reset();busy=false;
@@ -429,7 +433,7 @@ function loadGame(){
 /* sets the board up from gameState(); false (and, after a bad move list, a new game) when it cannot */
 function resumeGame(j){
  if(j&&/^[123]$/.test(j.o))j.o='b3';
- if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h','n'].concat(BIDS,MAIAS,SFIDS).includes(j.o))return false;
+ if(!j||!MODES[j.m]||!Array.isArray(j.mv)||!j.mv.length||!['h','n'].concat(BIDS,MAIAS,SFIDS,BOTIDS).includes(j.o))return false;
  if(j.o==='n'&&!(j.nt&&typeof j.nt.gid==='string'&&['host','guest'].includes(j.nt.role)))return false;
  if(oppBanned(j.m,j.o))return false;
  mode=j.m;vsAI=j.o!=='h';if(vsAI)setOpp(j.o);side=['w','b','r'].includes(j.s)?j.s:'w';tc=j.t?1:0;
@@ -589,6 +593,7 @@ function sfMove(){
 function aiMove(){
  busy=false;
  if(!aiT()||over||pend||net)return;
+ if(bot&&mode==='flat')return Bots.move();
  if(mlv&&mode==='flat')return maiaMove();
  if(slv&&stdBoard(mode))return sfMove();
  engMove();
@@ -1036,7 +1041,7 @@ const CPU2=ICO[2];
 for(const k of BIDS)ICO[k]='<span class="mt">'+k.slice(1)+' s</span><span class="ms">'+tr('per move')+'</span>';
 for(const k of SFIDS)ICO[k]='<span class="mt">'+(k==='s3190'?'Max':k.slice(1))+'</span><span class="ms">'+(k==='s3190'?'Stockfish':'Elo')+'</span>';
 for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=ICO[k];b.onclick=()=>{sO=k;stg()};document.getElementById('tm2').appendChild(b)}
-for(const [e,h,n] of[['h',ICO.h+'<span class="ms">'+tr('On the board')+'</span>',tr('On the board: two players share this device')],['n',ICO.dev+'<span class="ms">'+tr('Two devices')+'</span>',tr('Two devices: play another phone on this network')],['e',CPU2+'<span class="ms">'+tr('Play Engine')+'</span>',tr('Play against an engine')]]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':(g==='h'||g==='n'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
+for(const [e,h,n] of[['h',ICO.h+'<span class="ms">'+tr('On the board')+'</span>',tr('On the board: two players share this device')],['n',ICO.dev+'<span class="ms">'+tr('Two devices')+'</span>',tr('Two devices: play another phone on this network')],['x',ICO.bot+'<span class="ms">'+tr('Bots')+'</span>',tr('Play a human-style bot')],['e',CPU2+'<span class="ms">'+tr('Play Engine')+'</span>',tr('Play against an engine')]]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':e==='x'?LAST.x:(g==='h'||g==='n'||g==='x'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
 for(const [e,h,n] of[['m','<span class="mt sm">Maia</span><span class="ms">'+tr('human-like')+'</span>',tr('Maia: plays like a person')],['s','<span class="mt sm">Stockfish</span><span class="ms">'+tr('engine')+'</span>','Stockfish'],['b',CPU2+'<span class="ms">'+tr('Built-in')+'</span>',tr('Built-in engine')]]){const b=document.createElement('button');b.id='g_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=LAST[e];stg()};document.getElementById('eg').appendChild(b)}
 document.getElementById('f960n').oninput=e=>{const t=e.target.value.trim(),v=+t;if(t===''){sN=null;stg()}else if(Number.isInteger(v)&&v>=0&&v<960){sN=v;stg()}};
 document.getElementById('f960n').onchange=e=>{e.target.value=sN==null?'':sN};/* out of range: show what is chosen */

@@ -31,10 +31,12 @@ function on(ev){
  if(l.startsWith('info')&&/ score /.test(l)&&!/ lowerbound| upperbound/.test(l)){
   const m=l.match(/ score (cp|mate) (-?\d+)/),d=l.match(/ depth (\d+)/),pv=l.match(/ pv (.+)$/);
   const wd=l.match(/ wdl (\d+) (\d+) (\d+)/);if(m&&wd)cur.wdl=[+wd[1],+wd[2],+wd[3]];
+  if(m&&cur.multi){const i=l.match(/ multipv (\d+)/);if(pv)cur.lines[(i?+i[1]:1)-1]={u:pv[1].split(' ')[0],cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null};if(i&&+i[1]>1)return}
   if(m){cur.cp=m[1]==='cp'?+m[2]:null;cur.mate=m[1]==='mate'?+m[2]:null;cur.depth=d?+d[1]:cur.depth;if(pv)cur.pv=pv[1].split(' ')}
  }else if(l.startsWith('bestmove')){
   const c=cur;cur=null;clearTimeout(c.t);clearTimeout(c.t2);
-  c.res({best:l.split(' ')[1],cp:c.cp,mate:c.mate,depth:c.depth,pv:c.pv||[],wdl:c.wdl});
+  if(c.multi)w.postMessage('setoption name MultiPV value 1');
+  c.res({best:l.split(' ')[1],cp:c.cp,mate:c.mate,depth:c.depth,pv:c.pv||[],wdl:c.wdl,lines:c.lines&&c.lines.filter(Boolean)});
  }
 }
 /* ── detailed analysis ("advanced analysis" in the review) ──
@@ -92,16 +94,17 @@ function toFen(s,ply){
  const c=s.rf&&s.c?[...s.c].map(k=>{const i='KQkq'.indexOf(k);return String.fromCharCode((i<2?65:97)+s.rf[i])}).join(''):s.c||'-';
  return r.join('/')+' '+s.t+' '+c+' '+(s.ep?FL[s.ep.sq[0]]+(8-s.ep.sq[1]):'-')+' '+(s.hm||0)+' '+((ply>>1)+1);
 }
-/* opt: {movetime, depth, elo (limit strength; omit for full strength), searchmoves (UCI moves: look at these only), wdl (also report win/draw/loss)}. Resolves {best,cp,mate,depth,pv,wdl} from the side to move's view. */
+/* opt: {movetime, depth, elo (limit strength; omit for full strength), searchmoves (UCI moves: look at these only), wdl (also report win/draw/loss), multipv (lines: [{u,cp,mate}], one per move asked)}. Resolves {best,cp,mate,depth,pv,wdl,lines} from the side to move's view. */
 function search(fen,opt){
  opt=opt||{};
  const run=()=>init().then(()=>new Promise((res,rej)=>{
-  const c={res,rej,cp:null,mate:null,pv:null};
+  const c={res,rej,cp:null,mate:null,pv:null,multi:opt.multipv>1,lines:[]};
   c.t=setTimeout(()=>{try{w.postMessage('stop')}catch(e){}c.t2=setTimeout(()=>crash(tr('Stockfish did not answer')),3000)},(opt.movetime||1000)+8000);
   cur=c;
   w.postMessage('setoption name UCI_LimitStrength value '+(opt.elo?'true':'false'));
   if(opt.elo)w.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,opt.elo)));
   w.postMessage('setoption name UCI_ShowWDL value '+(opt.wdl?'true':'false'));
+  if(opt.multipv>1)w.postMessage('setoption name MultiPV value '+opt.multipv);
   w.postMessage(c960(fen));
   w.postMessage('position fen '+fen);
   w.postMessage('go'+(opt.depth?' depth '+opt.depth:'')+(opt.movetime?' movetime '+opt.movetime:'')+(!opt.depth&&!opt.movetime?' movetime 500':'')+

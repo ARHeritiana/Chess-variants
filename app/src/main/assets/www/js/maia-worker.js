@@ -9,6 +9,7 @@ async function handle(m){
    const net=await MaiaCore.load(m.elo);
    if(m.cmd==='load')r=true;
    else if(m.cmd==='pick'){const p=MaiaCore.pick(net,m.hist,m.legal,m.opt);r=p&&{move:p.move}}
+   else if(m.cmd==='probs'){const p=MaiaCore.pick(net,m.hist,m.legal);r=p?p.probs.map(c=>[c.m.fx+','+c.m.fy+','+c.m.tx+','+c.m.ty+','+(c.m.pr||''),c.p]):[]}
    else if(m.cmd==='analyse')r=MaiaCore.analyse(net,m.hist,m.legal,m.played);
   }
  }catch(e){err=String(e&&e.message||e)}

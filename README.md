@@ -74,6 +74,15 @@ Settings > Updates shows the version and **Check for updates**; with *Check auto
 - Version 2.0 has no updater and was signed with a different key: copy your games (Game > Copy PGN), uninstall it, then install 2.1 or later by hand once. Later versions arrive in the app.
 - Tests: `tools/update-tests/run.sh [OLD.apk NEW.apk]` (deltas made by the Python tool, applied by the app's Java code, compared byte for byte).
 
+## Bots (Classical)
+Play > Opponent > **Bots**: four players, one for each style: **Tojo** (all-round), **Rivo** (tactical), **Fara** (positional) and **Soa** (solid, endgames). Each has a level from 600 to 2400 in steps of 100, remembered per bot; the stronger it is set, the older it is, and its portrait ages with it (`js/bots.js`; portraits drawn in `js/bot-faces.js`, original artwork).
+- **Moves** (`js/bot-brain.js`): Maia’s move probabilities (the 1100, 1500 and 1900 nets, blended between them), tilted towards the style and its opening tastes. One number per bot sets its strength (`js/bots-data.js`): careless moves and looser picks low down, a Stockfish check (depth 10, the likeliest 6 to 10 moves) that drops losing moves higher up.
+- **Ratings are estimates** on the Lichess rapid scale: `tools/bots/` samples positions from rated games, measures the win chance each rating loses per move with the same engine, and fits each bot to lose as much. They are not measured over games against people.
+- **Takes time to think** (on by default): a pause drawn from how long players of that rating took at that stage of the game, longer in unclear positions, quick on recaptures.
+- **Adapts to your games** (off by default, needs 8 finished games in My games): steers into openings where you scored badly and leans on your weak spots.
+- **For you** puzzles (`js/puzzles-themes.js`, `tools/puzzles/themes.js`) pick themes from the mistakes found in your analysed games; **Suggested from your games** on Learn offers lessons, drills and opening pages the same way (`js/bot-study.js`).
+- Test: `node tools/app-tests/bots.js`. Refit: `tools/bots/sample.js`, `eval.js` and `fit.js`, then `match.js` to check the steps (see the head of each).
+
 ## Maia opponent (Classical surface only)
 - `www/js/maia.js` runs [Maia](https://maiachess.com) (lc0-format nets, 6 blocks x 64 filters, SE) in plain JS: no native code, no network. It plays by sampling the policy head over the legal moves (temperature 1, top-95% nucleus), so it makes human-like mistakes. No search.
 - Weights: `www/maia/maia-{1100,1500,1900}.bin` (BN-folded fp16, ~1.2 MB each) + `maia-map.json` (lc0 policy tables). Source nets: `maia_weights/*.pb.gz` in github.com/CSSLab/maia-chess.

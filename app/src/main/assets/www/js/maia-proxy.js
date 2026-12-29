@@ -20,6 +20,8 @@
  window.Maia={
   load:elo=>call('load',{elo},()=>MaiaCore.load(elo)).then(()=>elo),
   pick:(elo,hist,legal,opt)=>call('pick',{elo,hist,legal,opt},()=>MaiaCore.load(elo).then(n=>{const p=MaiaCore.pick(n,hist,legal,opt);return p&&{move:p.move}})),
+  /* every legal move with its probability, keyed 'fx,fy,tx,ty,promotion' */
+  probs:(elo,hist,legal)=>call('probs',{elo,hist,legal},()=>MaiaCore.load(elo).then(n=>{const p=MaiaCore.pick(n,hist,legal);return p?p.probs.map(c=>[c.m.fx+','+c.m.fy+','+c.m.tx+','+c.m.ty+','+(c.m.pr||''),c.p]):[]})),
   analyse:(elo,hist,legal,played)=>call('analyse',{elo,hist,legal,played},()=>MaiaCore.load(elo).then(n=>MaiaCore.analyse(n,hist,legal,played)))
  };
 })();
