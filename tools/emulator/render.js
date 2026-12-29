@@ -79,12 +79,7 @@ const PICK=/^(club|dark|narrow)-|heritage-.*over-bot|scoresheet-.*over-bot/;
   await step(k+'-mygames',tab('lib')+';document.getElementById("mgOpen").click();1',1500);
   await ev(`MG.hide();1`).catch(()=>{});
  }
- /* dark, as a phone set to dark shows it */
  sh('adb shell cmd uimode night yes');await sleep(4000);await attach();
- for(const lang of['en','fr']){await fresh('club',lang);await step('dark-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500);await step('dark-'+lang+'-settings',tab('set'))}
- sh('adb shell cmd uimode night no');await sleep(3000);await attach();
- /* a narrower phone */
- sh('adb shell wm density 480');await sleep(6000);await attach();
- for(const lang of['en','fr']){await fresh('club',lang);await step('narrow-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500)}
+ for(const lang of['fr']){await fresh('club',lang);await step('dark-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500)}
  console.log('DONE');process.exit(0);
 })().catch(e=>{console.error('RENDER FAILED',e.message);process.exit(1)});
