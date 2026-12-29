@@ -12,10 +12,12 @@ async function attach(){
  sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`);
  let page;for(let i=0;i<30&&!page;i++){try{page=(await(await fetch('http://127.0.0.1:9222/json')).json()).find(p=>p.type==='page')}catch(e){}await sleep(1000)}
  ws=new WebSocket(page.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
+ ws.onclose=()=>{console.log('!! the debugger connection closed');try{console.log(sh('adb logcat -d -t 300 | grep -iE "chessonsurfaces|chromium|AndroidRuntime|lowmemory|crash" | tail -40'))}catch(e){}for(const f of wait.values())f(null);wait.clear()};
  ws.onmessage=m=>{const d=JSON.parse(m.data);if(wait.has(d.id)){wait.get(d.id)(d);wait.delete(d.id)}};
 }
 const send=(method,params)=>new Promise(res=>{wait.set(++id,res);ws.send(JSON.stringify({id,method,params}))});
 const ev=async x=>{const r=await send('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true});
+ if(!r){await attach();throw new Error('the page went away')}
  if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception&&r.result.exceptionDetails.exception.description||JSON.stringify(r.result.exceptionDetails));return r.result.result.value};
 /* what does not fit: off the screen, out of its box, cut short, or a button's words on three lines or more */
 const AUDIT=`(()=>{const W=document.documentElement.clientWidth,out=[];
@@ -49,11 +51,11 @@ async function fresh(theme,lang){
 const step=async(name,code,ms)=>{try{if(code){const r=await ev(code);if(typeof r==='string'&&/,/.test(r))console.log('state '+name+': '+r)}await sleep(ms||500);await shot(name)}catch(e){console.log('!! '+name+': '+e.message.split('\n')[0])}};
 const tab=t=>`document.querySelector('#tabs [data-t="${t}"]').click();1`;
 /* the end of a game like the one reported: most pieces taken, White mates */
-const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();vsAI=false;newGame('2Q4k/pp4pp/8/8/P2p4/5B2/7P/7K w - - 0 1');
+const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();vsAI=false;newGame('7k/pp4pp/8/8/P2p4/5B2/7P/2Q4K w - - 0 1');
  {const mv=(a,b,c,d)=>doMove(legal(s).find(m=>m.fx===a&&m.fy===b&&m.tx===c&&m.ty===d));mv(7,6,7,5);mv(3,4,3,5);
- vsAI=sO!=='h';caps=[...'qrrbbnnppp',...'RNBNPPPPPP'];mv(2,0,5,0)}
+ vsAI=sO!=='h';caps=[...'qrrbbnnppp',...'RNBNPPPPPP'];mv(2,7,2,0)}
  [over,bot,vsAI,document.getElementById('botNext').hidden].join()`;
-const PICK=/over-bot|over-engine|over-two|-play$|-games$|-learn$|-settings$|review/;
+const PICK=/^(club|dark|narrow)-|heritage-.*over-bot|scoresheet-.*over-bot/;
 (async()=>{
  await attach();
  const full=process.env.FULL!=='0';
@@ -77,8 +79,12 @@ const PICK=/over-bot|over-engine|over-two|-play$|-games$|-learn$|-settings$|revi
   await step(k+'-mygames',tab('lib')+';document.getElementById("mgOpen").click();1',1500);
   await ev(`MG.hide();1`).catch(()=>{});
  }
+ /* dark, as a phone set to dark shows it */
+ sh('adb shell cmd uimode night yes');await sleep(4000);await attach();
+ for(const lang of['en','fr']){await fresh('club',lang);await step('dark-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500);await step('dark-'+lang+'-settings',tab('set'))}
+ sh('adb shell cmd uimode night no');await sleep(3000);await attach();
  /* a narrower phone */
  sh('adb shell wm density 480');await sleep(6000);await attach();
- for(const lang of['en','fr']){await fresh('heritage',lang);await step('narrow-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500)}
+ for(const lang of['en','fr']){await fresh('club',lang);await step('narrow-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500)}
  console.log('DONE');process.exit(0);
 })().catch(e=>{console.error('RENDER FAILED',e.message);process.exit(1)});
