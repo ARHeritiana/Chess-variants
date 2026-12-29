@@ -446,7 +446,7 @@ I18N.add({
 'Classic':'Classique',
 'Heritage':'Héritage',
 'Modern':'Moderne',
-'Walnut':'Noyer','Scoresheet':'Feuille de partie',
+'Walnut':'Noyer','Club':'Club','Scoresheet':'Feuille de partie',
 'Neon':'Néon',
 'Bounce · all walls':'Rebond · quatre bords',
 'Fischer random':'Aléatoire Fischer',

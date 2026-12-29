@@ -1,0 +1,84 @@
+/* Club, the app's look: laid out like the open-source online-chess phone apps. Flat surfaces in warm neutrals, the brown
+   board to the screen's edges, player rows without boxes, a bottom bar of icons, a dialog at the end of a game.
+   Loaded last. Apart from the scrim, every rule is scoped to the theme. Colours come from js/theme.js. */
+.rsc{display:none}
+#resbg{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.55)}
+#resbg[hidden],html:is(.nav,.mg) #resbg,body.rvm #resbg{display:none}
+
+html[data-theme=club]{--ton:#ffdcc2;--onton:#5a422e;--hi:#eee7e3;--bshp:none;--press:scale(.98)}
+html[data-theme=club][data-mode=dark]{--ton:#5a422e;--onton:#ffdcc2;--hi:#2d2927}
+html[data-btn=club]{--bbg:var(--hi);--bbd:transparent;--bsh:none}
+html[data-theme=club] body{font-family:var(--fu)}
+html[data-theme=club] .lb{font:700 17px/1.3 var(--fu);letter-spacing:0;text-transform:none;color:var(--fg)}
+html[data-theme=club] :is(.evn small,.pzr small,.coach b,.ib.mi .ms){letter-spacing:0;text-transform:none}
+
+/* ── the bar at the top: back, what is happening, options ── */
+html[data-theme=club] .bar{gap:4px;margin-bottom:2px}
+html[data-theme=club] :is(#bk,#mn){background:transparent;border-color:transparent;min-width:44px;min-height:44px}
+html[data-theme=club] #mn[aria-expanded=true]{background:var(--hi);color:var(--fg)}
+html[data-theme=club] #st{flex:1;margin:0;padding:4px 2px;text-align:left;background:transparent;border:0;box-shadow:none;font:700 19px/1.25 var(--fu)}
+html[data-theme=club] #st.mate{color:var(--fg)}
+
+/* ── the board screen ── */
+html[data-theme=club] .strip{background:transparent;border-color:transparent;border-radius:0;margin:2px 0;padding:4px 2px}
+html[data-theme=club] .strip>.nm{font:600 16px/1.3 var(--fu)}
+html[data-theme=club] .strip>.av{width:30px;height:30px}
+html[data-theme=club] .clk{border-radius:5px;background:var(--card);color:var(--muted);min-width:82px;text-align:center;font:500 25px/1 var(--fu);font-variant-numeric:tabular-nums}
+html[data-theme=club] .clk.act{background:var(--fg);color:var(--bg)}
+html[data-theme=club] .clk.low{background:#c33;color:#fff}
+html[data-theme=club] :is(canvas,#pk){border-radius:0;box-shadow:none}
+@media not all and (min-width:640px) and (orientation:landscape){
+  html[data-theme=club]{--w:min(100vw,620px)}
+  html[data-theme=club] body{padding-left:0;padding-right:0;padding-bottom:0}
+  html[data-theme=club] :is(.bar,.strip,.res,.rv){padding-left:8px;padding-right:8px}
+  html[data-theme=club] .bar{order:-2}
+  html[data-theme=club] .mv{order:-1;margin:0;background:var(--card);padding:0 2px}
+  html[data-theme=club] .tb{margin-top:auto}
+}
+@media (max-height:760px) and (orientation:portrait){html[data-theme=club]{--w:min(100vw,620px,calc(100dvh - 290px))}}
+
+/* the moves, in one line */
+html[data-theme=club] .mv{gap:2px}
+html[data-theme=club] .mv button{background:transparent;border-color:transparent}
+html[data-theme=club] .ml{background:transparent;border-color:transparent;border-radius:0;font-size:16px;height:42px}
+html[data-theme=club] .ml b{font-size:15px;font-weight:500}
+html[data-theme=club] .ml .pl{border-radius:4px;font-weight:500}
+html[data-theme=club] .ml .pl.cur{background:var(--ton);color:var(--onton);font-weight:700}
+
+/* the bar at the bottom: icons with a word, no boxes */
+html[data-theme=club] .tb{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin-bottom:0;background:var(--card);border-radius:0;box-shadow:none;border:0;padding:4px 0;bottom:env(safe-area-inset-bottom,0px)}
+html[data-theme=club] .tb button{background:transparent;border-color:transparent;color:var(--fg);font-size:12px;border-radius:12px;min-height:54px;min-width:0;overflow:hidden}
+html[data-theme=club] .tb button .ico{width:24px;height:24px}
+html[data-theme=club] .tb #nw{--bbg:transparent;--bcl:var(--fg);--bbd:transparent}
+
+/* ── the end of a game: score, how it ended, one button to a line ── */
+html[data-theme=club] .rsc{display:block;font:700 17px var(--fu);margin-bottom:4px}
+html[data-theme=club] .res{background:transparent;border:0;box-shadow:none}
+html[data-theme=club] .res .rt{font:italic 400 16px/1.35 var(--fu);margin-bottom:14px}
+html[data-theme=club] .res .rbt{flex-direction:column;flex-wrap:nowrap}
+html[data-theme=club] .res .rbt button{flex:none;width:100%;min-height:44px;border-radius:99px;--bbg:var(--ton);--bcl:var(--onton);--bbd:transparent}
+html[data-theme=club] .res .rbt #rm{order:-1;--bbg:var(--accent);--bcl:var(--onacc)}
+html[data-theme=club] .res .rbt #rn{order:1}
+html[data-theme=club] .res .rbt #rvb{order:2}
+html[data-theme=club] .res.dlg{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,330px);max-height:88dvh;overflow:auto;margin:0;padding:22px 18px 18px;border-radius:28px;background:var(--hi);color:var(--fg);box-shadow:0 10px 36px rgba(0,0,0,.45)}
+html:is(.nav,.mg) .res.dlg{display:none}
+
+/* ── the tab pages ── */
+html[data-theme=club] .pgh{margin-bottom:8px}
+html[data-theme=club] .pgh h1{font:700 22px/1.3 var(--fu)}
+html[data-theme=club] .pgh .logo{display:none}
+html[data-theme=club] #bsw{background:var(--hi);border-color:transparent}
+html[data-theme=club] :is(details.dd,.cont,.rvt,.rvc){border-color:transparent;box-shadow:none;background:var(--card)}
+html[data-theme=club] #page .list{gap:2px}
+html[data-theme=club] #page .list button{background:var(--card);border-radius:4px;min-height:52px}
+html[data-theme=club] #page .list button:first-child{border-top-left-radius:12px;border-top-right-radius:12px}
+html[data-theme=club] #page .list button:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+html[data-theme=club] :is(#menu,#page) :is(.ib.on,.sg button.on){--bbg:var(--ton);--bcl:var(--onton);--bbd:transparent}
+html[data-theme=club] .go{min-height:52px;border-radius:99px}
+
+/* the tabs: a navigation bar, the chosen one in a pill */
+html[data-theme=club] #tabs{background:var(--card);border-top:0}
+html[data-theme=club] #tabs button{background:transparent;border-color:transparent;box-shadow:none;font-size:12px;font-weight:500;color:var(--muted)}
+html[data-theme=club] #tabs button .ico{padding:4px 20px;width:24px;height:24px}
+html[data-theme=club] #tabs button.on{color:var(--fg);font-weight:700}
+html[data-theme=club] #tabs button.on .ico{background:var(--ton);color:var(--onton)}

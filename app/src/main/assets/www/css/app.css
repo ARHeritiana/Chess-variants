@@ -65,15 +65,18 @@ button.on,#mn[aria-expanded=true]{--bbg:var(--accent);--bcl:var(--onacc);--bbd:v
 #st.mate{color:#fff;background:#c0392b;border-color:#c0392b;font-size:15px}
 #st:empty,body.rvm #st,body.ovr #st{visibility:hidden}
 .info{max-width:540px;text-align:center;color:var(--muted);font-size:14px;min-height:110px;margin:2px 0 8px}
-.strip{width:var(--w);max-width:100%;display:flex;align-items:center;gap:6px;min-height:46px;margin:6px 0;padding:6px 10px;overflow:hidden;
-  border-radius:calc(var(--r)*.85);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;color:var(--muted)}
-.strip>.nm{font-weight:600;color:var(--fg);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* captured pieces: pieces of one kind stack closer, and the row shrinks rather than run past the screen edge */
-.cps{display:flex;align-items:center;flex:0 1 auto;min-width:0;overflow:hidden;padding-right:9px}
-.strip i,.strip .clk,.strip .av{flex:none}
-.strip i{font-style:normal;font-weight:600;color:var(--fg);margin-left:4px}
-img.cp{width:24px;height:24px;margin-right:-9px;flex:none}
-img.cp.dup{margin-left:-7px}
+.strip{width:var(--w);max-width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:8px;
+  min-height:52px;margin:6px 0;padding:5px 10px;border-radius:calc(var(--r)*.85);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;color:var(--muted)}
+/* the name has a line to itself and what was taken goes under it, so neither squeezes the other */
+.strip>.av{grid-column:1;grid-row:1/3}
+.strip>.nm{grid-column:2;grid-row:1;font-weight:600;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip>.sub{grid-column:2;grid-row:2;display:flex;align-items:center;min-width:0;min-height:18px;overflow:hidden}
+.strip>.clk{grid-column:3;grid-row:1/3}
+/* captured pieces: pieces of one kind stack closer */
+.cps{display:flex;align-items:center;min-width:0;padding-right:6px}
+.strip i{font-style:normal;font-weight:600;font-size:13px;color:var(--muted);margin-left:2px;flex:none}
+img.cp{width:18px;height:18px;margin-right:-6px;flex:none}
+img.cp.dup{margin-left:-5px}
 .clk{margin-left:auto;font:600 20px/1 var(--fm);font-variant-numeric:tabular-nums;padding:7px 11px;border-radius:calc(var(--rb)*.9);background:var(--bg);color:var(--muted)}
 .clk.act{background:var(--fg);color:var(--bg)}
 .clk.low{background:#c0392b;color:#fff}
@@ -247,7 +250,7 @@ body.rvm .tb,body.rvm .res{display:none}
 .res{width:var(--w);margin:6px 0;padding:10px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);box-shadow:var(--sh);text-align:center}
 .res[hidden],.vbadge[hidden]{display:none}
 .res .rt{font:var(--fdw) 17px var(--fd);margin-bottom:8px;letter-spacing:var(--tls);text-transform:var(--tt)}
-.rbt{display:flex;gap:6px}.rbt button{flex:1;min-height:42px;font-weight:600;margin:0;padding:6px 8px}
+.rbt{display:flex;flex-wrap:wrap;gap:8px}.rbt button{flex:1 1 40%;min-width:0;min-height:44px;font-weight:600;margin:0;padding:6px 8px}
 .rbt #rm{--bbg:var(--accent);--bcl:var(--onacc);--bbd:var(--accent)}
 .av{width:28px;height:28px;flex:none;margin-right:2px}
 .tb button.wait{opacity:.5}
@@ -282,8 +285,8 @@ body.rvm .tb,body.rvm .res{display:none}
 .rvc .rl.pv::-webkit-scrollbar{display:none}
 /* walk-through: the board and the current move's feedback share one screen */
 .rv.walk .rvh{display:none}
-body.rvm .strip{min-height:38px;margin:4px 0;padding:3px 10px}
-body.rvm img.cp{width:22px;height:22px}
+body.rvm .strip{min-height:44px;margin:4px 0;padding:3px 10px}
+body.rvm img.cp{width:16px;height:16px}
 body.rvm .mv{margin-top:4px}
 .rv.walk{margin-top:6px}
 .rvhb{display:flex;gap:6px}
