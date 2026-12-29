@@ -32,22 +32,27 @@ const Bots=(()=>{
 
  /* ───── your games ───── */
  /* your finished standard games in My games, each with your side */
+ /* kept until the games or your names change: the roster is redrawn often, and there may be thousands */
+ let mine=null,mineKey='',watching=false;
  function myGames(){
   if(typeof GDB==='undefined'||typeof Players==='undefined')return[];
-  const me=Players.list(GDB.all()).find(p=>p.me);
-  return me?me.games.filter(g=>g.you&&g.res!=='*'&&!g.fen0&&g.uci):[];
+  if(!watching){watching=true;GDB.onChange(()=>{mine=null})}
+  const all=GDB.all();let analysed=0;for(const g of all)if(g.st)analysed++;
+  const key=all.length+'/'+analysed+'/'+(localStorage.getItem('cos_me')||'')+(localStorage.getItem('cos_players')||'');
+  if(!mine||key!==mineKey){
+   mineKey=key;cache=null;
+   const me=Players.list(all).find(p=>p.me);
+   mine=me?me.games.filter(g=>g.you&&g.res!=='*'&&!g.fen0&&g.uci):[];
+  }
+  return mine;
  }
  let cache=null;
  function study(){
-  const G=myGames(),sig=G.length+'/'+G.reduce((a,g)=>a+(g.st?1:0),0);
-  if(!cache||cache.sig!==sig){
-   cache={sig,n:G.length,profile:BotStudy.profile(G),tree:BotStudy.tree(G)};
-  }
+  const G=myGames();/* drops the cache when they have changed */
+  if(!cache)cache={n:G.length,profile:BotStudy.profile(G),tree:BotStudy.tree(G)};
   return cache;
  }
- function suggested(){
-  const p=BotStudy.level(myGames(),log(),B);return p;
- }
+ function suggested(){return BotStudy.level(myGames(),log(),B)}
 
  /* ───── a move ───── */
  const PROMO=['q','r','b','n'];
@@ -82,7 +87,9 @@ const Bots=(()=>{
   const r=await B.choose(o,c=>evaluate(state,ply,list,c));
   return{m:list[r.i],P:B.prior(o).P};
  }
+ let turn=0;
  function move(){
+  const my=++turn,free=()=>{if(my===turn)busy=false};
   const s0=s,id=bot,p=B.parse(id),st=$('st'),t0=Date.now();
   if(!p)return engMove();
   busy=true;stSet(st,title(id)+' is thinking\u2026');
@@ -91,16 +98,16 @@ const Bots=(()=>{
   const extra=opt.adapt?adaptAt(line):null,list=moves.slice(),last_=mlog[mlog.length-1];
   const stale=()=>s!==s0||over||!aiT()||bot!==id;
   pickMove(id,s0,list,history,ply,line,extra).then(async r=>{
-   if(stale()){busy=false;return}
+   if(stale()){free();return}
    let ms=450;
    if(opt.think)ms=BotStudy.thinkMs({level:p.level,ply,left:TCS[tc][0]?clk[hw?1:0]:null,inc:TCS[tc][0]?TCS[tc][1]*1000:0,
     moves:list.length,P:r.P,recapture:!!(last_&&caps.length&&r.m.tx===last_.tx&&r.m.ty===last_.ty&&s0.b[last_.ty*8+last_.tx])});
    await wait(Math.max(0,ms-(Date.now()-t0)));
-   if(stale()){busy=false;return}
+   if(stale()){free();return}
    const m=list.find(x=>x.fx===r.m.fx&&x.fy===r.m.fy&&x.tx===r.m.tx&&x.ty===r.m.ty);
    busy=false;doMove(r.m.pr?{...m,pr:r.m.pr}:m);
   }).catch(e=>{
-   console.warn('bot: '+(e&&e.message||e));busy=false;if(s!==s0||bot!==id)return;
+   console.warn('bot: '+(e&&e.message||e));free();if(my!==turn||s!==s0||bot!==id)return;
    stSet(st,'The bot could not load \u2014 using the built-in engine');setTimeout(()=>{if(s===s0&&!over)engMove()},600);
   });
  }
