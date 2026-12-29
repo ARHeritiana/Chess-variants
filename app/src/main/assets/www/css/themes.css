@@ -7,10 +7,10 @@ html[data-btn=soft]{--bbg:var(--card);--bbd:var(--line);--bsh:0 1px 2px rgba(0,0
 html[data-btn=flat]{--bbg:color-mix(in srgb,var(--fg) 7%,var(--card));--bbd:transparent;--bsh:none}
 html[data-btn=outline]{--bbg:transparent;--bbd:color-mix(in srgb,var(--fg) 55%,transparent);--bsh:none}
 html[data-btn=neon]{--bbg:color-mix(in srgb,var(--accent) 7%,transparent);--bbd:var(--accent);--bcl:var(--accent);--bsh:0 0 8px var(--glow),inset 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent);--bshp:0 0 16px var(--glow),inset 0 0 12px color-mix(in srgb,var(--accent) 30%,transparent)}
-html[data-btn=double]{--bbg:transparent;--bbd:color-mix(in srgb,var(--fg) 70%,transparent);--bsh:0 0 0 3px var(--card),0 0 0 4px color-mix(in srgb,var(--fg) 40%,transparent)}
+html[data-btn=double]{--bbg:transparent;--bbd:color-mix(in srgb,var(--fg) 70%,transparent);--bsh:0 0 0 2px var(--card),0 0 0 3px color-mix(in srgb,var(--fg) 40%,transparent)}
 /* accent-filled buttons keep each style's depth */
 html[data-btn=neon] :is(button.on,.go,.tb button:last-child){--bbg:var(--accent);--bcl:var(--onacc);--bsh:0 0 16px var(--glow)}
-html[data-btn=double] :is(button.on,.go,.tb button:last-child){--bsh:0 0 0 3px var(--card),0 0 0 4px var(--accent)}
+html[data-btn=double] :is(button.on,.go,.tb button:last-child){--bsh:0 0 0 2px var(--card),0 0 0 3px var(--accent)}
 
 /* ───────── MENU STYLES ───────── */
 html[data-sheet=bottom] #menu{left:50%;bottom:0;width:min(100vw,600px);max-height:86dvh;border-bottom:0;border-radius:var(--rsh);

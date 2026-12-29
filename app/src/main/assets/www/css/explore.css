@@ -1,8 +1,8 @@
 /* Opening explorer (explore.js) and coach hints (coach.js). Built on the review panel's styles (.rv, .rvh, .sg). */
 body.exm .tb,body.exm .res,body.exm .vbadge,body.exm .clk{display:none}
 body.exm #st{visibility:hidden}
-body.exm .strip{min-height:38px;margin:4px 0;padding:3px 10px}
-body.exm img.cp{width:22px;height:22px}
+body.exm .strip{min-height:44px;margin:4px 0;padding:3px 10px}
+body.exm img.cp{width:16px;height:16px}
 body.exm .mv{margin-top:4px}
 .xp .sg{flex:none}
 .xp .sg button{min-height:38px;padding:4px 6px;font-size:13px}

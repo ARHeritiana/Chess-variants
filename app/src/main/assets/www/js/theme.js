@@ -8,17 +8,29 @@
      k      sound kit + pitch                                                                   */
 
 const NA=window.NativeApp||null;           // Android bridge (null in a plain browser)
-let theme='scoresheet',TH=null,BGC=null,animOn=true,menuPref='theme';
+let theme='club',TH=null,BGC=null,animOn=true,menuPref='theme';
 try{
-  /* 2.18: the Scoresheet look became the app's look; switch to it once, the older themes stay in Appearance */
-  if(!localStorage.getItem('cos_look2')){localStorage.setItem('cos_look2','1');localStorage.removeItem('cos_theme')}
-  theme=localStorage.getItem('cos_theme')||'scoresheet';
+  /* 2.20: the Club look became the app's look; switch to it once, the other looks stay in Appearance */
+  if(!localStorage.getItem('cos_look3')){localStorage.setItem('cos_look3','1');localStorage.removeItem('cos_theme')}
+  theme=localStorage.getItem('cos_theme')||'club';
   menuPref=localStorage.getItem('cos_menu')||'theme';
   const a=localStorage.getItem('cos_anim');
   animOn=a===null?!matchMedia('(prefers-reduced-motion:reduce)').matches:a!=='0';
 }catch(e){}
 
 const THEMES=[
+{id:'club',name:'Club',sw:['161311','F0D9B5','B58863','FFB77B','E8E1DD'],
+ /* laid out and coloured like the open-source online-chess phone apps: brown board to the edges, flat rows, a dialog
+    at the end of a game. It follows the phone's light or dark setting. */
+ L:{bg:'#fff8f5',card:'#f4ece9',ls:'#f0d9b5',ds:'#b58863',ac:'#88511d',hl:'#9bc700',ha:.41,hc:'#14551e',eb:'#3893e8',fg:'#1e1b19',muted:'#6b6461',line:'#ded5d1'},
+ D:{bg:'#151311',card:'#221f1d',ls:'#f0d9b5',ds:'#b58863',ac:'#ffb77b',hl:'#9bc700',ha:.41,hc:'#14551e',eb:'#3893e8',fg:'#e8e1dd',muted:'#aea6a2',line:'#3b3634'},
+ f:{u:'system-ui',d:'system-ui',m:'system-ui',dw:700,tls:'0',fsz:16},
+ s:{r:12,rb:20,rs:99,bw:1,sh:'none'},
+ v:{btn:'club',sheet:'bottom',tabs:'seg',tb:'bar',frame:'none',tex:'none',hint:'club',lm:'fill',bgi:'none',edge:1,dlg:1,chk:1,short:1},
+ m:{ease:'cubic-bezier(.2,0,0,1)',dur:200,stg:0,ent:'fade',move:'glide',mdur:200,cap:'none',pulse:0},
+ pc:{set:'classic',wf:'#ffffff',ws:'#000000',bf:'#000000',bs:'#000000',bd:'#ececec'},
+ k:['wood',1]},
+
 {id:'scoresheet',name:'Scoresheet',sw:['F4F6F5','7E91B5','B4302A','FFFFFF','17233D'],
  /* a printed chess book: cool paper, navy ink, hatched diagrams, red pencil for mistakes only */
  L:{bg:'#f4f6f5',card:'#ffffff',ls:'#ffffff',ds:'#e4e9f1',hatch:'#7e91b5',cc:'#3d4a68',ac:'#17233d',hl:'#f2c94c',ha:.45,eb:'#2c5aa0',
