@@ -224,7 +224,7 @@ const MG=(()=>{
  }
  /* after the names changed: work out your side again and show the player that has this name now */
  async function renamed(name){
-  await GDB.retag();cur=name;from='';pick=null;fresh();
+  await GDB.retag();cur=name;pick=null;fresh();
   const p=player();if(p)cur=p.name;render();
  }
 
