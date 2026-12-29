@@ -10,7 +10,8 @@ html[data-theme=club][data-mode=dark]{--ton:#5a422e;--onton:#ffdcc2;--hi:#2d2927
 html[data-btn=club]{--bbg:var(--hi);--bbd:transparent;--bsh:none}
 html[data-theme=club] body{font-family:var(--fu)}
 html[data-theme=club] .lb{font:700 17px/1.3 var(--fu);letter-spacing:0;text-transform:none;color:var(--fg)}
-html[data-theme=club] :is(.evn small,.pzr small,.coach b,.ib.mi .ms){letter-spacing:0;text-transform:none}
+html[data-theme=club] :is(.evn small,.pzr small,.coach b){letter-spacing:0;text-transform:none}
+html[data-theme=club] :is(#menu,#page) .ib.mi .ms{font-size:12px;letter-spacing:0;text-transform:none}
 
 /* ── the bar at the top: back, what is happening, options ── */
 html[data-theme=club] .bar{gap:4px;margin-bottom:2px}
@@ -46,7 +47,7 @@ html[data-theme=club] .ml .pl{border-radius:4px;font-weight:500}
 html[data-theme=club] .ml .pl.cur{background:var(--ton);color:var(--onton);font-weight:700}
 
 /* the bar at the bottom: icons with a word, no boxes */
-html[data-theme=club] .tb{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin-bottom:0;background:var(--card);border-radius:0;box-shadow:none;border:0;padding:4px 0;bottom:env(safe-area-inset-bottom,0px)}
+html[data-theme=club] .tb{width:100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:8px 0 0;background:var(--card);border-radius:0;box-shadow:none;border:0;padding:4px 0;bottom:env(safe-area-inset-bottom,0px)}
 html[data-theme=club] .tb button{background:transparent;border-color:transparent;color:var(--fg);font-size:12px;border-radius:12px;min-height:54px;min-width:0;overflow:hidden}
 html[data-theme=club] .tb button .ico{width:24px;height:24px}
 html[data-theme=club] .tb #nw{--bbg:transparent;--bcl:var(--fg);--bbd:transparent}
@@ -75,6 +76,7 @@ html[data-theme=club] #page .list button:first-child{border-top-left-radius:12px
 html[data-theme=club] #page .list button:last-child{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
 html[data-theme=club] :is(#menu,#page) :is(.ib.on,.sg button.on){--bbg:var(--ton);--bcl:var(--onton);--bbd:transparent}
 html[data-theme=club] .go{min-height:52px;border-radius:99px}
+html[data-theme=club] #p_new #tpre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* the tabs: a navigation bar, the chosen one in a pill */
 html[data-theme=club] #tabs{background:var(--card);border-top:0}
