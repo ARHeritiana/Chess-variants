@@ -43,10 +43,12 @@ const MG=(()=>{
  }
  /* a game that can still be asked for */
  const askable=g=>AN.wants(g)&&!g.lev&&!AN.queued(g.id);
+ /* One game in a list. With a side to see it from (yours, or the player's whose page it is), that side's accuracy is at
+    the far right and the opponent's beside their name; a game with no side shows White's and Black's at the right. */
  function row(g,at){
-  const i=g.you==='b'?1:0,a=g.st?g.you?pct(g.st.acc[i]):pct(g.st.acc[0])+' / '+pct(g.st.acc[1]):(g.fail||0)>1?tr('no analysis'):AN.queued(g.id)?tr('waiting'):tr('not analysed');
+  const i=g.you==='b'?1:0,vs=g.st&&g.you&&g.st.acc[1-i]!=null?' <i title="'+esc(tr('Opponent’s accuracy'))+'">'+pct(g.st.acc[1-i])+'</i>':'',a=g.st?g.you?pct(g.st.acc[i]):pct(g.st.acc[0])+' / '+pct(g.st.acc[1]):(g.fail||0)>1?tr('no analysis'):AN.queued(g.id)?tr('waiting'):tr('not analysed');
   const choose=pick!==null,on=choose&&pick.has(g.id);
-  return'<div class="mgrow" data-id="'+g.id+'" data-i="'+at+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(askable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b>'+esc(who(g))+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
+  return'<div class="mgrow" data-id="'+g.id+'" data-i="'+at+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(askable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b class="mgvs"><span>'+esc(who(g))+'</span>'+vs+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
    (g.op?'<small>'+esc(I18N.opening(g.op))+'</small>':'')+'</span><span class="mga"><b>'+a+'</b>'+(g.st?'<small>accuracy</small>':'')+'</span></button>'+(choose?'':'<button class="mgd" aria-label="Delete this game">\u2715</button>')+'</div>';
  }
  /* the players, worked out once for each redraw or tap (fresh() forgets them) */

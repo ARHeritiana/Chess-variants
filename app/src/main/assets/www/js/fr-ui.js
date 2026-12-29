@@ -1192,5 +1192,6 @@ I18N.add({
 'Analysis settings':'Réglages d’analyse',
 'Speed, volume and how much it talks':'Vitesse, volume et bavardage',
 '{n} older game':'{n} partie plus ancienne',
-'{n} older games':'{n} parties plus anciennes'
+'{n} older games':'{n} parties plus anciennes',
+'Opponent’s accuracy':'Précision de l’adversaire'
 });

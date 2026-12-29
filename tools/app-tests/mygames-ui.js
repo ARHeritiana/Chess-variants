@@ -47,6 +47,8 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ev('AN.kick()');await until('AN.progress().left===0');
  ev('MG.render()');
  ok(w.document.querySelectorAll('#mg .mgrow').length===1&&/vs Zed \(1500\)/.test(text())&&/Won/.test(text()),'the game is listed',text().slice(0,300));
+ const st=ev('GDB.all()[0].st.acc'),far=$('#mg .mgrow .mga b').textContent,near=$('#mg .mgrow .mgvs i');
+ ok(far===Math.round(st[1])+'%'&&!!near&&near.textContent===Math.round(st[0])+'%','your accuracy is at the far right, your opponent\u2019s beside their name',[st,far,near&&near.textContent]);
  click('#mgTabs [data-t="stats"]');
  ok(/Results/.test(text())&&/Accuracy by phase/.test(text())&&/By speed/.test(text()),'stats are shown',text().slice(0,300));
  click('#mgTabs [data-t="imp"]');
@@ -152,6 +154,8 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  const drawn=()=>w.document.querySelectorAll('#mg .mgrow').length,first=()=>+$('#mg .mgrow').dataset.i,total=ev("GDB.all().length");
  const press=a=>click('#mg [data-a="'+a+'"]');
  ok(total>3000&&drawn()===60,'a long list is not all in the page',[total,drawn()]);
+ const raw=[...w.document.querySelectorAll('#mg .mgrow')].filter(r=>r.querySelector('.mga b').textContent==='not analysed');
+ ok(raw.length>0&&!raw.some(r=>r.querySelector('.mgvs i')),'a game not analysed shows no accuracy',raw.length);
  ok(!!$('#mgJump')&&$('#mgJump').querySelectorAll('optgroup').length>=10&&!$('#mgSc').hidden,'with a month to jump to and a handle to drag');
  const top1=$('#mg .mgrow');press('more');
  ok(drawn()===100&&$('#mg .mgrow')===top1,'going down adds games and leaves the drawn ones alone',drawn());

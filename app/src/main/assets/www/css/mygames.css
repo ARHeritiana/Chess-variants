@@ -26,6 +26,10 @@ html.mg{overflow:hidden}
 .mgr{flex:none;min-width:42px;text-align:center;font-size:13px;color:var(--muted)}.mgr.w{color:#2e9e5b}.mgr.l{color:#d9392b}
 .mgm,.mgn{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .mgm b,.mgm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a long name is cut short, the accuracy beside it never is */
+.mgm b.mgvs{display:flex;align-items:baseline;gap:8px}
+.mgvs>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mgvs>i{flex:none;font-style:normal;font-weight:400;font-size:13px;color:var(--muted)}
 .mgm small,.mgn small,.mga small,.mgrt small{color:var(--muted);font-size:12px;font-weight:400}
 .mga{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:14px}
 #mg .mgd{flex:none;min-width:40px;padding:0 6px}
