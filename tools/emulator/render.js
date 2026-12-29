@@ -63,7 +63,7 @@ const mid=`sM='flat';sO=BotBrain.id('all',1500);sS='w';sT=1;startNew();vsAI=fals
  vsAI=true;renderList();sel=[5,5];draw();[over,bot,sans.length].join()`;
 (async()=>{
  await attach();
- await fresh('club','en');await step('mid-en',mid,2500);await step('play-en',tab('new'));
+ await fresh('club','en');await step('mid-en',mid,2500);await step('over-en',mate(`BotBrain.id('all',2000)`),2500);await step('play-en',tab('new'));
  sh('adb shell cmd uimode night yes');await sleep(4000);await attach();
  await fresh('club','fr');await step('mid-fr-dark',mid,2500);
  console.log('DONE');process.exit(0);
