@@ -1,5 +1,5 @@
 /* Chess Variants — piece sets.
-   Four looks, one per theme:  classic (flat cburnett)  ·  shaded (carved ivory/ebony)  ·  round (geometric)  ·  angular (neon outlines).
+   Five looks:  merida (book diagrams, Scoresheet)  ·  classic (flat cburnett)  ·  shaded (carved ivory/ebony)  ·  round (geometric)  ·  angular (neon outlines).
    Each set turns a piece letter (PNBRQK white, pnbrqk black) into an SVG string on a 45x45 grid.
    Colours come from the theme's `pc` block:  wf/ws  white fill/stroke,  bf/bs  black fill/stroke,  bd  black detail,  wg/bg  glow.
    Pieces.use(pc) builds the 12 images once per theme; Pieces.img(p) is what the canvas draws, Pieces.url(p) is for <img> tags. */
@@ -57,6 +57,7 @@ function angularSVG(p,K){
  return svgWrap(body.replace(/class="ds"/g,'fill="none" stroke="'+K.s+'" stroke-width="1.3"'),defs)+det;
 }
 const BUILD={
+ merida:p=>window.PIECES_MERIDA[p],
  classic:(p,K)=>classicSVG(p,K,false),
  shaded:(p,K)=>classicSVG(p,K,true),
  round:roundSVG,

@@ -1,0 +1,607 @@
+{
+ "_about": "Spoken lines for the voice commentary (js/voice.js). tools/voice/render.py turns every line into a clip for each voice. A category holds variants of one remark; the app never says the same variant twice in a row. Moves are spoken by joining a 'mv' clip (piece and takes/to), a square and an optional suffix.",
+ "voices": {
+  "af_heart": "Heart (American)",
+  "af_bella": "Bella (American)",
+  "am_michael": "Michael (American)",
+  "bf_emma": "Emma (British)",
+  "bm_george": "George (British)"
+ },
+ "lines": {
+  "sample": [
+   "Hello. I'll comment on your games.",
+   "This is how I sound.",
+   "Like this."
+  ],
+  "rv_start": [
+   "Let's go through the game.",
+   "Here's the game, move by move.",
+   "Let's see how it went.",
+   "Alright, from the first move."
+  ],
+  "rv_clean": [
+   "A clean game. No mistakes or blunders.",
+   "Very tidy. Not a single mistake.",
+   "Nicely played. No real mistakes."
+  ],
+  "rv_few": [
+   "A couple of mistakes in this one.",
+   "Mostly solid, with a few slips.",
+   "A few critical moments to look at."
+  ],
+  "rv_wild": [
+   "What a wild game.",
+   "Lots of mistakes on both sides.",
+   "An eventful game. Let's find the turning points."
+  ],
+  "rv_best": [
+   "That's the best move.",
+   "Spot on.",
+   "Exactly right.",
+   "The engine agrees. Best move.",
+   "Perfect.",
+   "That's the one.",
+   "Top choice."
+  ],
+  "rv_excellent": [
+   "Excellent move.",
+   "Very strong.",
+   "Nearly perfect.",
+   "Great choice.",
+   "Well played.",
+   "A very good move."
+  ],
+  "rv_good": [
+   "Good move.",
+   "Solid.",
+   "That works.",
+   "A fine move.",
+   "Reasonable.",
+   "Nothing wrong with that."
+  ],
+  "rv_inacc": [
+   "An inaccuracy.",
+   "Slightly imprecise.",
+   "Not the most accurate.",
+   "A little loose.",
+   "A small slip.",
+   "Not quite the best."
+  ],
+  "rv_mistake": [
+   "That's a mistake.",
+   "A mistake here.",
+   "Careful, that one hurts.",
+   "That gives away part of the advantage.",
+   "Oops, a mistake.",
+   "Not good."
+  ],
+  "rv_blunder": [
+   "Ouch. That's a blunder.",
+   "A blunder!",
+   "Oh no. That's a big mistake.",
+   "That throws it away.",
+   "A serious blunder.",
+   "Disaster. That costs a lot."
+  ],
+  "rv_allowmate": [
+   "And now there's a forced mate.",
+   "That allows a forced checkmate.",
+   "This lets the opponent force mate."
+  ],
+  "rv_missmate": [
+   "There was a forced mate.",
+   "Checkmate was on the board.",
+   "That missed a forced mate."
+  ],
+  "rv_better": [
+   "The best move was",
+   "Better was",
+   "The engine preferred",
+   "Stronger was"
+  ],
+  "rv_try": [
+   "Let's try your idea.",
+   "Okay, your own line.",
+   "Let's see where this goes."
+  ],
+  "rv_end": [
+   "And that's the end of the game.",
+   "That's the final position.",
+   "End of the game."
+  ],
+  "rv_mate": [
+   "Checkmate.",
+   "And that's checkmate."
+  ],
+  "rv_draw": [
+   "It ends in a draw.",
+   "A draw."
+  ],
+  "b_start": [
+   "Good luck!",
+   "Let's play.",
+   "Ready when you are.",
+   "Have fun.",
+   "Let's see what you've got.",
+   "May the best player win."
+  ],
+  "b_gift": [
+   "Thank you very much.",
+   "Oh, I'll take that.",
+   "Did you mean to do that?",
+   "That's a gift.",
+   "I can't believe my luck.",
+   "Oops. That helps me a lot."
+  ],
+  "b_slip": [
+   "I think that helps me.",
+   "Interesting choice.",
+   "Are you sure about that?",
+   "I like my position now.",
+   "That's not what I would have played."
+  ],
+  "b_nice": [
+   "Nice move.",
+   "Ooh, good one.",
+   "Well, that's annoying.",
+   "I didn't see that coming.",
+   "Well played.",
+   "You're making this hard."
+  ],
+  "b_take": [
+   "Mine now.",
+   "I'll take that.",
+   "Got it.",
+   "Thanks for that.",
+   "Into my pocket."
+  ],
+  "b_lost": [
+   "Hey, I needed that.",
+   "Fair enough.",
+   "Ouch.",
+   "I'll get it back.",
+   "I'll miss that one."
+  ],
+  "b_check": [
+   "Check.",
+   "Check! Watch your king.",
+   "Your king looks nervous.",
+   "Check. Where will you go?"
+  ],
+  "b_checked": [
+   "Whoa, check.",
+   "Okay, okay.",
+   "My poor king.",
+   "Not so fast."
+  ],
+  "b_castle": [
+   "Safety first.",
+   "Tucking my king away.",
+   "Time to castle."
+  ],
+  "b_promo": [
+   "A new queen!",
+   "Promotion time.",
+   "My pawn made it."
+  ],
+  "b_ahead": [
+   "This is going well for me.",
+   "I like where this is going.",
+   "Things are looking up for me."
+  ],
+  "b_behind": [
+   "I'm in trouble.",
+   "This isn't going well.",
+   "I need a miracle now."
+  ],
+  "b_win": [
+   "Good game. Better luck next time.",
+   "Checkmate. Good game.",
+   "I win this time. Rematch?"
+  ],
+  "b_lose": [
+   "Well played. You got me.",
+   "Congratulations, you won.",
+   "Good game. You were better today."
+  ],
+  "b_draw": [
+   "A draw. Fair result.",
+   "Let's call it even.",
+   "Draw. Good game."
+  ],
+  "b_resign": [
+   "Thanks for the game.",
+   "Good game. Another one?"
+  ],
+  "co_threat": [
+   "The computer threatens mate in one on"
+  ],
+  "co_hang2": [
+   "It is attacked and not defended enough."
+  ],
+  "co_hung2": [
+   "It can be taken."
+  ],
+  "co_amate": [
+   "That move lets the computer mate in one."
+  ],
+  "co_mmate": [
+   "You had a mate in one there."
+  ],
+  "co_undo": [
+   "Undo takes it back."
+  ],
+  "co_hang_p": [
+   "Watch your pawn on"
+  ],
+  "co_hung_p": [
+   "That move leaves your pawn on"
+  ],
+  "co_miss_p": [
+   "You could have won the pawn on"
+  ],
+  "co_hang_n": [
+   "Watch your knight on"
+  ],
+  "co_hung_n": [
+   "That move leaves your knight on"
+  ],
+  "co_miss_n": [
+   "You could have won the knight on"
+  ],
+  "co_hang_b": [
+   "Watch your bishop on"
+  ],
+  "co_hung_b": [
+   "That move leaves your bishop on"
+  ],
+  "co_miss_b": [
+   "You could have won the bishop on"
+  ],
+  "co_hang_r": [
+   "Watch your rook on"
+  ],
+  "co_hung_r": [
+   "That move leaves your rook on"
+  ],
+  "co_miss_r": [
+   "You could have won the rook on"
+  ],
+  "co_hang_q": [
+   "Watch your queen on"
+  ],
+  "co_hung_q": [
+   "That move leaves your queen on"
+  ],
+  "co_miss_q": [
+   "You could have won the queen on"
+  ]
+ },
+ "moves": {
+  "pieces": {
+   "K": "king",
+   "Q": "queen",
+   "R": "rook",
+   "B": "bishop",
+   "N": "knight",
+   "P": "pawn"
+  },
+  "fixed": {
+   "oo": "castles kingside",
+   "ooo": "castles queenside",
+   "check": "check",
+   "mate": "checkmate",
+   "eq": "promoting to a queen",
+   "er": "promoting to a rook",
+   "eb": "promoting to a bishop",
+   "en": "promoting to a knight"
+  }
+ },
+ "fr": {
+  "voices": {
+   "ff_siwis": "Siwis",
+   "upmc_jessica": "Jessica",
+   "upmc_pierre": "Pierre"
+  },
+  "lines": {
+   "sample": [
+    "Bonjour. Je commenterai vos parties.",
+    "Voici ma voix.",
+    "Comme ceci."
+   ],
+   "rv_start": [
+    "Revoyons la partie.",
+    "Voici la partie, coup par coup.",
+    "Voyons comment ça s’est passé.",
+    "Allez, depuis le premier coup."
+   ],
+   "rv_clean": [
+    "Une partie propre. Ni erreur ni gaffe.",
+    "Très net. Pas une seule erreur.",
+    "Bien joué. Aucune vraie erreur."
+   ],
+   "rv_few": [
+    "Deux ou trois erreurs dans celle-ci.",
+    "Solide dans l’ensemble, avec quelques écarts.",
+    "Quelques moments critiques à regarder."
+   ],
+   "rv_wild": [
+    "Quelle partie mouvementée !",
+    "Beaucoup d’erreurs des deux côtés.",
+    "Une partie animée. Cherchons les tournants."
+   ],
+   "rv_best": [
+    "C’est le meilleur coup.",
+    "Pile.",
+    "Tout à fait juste.",
+    "Le moteur est d’accord. Meilleur coup.",
+    "Parfait.",
+    "C’est bien celui-là.",
+    "Le premier choix."
+   ],
+   "rv_excellent": [
+    "Excellent coup.",
+    "Très fort.",
+    "Presque parfait.",
+    "Très bon choix.",
+    "Bien joué.",
+    "Un très bon coup."
+   ],
+   "rv_good": [
+    "Bon coup.",
+    "Solide.",
+    "Ça marche.",
+    "Un coup correct.",
+    "Raisonnable.",
+    "Rien à redire."
+   ],
+   "rv_inacc": [
+    "Une imprécision.",
+    "Un peu imprécis.",
+    "Pas le plus précis.",
+    "Un peu relâché.",
+    "Un petit écart.",
+    "Pas tout à fait le meilleur."
+   ],
+   "rv_mistake": [
+    "C’est une erreur.",
+    "Une erreur ici.",
+    "Attention, celle-là fait mal.",
+    "Cela cède une partie de l’avantage.",
+    "Oups, une erreur.",
+    "Pas bon."
+   ],
+   "rv_blunder": [
+    "Aïe. C’est une gaffe.",
+    "Une gaffe !",
+    "Oh non. C’est une grosse erreur.",
+    "Cela gâche tout.",
+    "Une grave gaffe.",
+    "Catastrophe. Cela coûte cher."
+   ],
+   "rv_allowmate": [
+    "Et maintenant il y a un mat forcé.",
+    "Cela permet un mat forcé.",
+    "Cela laisse l’adversaire forcer le mat."
+   ],
+   "rv_missmate": [
+    "Il y avait un mat forcé.",
+    "Le mat était sur l’échiquier.",
+    "Un mat forcé a été manqué."
+   ],
+   "rv_better": [
+    "Le meilleur coup était",
+    "Il y avait mieux :",
+    "Le moteur préférait",
+    "Plus fort :"
+   ],
+   "rv_try": [
+    "Essayons votre idée.",
+    "D’accord, votre propre variante.",
+    "Voyons où cela mène."
+   ],
+   "rv_end": [
+    "Et c’est la fin de la partie.",
+    "Voilà la position finale.",
+    "Fin de la partie."
+   ],
+   "rv_mate": [
+    "Échec et mat.",
+    "Et c’est échec et mat."
+   ],
+   "rv_draw": [
+    "La partie est nulle.",
+    "Partie nulle."
+   ],
+   "b_start": [
+    "Bonne chance !",
+    "Jouons.",
+    "Quand vous voulez.",
+    "Amusez-vous bien.",
+    "Voyons ce que vous savez faire.",
+    "Que le meilleur gagne."
+   ],
+   "b_gift": [
+    "Merci beaucoup.",
+    "Oh, je prends.",
+    "C’était voulu ?",
+    "C’est un cadeau.",
+    "Quelle chance !",
+    "Oups. Cela m’aide beaucoup."
+   ],
+   "b_slip": [
+    "Je crois que cela m’arrange.",
+    "Choix intéressant.",
+    "Vous en êtes sûr ?",
+    "J’aime ma position maintenant.",
+    "Ce n’est pas ce que j’aurais joué."
+   ],
+   "b_nice": [
+    "Joli coup.",
+    "Ouh, bien vu.",
+    "Voilà qui est gênant.",
+    "Je ne l’avais pas vu venir.",
+    "Bien joué.",
+    "Vous me compliquez la vie."
+   ],
+   "b_take": [
+    "C’est à moi.",
+    "Je prends.",
+    "Attrapé.",
+    "Merci bien.",
+    "Dans ma poche."
+   ],
+   "b_lost": [
+    "Hé, j’en avais besoin.",
+    "C’est de bonne guerre.",
+    "Aïe.",
+    "Je le reprendrai.",
+    "Il va me manquer."
+   ],
+   "b_check": [
+    "Échec.",
+    "Échec ! Attention à votre roi.",
+    "Votre roi a l’air nerveux.",
+    "Échec. Où allez-vous ?"
+   ],
+   "b_checked": [
+    "Oh là, échec.",
+    "D’accord, d’accord.",
+    "Mon pauvre roi.",
+    "Pas si vite."
+   ],
+   "b_castle": [
+    "La sécurité d’abord.",
+    "Je mets mon roi à l’abri.",
+    "Il est temps de roquer."
+   ],
+   "b_promo": [
+    "Une nouvelle dame !",
+    "C’est l’heure de la promotion.",
+    "Mon pion est arrivé."
+   ],
+   "b_ahead": [
+    "Cela se passe bien pour moi.",
+    "J’aime la tournure que ça prend.",
+    "Les choses s’annoncent bien pour moi."
+   ],
+   "b_behind": [
+    "Je suis en difficulté.",
+    "Cela se passe mal.",
+    "Il me faut un miracle."
+   ],
+   "b_win": [
+    "Belle partie. Plus de chance la prochaine fois.",
+    "Échec et mat. Belle partie.",
+    "Je gagne cette fois. Une revanche ?"
+   ],
+   "b_lose": [
+    "Bien joué. Vous m’avez eu.",
+    "Félicitations, vous avez gagné.",
+    "Belle partie. Vous étiez meilleur aujourd’hui."
+   ],
+   "b_draw": [
+    "Nulle. Un résultat juste.",
+    "Disons que nous sommes quittes.",
+    "Nulle. Belle partie."
+   ],
+   "b_resign": [
+    "Merci pour la partie.",
+    "Belle partie. Une autre ?"
+   ],
+   "co_threat": [
+    "L’ordinateur menace de mater en un coup, en"
+   ],
+   "co_hang2": [
+    "La pièce est attaquée et mal défendue."
+   ],
+   "co_hung2": [
+    "La prise est possible."
+   ],
+   "co_amate": [
+    "Ce coup laisse l’ordinateur mater en un coup."
+   ],
+   "co_mmate": [
+    "Vous aviez un mat en un coup."
+   ],
+   "co_undo": [
+    "Annuler permet de revenir en arrière."
+   ],
+   "co_hang_p": [
+    "Surveillez votre pion en"
+   ],
+   "co_hung_p": [
+    "Ce coup laisse à prendre votre pion en"
+   ],
+   "co_miss_p": [
+    "Vous pouviez gagner le pion en"
+   ],
+   "co_hang_n": [
+    "Surveillez votre cavalier en"
+   ],
+   "co_hung_n": [
+    "Ce coup laisse à prendre votre cavalier en"
+   ],
+   "co_miss_n": [
+    "Vous pouviez gagner le cavalier en"
+   ],
+   "co_hang_b": [
+    "Surveillez votre fou en"
+   ],
+   "co_hung_b": [
+    "Ce coup laisse à prendre votre fou en"
+   ],
+   "co_miss_b": [
+    "Vous pouviez gagner le fou en"
+   ],
+   "co_hang_r": [
+    "Surveillez votre tour en"
+   ],
+   "co_hung_r": [
+    "Ce coup laisse à prendre votre tour en"
+   ],
+   "co_miss_r": [
+    "Vous pouviez gagner la tour en"
+   ],
+   "co_hang_q": [
+    "Surveillez votre dame en"
+   ],
+   "co_hung_q": [
+    "Ce coup laisse à prendre votre dame en"
+   ],
+   "co_miss_q": [
+    "Vous pouviez gagner la dame en"
+   ]
+  },
+  "moves": {
+   "pieces": {
+    "K": "roi",
+    "Q": "dame",
+    "R": "tour",
+    "B": "fou",
+    "N": "cavalier",
+    "P": "pion"
+   },
+   "fixed": {
+    "oo": "petit roque",
+    "ooo": "grand roque",
+    "check": "échec",
+    "mate": "échec et mat",
+    "eq": "promotion en dame",
+    "er": "promotion en tour",
+    "eb": "promotion en fou",
+    "en": "promotion en cavalier"
+   },
+   "files": {
+    "a": "a",
+    "b": "bé",
+    "c": "cé",
+    "d": "dé",
+    "e": "e",
+    "f": "èf",
+    "g": "gé",
+    "h": "ache"
+   }
+  }
+ }
+}

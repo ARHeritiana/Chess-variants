@@ -4,17 +4,21 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
-import android.speech.RecognizerIntent;
-import java.util.ArrayList;
-import org.json.JSONArray;
-import org.json.JSONObject;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.net.wifi.WifiConfiguration;
+import android.net.wifi.WifiManager;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -28,20 +32,39 @@ import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.util.ArrayDeque;
+import java.util.List;
 
 /** Hosts the game (assets/www) in a WebView served from a private https origin. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView wv;
     private SharedPreferences sp;
-    private AppUpdates updates;
-    private static final int VOICE_REQUEST = 41;
-    private boolean menuOpen, fullscreen, keepAwake = true;
+    private boolean menuOpen, fullscreen, keepAwake = true, destroyed;
+    private LanLink lan;
+    private NsdManager nsd;
+    private NsdManager.RegistrationListener nsdReg;
+    private NsdManager.DiscoveryListener nsdFind;
+    private final ArrayDeque<NsdServiceInfo> resolveQ = new ArrayDeque<NsdServiceInfo>();
+    private boolean resolving;
+    private static final String NSD_TYPE = "_cvchess._tcp.";
+    private Updater updater;
+    private TextToSpeech tts;
+    private int ttsState; // 0 not started, 1 starting, 2 ready, -1 not available
+    private String ttsPending;
+    private static MainActivity current; // for UpdateReceiver
+    private WifiManager.LocalOnlyHotspotReservation hotspot;
+    private boolean hotspotAskedLocation;
+    private static final int REQ_HOTSPOT = 7;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        current = this;
         sp = getSharedPreferences("cos", MODE_PRIVATE);
         keepAwake = sp.getBoolean("keep", true);
+        new Thread(new Runnable() { public void run() { // 2.3 could download a 115 MB Kokoro model; the voice is now built in
+            delTree(new java.io.File(getFilesDir(), "kokoro")); delTree(new java.io.File(getFilesDir(), "kokoro.part"));
+        } }).start();
         int bg = sp.getInt("bg", 0xFF17181A);
         getWindow().setBackgroundDrawable(new ColorDrawable(bg));
         wv = new WebView(this);
@@ -54,17 +77,16 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         wv.addJavascriptInterface(new Bridge(), "NativeApp");
-        updates = new AppUpdates(this, wv);
         wv.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { updates.ready(); }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return serve(r.getUrl().getHost(), r.getUrl().getPath());
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; }
+            /* The app's own page may load again (a reload asked by the page); every other address is refused.
+               This older form is the one Android 5 and 6 call, and the newer one passes to it. */
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return !LanLink.ownPage(HOST, url); }
         });
         applyKeepAwake();
         if (b != null) wv.restoreState(b); else wv.loadUrl("https://" + HOST + "/www/index.html");
@@ -75,10 +97,9 @@ public class MainActivity extends Activity {
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
         try {
             InputStream in = getAssets().open(path.substring(1));
-            String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css"
-                : path.endsWith(".js") ? "application/javascript" : path.endsWith(".wasm") ? "application/wasm" : path.endsWith(".woff2") ? "font/woff2"
-                : path.endsWith(".svg") ? "image/svg+xml" : path.endsWith(".png") ? "image/png" : "application/octet-stream";
-            return new WebResourceResponse(mime, "UTF-8", in);
+            String mime = LanLink.mime(path);
+            int semi = mime.indexOf(';');
+            return new WebResourceResponse(semi < 0 ? mime : mime.substring(0, semi), "UTF-8", in);
         } catch (Exception e) {
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
         }
@@ -103,14 +124,291 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(f);
     }
 
-    @Override protected void onResume() { super.onResume(); wv.onResume(); updates.resume(); wv.evaluateJavascript("window.__resume&&__resume()", null); applyKeepAwake(); applyImmersive(); }
-    @Override protected void onPause() { updates.pause(); wv.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); wv.onResume(); wv.evaluateJavascript("window.__resume&&__resume();window.__updResume&&__updResume()", null); applyKeepAwake(); applyImmersive(); }
+    @Override protected void onPause() { wv.onPause(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); wv.saveState(o); }
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         wv.evaluateJavascript("window.__sysMode&&__sysMode()", null);
     }
-    @Override protected void onDestroy() { updates.destroy(); wv.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (current == this) current = null;
+        hotspotStop();
+        if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {}
+        nsdStopHost(); nsdStopFind();
+        if (lan != null) lan.shutdown();
+        if (live != null) live.destroy();
+        wv.destroy(); super.onDestroy();
+    }
+
+    /* ───────── play against another device on the same network (see LanLink and www/js/lan.js) ───────── */
+    /** Passes a network event to the page: window.__lan(type, data). */
+    private void toPage(final String type, final String data) { call("__lan", type, data); }
+
+    private void call(final String fn, final String type, final String data) {
+        runOnUiThread(new Runnable() { public void run() {
+            if (destroyed) return;
+            wv.evaluateJavascript("window." + fn + "&&" + fn + "(" + LanLink.q(type) + "," + LanLink.q(data) + ")", null);
+        }});
+    }
+
+    /* ───────── updates (Updater, UpdateReceiver) ───────── */
+    /* ───────── the live Kokoro voice (LiveVoice, LiveService; www/js/voice.js) ───────── */
+    private LiveVoice live;
+    private synchronized LiveVoice live() {
+        if (live == null) live = new LiveVoice(this, new LiveVoice.Out() {
+            @Override public void on(String type, String json) { call("__voice", type, json); }
+        });
+        return live;
+    }
+
+    /* ───────── game imports (Importer, www/js/online.js) and the battery, which the background analysis watches ───────── */
+    private static final int REQ_PGN = 8;
+    private Importer importer;
+    private int pickId;
+    private synchronized Importer importer() {
+        if (importer == null) importer = new Importer(new Importer.Out() {
+            @Override public void on(String type, String json) { call("__imp", type, json); }
+        }, "ChessVariants/" + Updater.version(this) + " (Android app)");
+        return importer;
+    }
+
+    private void pickPgn(int id) {
+        pickId = id;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*"); // .pgn files have no settled type: any file can be chosen
+        try { startActivityForResult(android.content.Intent.createChooser(i, "Choose a PGN file"), REQ_PGN); }
+        catch (Exception e) { importer().failed(id, "No app on this phone can pick a file."); }
+    }
+
+    @Override protected void onActivityResult(int code, int result, android.content.Intent data) {
+        if (code != REQ_PGN) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) { importer().cancelled(pickId); return; }
+        try { importer().read(pickId, getContentResolver().openInputStream(data.getData())); }
+        catch (Exception e) { importer().failed(pickId, "That file could not be read."); }
+    }
+
+    private synchronized Updater updater() {
+        if (updater == null) updater = new Updater(this, new Updater.Out() {
+            @Override public void on(String type, String json) { call("__upd", type, json); }
+        });
+        return updater;
+    }
+
+    static void updateStatus(final int st, final String msg) {
+        final MainActivity a = current;
+        if (a != null) a.runOnUiThread(new Runnable() { public void run() { a.updater().status(st, msg); } });
+    }
+
+    private static void delTree(java.io.File f) {
+        java.io.File[] l = f.listFiles();
+        if (l != null) for (java.io.File x : l) delTree(x);
+        f.delete();
+    }
+    /* ───────── the phone voice (Settings > Voice > Phone; www/js/voice.js). The Kokoro voice is recorded clips in assets. ───────── */
+    private float ttsRate = 1f, ttsVol = 1f;
+    private String ttsLang = "en";
+    /** The app's language: French, or British (else American) English. A phone without French voice data keeps English. */
+    private void ttsApplyLanguage() {
+        try {
+            if ("fr".equals(ttsLang) && tts.setLanguage(java.util.Locale.FRANCE) >= 0) return;
+            if (tts.setLanguage(java.util.Locale.UK) < 0) tts.setLanguage(java.util.Locale.US);
+        } catch (Exception ignored) {}
+    }
+    private void ttsGo(String text) {
+        try { tts.setSpeechRate(ttsRate); } catch (Exception ignored) {}
+        Bundle p = new Bundle(); p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, ttsVol);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, p, "cv");
+    }
+    /** The phone's own speech engine, started the first time it is used. Runs on the UI thread. */
+    private void ttsSay(String text) {
+        if (ttsState == -1) { call("__voice", "phone", "{\"ok\":false}"); return; }
+        if (ttsState == 2) { ttsGo(text); return; }
+        ttsPending = text;
+        if (ttsState == 1) return;
+        ttsState = 1;
+        try {
+            tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override public void onInit(int st) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (destroyed) return;
+                        if (st != TextToSpeech.SUCCESS) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); return; }
+                        ttsState = 2;
+                        ttsApplyLanguage();
+                        call("__voice", "phone", "{\"ok\":true}");
+                        if (ttsPending != null) { ttsGo(ttsPending); ttsPending = null; }
+                    }});
+                }
+            });
+        } catch (Exception e) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); }
+    }
+
+    /* ───────── a Wi-Fi network for a guest without the app (local-only hotspot, Android 8+) ───────── */
+    private void hotspot(String st, String extra) { toPage("hotspot", "{\"st\":\"" + st + "\"" + (extra == null ? "" : "," + extra) + "}"); }
+
+    private void hotspotStart() {
+        if (Build.VERSION.SDK_INT < 26) { hotspot("error", "\"why\":\"Creating a network needs Android 8 or newer. Turn on this phone's hotspot in the system settings instead.\""); return; }
+        if (hotspot != null) { hotspotReport(hotspot, null); return; }
+        List<String> need = new java.util.ArrayList<String>();
+        if (Build.VERSION.SDK_INT >= 33) need.add("android.permission.NEARBY_WIFI_DEVICES");
+        if (Build.VERSION.SDK_INT < 33 || hotspotAskedLocation) need.add("android.permission.ACCESS_FINE_LOCATION");
+        List<String> missing = new java.util.ArrayList<String>();
+        for (String p : need) if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+        if (!missing.isEmpty()) { hotspot("permission", null); requestPermissions(missing.toArray(new String[0]), REQ_HOTSPOT); return; }
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+        if (wm == null) { hotspot("error", "\"why\":\"This device has no Wi-Fi.\""); return; }
+        final List<String> before = LanLink.addrList();
+        hotspot("starting", null);
+        try {
+            wm.startLocalOnlyHotspot(new WifiManager.LocalOnlyHotspotCallback() {
+                @Override public void onStarted(WifiManager.LocalOnlyHotspotReservation r) {
+                    if (destroyed) { r.close(); return; }
+                    hotspot = r;
+                    hotspotReport(r, before);
+                }
+                @Override public void onStopped() { hotspot = null; hotspot("off", null); }
+                @Override public void onFailed(int reason) {
+                    hotspot = null;
+                    hotspot("error", "\"why\":" + LanLink.q(
+                        reason == ERROR_INCOMPATIBLE_MODE ? "This phone's own hotspot or tethering is on: turn it off, or let the other phone join that hotspot instead."
+                        : reason == ERROR_TETHERING_DISALLOWED ? "Creating networks is disabled on this device."
+                        : reason == ERROR_NO_CHANNEL ? "No free Wi-Fi channel. Try again in a moment."
+                        : "The network could not be created. If Location is off, turn it on and try again."));
+                }
+            }, new Handler(Looper.getMainLooper()));
+        } catch (SecurityException e) {
+            if (Build.VERSION.SDK_INT >= 33 && !hotspotAskedLocation) { hotspotAskedLocation = true; hotspotStart(); return; }
+            hotspot("error", "\"why\":\"Allow the permission Android asks for, and turn on Location, to create the network.\"");
+        } catch (Exception e) {
+            hotspot("error", "\"why\":" + LanLink.q("The network could not be created: " + e.getMessage()));
+        }
+    }
+
+    /** Name, password and this phone's address on the new network (it can take a moment to get one). */
+    private void hotspotReport(final WifiManager.LocalOnlyHotspotReservation r, final List<String> before) {
+        String ssid = null, pass = null;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) { ssid = r.getSoftApConfiguration().getSsid(); pass = r.getSoftApConfiguration().getPassphrase(); }
+            else { WifiConfiguration c = r.getWifiConfiguration(); if (c != null) { ssid = c.SSID; pass = c.preSharedKey; } }
+        } catch (Exception ignored) {}
+        if (ssid != null && ssid.length() > 1 && ssid.startsWith("\"") && ssid.endsWith("\"")) ssid = ssid.substring(1, ssid.length() - 1);
+        if (pass != null && pass.length() > 1 && pass.startsWith("\"") && pass.endsWith("\"")) pass = pass.substring(1, pass.length() - 1);
+        final String fs = ssid, fp = pass;
+        new Thread(new Runnable() { public void run() {
+            String addr = null;
+            for (int i = 0; i < 20 && addr == null; i++) {
+                List<String> now = LanLink.addrList();
+                for (String a : now) if (before == null || !before.contains(a)) { addr = a; break; }
+                if (addr == null && before == null && !now.isEmpty()) addr = now.get(0);
+                if (addr == null) try { Thread.sleep(400); } catch (InterruptedException e) { return; }
+            }
+            hotspot("on", "\"ssid\":" + LanLink.q(fs) + ",\"pass\":" + LanLink.q(fp) + ",\"addr\":" + LanLink.q(addr) + ",\"addrs\":" + LanLink.addrs());
+        }}, "hotspot-addr").start();
+    }
+
+    private void hotspotStop() {
+        if (hotspot != null) { try { hotspot.close(); } catch (Exception ignored) {} hotspot = null; if (!destroyed) hotspot("off", null); }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code != REQ_HOTSPOT) return;
+        boolean ok = res.length > 0;
+        for (int r : res) ok &= r == PackageManager.PERMISSION_GRANTED;
+        if (ok) hotspotStart();
+        else hotspot("error", "\"why\":\"Without that permission the app cannot create a network. You can turn on this phone's hotspot in the system settings instead.\"");
+    }
+
+    private synchronized LanLink lan() {
+        if (lan == null) lan = new LanLink(new LanLink.Listener() {
+            @Override public void onEvent(String type, String data) {
+                if ("listening".equals(type)) {
+                    int p = LanLink.PORT;
+                    try { p = new org.json.JSONObject(data).getInt("port"); } catch (Exception ignored) {}
+                    nsdHost(p);
+                }
+                toPage(type, data);
+            }
+        }, new LanLink.Files() {
+            @Override public InputStream open(String path) throws java.io.IOException { return getAssets().open(path); }
+        });
+        return lan;
+    }
+
+    private NsdManager nsd() {
+        if (nsd == null) nsd = (NsdManager) getSystemService(Context.NSD_SERVICE);
+        return nsd;
+    }
+
+    /** Announces the hosted game so that "Join" on the other device lists it without typing an address. */
+    private void nsdHost(final int port) {
+        runOnUiThread(new Runnable() { public void run() {
+            nsdStopHost();
+            NsdManager m = nsd();
+            if (m == null) return;
+            NsdServiceInfo si = new NsdServiceInfo();
+            si.setServiceName("Chess " + Build.MODEL);
+            si.setServiceType(NSD_TYPE);
+            si.setPort(port);
+            nsdReg = new NsdManager.RegistrationListener() {
+                public void onRegistrationFailed(NsdServiceInfo s, int e) {}
+                public void onUnregistrationFailed(NsdServiceInfo s, int e) {}
+                public void onServiceRegistered(NsdServiceInfo s) {}
+                public void onServiceUnregistered(NsdServiceInfo s) {}
+            };
+            try { m.registerService(si, NsdManager.PROTOCOL_DNS_SD, nsdReg); } catch (Exception e) { nsdReg = null; }
+        }});
+    }
+
+    private void nsdStopHost() {
+        if (nsdReg != null && nsd != null) try { nsd.unregisterService(nsdReg); } catch (Exception ignored) {}
+        nsdReg = null;
+    }
+
+    private void nsdFind() {
+        nsdStopFind();
+        NsdManager m = nsd();
+        if (m == null) { toPage("error", "{\"why\":\"Network discovery is not available: type the host's address.\"}"); return; }
+        nsdFind = new NsdManager.DiscoveryListener() {
+            public void onStartDiscoveryFailed(String t, int e) { toPage("error", "{\"why\":\"Could not search the network: type the host's address.\"}"); }
+            public void onStopDiscoveryFailed(String t, int e) {}
+            public void onDiscoveryStarted(String t) {}
+            public void onDiscoveryStopped(String t) {}
+            public void onServiceFound(NsdServiceInfo s) { resolve(s); }
+            public void onServiceLost(NsdServiceInfo s) { toPage("lost", "{\"id\":" + LanLink.q(s.getServiceName()) + "}"); }
+        };
+        try { m.discoverServices(NSD_TYPE, NsdManager.PROTOCOL_DNS_SD, nsdFind); } catch (Exception e) { nsdFind = null; }
+    }
+
+    private void nsdStopFind() {
+        if (nsdFind != null && nsd != null) try { nsd.stopServiceDiscovery(nsdFind); } catch (Exception ignored) {}
+        nsdFind = null;
+        synchronized (resolveQ) { resolveQ.clear(); }
+    }
+
+    /** NsdManager resolves one service at a time, so found services wait in a queue. */
+    private void resolve(NsdServiceInfo s) {
+        synchronized (resolveQ) {
+            if (s != null) resolveQ.add(s);
+            if (resolving || resolveQ.isEmpty() || nsd == null) return;
+            resolving = true;
+            s = resolveQ.poll();
+        }
+        try {
+            nsd.resolveService(s, new NsdManager.ResolveListener() {
+                public void onResolveFailed(NsdServiceInfo si, int e) { done(); }
+                public void onServiceResolved(NsdServiceInfo si) {
+                    if (nsdFind != null && si.getHost() != null)
+                        toPage("found", "{\"id\":" + LanLink.q(si.getServiceName()) + ",\"name\":" + LanLink.q(si.getServiceName().replaceFirst("^Chess (Variants )?", ""))
+                            + ",\"host\":" + LanLink.q(si.getHost().getHostAddress()) + ",\"port\":" + si.getPort() + "}");
+                    done();
+                }
+                private void done() { synchronized (resolveQ) { resolving = false; } resolve(null); }
+            });
+        } catch (Exception e) { synchronized (resolveQ) { resolving = false; } }
+    }
+
 
     @Override public void onBackPressed() {
         wv.evaluateJavascript("window.__back?__back():false", new ValueCallback<String>() {
@@ -118,37 +416,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void voiceError(String message) {
-        wv.evaluateJavascript("window.__voiceError&&window.__voiceError(" + JSONObject.quote(message) + ")", null);
-    }
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request != VOICE_REQUEST) return;
-        ArrayList<String> words = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (result != RESULT_OK || words == null || words.isEmpty()) {
-            voiceError("No speech recognised. Tap Speak a move to try again."); return;
-        }
-        wv.evaluateJavascript("window.__voiceResult&&window.__voiceResult(" + new JSONArray(words).toString() + ")", null);
-    }
-
     private class Bridge {
-        @JavascriptInterface public void checkUpdates() {
-            runOnUiThread(new Runnable() { public void run() { updates.check(true); }});
-        }
-        @JavascriptInterface public void openUpdate() {
-            runOnUiThread(new Runnable() { public void run() { updates.open(); }});
-        }
-        @JavascriptInterface public void speakMove() {
-            runOnUiThread(new Runnable() { public void run() {
-                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
-                intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a chess move, such as knight to f3");
-                try { startActivityForResult(intent, VOICE_REQUEST); }
-                catch (Exception e) { voiceError("No speech recognition service is installed. Install or enable one to use voice input."); }
-            }});
-        }
         @JavascriptInterface public boolean systemDark() {
             return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         }
@@ -187,6 +455,106 @@ public class MainActivity extends Activity {
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("chess", t));
             }});
         }
+        /** The text on the clipboard, for Import > Paste: the WebView does not let the page read it itself. */
+        @JavascriptInterface public String paste() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData c = cm == null ? null : cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.length() > 500000 ? t.subSequence(0, 500000).toString() : t.toString();
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void menuState(boolean open) { menuOpen = open; }
+        @JavascriptInterface public String lanName() { return Build.MODEL == null ? "Android" : Build.MODEL; }
+        @JavascriptInterface public void lanHost() {
+            runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } });
+            lan().host();
+        }
+        @JavascriptInterface public void lanFind() {
+            lan().leave();
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdFind(); } });
+        }
+        @JavascriptInterface public void lanStopFind() { runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } }); }
+        @JavascriptInterface public void lanJoin(String host, int port) {
+            if (host == null || host.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); } });
+            lan().join(host.trim(), port);
+        }
+        @JavascriptInterface public void lanSend(String line) { if (line != null && lan != null) lan.send(line); }
+        @JavascriptInterface public void lanHotspot(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() { if (on) hotspotStart(); else hotspotStop(); } });
+        }
+        @JavascriptInterface public void netGet(int id, String url, String accept) { importer().get(id, url, accept); }
+        @JavascriptInterface public void netNext(int id) { importer().next(id); }
+        @JavascriptInterface public void netStop(int id) { importer().stop(id); }
+        @JavascriptInterface public void pickPgn(final int id) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.pickPgn(id); } });
+        }
+        /** {"level": 0-100 or -1, "charging": true|false} */
+        @JavascriptInterface public String battery() {
+            try {
+                android.content.Intent b = getApplicationContext().registerReceiver(null,
+                    new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                if (b == null) return "";
+                int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+                int plug = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+                return "{\"level\":" + (level < 0 || scale <= 0 ? -1 : level * 100 / scale) + ",\"charging\":" + (plug != 0) + "}";
+            } catch (Exception e) { return ""; }
+        }
+        /** Loads the page afresh, for a setting that needs it (the language). A load by the app itself cannot be refused. */
+        @JavascriptInterface public void reload() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (destroyed) return;
+                if (tts != null) try { tts.stop(); } catch (Exception ignored) {}
+                if (live != null) live.stop();
+                wv.loadUrl("https://" + HOST + "/www/index.html");
+            }});
+        }
+        @JavascriptInterface public String appVersion() { return Updater.version(MainActivity.this); }
+        @JavascriptInterface public void updCheck() { updater().check(); }
+        @JavascriptInterface public void componentCheck(String id, String url) {
+            Updater.look(id, url, new Updater.Answer() {
+                public void on(final String i, final String body, final String error) {
+                    runOnUiThread(new Runnable() { public void run() {
+                        if (!destroyed) wv.evaluateJavascript("window.__comp&&__comp(" + LanLink.q(i) + "," + LanLink.q(body) + "," + LanLink.q(error) + ")", null);
+                    }});
+                }
+            });
+        }
+        @JavascriptInterface public void updDownload() { updater().download(); }
+        @JavascriptInterface public void updInstall() { runOnUiThread(new Runnable() { public void run() { updater().install(); } }); }
+        /** rate 0.5..2 (1 normal), volume 0..1 */
+        @JavascriptInterface public void ttsLanguage(final String lang) {
+            runOnUiThread(new Runnable() { public void run() {
+                String l = "fr".equals(lang) ? "fr" : "en";
+                if (l.equals(ttsLang)) return;
+                ttsLang = l;
+                if (ttsState == 2) ttsApplyLanguage();
+            }});
+        }
+        @JavascriptInterface public void ttsSpeakAt(final String text, final float rate, final float vol) {
+            if (text == null) return;
+            final String t = text.length() > 600 ? text.substring(0, 600) : text;
+            runOnUiThread(new Runnable() { public void run() {
+                if (destroyed) return;
+                ttsRate = Math.max(.5f, Math.min(2f, rate)); ttsVol = Math.max(0f, Math.min(1f, vol));
+                ttsSay(t);
+            } });
+        }
+        @JavascriptInterface public void liveState() { live().state(); }
+        @JavascriptInterface public void liveDownload() { live().download(); }
+        @JavascriptInterface public void liveCancel() { live().cancelDownload(); }
+        @JavascriptInterface public void liveDelete() { live().delete(); }
+        @JavascriptInterface public void liveSpeak(int id, String text, String voice, float speed, float vol) { live().speak(id, text, voice, speed, vol); }
+        @JavascriptInterface public void livePrepare(String text, String voice, float speed) { live().prepare(text, voice, speed); }
+        @JavascriptInterface public void liveStop() { if (live != null) live.stop(); }
+        @JavascriptInterface public void ttsStop() {
+            runOnUiThread(new Runnable() { public void run() { ttsPending = null; if (tts != null && ttsState == 2) tts.stop(); } });
+        }
+        @JavascriptInterface public void lanLeave() {
+            if (lan != null) lan.leave();
+            runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdStopFind(); } });
+        }
     }
 }

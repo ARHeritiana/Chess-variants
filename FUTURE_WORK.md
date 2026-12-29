@@ -1,13 +1,6 @@
 # Future work
 
-This file retains the original reports. Phone-width containment, review chart geometry,
-vertical chart scrolling, richer comments and key-moment navigation have now been implemented
-and checked in Chromium at eight viewport sizes across all four themes. Starting a new game
-also clears review state. Native Android device verification is still needed.
-
-Remaining work includes alternative review variations, arrow styling and the separate Cylinder
-engine-response investigation. The historical observations below should not be read as a claim
-that every item is still unfixed.
+Pending improvements and reported defects. These are **not yet implemented or verified as fixed**.
 
 ## Mobile game review and gameplay — reported 2026-11-01
 
@@ -31,6 +24,8 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 **Investigate:** Inspect canvas backing-store dimensions vs CSS dimensions, device-pixel ratio, viewport scaling, chart bounds/normalization, and redraw timing after the review panel is shown or resized. Check initial render as well as subsequent moves, theme changes, and orientation changes.
 
+**Cause found (2026-12-12):** the walk-through graph (`#rvG2`) had no fixed CSS height, so the general `canvas` rule (`aspect-ratio:1`) made it square and the 64-pixel drawing was stretched. Both graphs now have a fixed height and are drawn at their real size. Still to confirm on a phone.
+
 **Done when:** The complete evaluation trace renders at a sensible scale and proportion immediately upon opening the review, without stretched or clipped regions; resizing and switching reviews preserve correct geometry.
 
 ### P1 — Horizontal overflow / unstable mobile viewport
@@ -42,6 +37,8 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 **Done when:** All app views fit within the phone's available width, no sideways panning of the page is possible, no board/control is cut off, and layout remains stable through review/open/close transitions across common phone sizes and all themes.
 
 ### P1 — Explore alternative moves from Game review
+
+**Status (2026-12-12):** built ("Try your own moves" in review.js: `RV.x` holds the line). Still to check on a phone: the feel of dragging in review, and engine delays on slow devices.
 
 **Requested feature:** From any reviewed position, allow the user to make a different legal move on the board and have the selected engine analyse the resulting variation.
 
@@ -69,6 +66,16 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 **Requested:** Do not intercept touch/pointer gestures or disable scrolling for a passive graph. If graph interaction is added later, design gestures deliberately so vertical scrolling remains natural (for example, a discrete tap to select a position rather than consuming every swipe).
 
 **Done when:** Swiping vertically on the chart scrolls the page as it does on neighboring content, without accidental zoom or gesture capture.
+
+## Two-device play and updates — follow-ups (2026-12-02)
+
+Tested in browsers (two app tabs; a browser guest against the real Java host on a desktop JVM), with JVM tests of the TCP/WebSocket link and of the update deltas, and with a full APK build. **Not yet tried on real phones.** Still to do:
+- **Verify on hardware**: two Android phones on home Wi-Fi; a phone without the app (Android and iPhone) scanning the address QR code; *Create a Wi-Fi network* on Android 8, 10, 12 and 14 (permissions, Location, the Wi-Fi QR code scanned by the other phone's camera, the host's address on the new network); networks with client isolation (guest Wi-Fi), where only the error message can help.
+- **First real update**: publish 2.1 with the workflow (with the repository key), install it by hand, then publish 2.2 and update from the app (delta path), and once from an older copy (full APK path). Check the "Install unknown apps" round trip and the installer's confirmation on Android 8 and 14.
+- **Takebacks** (request / accept) and a short **chat or emoji** channel.
+- **Play over the internet**: needs a relay or matchmaking server (or WebRTC with a signalling server); the protocol in `lan.js` can stay, only the transport changes.
+- **Authentication**: a short pairing code shown on the host, so another device on the same network cannot take the guest's place.
+- The web guest uses plain `http://` on the local network, so browser features that need a secure page (wake lock, clipboard API) are unavailable there; the app falls back where it can.
 
 ## Regression checklist
 

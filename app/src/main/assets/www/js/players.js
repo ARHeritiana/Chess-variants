@@ -1,0 +1,164 @@
+/* The players of My games. Every name that appears in a game is a player, with their own list of games seen from their
+   side. Only some are listed: you, the usernames imported, the owners of imported files and those who played on this
+   phone. Everybody else is an opponent, found under the players they met. Usernames of one person can be joined, and the
+   names that are yours make one player, "you" (GDB.me). A game between two players is stored once and shown under both.
+   Stored in cos_players: {groups: [[names joined, lower case]], acc: [{k: 'cc'|'li', u: username}] imported,
+   own: [owners of files], ask: [names to ask about], asked: {name: games when analysis was last offered}, v: 2}.
+   Loaded after gamedb.js. */
+const Players=(()=>{
+ const KEY='cos_players';
+ const norm=n=>String(n||'').trim().toLowerCase();
+ /* not a person: unknown names and the computer opponents, as this app and others write them */
+ const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
+ function read(){
+  let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  const names=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[];
+  return{groups:Array.isArray(s.groups)?s.groups.filter(Array.isArray):[],acc:Array.isArray(s.acc)?s.acc.filter(a=>a&&(a.k==='cc'||a.k==='li')&&a.u):[],
+   own:names(s.own),ask:names(s.ask),asked:s.asked&&typeof s.asked==='object'?s.asked:{},v:+s.v||0};
+ }
+ function write(s){s.groups=s.groups.filter(g=>g.length>1);try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+
+ /* the usernames imported from each site; before this list existed only the sync marks remember them */
+ function accounts(){
+  const L=read().acc.slice(),have=new Set(L.map(a=>a.k+' '+norm(a.u)));
+  const add=(k,u)=>{if(u&&!have.has(k+' '+norm(u))){have.add(k+' '+norm(u));L.push({k,u})}};
+  const m=GDB.me();add('cc',m.cc);add('li',m.li);
+  for(let i=0;i<(localStorage.length||0);i++){const x=/^cos_sync_(cc|li)_(.+)$/.exec(localStorage.key(i)||'');if(x)add(x[1],x[2])}
+  return L;
+ }
+ function addAccount(k,u){const s=read();if(!s.acc.some(a=>a.k===k&&norm(a.u)===norm(u))){s.acc.push({k,u});write(s)}}
+
+ const isMine=name=>GDB.mine().has(norm(name));
+ /* have you said what any of your names is? */
+ const known=()=>GDB.mine().size>1;
+
+ /* name (lower case) -> the player it belongs to: a joined group, 'me', the name itself, or '' for nobody */
+ function ids(s){
+  const id=new Map();
+  s.groups.forEach((g,i)=>g.forEach(n=>id.set(n,'g'+i)));
+  for(const n of GDB.mine())id.set(n,'me');
+  return name=>{const n=norm(name);return id.get(n)||(NOBODY.test(n)?'':'n:'+n)};
+ }
+ /* games -> the players in them: {me, listed, name, names, keys, games (their side in .you), n, w, d, l, acc, accounts}.
+    You first, then the usernames you imported, then by number of games. */
+ function list(games){
+  const s=read(),P=new Map(),of=ids(s),own=new Set(s.own.map(norm));
+  for(const g of games){
+   const w=of(g.w),b=of(g.b);
+   for(const k of w===b?[w]:[w,b]){
+    if(!k)continue;
+    let p=P.get(k);if(!p)P.set(k,p={me:k==='me',seen:new Map(),games:[]});
+    for(const[x,name]of[[w,g.w],[b,g.b]])if(x===k&&norm(name)!=='you')p.seen.set(name,(p.seen.get(name)||0)+1);
+    /* two usernames of one person playing each other count for neither side */
+    p.games.push({...g,you:w===b?'':w===k?'w':'b'});
+   }
+  }
+  const acc=accounts(),out=[];
+  for(const p of P.values()){
+   const names=[],keys=new Set();
+   for(const[name]of[...p.seen].sort((a,b)=>b[1]-a[1]))if(!keys.has(norm(name))){keys.add(norm(name));names.push(name)}
+   if(p.me)keys.add('you');
+   let w=0,d=0,l=0,a=0,na=0;
+   for(const g of p.games){
+    if(!GameStats.counted(g))continue;const r=GameStats.resultOf(g),i=g.you==='w'?0:1;
+    if(r==='w')w++;else if(r==='d')d++;else l++;
+    if(g.st&&g.st.acc[i]!=null){a+=g.st.acc[i];na++}
+   }
+   const accounts=acc.filter(x=>keys.has(norm(x.u))),owner=[...keys].some(k=>own.has(k));
+   const listed=p.me||!!accounts.length||owner||p.games.some(g=>g.src==='app');
+   out.push({me:p.me,listed,owner,name:names[0]||'You',names,keys,games:p.games,n:p.games.length,w,d,l,acc:na?a/na:null,accounts});
+  }
+  return out.sort((a,b)=>b.me-a.me||!!b.accounts.length-!!a.accounts.length||b.n-a.n||a.name.localeCompare(b.name));
+ }
+ const find=(L,name)=>{const n=norm(name);return L.find(p=>p.keys.has(n))||null};
+
+ /* a player's opponents, the most played first: {name, n, w, d, l (the player's results against them), ids of the games} */
+ function opponents(p,L){
+  const by=new Map();for(const q of L)for(const k of q.keys)by.set(k,q.name);
+  const M=new Map();
+  for(const g of p.games){
+   if(!g.you)continue;
+   const raw=g.you==='w'?g.b:g.w,n=norm(raw);if(NOBODY.test(n))continue;
+   const name=by.get(n)||raw;let o=M.get(name);if(!o)M.set(name,o={name,n:0,w:0,d:0,l:0,ids:[]});
+   o.n++;o.ids.push(g.id);
+   if(GameStats.counted(g))o[GameStats.resultOf(g)]++;
+  }
+  return[...M.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
+ }
+
+ /* ───── whose games a file holds ───── */
+ /* list these players, or stop listing them */
+ function follow(names){
+  const s=read(),have=new Set(s.own.map(norm));
+  for(const n of names)if(!NOBODY.test(norm(n))&&!have.has(norm(n))){have.add(norm(n));s.own.push(n)}
+  write(s);
+ }
+ function unfollow(keys){const s=read(),S=new Set([...keys].map(norm));s.own=s.own.filter(n=>!S.has(norm(n)));write(s)}
+ /* pairs: [white, black] of each game of a file -> null when there is nothing to ask (your games, or every game is a
+    listed player's), {owner} when one name and only one is in every game, else {ask: [names, the most frequent first]} */
+ function whose(pairs){
+  if(!pairs.length)return null;
+  const s=read(),of=ids(s),listed=new Set([...GDB.mine(),...s.own,...accounts().map(a=>a.u)].map(of).filter(Boolean));
+  if(pairs.every(p=>p.some(n=>listed.has(of(n)))))return null;
+  const C=new Map();
+  for(const[w,b]of pairs){
+   const seen=new Set();
+   for(const name of[w,b]){
+    const k=of(name);if(!k||seen.has(k))continue;seen.add(k);
+    let c=C.get(k);if(!c)C.set(k,c={k,name,n:0});c.n++;
+   }
+  }
+  const every=[...C.values()].filter(c=>c.n===pairs.length);
+  if(every.some(c=>c.k==='me'))return null;
+  if(pairs.length>1&&every.length===1)return{owner:every[0].name};
+  return{ask:[...C.values()].filter(c=>c.k!=='me'&&!listed.has(c.k)).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).map(c=>c.name)};
+ }
+ /* a file came in: its owner is listed, or the question of whose games these are waits for an answer */
+ function took(pairs){
+  const r=whose(pairs);
+  if(r&&r.owner)follow([r.owner]);
+  else if(r&&r.ask&&r.ask.length){const s=read(),have=new Set(s.ask.map(norm));for(const n of r.ask)if(!have.has(norm(n))){have.add(norm(n));s.ask.push(n)}s.ask=s.ask.slice(0,200);write(s)}
+  return r;
+ }
+ const pending=()=>read().ask;
+ function answer(names){follow(names);const s=read();s.ask=[];write(s)}
+ /* once, for a library from before only some players were listed: ask about the files already imported */
+ function upgrade(games){
+  const s=read();if(s.v>=2)return;s.v=2;write(s);
+  const listed=new Set();for(const p of list(games))if(p.listed)for(const k of p.keys)listed.add(k);
+  took(games.filter(g=>g.src==='pgn'&&!listed.has(norm(g.w))&&!listed.has(norm(g.b))).map(g=>[g.w,g.b]));
+ }
+ /* analysis is offered once for a player, and again when they have new games */
+ const offered=p=>{const s=read();return Math.max(0,...[...p.keys].map(k=>+s.asked[k]||0))};
+ function setOffered(p){const s=read();for(const k of p.keys)s.asked[k]=p.n;write(s)}
+
+ /* ───── one person, several names ─────  (after any of these, GDB.retag() works out your side again) */
+ /* these names, and the names joined to them, are yours */
+ function claim(names){
+  const s=read(),m=GDB.me(),all=new Map(names.map(n=>[norm(n),n]));
+  s.groups=s.groups.filter(g=>{if(!g.some(n=>all.has(n)))return true;for(const n of g)if(!all.has(n))all.set(n,n);return false});
+  const mine=GDB.mine();
+  for(const[n,name]of all)if(n&&!mine.has(n))m.names.push(name);
+  GDB.setMe(m);write(s);
+ }
+ /* these names are not yours; several of them stay together as one player */
+ function unclaim(names){
+  const S=new Set(names.map(norm)),m=GDB.me(),s=read();
+  m.names=m.names.filter(n=>!S.has(norm(n)));if(S.has(norm(m.cc)))m.cc='';if(S.has(norm(m.li)))m.li='';
+  GDB.setMe(m);S.delete('you');S.delete('');
+  if(S.size>1){s.groups.push([...S]);write(s)}
+ }
+ /* two players are the same person */
+ function join(p,q){
+  if(p.me||q.me)return claim((p.me?q:p).names);
+  const all=new Set([...p.keys,...q.keys]),s=read();
+  s.groups=s.groups.filter(g=>{if(!g.some(n=>all.has(n)))return true;g.forEach(n=>all.add(n));return false});
+  s.groups.push([...all]);write(s);
+ }
+ /* one name of a player is somebody else's after all */
+ function split(p,name){
+  if(p.me)return unclaim([name]);
+  const n=norm(name),s=read();s.groups=s.groups.map(g=>g.filter(x=>x!==n));write(s);
+ }
+ return{list,find,opponents,claim,unclaim,join,split,follow,unfollow,whose,took,pending,answer,upgrade,offered,setOffered,addAccount,accounts,isMine,known,norm};
+})();

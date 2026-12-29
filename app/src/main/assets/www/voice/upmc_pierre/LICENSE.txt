@@ -1,0 +1,5 @@
+Voice recordings of this folder: Pierre, a speaker of the Piper voice fr_FR-upmc-medium
+(huggingface.co/rhasspy/piper-voices), trained on the UPMC French recordings
+(github.com/marytts/upmc-pierre-data).
+Licence: Creative Commons Attribution-ShareAlike 4.0 (creativecommons.org/licenses/by-sa/4.0/).
+The clips were made by speaking the app's own French remarks; they are shared under the same licence.
