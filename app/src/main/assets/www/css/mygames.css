@@ -32,7 +32,7 @@ html.mg{overflow:hidden}
 .mgm b,.mgm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a long name is cut short, the accuracy beside it never is */
 .mgm b.mgvs{display:flex;align-items:baseline;gap:8px}
-.mgvs>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mgvs>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .mgvs>i{flex:none;font-style:normal;font-weight:400;font-size:13px;color:var(--muted)}
 .mgm small,.mgn small,.mga small,.mgrt small{color:var(--muted);font-size:12px;font-weight:400}
 .mga{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:14px}
