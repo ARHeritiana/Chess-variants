@@ -57,7 +57,7 @@ const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();vsAI=false;newGame('
  [over,bot,vsAI,document.getElementById('botNext').hidden].join()`;
 const PICK=/./;
 /* a game under way against a bot, White to move with a knight picked up */
-const mid=`sM='flat';sO=BotBrain.id('all',1500);sS='w';sT=3;startNew();vsAI=false;newGame();
+const mid=`sM='flat';sO=BotBrain.id('all',1500);sS='w';sT=1;startNew();vsAI=false;newGame();
  for(const q of'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5 d2d4 e5d4'.split(' ')){
   const f=q.charCodeAt(0)-97,r=8-q[1],g=q.charCodeAt(2)-97,h=8-q[3];doMove(legal(s).find(m=>m.fx===f&&m.fy===r&&m.tx===g&&m.ty===h))}
  vsAI=true;renderList();sel=[5,5];draw();[over,bot,sans.length].join()`;
