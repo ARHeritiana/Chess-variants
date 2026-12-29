@@ -55,31 +55,16 @@ const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();vsAI=false;newGame('
  {const mv=(a,b,c,d)=>doMove(legal(s).find(m=>m.fx===a&&m.fy===b&&m.tx===c&&m.ty===d));mv(7,6,7,5);mv(3,4,3,5);
  vsAI=sO!=='h';caps=[...'qrrbbnnppp',...'RNBNPPPPPP'];mv(2,7,2,0)}
  [over,bot,vsAI,document.getElementById('botNext').hidden].join()`;
-const PICK=/^(club|dark|narrow)-|heritage-.*over-bot|scoresheet-.*over-bot/;
+const PICK=/./;
+/* a game under way against a bot, White to move with a knight picked up */
+const mid=`sM='flat';sO=BotBrain.id('all',1500);sS='w';sT=3;startNew();vsAI=false;newGame();
+ for(const q of'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4 c5b4 c2c3 b4a5 d2d4 e5d4'.split(' ')){
+  const f=q.charCodeAt(0)-97,r=8-q[1],g=q.charCodeAt(2)-97,h=8-q[3];doMove(legal(s).find(m=>m.fx===f&&m.fy===r&&m.tx===g&&m.ty===h))}
+ vsAI=true;renderList();sel=[5,5];draw();[over,bot,sans.length].join()`;
 (async()=>{
  await attach();
- const full=process.env.FULL!=='0';
- const THEMES=require('./themes.json');
- for(const theme of THEMES)for(const lang of['en','fr']){
-  const k=theme+'-'+lang;
-  await fresh(theme,lang);
-  await step(k+'-play',tab('new'));
-  await step(k+'-bots',`document.getElementById('e_x').click();1`,1500);
-  await step(k+'-over-bot',mate(`BotBrain.id('all',2000)`),2500);
-  await step(k+'-over-engine',mate(`'s1500'`),2500);
-  await step(k+'-over-two',mate(`'h'`),2500);
-  if(!full)continue;
-  await step(k+'-review-summary',mate(`BotBrain.id('pos',1200)`)+';openReview()',25000);
-  await step(k+'-review-walk',`document.getElementById('rvGo').click();1`,3000);
-  await ev(`document.getElementById('rvX').click();1`).catch(()=>{});
-  await step(k+'-puzzles',tab('pz'));
-  await step(k+'-learn',tab('learn'));
-  await step(k+'-games',tab('lib'));
-  await step(k+'-settings',tab('set'));
-  await step(k+'-mygames',tab('lib')+';document.getElementById("mgOpen").click();1',1500);
-  await ev(`MG.hide();1`).catch(()=>{});
- }
+ await fresh('club','en');await step('mid-en',mid,2500);await step('play-en',tab('new'));
  sh('adb shell cmd uimode night yes');await sleep(4000);await attach();
- for(const lang of['fr']){await fresh('club',lang);await step('dark-'+lang+'-over-bot',mate(`BotBrain.id('all',2000)`),2500)}
+ await fresh('club','fr');await step('mid-fr-dark',mid,2500);
  console.log('DONE');process.exit(0);
 })().catch(e=>{console.error('RENDER FAILED',e.message);process.exit(1)});
