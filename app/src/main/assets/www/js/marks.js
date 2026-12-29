@@ -1,17 +1,21 @@
 /* Game review's special labels. "Forced": there was no other legal move, on every board. "Great" and "Brilliant" are an
-   option (Advanced, off by default). chess.com's formula is not public; these follow the published rules that are:
-   Great     = the engine's move, with at least five legal moves to choose from and every other one clearly worse;
-   Brilliant = the engine's move, every other one clearly worse, it gives up a piece, and the mover is not worse after it.
-   Brilliant is En Croissant's rule (src/utils/score.ts, GPL-3.0: a sacrifice that is also the only good move, by more
-   than 10 points of win chance) with chess.com's published "not in a bad position after it"
-   (support.chess.com/en/articles/8572705). Only the board is read here; the engine work is review.js's.
-   Loaded after app.js (legal, apply) and explain.js (material, captures). */
+   option (Advanced, off by default). chess.com's formula is not public; these follow what is published or open source:
+   Great     = the engine's move, the only one that keeps the mover from dropping to about even or worse;
+   Brilliant = the engine's move, the only good one, and it gives up a piece.
+   Both need every other move to be clearly worse (10 points of win chance: En Croissant, src/utils/score.ts, GPL-3.0) and
+   the mover not to be worse after it (chess.com, support.chess.com/en/articles/8572705).
+   "Great" also asks, as other open-source reviewers do (chal, GPL-3.0; Knight's Eye, MIT), that the move is not plainly
+   there to be seen: not taking back on the square the opponent has just moved to, not a mate on the move, at least five
+   legal moves to choose from, and no other move that would still leave the mover clearly ahead.
+   Only the board is read here; the engine work is review.js's.
+   Loaded after app.js (legal, apply, captured) and explain.js (material, captures). */
 const Marks=(()=>{
  /* name, colour, plural, badge symbol: the same shape as review.js's grades */
  const KIND={brilliant:[tr('Brilliant'),'#12a594',tr('Brilliant moves'),'!!'],great:[tr('Great'),'#4f7fd1',tr('Great moves'),'!'],forced:[tr('Forced'),'#7d868f',tr('Forced moves'),'\u25A1']};
  const GAP=10,/* win chance in points by which every other move must fall short for "Great" and "Brilliant" */
   MANY=5,/* "Great" needs at least this many legal moves */
-  SOUND=45;/* "Brilliant" needs the mover's win chance after the move to be at least this */
+  SOUND=45,/* both need the mover's win chance after the move to be at least this */
+  EDGE=60;/* "Great" needs every other move to leave the mover no more than this */
  const promotes=(P,m)=>P.b[m.fy*8+m.fx].toLowerCase()==='p'&&(m.ty===0||m.ty===7);
  /* one legal move; a pawn that can only promote still has four moves to choose from */
  const forced=P=>{const L=legal(P);return L.length===1&&!promotes(P,L[0])};
@@ -48,14 +52,20 @@ const Marks=(()=>{
   /* lost whatever was played is no sacrifice; a move that only runs into mate does not count as losing it */
   return offered&&legal(P).some(x=>{if(same(x,m))return false;const v=E.quiet(apply(P,x),-1000,1000,0);return v>=50||start+v<2});
  }
- /* the label of a move that is the engine's best: 'brilliant', 'great' or null. after is the mover's win chance after it.
-    only() resolves true when every other move is clearly worse; it is asked for no more than it needs to be */
- async function of(P,mv,after,only){
-  if(forced(P))return null;
-  const sac=after>=SOUND&&sacrifice(P,mv);
-  if(!sac&&legal(P).length<MANY)return null;
-  if(!await only())return null;
-  return sac?'brilliant':'great';
+ /* too easy to find to be "Great": taking back (or taking what has just moved there), and mating. prev is the opponent's
+    last move, or null */
+ function plain(P,mv,prev){
+  const m=Explain.find(P,mv);if(!m)return false;
+  if(prev&&captured(P,m)&&(m.k==='e'||m.tx===prev.tx&&m.ty===prev.ty))return true;
+  const Q=apply(P,m);return check(Q,Q.t==='w')&&!legal(Q).length;
  }
- return{KIND,GAP,MANY,SOUND,forced,choices,sacrifice,of};
+ /* the label of a move that is the engine's best: 'brilliant', 'great' or null. after is the mover's win chance after it.
+    only(most) resolves true when every other move is clearly worse and leaves the mover no more than most; it is asked
+    only when the board allows a label */
+ async function of(P,mv,after,prev,only){
+  if(forced(P)||after<SOUND)return null;
+  if(sacrifice(P,mv))return await only(100)?'brilliant':null;
+  return legal(P).length>=MANY&&!plain(P,mv,prev)&&await only(EDGE)?'great':null;
+ }
+ return{KIND,GAP,MANY,SOUND,EDGE,forced,choices,sacrifice,plain,of};
 })();

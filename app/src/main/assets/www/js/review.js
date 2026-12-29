@@ -127,13 +127,14 @@ async function rvTagPass(d,eg,tok){
  for(let j=0;j<n;j++){
   if(tok!==RV.tok||!RV.top)return null;
   $r('rvBar').style.width=(100*j/n)+'%';$r('rvPt').textContent=tr('Looking for great and brilliant moves: {i} of {n}',{i:j+1,n});
-  tg[j]=await rvTagOne(eg,RV.POS[j],j+startPly,RV.MV[j],rvE(j,d),rvE(j+1,d));
+  tg[j]=await rvTagOne(eg,RV.POS[j],j+startPly,RV.MV[j],rvE(j,d),rvE(j+1,d),j?RV.MV[j-1]:null);
  }
  return tg;
 }
-/* 'great', 'brilliant' or null for a move from P (e0 / e1: the evaluations before and after it). Stockfish and the built-in
+/* 'great', 'brilliant' or null for a move from P (e0 / e1: the evaluations before and after it; prev: the opponent's move
+   before it). Stockfish and the built-in
    engine must have chosen the move themselves and graded it Best. Maia does not search, so Stockfish judges its reviews. */
-async function rvTagOne(eg,P,ply,mv,e0,e1){
+async function rvTagOne(eg,P,ply,mv,e0,e1,prev){
  if(Marks.forced(P))return null;
  const w=P.t==='w',Q=QUAL[eg==='mj'?Math.max(1,RV.q):RV.q],uci=m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''),
   others=best=>Marks.choices(P).filter(m=>!sameMv(m,best));
@@ -145,8 +146,8 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
    const r=await Eng.searchAsync(mode,X,{ms:[60,120,300][RV.q],noise:L.length===1?1e-6:0});
    return 100-rvWin({cp:r.cp,mate:rvMateIn(r.cp)});
   };
-  return Marks.of(P,mv,w?e1.ev:100-e1.ev,async()=>{
-   const floor=await value(Explain.find(P,mv))-Marks.GAP,taking=m=>captured(P,m)?0:1;
+  return Marks.of(P,mv,w?e1.ev:100-e1.ev,prev,async most=>{
+   const floor=Math.min(await value(Explain.find(P,mv))-Marks.GAP,most),taking=m=>captured(P,m)?0:1;
    for(const m of others(mv).sort((a,b)=>taking(a)-taking(b)))if(await value(m)>floor)return false;
    return true;
   });
@@ -159,9 +160,9 @@ async function rvTagOne(eg,P,ply,mv,e0,e1){
   if(!r.best||r.best==='(none)'||!sameMv(SF.fromUci(r.best),mv))return null;
   top=rvWin(r);
  }
- return Marks.of(P,mv,eg==='mj'?top:w?e1.ev:100-e1.ev,async()=>{
+ return Marks.of(P,mv,eg==='mj'?top:w?e1.ev:100-e1.ev,prev,async most=>{
   const r=await SF.search(fen,{...opt,searchmoves:others(mv).map(uci)});
-  return(r.cp!=null||r.mate!=null)&&rvWin(r)<=top-Marks.GAP;
+  return(r.cp!=null||r.mate!=null)&&rvWin(r)<=Math.min(top-Marks.GAP,most);
  });
 }
 /* analysed games are kept with their saved game, so reopening a review is instant */
@@ -952,7 +953,7 @@ async function rvXEval(){
    X.E[j]=e||{ev:X.E[j-1]?X.E[j-1].ev:50,best:null,ex:{}};
    if(X.k===j||X.k===j+1)rvXShow();renderList();draw();
    if(e&&RV.top&&j>0&&X.E[j-1]){/* the grade is on screen; a special label may follow */
-    let t=null;try{t=await rvTagOne(eg,X.P[j-1],X.b+j-1+startPly,X.M[j-1],X.E[j-1],e)}catch(err){}
+    let t=null;try{t=await rvTagOne(eg,X.P[j-1],X.b+j-1+startPly,X.M[j-1],X.E[j-1],e,j>1?X.M[j-2]:X.b>0?RV.MV[X.b-1]:null)}catch(err){}
     if(t&&RV.x===X&&X.E[j]===e&&RV.key===key){e.tag=t;if(X.k===j)rvXShow();renderList();draw()}
    }
   }

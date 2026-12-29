@@ -66,7 +66,9 @@ ok('each move is counted once',[0,1].every(s=>d.cnt[s].reduce((a,b)=>a+b,0)+Obje
 ev(`var calls=[];SF.init=async()=>{};
 SF.search=async(fen,o)=>{calls.push(o.searchmoves?'others':'all');return o.searchmoves?{best:o.searchmoves[0],cp:OTHER,mate:null}:{best:TOP,cp:300,mate:null}};
 var OTHER=-300,TOP='d5c7';
-var run=async(eg,fen,u,e0ev,best)=>{mode='flat';calls=[];RV.q=1;const P=P0(fen),m=uci(P,u),e0={ev:e0ev,best:best?uci(P,best):m,ex:{}},e1={ev:e0ev,best:null,ex:{}};return rvTagOne(eg,P,0,m,e0,e1)}`);
+var run=async(eg,fen,u,e0ev,best,prev)=>{mode='flat';calls=[];RV.q=1;const P=P0(fen),m=uci(P,u),e0={ev:e0ev,best:best?uci(P,best):m,ex:{}},e1={ev:e0ev,best:null,ex:{}};
+ /* prev: the square the opponent has just moved to, as 'd4' */
+ return rvTagOne(eg,P,0,m,e0,e1,prev?{tx:'abcdefgh'.indexOf(prev[0]),ty:8-prev[1]}:null)}`);
 const fork='r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1',bxh7='r1bq1rk1/pppn1ppp/4p3/3pP3/3P4/3B1N2/PPP2PPP/R2QK2R w KQ - 0 1';
 const run=(...a)=>ev(`run(${a.map(q).join()})`),calls=()=>ev('calls.join()');
 (async()=>{
@@ -75,7 +77,14 @@ const run=(...a)=>ev(`run(${a.map(q).join()})`),calls=()=>ev('calls.join()');
  ev('OTHER=-300');ok('Stockfish: a sacrifice that is the only good move is Brilliant',await run('sf',bxh7,'d3h7',75)==='brilliant'&&calls()==='others',calls());
  ev('OTHER=300');ok('Stockfish: not Brilliant when another move is as good',await run('sf',bxh7,'d3h7',75)===null);
  ev('OTHER=900');ok('Stockfish: not Brilliant when already winning without it',await run('sf',bxh7,'d3h7',99)===null);
- ev('OTHER=-900');ok('Stockfish: not Brilliant in a bad position (only Great)',await run('sf',bxh7,'d3h7',30)==='great');
+ ev('OTHER=-900');ok('Stockfish: nothing in a bad position, however much worse the rest is',await run('sf',bxh7,'d3h7',30)===null&&await run('sf',fork,'d5c7',30)===null);
+ ev('OTHER=150');ok('Stockfish: not Great when another move is still clearly ahead',await run('sf',fork,'d5c7',90)===null);
+ ok('Stockfish: a sacrifice can still be Brilliant then',await run('sf',bxh7,'d3h7',90)==='brilliant');
+ /* taking the queen is the only good move */
+ ev('OTHER=-300');const take='4k3/8/8/8/3q4/8/8/3RK2R w K - 0 1';
+ ok('Stockfish: taking a piece that has been standing there can be Great',await run('sf',take,'d1d4',75,null,'e8')==='great');
+ ok('Stockfish: taking back on the square just moved to is not Great',await run('sf',take,'d1d4',75,null,'d4')===null&&calls()==='');
+ ok('Stockfish: a mate on the move is not Great',await run('sf','6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1','a1a8',100)===null&&calls()==='');
  ev('OTHER=-300');
  ok('a move the engine did not choose gets nothing',await run('sf',bxh7,'d3h7',75,'e1g1')===null&&await run('sf',fork,'d5c7',75,'e1e2')===null);
  ok('few moves: not Great',await run('sf','7k/8/8/8/8/8/8/K7 w - - 0 1','a1b1',50)===null&&calls()==='');
