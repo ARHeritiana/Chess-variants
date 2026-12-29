@@ -153,14 +153,19 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  const press=a=>click('#mg [data-a="'+a+'"]');
  ok(total>3000&&drawn()===60,'a long list is not all in the page',[total,drawn()]);
  ok(!!$('#mgJump')&&$('#mgJump').querySelectorAll('optgroup').length>=10&&!$('#mgSc').hidden,'with a month to jump to and a handle to drag');
- for(let i=0;i<6;i++)press('more');
- ok(drawn()===200&&first()===100,'going down lets go of the top',[drawn(),first()]);
- press('earlier');ok(first()===60&&drawn()===200,'and going back up brings it back',[drawn(),first()]);
+ const top1=$('#mg .mgrow');press('more');
+ ok(drawn()===100&&$('#mg .mgrow')===top1,'going down adds games and leaves the drawn ones alone',drawn());
+ for(let i=1;i<16;i++)press('more');
+ ok(drawn()===600&&first()===100,'past a few hundred the top is let go',[drawn(),first()]);
+ const heads=()=>{const H=[...w.document.querySelectorAll('#mg .mgmonth')].map(x=>x.textContent);return new Set(H).size===H.length&&$('#mgRows').firstElementChild.classList.contains('mgmonth')};
+ ok(heads(),'each month has one heading');
+ press('earlier');ok(first()===60&&drawn()===600&&heads(),'and going back up brings it back',[drawn(),first()]);
  press('bottom');ok(+[...w.document.querySelectorAll('#mg .mgrow')].pop().dataset.i===total-1,'the oldest game is one tap away');
  press('top');ok(first()===0&&drawn()===60,'and so is the newest');
  const j=$('#mgJump'),o=[...j.querySelectorAll('option')].find(x=>/2019/.test(x.textContent));
  j.value=o.value;j.dispatchEvent(new w.Event('change',{bubbles:true}));
- ok(!!$('#mg .mgrow[data-i="'+o.value+'"]')&&drawn()<=200,'a month can be jumped to',[o.value,first(),drawn()]);
+ ok(!!$('#mg .mgrow[data-i="'+o.value+'"]')&&drawn()===60,'a month can be jumped to',[o.value,first(),drawn()]);
+ press('earlier');ok(drawn()===100&&heads(),'and read upwards from there',drawn());
  /* the handle: jsdom has no layout, so a track of 500 is pretended */
  const sc=$('#mgSc');sc.getBoundingClientRect=()=>({top:0,height:500,bottom:500});
  const point=(t,y)=>sc.dispatchEvent(new w.MouseEvent(t,{bubbles:true,clientY:y}));

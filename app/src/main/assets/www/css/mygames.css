@@ -3,6 +3,8 @@
 html.mg{overflow:hidden}
 #mg{position:fixed;inset:0;z-index:55;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--fg);padding:10px max(12px,calc((100vw - 620px)/2)) 24px;box-sizing:border-box}
 #mg *{box-sizing:border-box}
+#mg{overflow-anchor:none}/* lists keep their own place when games are added above */
+#mgL [hidden]{display:none!important}
 #mg .mgh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 #mg h2{margin:0;font:var(--fdw) 22px var(--fd);letter-spacing:var(--tls);text-transform:var(--tt)}
 #mg h3{margin:0 0 8px;font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted)}

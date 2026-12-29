@@ -17,7 +17,7 @@ const MG=(()=>{
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  let tab='list',ret=false,msg='',last='';
  /* the stretch of the list of games that is in the page */
- const PAGE=60,MOST=200;
+ const PAGE=60,MOST=600;
  let win={start:0,count:PAGE};
  const rewind=()=>{win={start:0,count:PAGE}};
  /* folding sections that were opened or closed, by key; trail: the places to go back to; oq: the search among opponents */
@@ -30,7 +30,8 @@ const MG=(()=>{
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
- const when=d=>d?new Date(d).toLocaleDateString(I18N.locale,{day:'numeric',month:'short',year:'numeric'}):'';
+ let dayF=null;/* one formatter for every row: making one each time is slow on a long list */
+ const when=d=>d?(dayF||(dayF=new Intl.DateTimeFormat(I18N.locale,{day:'numeric',month:'short',year:'numeric'}))).format(new Date(d)):'';
  const pct=v=>v==null?'\u2013':Math.round(v)+(I18N.fr?'\u00a0%':'%');
 
  /* ───── the list ───── */
@@ -143,68 +144,137 @@ const MG=(()=>{
   const old=F.order==='old';
   return'<div class="mgnav"><button data-a="top">'+(old?'\u2912 Oldest':'\u2912 Newest')+'</button><select id="mgJump" aria-label="Jump to a month"><option value="">Jump to a month\u2026</option>'+opts+(y===null?'':'</optgroup>')+'</select><button data-a="bottom">'+(old?'\u2913 Newest':'\u2913 Oldest')+'</button></div>';
  }
- /* the list the handle runs through, as last drawn */
+ /* the list the handle runs through, as last drawn: scrolling and dragging reuse it, without filtering and sorting again */
  let drawn=[];
+ const STEP=40;
+ /* while choosing: what is ticked, and what to do with it */
+ const pickBar=L=>pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(askable).length})+'</button><button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button><button data-a="pcancel">Cancel</button></div>';
+ const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
+ const monthHead=g=>'<h3 class="mgmonth">'+monthName(monthNo(g))+'</h3>';
+ /* games a up to b of the list, with a heading wherever the month changes; head: one over the first too */
+ function slice(a,b,head){
+  let h='';
+  for(let i=a;i<b;i++){const g=drawn[i];if((head&&i===a)||!i||monthNo(g)!==monthNo(drawn[i-1]))h+=monthHead(g);h+=row(g,i)}
+  return h;
+ }
+ const shownTo=()=>Math.min(drawn.length,win.start+win.count);/* the number after the last game in the page */
  function rowsHTML(){
-  const L=drawn=matching(),n=L.length;let at=null;
+  const L=drawn=matching(),n=L.length;
   if(win.start>=n)win.start=Math.max(0,n-PAGE);
-  const a=win.start,b=Math.min(n,a+win.count);
-  /* while choosing: what is ticked, and what to do with it */
-  const bar=pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(askable).length})+'</button><button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button><button data-a="pcancel">Cancel</button></div>';
-  /* a heading wherever the month changes */
-  const month=g=>{const m=monthNo(g);return m===at?'':'<h3 class="mgmonth">'+(at=m,monthName(m))+'</h3>'};
-  const count=!n?'<div class="cap">No game matches.</div>':'<div class="cap">'+I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'')+'</div>';
-  const stick=(n>PAGE?navHTML(L):'')+bar;/* stays at the top while the list is scrolled */
-  return(stick?'<div class="mgstick">'+stick+'</div>':'')+count+(a?'<button class="go" data-a="earlier">Show earlier games</button>':'')+
-   L.slice(a,b).map((g,i)=>month(g)+row(g,a+i)).join('')+(b<n?'<button class="go" data-a="more">Show more</button>':'');
+  const a=win.start,stick=(n>PAGE?navHTML(L):'')+pickBar(L);/* stays at the top while the list is scrolled */
+  return(stick?'<div class="mgstick">'+stick+'</div>':'')+'<div class="cap" id="mgCount">'+countLine(n,a)+'</div>'+
+   '<button class="go" data-a="earlier"'+(a?'':' hidden')+'>Show earlier games</button><div id="mgRows">'+slice(a,shownTo(),true)+'</div>'+
+   '<button class="go" data-a="more"'+(shownTo()<n?'':' hidden')+'>Show more</button>';
  }
 
  /* ───── moving through a long list ───── */
+ const box=()=>body.querySelector('#mgRows');
  const rowAt=i=>body.querySelector('#mgL [data-i="'+i+'"]');
  /* where the list starts below the top of the screen: under the bar that stays there */
  const edge=()=>{const v=el.getBoundingClientRect().top,bar=body.querySelector('#mgL .mgstick');return v+(bar?bar.offsetHeight:0)};
- function firstSeen(){const y=edge()+4,R=[...body.querySelectorAll('#mgL [data-i]')];return R.find(r=>r.getBoundingClientRect().bottom>y)||R[0]||null}
- function renderList(){const l=body.querySelector('#mgL');if(l){l.innerHTML=rowsHTML();syncHandle()}}
- /* draws the list again without what is being read moving */
- function redraw(){
-  const r=firstSeen(),i=r&&r.dataset.i,y=r&&r.getBoundingClientRect().top;
-  renderList();
-  const s=r&&rowAt(i);if(s)el.scrollTop+=s.getBoundingClientRect().top-y;
+ /* the first game on screen, found by halving so that a long page is not measured row by row */
+ function firstSeen(){
+  const B=box();if(!B)return null;
+  const R=B.querySelectorAll('.mgrow'),y=edge()+4;
+  let lo=0,hi=R.length-1;
+  while(lo<hi){const m=lo+hi>>1;if(R[m].getBoundingClientRect().bottom>y)hi=m;else lo=m+1}
+  return R[lo]||null;
  }
- /* more below or above, letting go of the far end so the page stays small */
- function later(){const n=drawn.length;if(win.start+win.count>=n)return false;win.count+=40;if(win.count>MOST){win.start+=win.count-MOST;win.count=MOST}redraw();return true}
- function earlier(){if(!win.start)return false;const k=Math.min(40,win.start);win.start-=k;win.count=Math.min(MOST,win.count+k);redraw();return true}
+ /* changes the page without what is being read moving */
+ function steady(change){
+  const r=firstSeen(),i=r&&r.dataset.i,y=r&&r.getBoundingClientRect().top;
+  change();
+  const s=r&&(r.isConnected?r:rowAt(i)),d=s?s.getBoundingClientRect().top-y:0;
+  if(d)el.scrollTop+=d;
+ }
+ /* the line above the list and the two buttons at its ends */
+ function ends(){
+  body.querySelector('#mgCount').textContent=countLine(drawn.length,win.start);
+  body.querySelector('#mgL [data-a="earlier"]').hidden=!win.start;
+  body.querySelector('#mgL [data-a="more"]').hidden=shownTo()>=drawn.length;
+ }
+ function renderList(){const l=body.querySelector('#mgL');if(l){l.innerHTML=rowsHTML();syncHandle()}}
+ /* The same games with new marks on them (ticked, waiting, analysed): only the rows that changed are replaced. */
+ function redraw(){
+  if(!body.querySelector('#mgL'))return;
+  const L=matching(),B=box(),bar=body.querySelector('#mgL .mgpick');
+  if(!B||(pick===null)!==!bar||L.length!==drawn.length||L.some((g,i)=>g.id!==drawn[i].id))return steady(renderList);
+  drawn=L;
+  if(bar)bar.outerHTML=pickBar(L);
+  const t=document.createElement('template');
+  for(const r of B.querySelectorAll('.mgrow')){const i=+r.dataset.i;t.innerHTML=row(L[i],i);const now=t.content.firstChild;if(!r.isEqualNode(now))r.replaceWith(now)}
+  syncHandle();
+ }
+ /* More games below or above are added to what is there, nothing already drawn is made again. Only past a few
+    hundred is the far end let go, so the page stays light. */
+ function cut(B,k,top){
+  while(k&&B.firstChild){const x=top?B.firstChild:B.lastChild;if(x.classList.contains('mgrow'))k--;x.remove()}
+  if(!top){while(B.lastChild&&B.lastChild.classList.contains('mgmonth'))B.lastChild.remove()}
+  else if(B.firstChild&&B.firstChild.classList.contains('mgrow'))B.firstChild.insertAdjacentHTML('beforebegin',monthHead(drawn[+B.firstChild.dataset.i]));
+ }
+ function later(){
+  const B=box(),a=win.start,b=shownTo();if(!B||b>=drawn.length)return false;
+  const b2=Math.min(drawn.length,b+STEP),a2=Math.max(a,b2-MOST);
+  steady(()=>{
+   B.insertAdjacentHTML('beforeend',slice(b,b2,false));
+   if(a2>a)cut(B,a2-a,true);
+   win={start:a2,count:b2-a2};ends();
+  });
+  return true;
+ }
+ function earlier(){
+  const B=box(),a=win.start,b=shownTo();if(!B||!a)return false;
+  const a2=Math.max(0,a-STEP),b2=Math.min(b,a2+MOST);
+  steady(()=>{
+   const was=B.querySelector('.mgrow');
+   B.insertAdjacentHTML('afterbegin',slice(a2,a,true));
+   /* the heading that stood over the old first game goes, if its month now starts higher up */
+   const h=was&&was.previousElementSibling;
+   if(h&&h.classList.contains('mgmonth')&&monthNo(drawn[a])===monthNo(drawn[a-1]))h.remove();
+   if(b2<b)cut(B,b-b2,false);
+   win={start:a2,count:b2-a2};ends();
+  });
+  return true;
+ }
  /* puts game number i (from 0) at the top of the screen */
  function jump(i){
-  const n=drawn.length;if(!n)return;i=Math.max(0,Math.min(n-1,i));
-  win={start:Math.max(0,Math.min(i,n-20)),count:PAGE};renderList();
+  const n=drawn.length,B=box();if(!n||!B)return;i=Math.max(0,Math.min(n-1,i));
+  win={start:Math.max(0,Math.min(i,n-20)),count:PAGE};
+  B.innerHTML=slice(win.start,shownTo(),true);ends();
   const r=rowAt(i);if(r){const h=r.previousElementSibling,top=h&&h.classList.contains('mgmonth')?h:r;el.scrollTop+=top.getBoundingClientRect().top-edge()}
+  syncHandle();
  }
  /* the handle at the side: shows where you are, and drags through everything */
  const sc=$('#mgSc'),th=sc.firstChild,bub=sc.lastChild;
- let drag=null,fading=0;
+ let drag=null,fading=0,want=-1,frame=0;
  const place=f=>{th.style.top=Math.max(0,Math.min(1,f))*Math.max(0,sc.clientHeight-th.offsetHeight)+'px';bub.style.top=th.style.top};
  function syncHandle(){
   const on=!!body.querySelector('#mgL')&&drawn.length>PAGE;
   sc.hidden=!on;el.classList.toggle('hasSc',on);
   if(on&&drag===null){const r=firstSeen();place(r?+r.dataset.i/(drawn.length-1):0)}
  }
+ /* the finger moves faster than the list can be drawn: it is drawn once a frame, where the finger now is */
+ const follow=()=>{frame=0;if(want>=0)jump(want);want=-1};
  function dragTo(e){
   const b=sc.getBoundingClientRect(),h=th.offsetHeight,f=Math.max(0,Math.min(1,(e.clientY-b.top-h/2)/((b.height-h)||1))),i=Math.round(f*(drawn.length-1));
   place(f);bub.hidden=false;bub.textContent=monthName(monthNo(drawn[i]))+' \u00b7 '+(i+1)+' / '+drawn.length;
-  if(drag===null||i!==drag){drag=i;jump(i)}
+  if(i===drag)return;
+  const first=drag<0;drag=i;
+  if(first)return jump(i);
+  want=i;if(!frame)frame=requestAnimationFrame(follow);
  }
  sc.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(fading);if(sc.setPointerCapture)try{sc.setPointerCapture(e.pointerId)}catch(x){}drag=-1;dragTo(e)});
  sc.addEventListener('pointermove',e=>{if(drag!==null)dragTo(e)});
- const letGo=()=>{if(drag===null)return;drag=null;fading=setTimeout(()=>{bub.hidden=true},900);syncHandle()};
+ const letGo=()=>{if(drag===null)return;follow();drag=null;fading=setTimeout(()=>{bub.hidden=true},900);syncHandle()};
  sc.addEventListener('pointerup',letGo);sc.addEventListener('pointercancel',letGo);
  let waiting=false;
  el.addEventListener('scroll',()=>{
   if(waiting)return;waiting=true;
   requestAnimationFrame(()=>{
    waiting=false;const l=body.querySelector('#mgL');if(!l||drag!==null)return;
+   /* drawn well ahead of the finger, so a fast flick does not reach the end */
    const r=l.getBoundingClientRect(),v=el.getBoundingClientRect();
-   if(!(r.bottom-v.bottom<600&&later())&&v.top-r.top<300)earlier();
+   if(!(r.bottom-v.bottom<1500&&later())&&v.top-r.top<600)earlier();
    syncHandle();
   });
  },{passive:true});
@@ -413,8 +483,9 @@ const MG=(()=>{
   const now=AN.progress().done+':'+AN.list().map(j=>j.key).join();
   if(now===seen||busyUI||body.querySelector('.armed'))return;
   seen=now;
-  const o=body.querySelector('#mgO');
-  if(o){const p=tab==='players'?player():tab==='stats'?me():Players.find(players(),last),h=pick===null?offerHTML(p):'';if(h!==o._h){o._h=h;o.innerHTML=h}}
+  const offer=()=>{const o=body.querySelector('#mgO');
+   if(o){const p=tab==='players'?player():tab==='stats'?me():Players.find(players(),last),h=pick===null?offerHTML(p):'';if(h!==o._h){o._h=h;o.innerHTML=h}}};
+  if(el.scrollTop>0&&box())steady(offer);else offer();
   redraw();
  }
  function show(t){
