@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
+        WebView.setWebContentsDebuggingEnabled(true); // render check branch only, never merged
         wv.addJavascriptInterface(new Bridge(), "NativeApp");
         wv.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
