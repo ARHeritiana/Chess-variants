@@ -11,7 +11,7 @@ const MG=(()=>{
  el.innerHTML='<div class="mgh"><h2 id="mgT">My games</h2><button id="mgX" aria-label="Close my games">Close</button></div>'+
   '<div class="sg" id="mgTabs" role="tablist"><button data-t="list">Games</button><button data-t="players">Players</button><button data-t="stats">My stats</button><button data-t="imp">Import</button></div>'+
   '<div id="mgJ"></div><div id="mgB"></div>'+
-  '<div id="mgSc" hidden><div class="mgth" aria-hidden="true">\u2195</div><div class="mgbub" hidden></div></div>';
+  '<div id="mgSc" hidden><div class="mgth" aria-hidden="true"></div><div class="mgbub" hidden></div></div>';
  document.body.appendChild(el);I18N.watch(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -387,7 +387,7 @@ const MG=(()=>{
    (p.listed?'':'<p class="dim">Not one of your players.</p><div class="row mgup"><button data-a="follow">Add to players</button></div>')+
    (p.names.length>1?'<p class="dim">'+tr('Also:')+' '+esc(p.names.slice(1).join(', '))+'</p>':'')+
    '<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
-   (p.accounts.length?'<div class="row mgup">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
+   (p.accounts.length?'<div class="row mgup mgnew">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
    '<details class="mgc mgfold mgman" data-k="names"'+(isOpen('names')?' open':'')+'><summary><span>Names of this player</span></summary><div class="mgfb">'+
    '<p class="dim">Join the usernames of one person, so their games and stats are counted together.</p>'+
    (others.length?'<select id="mgJoin" aria-label="Add another name of this player"><option value="">Same person as\u2026</option>'+others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+(q.me?tr(' (you)'):'')+' \u00b7 '+q.n+'</option>').join('')+'</select>':'')+

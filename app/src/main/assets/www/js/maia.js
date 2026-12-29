@@ -85,7 +85,9 @@ function encode(hist){
 }
 function uci(m,black,pr){
  const sq=(x,y)=>FILES[x]+(black?y+1:8-y);
- return sq(m.fx,m.fy)+sq(m.tx,m.ty)+(pr&&pr!=='n'?pr:'');
+ /* the net writes castling as the king taking its own rook (e1h1, e1a1); e1g1 is a square it never learnt */
+ const tx=m.k==='c'?(m.rk!==undefined?m.rk:m.tx>m.fx?7:0):m.tx;
+ return sq(m.fx,m.fy)+sq(tx,m.ty)+(pr&&pr!=='n'?pr:'');
 }
 /* Returns {move, probs:[{m,p}]} sampled from Maia's policy over the legal moves (nucleus sampling). */
 function pick(net,hist,legal,opt){

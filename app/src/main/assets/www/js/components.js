@@ -16,7 +16,7 @@ const COMPONENTS=[
  {id:'vosk-model',name:'Vosk English model',use:'voice moves',kind:'commit',repo:'alphacep/vosk-android-demo',path:'models/src/main/assets/model-en-us',have:'2026-12-29'},
  {id:'jna',name:'JNA',use:'voice moves',kind:'maven',group:'net/java/dev/jna/jna',have:'5.18.1'},
  {id:'openings',name:'Lichess opening names',use:'opening names and explorer',kind:'sha',repo:'lichess-org/chess-openings',have:'48a8c0e'},
- {id:'lichess-db',name:'Lichess game database',use:'opening setups, puzzles, lessons',kind:'month',have:'2026-11'},
+ {id:'lichess-db',name:'Lichess game database',use:'opening setups, puzzles, lessons, bot strengths',kind:'month',have:'2026-11'},
  {id:'accuracy',name:'Lichess accuracy formula',use:'review accuracy',kind:'commit',repo:'lichess-org/lila',path:'modules/analyse/src/main/AccuracyPercent.scala',have:'2026-12-28'},
  {id:'advice',name:'Lichess move-label rule',use:'review labels',kind:'commit',repo:'lichess-org/lila',path:'modules/tree/src/main/Advice.scala',have:'2026-12-28'},
  {id:'phases',name:'Lichess game-phase rule',use:'review by phase',kind:'commit',repo:'lichess-org/scalachess',path:'core/src/main/scala/Divider.scala',have:'2026-12-28'},

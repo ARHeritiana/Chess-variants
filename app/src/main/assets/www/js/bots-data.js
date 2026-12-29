@@ -1,0 +1,8 @@
+/* The strength number of each bot (bot-brain.js), per style, for ratings 600 to 2400 in steps of 100.
+   Written by tools/bots/fit.js from 9401 positions of rapid games on Lichess (database.lichess.org, CC0): at each
+   rating the bot gives up as much win chance per move as the players did. The ratings are estimates on Lichess's rapid
+   scale; they are not measured over games against people. */
+const BOT_FIT={"all":[0.582,0.699,0.8,0.89,0.97,1.173,1.212,1.295,1.425,1.61,1.696,1.852,2.086,2.308,2.474,2.601,2.701,2.782,2.853],"tac":[0.885,0.99,1.337,1.722,2.062,2.216,2.194,2.201,2.247,2.333,2.347,2.401,2.484,2.582,2.667,2.74,2.804,2.86,2.911],"pos":[0.524,0.653,0.765,0.865,0.953,1.141,1.21,1.317,1.473,1.683,1.796,1.986,2.194,2.377,2.526,2.643,2.733,2.809,2.875],"sol":[0.38,0.531,0.66,0.775,0.875,0.966,0.99,1.085,1.256,1.469,1.595,1.776,2.02,2.242,2.423,2.57,2.682,2.775,2.85]};
+/* what the players of each rating lose per move (fitted curve), and what each bot was measured to lose */
+const BOT_LOSS={"target":[9.02,8.36,7.75,7.18,6.66,6.17,5.72,5.31,4.92,4.56,4.23,3.92,3.63,3.37,3.12,2.89,2.68,2.49,2.31],"all":[9.02,8.35,7.75,7.19,6.66,6.18,5.72,5.31,4.92,4.56,4.23,3.92,3.63,3.37,3.12,2.9,2.68,2.49,2.31],"tac":[9.02,8.36,7.75,7.18,6.66,6.17,5.72,5.3,4.92,4.56,4.22,3.92,3.64,3.37,3.12,2.9,2.68,2.49,2.31],"pos":[9.02,8.36,7.76,7.19,6.67,6.17,5.72,5.31,4.92,4.56,4.23,3.92,3.63,3.37,3.12,2.89,2.68,2.48,2.3],"sol":[9.01,8.36,7.75,7.18,6.66,6.18,5.72,5.31,4.92,4.56,4.23,3.92,3.63,3.37,3.12,2.9,2.68,2.49,2.3]};
+if(typeof module!=='undefined')module.exports=Object.assign({},BOT_FIT,{loss:BOT_LOSS});

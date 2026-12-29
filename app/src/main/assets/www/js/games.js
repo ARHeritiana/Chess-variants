@@ -31,7 +31,7 @@ function pgnPlayers(t){
  const f=(n,e)=>n?n+(e?' ('+e+')':''):(e?'('+e+')':'');
  return{w:f(wn,we),b:f(bn,be),wn,bn,we,be};
 }
-function oppName(){return net?(net.peer||tr('Other device')):!vsAI?(PNAMES?(PNAMES.wn||'?')+' – '+(PNAMES.bn||'?'):tr('Two players')):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
+function oppName(){return net?(net.peer||tr('Other device')):!vsAI?(PNAMES?(PNAMES.wn||'?')+' – '+(PNAMES.bn||'?'):tr('Two players')):bot?Bots.title(bot):mlv?'Maia '+mlv:slv?'Stockfish'+(slv<3190?' '+slv:' max'):'Built-in '+blv+' s'}
 /* a game just ended: add it, or finish the unfinished saved game it was */
 function archiveGame(){
  const t=resText(),res=/White wins/.test(t)?'1-0':/Black wins/.test(t)?'0-1':'1/2-1/2';
@@ -42,6 +42,7 @@ function archiveGame(){
  if(!histWrite(a))toast(tr('Not enough room to save this game: delete some saved games.'));
  histRender();
  if(typeof MG!=='undefined')MG.played(r);
+ if(typeof Bots!=='undefined')Bots.ended(res);
 }
 /* The game on the board, if it is not over, goes to the saved list before another one takes the board, so it is never lost.
    An imported game that was played on is added beside the import, which keeps its own moves.
