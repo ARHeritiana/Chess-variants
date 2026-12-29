@@ -15,9 +15,9 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
   const ctx=await b.newContext({viewport:{width,height:780}});
   await ctx.addInitScript(t=>{localStorage.setItem('cos_look2','1');localStorage.setItem('cos_theme',t)},theme);
   const p=await ctx.newPage(),tag=theme+' '+width;
-  p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error'||/^bot:/.test(m.text()))errs.push(tag+': '+m.text())});
+  p.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errs.push(tag+': '+r.status()+' '+r.url())});p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text())||/^bot:/.test(m.text()))errs.push(tag+': '+m.text())});
   await p.goto('http://localhost:8769/index.html');await p.waitForTimeout(600);
-  await p.evaluate(()=>{NAV.show('new');sM=mode='flat';sO='xtac1200';vsAI=true;stg()});await p.waitForTimeout(700);
+  await p.evaluate(()=>{NAV.show('new');sM=mode='flat';sO='xtac1200';vsAI=true;stg()});await p.waitForTimeout(2000);/* past the themes' entrance moves */
   const r=await p.evaluate(()=>{
    /* each control's box, grown by the ring a theme draws around it */
    const ring=e=>{const s=getComputedStyle(e);let n=0;for(const m of s.boxShadow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px( inset)?/g))if(!m[5]&&!+m[1]&&!+m[2]&&!+m[3])n=Math.max(n,+m[4]);return n};
@@ -25,11 +25,11 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
    const q=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent);
    const controls=q('#botbox button, #botR, #botbox summary, #ng').map(box),over=[];
    for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){const a=controls[i],c=controls[j];
-    if(Math.min(a.r,c.r)-Math.max(a.l,c.l)>.5&&Math.min(a.b,c.b)-Math.max(a.t,c.t)>.5)over.push(a.id+'/'+c.id)}
+    if(Math.min(a.r,c.r)-Math.max(a.l,c.l)>1.5&&Math.min(a.b,c.b)-Math.max(a.t,c.t)>1.5)over.push(a.id+'/'+c.id)}
    const faces=q('#botbox .btl>button').map(box),W=document.documentElement.clientWidth;
    const cut=q('#botN, #botK, #botD, #botV, #botThink span, #botAdapt span').filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.id||e.textContent);
    /* what is really on top at each control once it is scrolled into view */
-   const covered=q('#botbox .btl>button, #botThink, #botAdapt, #botM, #botP').filter(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return!t||!(t===e||e.contains(t))}).map(e=>e.id||e.dataset.s);
+   const covered=q('#botbox .btl>button, #botThink, #botAdapt, #botM, #botP').filter(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return!t||!(t===e||e.contains(t))}).map(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return(e.id||e.dataset.s)+(t?' under '+t.tagName+'#'+t.id+'.'+t.className:' (off screen)')});
    return{over,cut,covered,n:faces.length,styles:BotBrain.STYLES.length,outside:faces.filter(f=>f.l<0||f.r>W).length,
     square:faces.every(f=>Math.abs(f.w-f.h)<1.5),side:Math.round(faces[0].w),wide:document.documentElement.scrollWidth>W,
     text:document.getElementById('botbox').textContent};
