@@ -6,7 +6,7 @@
    openings-plans.js, typical setups from openings-setups.js (Lichess games, CC0), trap lessons from learn-data.js, and
    positions from real games from openings-games.js (Lichess puzzles, CC0; both loaded on first use). Drills run in the repertoire trainer, positions in the puzzle screen.
    Loaded after learn.js, explore.js, repertoire.js and puzzles.js; it borrows the board through BX (app.js). */
-const OPG={on:false,name:null,view:'moves',setup:null,lines:false,q:'',all:false,more:false,P:[],M:[],S:[],k:0,saved:null,listY:0};
+const OPG={on:false,name:null,view:'moves',setup:null,lines:false,q:'',all:false,more:false,fold:{},P:[],M:[],S:[],k:0,saved:null,listY:0};
 const $op=id=>document.getElementById(id);
 const OPG_VARS=10,OPG_DRILL=6,OPG_PLY=8;
 
@@ -185,9 +185,13 @@ function opgList(){
  /* the openings with plans, by White's first move */
  const main=Object.keys(OPEN_PLANS).filter(n=>fams.includes(n));
  const first=n=>opgEntry(n).line[0];
- for(const [title,test] of[[tr('After 1.e4'),u=>u==='e2e4'],[tr('After 1.d4'),u=>u==='d2d4'],[tr('Other first moves'),u=>u!=='e2e4'&&u!=='d2d4']]){
+ for(const [key,title,test] of[['e4',tr('After 1.e4'),u=>u==='e2e4'],['d4',tr('After 1.d4'),u=>u==='d2d4'],['other',tr('Other first moves'),u=>u!=='e2e4'&&u!=='d2d4']]){
   const g=main.filter(n=>test(first(n)));if(!g.length)continue;
-  opgEl(host,'div','lb',tr(title));const list=opgEl(host,'div','list');g.forEach(n=>row(list,n));
+  /* one fold per first move; 1.e4 starts open, and each stays as it was left */
+  const d=opgEl(host,'details','dd grp');d.open=OPG.fold[key]!==undefined?OPG.fold[key]:key==='e4';
+  opgEl(d,'summary','',title+' ').appendChild(document.createElement('small')).textContent=g.length;
+  const list=opgEl(opgEl(d,'div','sb'),'div','list');g.forEach(n=>row(list,n));
+  d.addEventListener('toggle',()=>{OPG.fold[key]=d.open});
  }
  const b=opgEl(host,'button','opgAll',OPG.all?tr('Hide the full list'):tr('All {n} openings',{n:fams.length}));
  b.onclick=()=>{OPG.all=!OPG.all;opgList()};

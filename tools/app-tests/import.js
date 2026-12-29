@@ -226,7 +226,10 @@ const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist
  await wait(500);a.$('impGo').click();ok(a.state().sans.join()==='d4'&&a.val('net')===null,'second tap loads');
 
  /* ── many games, long games, full storage ── */
- reset(a);{let t='';for(let i=0;i<120;i++)t+=`[White "P${i}"]\n\n1. e4 e5 1-0\n\n`;a.load(t);ok(a.list().length===120&&a.rows().length===120,'no limit of 40: '+a.list().length)}
+ reset(a);{let t='';for(let i=0;i<120;i++)t+=`[White "P${i}"]\n\n1. e4 e5 1-0\n\n`;a.load(t);ok(a.list().length===120&&a.rows().length===5,'no limit of 40, the latest five in view: '+a.list().length+' / '+a.rows().length);
+  const old=a.w.document.querySelector('#hl details.hold');ok(/115 older games/.test(old.querySelector('summary').textContent),'the older ones are folded away');
+  old.open=true;await wait(60);ok(a.rows().length===105,'opened, a hundred more are drawn',a.rows().length);
+  old.querySelector('.hall').click();ok(a.rows().length===120,'and the rest on request',a.rows().length)}
  a.ev("histWrite(histRead())");ok(a.list().length===120,'saving again keeps them all');
  {let t='';for(let i=0;i<240;i++){const k=i*2+1;t+=`${k}. Nf3 Nf6 ${k+1}. Ng1 Ng8 `}reset(a);const t0=Date.now();a.load(t);ok(a.state().sans.length===960&&Date.now()-t0<20000,'a 960-ply game loads ('+(Date.now()-t0)+' ms)')}
  reset(a);a.play('e2e4');

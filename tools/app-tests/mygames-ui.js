@@ -47,6 +47,8 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ev('AN.kick()');await until('AN.progress().left===0');
  ev('MG.render()');
  ok(w.document.querySelectorAll('#mg .mgrow').length===1&&/vs Zed \(1500\)/.test(text())&&/Won/.test(text()),'the game is listed',text().slice(0,300));
+ const st=ev('GDB.all()[0].st.acc'),far=$('#mg .mgrow .mga b').textContent,near=$('#mg .mgrow .mgvs i');
+ ok(far===Math.round(st[1])+'%'&&!!near&&near.textContent===Math.round(st[0])+'%','your accuracy is at the far right, your opponent\u2019s beside their name',[st,far,near&&near.textContent]);
  click('#mgTabs [data-t="stats"]');
  ok(/Results/.test(text())&&/Accuracy by phase/.test(text())&&/By speed/.test(text()),'stats are shown',text().slice(0,300));
  click('#mgTabs [data-t="imp"]');
@@ -142,6 +144,51 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  click('#mgJ [data-a="jstop"]');await wait(300);
  ok(ev('AN.list().length')===0&&!$('#mgJ .mgjob')&&ev("GDB.all().filter(g=>(g.w==='dora'||g.b==='dora')&&g.st).length")===1,'Stop halts at once and keeps what was finished');
  ev('createSF=slow');
+ click('#mgX');
+
+ /* thousands of games: only a stretch of them is in the page, and any month is a choice away */
+ await ev(`GDB.add((()=>{const R=[];for(let i=0;i<3000;i++){const m=String(1+(i%12)).padStart(2,'0'),y=2015+Math.floor(i/300),d=String(1+(i%28)).padStart(2,'0');
+  R.push(...GDB.fromPGN('[White "alice"]\\n[Black "opp'+(i%60)+'x'+i+'"]\\n[Date "'+y+'.'+m+'.'+d+'"]\\n\\n1. e4 e5 1-0',{src:'pgn'}).recs)}return R})())`);
+ await wait(300);
+ ev('MG.show("list")');await wait(100);
+ const drawn=()=>w.document.querySelectorAll('#mg .mgrow').length,first=()=>+$('#mg .mgrow').dataset.i,total=ev("GDB.all().length");
+ const press=a=>click('#mg [data-a="'+a+'"]');
+ ok(total>3000&&drawn()===60,'a long list is not all in the page',[total,drawn()]);
+ const raw=[...w.document.querySelectorAll('#mg .mgrow')].filter(r=>r.querySelector('.mga b').textContent==='not analysed');
+ ok(raw.length>0&&!raw.some(r=>r.querySelector('.mgvs i')),'a game not analysed shows no accuracy',raw.length);
+ ok(!!$('#mgJump')&&$('#mgJump').querySelectorAll('optgroup').length>=10&&!$('#mgSc').hidden,'with a month to jump to and a handle to drag');
+ const top1=$('#mg .mgrow');press('more');
+ ok(drawn()===100&&$('#mg .mgrow')===top1,'going down adds games and leaves the drawn ones alone',drawn());
+ for(let i=1;i<16;i++)press('more');
+ ok(drawn()===600&&first()===100,'past a few hundred the top is let go',[drawn(),first()]);
+ const heads=()=>{const H=[...w.document.querySelectorAll('#mg .mgmonth')].map(x=>x.textContent);return new Set(H).size===H.length&&$('#mgRows').firstElementChild.classList.contains('mgmonth')};
+ ok(heads(),'each month has one heading');
+ press('earlier');ok(first()===60&&drawn()===600&&heads(),'and going back up brings it back',[drawn(),first()]);
+ press('bottom');ok(+[...w.document.querySelectorAll('#mg .mgrow')].pop().dataset.i===total-1,'the oldest game is one tap away');
+ press('top');ok(first()===0&&drawn()===60,'and so is the newest');
+ const j=$('#mgJump'),o=[...j.querySelectorAll('option')].find(x=>/2019/.test(x.textContent));
+ j.value=o.value;j.dispatchEvent(new w.Event('change',{bubbles:true}));
+ ok(!!$('#mg .mgrow[data-i="'+o.value+'"]')&&drawn()===60,'a month can be jumped to',[o.value,first(),drawn()]);
+ press('earlier');ok(drawn()===100&&heads(),'and read upwards from there',drawn());
+ /* the handle: jsdom has no layout, so a track of 500 is pretended */
+ const sc=$('#mgSc');sc.getBoundingClientRect=()=>({top:0,height:500,bottom:500});
+ const point=(t,y)=>sc.dispatchEvent(new w.MouseEvent(t,{bubbles:true,clientY:y}));
+ point('pointerdown',250);
+ ok(!$('#mgSc .mgbub').hidden&&/\d{4} \u00b7 \d+ \/ \d+/.test($('#mgSc .mgbub').textContent)&&first()>total/3,'dragging the handle says where you are and goes there',[$('#mgSc .mgbub').textContent,first()]);
+ point('pointerup',250);
+ click('#mgTabs [data-t="players"]');click('#mg [data-pl="alice"]');click('#mg [data-sub="opp"]');
+ const listedOpp=()=>w.document.querySelectorAll('#mg [data-opp]').length;
+ const groups=()=>w.document.querySelectorAll('#mgOL details');
+ ok(listedOpp()===8&&groups().length>0,'thousands of opponents: the most played, the rest under their letter',[listedOpp(),groups().length]);
+ const g=[...groups()].find(d=>d.dataset.k==='opp:O');g.open=true;await wait(60);
+ ok(listedOpp()===108,'a letter opens a page of names',listedOpp());
+ click('#mgOL [data-a="omore"]');ok(listedOpp()===208,'and more on request',listedOpp());
+ const oq=$('#mgOQ');oq.value='x2999';oq.dispatchEvent(new w.Event('input',{bubbles:true}));
+ ok(listedOpp()===1,'any opponent is found by name',listedOpp());
+ oq.value='';oq.dispatchEvent(new w.Event('input',{bubbles:true}));
+ click('#mg [data-opp="alice"], #mgOL [data-opp]');
+ ev('window.__back()');await wait(60);
+ ok($('#mg .mgpn').textContent==='alice (you)'&&listedOpp()===208,'back returns to the list as it was left',[$('#mg .mgpn').textContent,listedOpp()]);
  click('#mgX');
 
  ok(!errs.length,'no script errors',errs.slice(0,5));
