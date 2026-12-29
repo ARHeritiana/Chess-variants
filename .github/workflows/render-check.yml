@@ -36,5 +36,5 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb install -g ChessVariants.apk
           adb shell am start -n app.chessonsurfaces/.MainActivity
-          which convert || sudo apt-get install -y -q imagemagick >/dev/null
+          which convert || { sudo apt-get update -q >/dev/null; sudo apt-get install -y -q imagemagick >/dev/null; }
           mkdir -p out && node tools/emulator/render.js
