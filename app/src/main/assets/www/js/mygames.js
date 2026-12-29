@@ -2,20 +2,30 @@
    players whose games were imported, each with their games, stats and opponents), Stats (yours, gamestats.js) and Import
    (chess.com, Lichess, PGN files, your names and the analysis settings). Games are analysed only when asked (analyser.js),
    and each request has a Stop button at the top. Opening a game puts it on the board in Game review with its analysis.
+   Lists of thousands of games stay quick: only a stretch of them is in the page at a time, which follows the scrolling; a
+   month can be jumped to, and a handle at the side drags through the whole list. Long pages fold into sections.
    Loaded after gamedb.js, players.js, online.js, analyser.js and gamestats.js. */
 const MG=(()=>{
  const R=document.documentElement,el=document.createElement('div');
  el.id='mg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','mgT');el.hidden=true;
  el.innerHTML='<div class="mgh"><h2 id="mgT">My games</h2><button id="mgX" aria-label="Close my games">Close</button></div>'+
   '<div class="sg" id="mgTabs" role="tablist"><button data-t="list">Games</button><button data-t="players">Players</button><button data-t="stats">My stats</button><button data-t="imp">Import</button></div>'+
-  '<div id="mgJ"></div><div id="mgB"></div>';
+  '<div id="mgJ"></div><div id="mgB"></div>'+
+  '<div id="mgSc" hidden><div class="mgth" aria-hidden="true">\u2195</div><div class="mgbub" hidden></div></div>';
  document.body.appendChild(el);I18N.watch(el);
  const $=s=>el.querySelector(s),body=$('#mgB');
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- let tab='list',shown=40,ret=false,msg='',last='';
+ let tab='list',ret=false,msg='',last='';
+ /* the stretch of the list of games that is in the page */
+ const PAGE=60,MOST=200;
+ let win={start:0,count:PAGE};
+ const rewind=()=>{win={start:0,count:PAGE}};
+ /* folding sections that were opened or closed, by key; trail: the places to go back to; oq: the search among opponents */
+ const opened=new Map(),olim=new Map();
+ let trail=[],oq='',keptY=0;
  /* cur: a name of the player whose page is open; sub: their games, stats or opponents; pq: the search among players;
     from: the player whose opponent this page is; pick: the games ticked for analysis, null when not choosing */
- let cur='',sub='games',pq='',pshown=60,from='',pick=null,oshown=60;
+ let cur='',sub='games',pq='',pshown=60,from='',pick=null;
  const blank=()=>({q:'',color:'',speed:'',src:'',days:0,res:'',order:'new',opening:''});
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
@@ -32,10 +42,10 @@ const MG=(()=>{
  }
  /* a game that can still be asked for */
  const askable=g=>AN.wants(g)&&!g.lev&&!AN.queued(g.id);
- function row(g){
+ function row(g,at){
   const i=g.you==='b'?1:0,a=g.st?g.you?pct(g.st.acc[i]):pct(g.st.acc[0])+' / '+pct(g.st.acc[1]):(g.fail||0)>1?tr('no analysis'):AN.queued(g.id)?tr('waiting'):tr('not analysed');
   const choose=pick!==null,on=choose&&pick.has(g.id);
-  return'<div class="mgrow" data-id="'+g.id+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(askable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b>'+esc(who(g))+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
+  return'<div class="mgrow" data-id="'+g.id+'" data-i="'+at+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(askable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b>'+esc(who(g))+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
    (g.op?'<small>'+esc(I18N.opening(g.op))+'</small>':'')+'</span><span class="mga"><b>'+a+'</b>'+(g.st?'<small>accuracy</small>':'')+'</span></button>'+(choose?'':'<button class="mgd" aria-label="Delete this game">\u2715</button>')+'</div>';
  }
  /* the players, worked out once for each redraw or tap (fresh() forgets them) */
@@ -43,6 +53,13 @@ const MG=(()=>{
  const players=()=>memo||(memo=Players.list(GDB.all())),fresh=()=>{memo=null};
  const player=()=>tab==='players'&&cur?Players.find(players(),cur):null;
  const games=()=>{const p=player();return p?p.games:GDB.all()};
+ /* months, as numbers (year x 12 + month) and as words worked out once each */
+ const monthNo=g=>{if(!g.date)return 0;const d=new Date(g.date);return d.getFullYear()*12+d.getMonth()},names=new Map();
+ function monthName(no){
+  if(!no)return tr('No date');
+  let t=names.get(no);if(!t)names.set(no,t=new Date(Math.floor(no/12),no%12,15).toLocaleDateString(I18N.locale,{month:'long',year:'numeric'}));
+  return t;
+ }
  function matching(){
   const q=F.q.trim().toLowerCase();
   /* newest first, unless asked the other way; games with no date come last either way */
@@ -60,6 +77,14 @@ const MG=(()=>{
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
   chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months'],...years()],'Period')+
   (list?chooser('res',F.res,[['','All results'],['w',I18N.fr?'Gagnées':'Won'],['d',I18N.fr?'Nulles':'Drawn'],['l',I18N.fr?'Perdues':'Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):'')+'</div>';
+ /* a section that opens on a tap; how it was left is kept while the app runs. n: what to say beside the title */
+ const isOpen=(k,def)=>opened.has(k)?opened.get(k):!!def;
+ const fold=(k,title,inner,n,def)=>'<details class="mgc mgfold" data-k="'+esc(k)+'"'+(isOpen(k,def)?' open':'')+'><summary><span>'+title+'</span>'+(n?'<small>'+n+'</small>':'')+'</summary><div class="mgfb">'+inner+'</div></details>';
+ /* the filters, folded away; the title says how many are in use */
+ function filterFold(list){
+  const on=[F.color,F.speed,F.src,F.days&&F.days!=='0',list&&F.res,list&&F.order==='old'].filter(Boolean).length;
+  return fold('filters','Filters',filters(list),on?tr('{n} in use',{n:on}):'');
+ }
  /* ───── analysis: asked for, watched and stopped ───── */
  const span=secs=>secs<60?tr('under a minute'):secs<5400?Math.round(secs/60)+' min':Math.round(secs/3600)+' h';
  const jobName=j=>j.info.vs?tr('{x} against {y}',{x:j.info.name,y:j.info.vs}):j.info.me?tr('your games'):j.info.name;
@@ -105,23 +130,90 @@ const MG=(()=>{
  }
  function listHTML(){
   if(!GDB.all().length)return'<div class="mge"><p>No games yet.</p><p>Bring games in from chess.com, Lichess or a PGN file. Games you finish here are added by themselves.</p><button class="go" data-a="imp">Import games</button></div>';
-  return'<input id="mgQ" type="search" placeholder="Search a player or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters(true)+
+  return'<input id="mgQ" type="search" placeholder="Search a player or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filterFold(true)+
    (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>';
  }
+ /* the bar that stays in reach on a long list: both ends, and any month */
+ function navHTML(L){
+  const M=[];let at=null;
+  L.forEach((g,i)=>{const no=monthNo(g);if(no!==at){at=no;M.push({no,i,n:0})}M[M.length-1].n++});
+  const year=no=>no?String(Math.floor(no/12)):tr('No date');
+  let opts='',y=null;
+  for(const m of M){if(year(m.no)!==y){opts+=(y===null?'':'</optgroup>')+'<optgroup label="'+year(m.no)+'">';y=year(m.no)}opts+='<option value="'+m.i+'">'+esc(monthName(m.no))+' \u00b7 '+m.n+'</option>'}
+  const old=F.order==='old';
+  return'<div class="mgnav"><button data-a="top">'+(old?'\u2912 Oldest':'\u2912 Newest')+'</button><select id="mgJump" aria-label="Jump to a month"><option value="">Jump to a month\u2026</option>'+opts+(y===null?'':'</optgroup>')+'</select><button data-a="bottom">'+(old?'\u2913 Newest':'\u2913 Oldest')+'</button></div>';
+ }
+ /* the list the handle runs through, as last drawn */
+ let drawn=[];
  function rowsHTML(){
-  const L=matching();let at=null;
+  const L=drawn=matching(),n=L.length;let at=null;
+  if(win.start>=n)win.start=Math.max(0,n-PAGE);
+  const a=win.start,b=Math.min(n,a+win.count);
   /* while choosing: what is ticked, and what to do with it */
   const bar=pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(askable).length})+'</button><button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button><button data-a="pcancel">Cancel</button></div>';
   /* a heading wherever the month changes */
-  const month=g=>{const m=g.date?new Date(g.date).toLocaleDateString(I18N.locale,{month:'long',year:'numeric'}):tr('No date');return m===at?'':'<h3 class="mgmonth">'+(at=m)+'</h3>'};
-  return bar+(L.length?'<div class="cap">'+I18N.tn(L.length,'{n} game','{n} games')+'</div>':'<div class="cap">No game matches.</div>')+L.slice(0,shown).map(g=>month(g)+row(g)).join('')+
-   (L.length>shown?'<button class="go" data-a="more">Show more</button>':'');
+  const month=g=>{const m=monthNo(g);return m===at?'':'<h3 class="mgmonth">'+(at=m,monthName(m))+'</h3>'};
+  const count=!n?'<div class="cap">No game matches.</div>':'<div class="cap">'+I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'')+'</div>';
+  const stick=(n>PAGE?navHTML(L):'')+bar;/* stays at the top while the list is scrolled */
+  return(stick?'<div class="mgstick">'+stick+'</div>':'')+count+(a?'<button class="go" data-a="earlier">Show earlier games</button>':'')+
+   L.slice(a,b).map((g,i)=>month(g)+row(g,a+i)).join('')+(b<n?'<button class="go" data-a="more">Show more</button>':'');
  }
+
+ /* ───── moving through a long list ───── */
+ const rowAt=i=>body.querySelector('#mgL [data-i="'+i+'"]');
+ /* where the list starts below the top of the screen: under the bar that stays there */
+ const edge=()=>{const v=el.getBoundingClientRect().top,bar=body.querySelector('#mgL .mgstick');return v+(bar?bar.offsetHeight:0)};
+ function firstSeen(){const y=edge()+4,R=[...body.querySelectorAll('#mgL [data-i]')];return R.find(r=>r.getBoundingClientRect().bottom>y)||R[0]||null}
+ function renderList(){const l=body.querySelector('#mgL');if(l){l.innerHTML=rowsHTML();syncHandle()}}
+ /* draws the list again without what is being read moving */
+ function redraw(){
+  const r=firstSeen(),i=r&&r.dataset.i,y=r&&r.getBoundingClientRect().top;
+  renderList();
+  const s=r&&rowAt(i);if(s)el.scrollTop+=s.getBoundingClientRect().top-y;
+ }
+ /* more below or above, letting go of the far end so the page stays small */
+ function later(){const n=drawn.length;if(win.start+win.count>=n)return false;win.count+=40;if(win.count>MOST){win.start+=win.count-MOST;win.count=MOST}redraw();return true}
+ function earlier(){if(!win.start)return false;const k=Math.min(40,win.start);win.start-=k;win.count=Math.min(MOST,win.count+k);redraw();return true}
+ /* puts game number i (from 0) at the top of the screen */
+ function jump(i){
+  const n=drawn.length;if(!n)return;i=Math.max(0,Math.min(n-1,i));
+  win={start:Math.max(0,Math.min(i,n-20)),count:PAGE};renderList();
+  const r=rowAt(i);if(r){const h=r.previousElementSibling,top=h&&h.classList.contains('mgmonth')?h:r;el.scrollTop+=top.getBoundingClientRect().top-edge()}
+ }
+ /* the handle at the side: shows where you are, and drags through everything */
+ const sc=$('#mgSc'),th=sc.firstChild,bub=sc.lastChild;
+ let drag=null,fading=0;
+ const place=f=>{th.style.top=Math.max(0,Math.min(1,f))*Math.max(0,sc.clientHeight-th.offsetHeight)+'px';bub.style.top=th.style.top};
+ function syncHandle(){
+  const on=!!body.querySelector('#mgL')&&drawn.length>PAGE;
+  sc.hidden=!on;el.classList.toggle('hasSc',on);
+  if(on&&drag===null){const r=firstSeen();place(r?+r.dataset.i/(drawn.length-1):0)}
+ }
+ function dragTo(e){
+  const b=sc.getBoundingClientRect(),h=th.offsetHeight,f=Math.max(0,Math.min(1,(e.clientY-b.top-h/2)/((b.height-h)||1))),i=Math.round(f*(drawn.length-1));
+  place(f);bub.hidden=false;bub.textContent=monthName(monthNo(drawn[i]))+' \u00b7 '+(i+1)+' / '+drawn.length;
+  if(drag===null||i!==drag){drag=i;jump(i)}
+ }
+ sc.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(fading);if(sc.setPointerCapture)try{sc.setPointerCapture(e.pointerId)}catch(x){}drag=-1;dragTo(e)});
+ sc.addEventListener('pointermove',e=>{if(drag!==null)dragTo(e)});
+ const letGo=()=>{if(drag===null)return;drag=null;fading=setTimeout(()=>{bub.hidden=true},900);syncHandle()};
+ sc.addEventListener('pointerup',letGo);sc.addEventListener('pointercancel',letGo);
+ let waiting=false;
+ el.addEventListener('scroll',()=>{
+  if(waiting)return;waiting=true;
+  requestAnimationFrame(()=>{
+   waiting=false;const l=body.querySelector('#mgL');if(!l||drag!==null)return;
+   const r=l.getBoundingClientRect(),v=el.getBoundingClientRect();
+   if(!(r.bottom-v.bottom<600&&later())&&v.top-r.top<300)earlier();
+   syncHandle();
+  });
+ },{passive:true});
 
  /* ───── stats ───── */
  const record=t=>'<span class="mgwdl"><i class="w" style="width:'+(t.n?100*t.w/t.n:0)+'%"></i><i class="d" style="width:'+(t.n?100*t.d/t.n:0)+'%"></i><i class="l" style="width:'+(t.n?100*t.l/t.n:0)+'%"></i></span>';
  const line=(name,t,attr)=>'<'+(attr?'button '+attr:'div')+' class="mgt"><span class="mgn">'+esc(name)+'<small>'+I18N.tn(t.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:t.w,d:t.d,l:t.l})+(t.acc!=null?tr(' · accuracy ')+pct(t.acc):'')+'</small>'+record(t)+'</span><b>'+pct(t.score)+'</b></'+(attr?'button':'div')+'>';
  const card=(title,inner,note)=>'<div class="mgc"><h3>'+title+'</h3>'+inner+(note?'<p class="dim">'+note+'</p>':'')+'</div>';
+ const more=(k,title,inner,note)=>fold('stats:'+k,title,inner+(note?'<p class="dim">'+note+'</p>':''));
  function spark(points){
   if(points.length<2)return'';
   const v=points.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),W=100,H=28,t0=points[0][0],dt=points[points.length-1][0]-t0||1;
@@ -135,31 +227,31 @@ const MG=(()=>{
   const S=GameStats.compute(GameStats.filter(all,{...F,res:''}),!!them),T=S.total;
   const byId=new Map(all.map(g=>[g.id,g]));
   /* a player's page already offers the analysis above */
-  let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+filters();
+  let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+filterFold();
   if(!T.n)return h+'<div class="cap">'+s(tr('No finished game of yours matches these filters.'),tr('No finished game of theirs matches these filters.'))+'</div>';
   h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b),'The percentage is your score: a win counts 1, a draw a half.');
   const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
    card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
   if(S.analysed){
-   h+=card('Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
+   h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
     I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy here is always the average of each move’s 103.17 × e^(−0.04354 × L) − 3.17, from 0 to 100, where L is the win chance the move gave away on Lichess’s curve. The accuracy selector in Game review does not change these figures.'));
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
-   if(K.length)h+=card('What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+tr(label)+'</span><b>'+x.n+'</b><small>'+tr('in {p} of games',{p:pct(100*x.games/S.analysed)})+'</small></summary>'+
+   if(K.length)h+=more('wrong','What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+tr(label)+'</span><b>'+x.n+'</b><small>'+tr('in {p} of games',{p:pct(100*x.games/S.analysed)})+'</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+tr(', move {n}',{n:(e.j>>1)+1})+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
     (S.lowClock?'<p class="dim">'+s(I18N.tn(S.lowClock,'{n} mistake was made with under a tenth of your time left.','{n} mistakes were made with under a tenth of your time left.'),I18N.tn(S.lowClock,'{n} mistake was made with under a tenth of their time left.','{n} mistakes were made with under a tenth of their time left.'))+'</p>':''),s(tr('Tap a line for examples from your games.'),tr('Tap a line for examples from their games.')));
    const c=S.convert,v=S.save;
-   if(c.n||v.n)h+=card('Winning and losing positions',(c.n?'<p>'+(I18N.fr?'Position clairement gagnante dans <b>'+c.n+'</b> partie'+(c.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' gagné <b>'+pct(100*c.won/c.n)+'</b>.':'Clearly winning in <b>'+c.n+'</b> game'+(c.n===1?'':'s')+': '+s('you','they')+' won <b>'+pct(100*c.won/c.n)+'</b>.')+'</p>':'')+(v.n?'<p>'+(I18N.fr?'Position clairement perdante dans <b>'+v.n+'</b> partie'+(v.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' sauvé <b>'+pct(100*v.saved/v.n)+'</b> (nulle ou victoire).':'Clearly lost in <b>'+v.n+'</b> game'+(v.n===1?'':'s')+': '+s('you','they')+' saved <b>'+pct(100*v.saved/v.n)+'</b> with a draw or a win.')+'</p>':''));
+   if(c.n||v.n)h+=more('winning','Winning and losing positions',(c.n?'<p>'+(I18N.fr?'Position clairement gagnante dans <b>'+c.n+'</b> partie'+(c.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' gagné <b>'+pct(100*c.won/c.n)+'</b>.':'Clearly winning in <b>'+c.n+'</b> game'+(c.n===1?'':'s')+': '+s('you','they')+' won <b>'+pct(100*c.won/c.n)+'</b>.')+'</p>':'')+(v.n?'<p>'+(I18N.fr?'Position clairement perdante dans <b>'+v.n+'</b> partie'+(v.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' sauvé <b>'+pct(100*v.saved/v.n)+'</b> (nulle ou victoire).':'Clearly lost in <b>'+v.n+'</b> game'+(v.n===1?'':'s')+': '+s('you','they')+' saved <b>'+pct(100*v.saved/v.n)+'</b> with a draw or a win.')+'</p>':''));
   }
   for(const col of['w','b']){
    const L=S.openings[col].slice(0,8);
-   if(L.length)h+=card(I18N.fr?s('Vos','Ses')+' ouvertures avec les '+(col==='w'?'Blancs':'Noirs'):s('Your','Their')+' openings as '+(col==='w'?'White':'Black'),L.map(o=>line(I18N.opening(o.name),o,'data-op="'+esc(o.name)+'" data-c="'+col+'"')).join(''));
+   if(L.length)h+=more('open:'+col,I18N.fr?s('Vos','Ses')+' ouvertures avec les '+(col==='w'?'Blancs':'Noirs'):s('Your','Their')+' openings as '+(col==='w'?'White':'Black'),L.map(o=>line(I18N.opening(o.name),o,'data-op="'+esc(o.name)+'" data-c="'+col+'"')).join(''));
   }
   const how=(r,title)=>{const e=Object.entries(S.ends[r]).sort((a,b)=>b[1]-a[1]),n=T[r];return n?'<p><b>'+title+' '+n+'</b><br><span class="dim">'+e.map(([k,v])=>tr(HOW[k]||k)+' '+pct(100*v/n)).join(' \u00b7 ')+'</span></p>':''};
-  h+=card('How games end',how('w',I18N.fr?'Victoires':'Won')+how('l',I18N.fr?'Défaites':'Lost')+how('d',I18N.fr?'Nulles':'Drawn'));
-  h+=card('By speed',Object.entries(S.bySpeed).sort((a,b)=>b[1].n-a[1].n).map(([k,t])=>line(SPEED[k]||k,t)).join(''));
+  h+=more('ends','How games end',how('w',I18N.fr?'Victoires':'Won')+how('l',I18N.fr?'Défaites':'Lost')+how('d',I18N.fr?'Nulles':'Drawn'));
+  h+=more('speed','By speed',Object.entries(S.bySpeed).sort((a,b)=>b[1].n-a[1].n).map(([k,t])=>line(SPEED[k]||k,t)).join(''));
   const rk=Object.entries(S.ratings);
-  if(rk.length)h+=card('Rating',rk.sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([k,p])=>{const[src,sp]=k.split(' '),now=p[p.length-1][1],d=now-p[0][1];return'<div class="mgrt"><span>'+tr(SRC[src])+' '+tr(SPEED[sp]||sp).toLowerCase()+'<small>'+tr('{d} over {n} games',{d:(d>0?'+':'')+d,n:p.length})+'</small></span>'+spark(p)+'<b>'+now+'</b></div>'}).join(''));
+  if(rk.length)h+=more('rating','Rating',rk.sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([k,p])=>{const[src,sp]=k.split(' '),now=p[p.length-1][1],d=now-p[0][1];return'<div class="mgrt"><span>'+tr(SRC[src])+' '+tr(SPEED[sp]||sp).toLowerCase()+'<small>'+tr('{d} over {n} games',{d:(d>0?'+':'')+d,n:p.length})+'</small></span>'+spark(p)+'<b>'+now+'</b></div>'}).join(''));
   return h;
  }
 
@@ -175,23 +267,46 @@ const MG=(()=>{
  /* somebody in the games who is not listed can be listed by hand */
  function addHTML(L){
   const others=L.filter(p=>!p.listed).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).slice(0,500);
-  return others.length?'<details class="mgc mgman"><summary>Add a player from your games</summary><select id="mgAdd" aria-label="Add a player from your games"><option value="">Choose a name\u2026</option>'+
-   others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+' \u00b7 '+q.n+'</option>').join('')+'</select></details>':'';
+  return others.length?fold('add','Add a player from your games','<select id="mgAdd" aria-label="Add a player from your games"><option value="">Choose a name\u2026</option>'+
+   others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+' \u00b7 '+q.n+'</option>').join('')+'</select>'):'';
  }
  function playersHTML(L){
   if(!L.some(p=>p.listed))return whoseHTML()+'<div class="mge"><p>No players yet.</p><p>Import a player by username from chess.com or Lichess, or your PGN file. Their opponents are listed under them.</p><button class="go" data-a="imp">Import games</button></div>'+addHTML(L);
   return whoseHTML()+'<input id="mgPQ" type="search" placeholder="Search a username or a name" aria-label="Search players" value="'+esc(pq)+'"><div id="mgPL">'+playerRows(L)+'</div>'+addHTML(L);
  }
- /* a player's opponents, with their results against each */
- function oppHTML(p,L){
-  const O=Players.opponents(p,L),G=new Map(p.games.map(g=>[g.id,g]));
-  if(!O.length)return'<div class="cap">No opponents yet.</div>';
-  return'<div class="cap">'+I18N.tn(O.length,'{n} opponent','{n} opponents')+'</div><div class="mgc">'+O.slice(0,oshown).map(o=>{
-   const n=o.w+o.d+o.l,todo=o.ids.filter(id=>askable(G.get(id))).length;
-   return'<div class="mgopp"><button class="mgt mgp" data-opp="'+esc(o.name)+'"><span class="mgn">'+esc(o.name)+'<small>'+I18N.tn(o.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:o.w,d:o.d,l:o.l})+'</small>'+record({n,w:o.w,d:o.d,l:o.l})+'</span></button>'+
-    (todo?'<button data-vs="'+esc(o.name)+'" aria-label="'+esc(tr('Analyse the games against {x}',{x:o.name}))+'">'+tr('Analyse ({n})',{n:todo})+'</button>':'')+'</div>';
-  }).join('')+'</div>'+(O.length>oshown?'<button class="go" data-a="omore">Show more</button>':'');
+ /* a player's opponents, with their results against each. A long list shows the most played, then one section for
+    each first letter, filled when it is opened; the search reaches any name. */
+ const TOP=8,FEW=20,EACH=100;
+ const letter=n=>{const c=n.normalize('NFD').charAt(0).toUpperCase();return c.toLowerCase()!==c?c:'#'};
+ let opp=null;
+ function oppRow(o){
+  const n=o.w+o.d+o.l,todo=o.ids.filter(id=>askable(opp.games.get(id))).length;
+  return'<div class="mgopp"><button class="mgt mgp" data-opp="'+esc(o.name)+'"><span class="mgn">'+esc(o.name)+'<small>'+I18N.tn(o.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:o.w,d:o.d,l:o.l})+'</small>'+record({n,w:o.w,d:o.d,l:o.l})+'</span></button>'+
+   (todo?'<button data-vs="'+esc(o.name)+'" aria-label="'+esc(tr('Analyse the games against {x}',{x:o.name}))+'">'+tr('Analyse ({n})',{n:todo})+'</button>':'')+'</div>';
  }
+ const some=(k,L)=>{const n=olim.get(k)||EACH;return L.slice(0,n).map(oppRow).join('')+(L.length>n?'<button class="go" data-a="omore" data-k="'+esc(k)+'">Show more</button>':'')};
+ function oppList(){
+  const O=opp.all,q=oq.trim().toLowerCase();
+  if(q){const M=O.filter(o=>o.name.toLowerCase().includes(q));return M.length?'<div class="mgc">'+some('q',M)+'</div>':'<div class="cap">No opponent has that name.</div>'}
+  if(O.length<=FEW)return'<div class="mgc">'+O.map(oppRow).join('')+'</div>';
+  const by=new Map();for(const o of [...O].sort((a,b)=>a.name.localeCompare(b.name))){const k=letter(o.name);if(!by.has(k))by.set(k,[]);by.get(k).push(o)}
+  opp.by=by;
+  return'<h3 class="mgmonth">Most played</h3><div class="mgc">'+O.slice(0,TOP).map(oppRow).join('')+'</div><h3 class="mgmonth">Everyone, by name</h3>'+
+   [...by].map(([k,L])=>fold('opp:'+k,esc(k),isOpen('opp:'+k)?some('opp:'+k,L):'',L.length)).join('');
+ }
+ function oppHTML(p,L){
+  const O=Players.opponents(p,L);
+  if(!O.length)return'<div class="cap">No opponents yet.</div>';
+  opp={all:O,games:new Map(p.games.map(g=>[g.id,g])),by:new Map()};
+  return'<div class="cap">'+I18N.tn(O.length,'{n} opponent','{n} opponents')+'</div>'+
+   (O.length>FEW?'<input id="mgOQ" type="search" placeholder="Search an opponent" aria-label="Search an opponent" value="'+esc(oq)+'">':'')+'<div id="mgOL">'+oppList()+'</div>';
+ }
+ el.addEventListener('toggle',e=>{
+  const d=e.target,k=d.dataset&&d.dataset.k;if(!k)return;
+  opened.set(k,d.open);
+  /* a letter's opponents are put in the page when it is first opened */
+  if(d.open&&k.startsWith('opp:')&&opp){const box=d.querySelector('.mgfb'),L=opp.by.get(k.slice(4));if(L&&!box.firstChild)box.innerHTML=some(k,L)}
+ },true);
  const SITE={cc:'chess.com',li:'Lichess'};
  function playerHTML(p,L){
   const others=L.filter(q=>q.name!==p.name||q.me!==p.me).sort((a,b)=>b.me-a.me||a.name.localeCompare(b.name));
@@ -201,26 +316,36 @@ const MG=(()=>{
    (p.names.length>1?'<p class="dim">'+tr('Also:')+' '+esc(p.names.slice(1).join(', '))+'</p>':'')+
    '<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
    (p.accounts.length?'<div class="row mgup">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
-   '<details class="mgc mgman"><summary>Names of this player</summary>'+
+   '<details class="mgc mgfold mgman" data-k="names"'+(isOpen('names')?' open':'')+'><summary><span>Names of this player</span></summary><div class="mgfb">'+
    '<p class="dim">Join the usernames of one person, so their games and stats are counted together.</p>'+
    (others.length?'<select id="mgJoin" aria-label="Add another name of this player"><option value="">Same person as\u2026</option>'+others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+(q.me?tr(' (you)'):'')+' \u00b7 '+q.n+'</option>').join('')+'</select>':'')+
    (p.names.length>1?'<div class="mgex">'+p.names.map(n=>'<button class="km" data-split="'+esc(n)+'">'+tr('Separate {x}',{x:esc(n)})+'</button>').join('')+'</div>':'')+
    '<div class="row">'+(p.me?(Players.known()?'<button data-a="pnotme">This is not me</button>':''):'<button data-a="pme">This is me</button>')+
-   (p.owner&&!p.me&&!p.accounts.length?'<button data-a="unfollow">Remove from players</button>':'')+'</div></details>'+
+   (p.owner&&!p.me&&!p.accounts.length?'<button data-a="unfollow">Remove from players</button>':'')+'</div></div></details>'+
    '<div id="mgO">'+(pick===null?offerHTML(p):'')+'</div>'+
    '<div class="sg mgsub" role="tablist">'+tabs.map(([k,v])=>'<button data-sub="'+k+'" class="'+(sub===k?'on':'')+'" aria-selected="'+(sub===k)+'">'+v+'</button>').join('')+'</div>'+
-   (sub==='stats'?statsHTML(p.me?'':p.name):sub==='opp'?oppHTML(p,L):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filters(true)+
+   (sub==='stats'?statsHTML(p.me?'':p.name):sub==='opp'?oppHTML(p,L):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filterFold(true)+
     (F.opening?'<div class="mgs">Opening: <b>'+esc(F.opening)+'</b> <button class="lnk" data-a="noop">Show all</button></div>':'')+'<div id="mgL">'+rowsHTML()+'</div>');
  }
  /* a player's page has its own filters; the ones of the other tabs are put back on leaving it */
  function enter(name,parent){
+  if(tab==='players')trail.push({cur,from,sub,F,mainF,win,oq,pick,opened:new Map(opened),olim:new Map(olim),y:el.scrollTop});else trail=[];
   if(!mainF)mainF=F;
-  F=blank();cur=name;from=parent||'';tab='players';sub='games';shown=40;oshown=60;pick=null;msg='';fresh();
+  F=blank();cur=name;from=parent||'';tab='players';sub='games';rewind();oq='';olim.clear();pick=null;msg='';fresh();
+  for(const k of[...opened.keys()])if(k.startsWith('opp:'))opened.delete(k);
   el.scrollTop=0;render();
  }
  function leave(){
   if(mainF){F=mainF;mainF=null}
-  cur='';from='';pick=null;msg='';shown=40;
+  cur='';from='';pick=null;msg='';rewind();trail=[];
+ }
+ /* back from a player's page, to the same place in what was there before */
+ function goBack(){
+  const s=trail.pop();
+  if(!s){leave();el.scrollTop=0;return render()}
+  ({cur,from,sub,F,mainF,win,oq,pick}=s);msg='';
+  opened.clear();for(const x of s.opened)opened.set(...x);olim.clear();for(const x of s.olim)olim.set(...x);
+  render();el.scrollTop=s.y;syncHandle();
  }
  /* after the names changed: work out your side again and show the player that has this name now */
  async function renamed(name){
@@ -244,10 +369,10 @@ const MG=(()=>{
    (guess&&guess!==saidNo()?'<div class="mgc"><p>Most of these games are by <b>'+esc(guess)+'</b>. Is that you?</p><div class="row"><button data-a="isme" data-n="'+esc(guess)+'">Yes, that is me</button><button data-a="notme" data-n="'+esc(guess)+'">No</button></div></div>':'')+
    site('cc','chess.com',me.cc)+site('li','Lichess',me.li)+
    '<div class="mgc"><h3>PGN file</h3><p class="dim">A .pgn file of any size, or a .zip of them.</p><div class="row"><button data-a="file"'+dis+'>Choose a file</button></div><input id="mgFile" type="file" accept=".pgn,.txt" hidden></div>'+
-   '<div class="mgc"><h3>Your names</h3><p class="dim">Your usernames and your name as PGN files write it, separated by commas. This is how the app knows which games are yours.</p><input id="mg_names" type="text" autocomplete="off" spellcheck="false" aria-label="Your names" value="'+esc([...new Set([...me.names,me.cc,me.li].filter(Boolean))].join(', '))+'"><div class="row"><button data-a="names">Save</button></div></div>'+
-   '<div class="mgc"><h3>Analysis</h3><p class="dim">Stockfish analyses only the games you ask for, while the app is open. It pauses when the battery is low.</p><div class="list">'+
+   fold('mynames','Your names','<p class="dim">Your usernames and your name as PGN files write it, separated by commas. This is how the app knows which games are yours.</p><input id="mg_names" type="text" autocomplete="off" spellcheck="false" aria-label="Your names" value="'+esc([...new Set([...me.names,me.cc,me.li].filter(Boolean))].join(', '))+'"><div class="row"><button data-a="names">Save</button></div>')+
+   fold('ansettings','Analysis settings','<p class="dim">Stockfish analyses only the games you ask for, while the app is open. It pauses when the battery is low.</p><div class="list">'+
    '<button data-a="an_q"><span>Depth</span><b class="sw on">'+(a.q==='quick'?'Quick':'Better, slower')+'</b></button>'+
-   '<button data-a="an_c"><span>Only while charging</span><b class="sw'+(a.charging?' on':'')+'">'+(a.charging?'On':'Off')+'</b></button></div></div>';
+   '<button data-a="an_c"><span>Only while charging</span><b class="sw'+(a.charging?' on':'')+'">'+(a.charging?'On':'Off')+'</b></button></div>');
  }
  function say(t){msg=t;const m=el.querySelector('#mgM');if(m){m.textContent=t;if(Online.busy){const b=document.createElement('button');b.className='lnk';b.dataset.a='stop';b.textContent='Stop';m.append(' ',b)}}}
  async function finish(p){
@@ -268,11 +393,11 @@ const MG=(()=>{
   if(el.hidden)return;
   fresh();
   for(const b of el.querySelectorAll('#mgTabs button')){const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-  const open=[...body.querySelectorAll('.mgk[open] summary span')].map(x=>x.textContent),man=!!body.querySelector('.mgman[open]');
+  const open=[...body.querySelectorAll('.mgk[open] summary span')].map(x=>x.textContent);
   body.innerHTML=tab==='list'?listHTML():tab==='players'?pageHTML():tab==='stats'?statsHTML():impHTML();
   drawJobs();
   for(const d of body.querySelectorAll('.mgk'))if(open.includes(d.querySelector('summary span').textContent))d.open=true;
-  const m=body.querySelector('.mgman');if(m&&man)m.open=true;
+  syncHandle();
  }
  function pageHTML(){
   const L=players(),p=cur&&Players.find(L,cur);
@@ -290,12 +415,12 @@ const MG=(()=>{
   seen=now;
   const o=body.querySelector('#mgO');
   if(o){const p=tab==='players'?player():tab==='stats'?me():Players.find(players(),last),h=pick===null?offerHTML(p):'';if(h!==o._h){o._h=h;o.innerHTML=h}}
-  const l=body.querySelector('#mgL');if(l)l.innerHTML=rowsHTML();
+  redraw();
  }
  function show(t){
   if(typeof HOME!=='undefined'&&HOME.on)HOME.hide();
   if(typeof closeMenu==='function')closeMenu();
-  if(t){tab=t;if(cur)leave();pick=null}ret=false;el.hidden=false;R.classList.add('mg');
+  if(t){tab=t;if(cur)leave();pick=null;rewind()}ret=false;el.hidden=false;R.classList.add('mg');
   GDB.ready().then(render);render();
  }
  function hide(){el.hidden=true;R.classList.remove('mg');if(typeof tk!=='undefined')tk=Date.now()}
@@ -305,6 +430,7 @@ const MG=(()=>{
   const g=GDB.get(id);if(!g)return false;
   const an=await GDB.getAn(id);
   leaveScreens();
+  keptY=el.scrollTop;/* the list is shown where it was left when the review is closed */
   const kept=shelveGame();if(kept===null){msg=FULL;show('imp');return false}
   setWorld('flat');mode='flat';vsAI=false;tc=0;newGame(g.fen0);
   let list;try{let st=s;list=g.uci.split(' ').map(u=>{const m=GDB.fromUci(st,u);st=apply(st,m);return{fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,pr:m.pr}})}catch(e){list=null}
@@ -321,7 +447,7 @@ const MG=(()=>{
   return true;
  }
  /* the review was closed by hand: back to where the game was picked */
- function back(){if(RV.on)return;if(ret){ret=false;show()}}
+ function back(){if(RV.on)return;if(ret){ret=false;show();el.scrollTop=keptY;GDB.ready().then(()=>{el.scrollTop=keptY;syncHandle()})}}
  document.querySelectorAll('#rvX,.rvclose').forEach(b=>b.addEventListener('click',back));
 
  /* ───── games finished or imported elsewhere in the app ───── */
@@ -348,16 +474,22 @@ const MG=(()=>{
   }catch(e){console.warn(e)}
  }
 
+ function redrawOpp(k){
+  if(k==='q'){body.querySelector('#mgOL').innerHTML=oppList();return}
+  const d=[...body.querySelectorAll('.mgfold')].find(x=>x.dataset.k===k),L=opp&&opp.by.get(k.slice(4));
+  if(d&&L)d.querySelector('.mgfb').innerHTML=some(k,L);
+ }
+
  /* ───── taps ───── */
  el.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   fresh();
   if(b.id==='mgX')return hide();
-  if(b.dataset.t){if(cur)leave();pick=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;shown=40;pshown=60;el.scrollTop=0;return render()}
+  if(b.dataset.t){if(cur)leave();pick=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;el.scrollTop=0;return render()}
   if(b.dataset.pl!=null){last='';return enter(b.dataset.pl)}
   if(b.dataset.opp!=null)return enter(b.dataset.opp,cur);
   if(b.dataset.vs!=null){const p=player();if(!p)return;const o=Players.opponents(p,players()).find(x=>x.name===b.dataset.vs);if(o){ask(p,o.ids,o.name);render()}return}
-  if(b.dataset.sub){sub=b.dataset.sub;pick=null;return render()}
+  if(b.dataset.sub){sub=b.dataset.sub;pick=null;rewind();return render()}
   if(b.dataset.a==='jstop'){AN.stop(b.dataset.k);return render()}
   if(/^an_(all|pick|later)$/.test(b.dataset.a)){
    const who=b.closest('[data-who]'),p=who&&Players.find(players(),who.dataset.who);if(!p)return;
@@ -371,15 +503,18 @@ const MG=(()=>{
   const row=b.closest('.mgrow');
   if(row){
    const id=+row.dataset.id;
-   if(pick!==null){pick.has(id)?pick.delete(id):pick.add(id);body.querySelector('#mgL').innerHTML=rowsHTML();return}
+   if(pick!==null){pick.has(id)?pick.delete(id):pick.add(id);return redraw()}
    if(b.classList.contains('mgd'))return arm(b,'Delete?',()=>GDB.remove([id]).then(render));
    return guardGo(b,()=>open(id,0,side(id)));
   }
   if(b.dataset.g)return guardGo(b,()=>open(+b.dataset.g,+b.dataset.p,side(+b.dataset.g)));
-  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';F.res='';pick=null;if(cur)sub='games';else tab='list';shown=40;el.scrollTop=0;return render()}
+  if(b.dataset.op!=null){F.opening=b.dataset.op;F.color=b.dataset.c;F.q='';F.res='';pick=null;if(cur)sub='games';else tab='list';rewind();el.scrollTop=0;return render()}
   const a=b.dataset.a;
   if(a==='imp'){tab='imp';render()}
-  else if(a==='more'){shown+=60;body.querySelector('#mgL').innerHTML=rowsHTML()}
+  else if(a==='more')later();
+  else if(a==='earlier')earlier();
+  else if(a==='top'){rewind();renderList();el.scrollTop=0;syncHandle()}
+  else if(a==='bottom')jump(drawn.length-1);
   else if(a==='noop'){F.opening='';F.color='';render()}
   else if(a==='cc'||a==='li'){
    const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value,mine=body.querySelector('#mg_'+a+'me').checked;
@@ -392,13 +527,13 @@ const MG=(()=>{
    else go();
   }
   else if(a==='upd'){const p=player();if(p){msg='';finish(Online.site(b.dataset.k,b.dataset.u,500,say,p.me?true:undefined))}}
-  else if(a==='plist'){if(from)return enter(from);leave();el.scrollTop=0;render()}
-  else if(a==='omore'){oshown+=100;render()}
+  else if(a==='plist')goBack();
+  else if(a==='omore'){olim.set(b.dataset.k,(olim.get(b.dataset.k)||EACH)+EACH);redrawOpp(b.dataset.k)}
   else if(a==='follow'){const p=player();if(p){Players.follow([p.name]);render()}}
   else if(a==='unfollow'){const p=player();if(p){Players.unfollow(p.keys);leave();render()}}
   else if(a==='own'){const names=[...body.querySelectorAll('[data-own]')].filter(x=>x.checked).map(x=>x.dataset.own);if(!names.length)return;Players.answer(names);fresh();if(names.length===1)return enter(names[0]);tab='players';render()}
   else if(a==='ownnone'){Players.answer([]);render()}
-  else if(a==='pall'){for(const g of matching())if(askable(g))pick.add(g.id);body.querySelector('#mgL').innerHTML=rowsHTML()}
+  else if(a==='pall'){for(const g of matching())if(askable(g))pick.add(g.id);redraw()}
   else if(a==='pcancel'){pick=null;render()}
   else if(a==='pgo'){const p=player();if(p&&pick.size){ask(p,[...pick]);pick=null;render()}}
   else if(a==='pmore'){pshown+=100;body.querySelector('#mgPL').innerHTML=playerRows(players())}
@@ -416,20 +551,22 @@ const MG=(()=>{
   else if(a==='an_c'){AN.set({charging:!AN.settings().charging});render()}
  });
  el.addEventListener('input',e=>{
-  if(e.target.id==='mgQ'){F.q=e.target.value;shown=40;body.querySelector('#mgL').innerHTML=rowsHTML()}
+  if(e.target.id==='mgQ'){F.q=e.target.value;rewind();renderList()}
+  else if(e.target.id==='mgOQ'){oq=e.target.value;olim.delete('q');body.querySelector('#mgOL').innerHTML=oppList()}
   else if(e.target.id==='mgPQ'){pq=e.target.value;pshown=60;body.querySelector('#mgPL').innerHTML=playerRows(players())}
   /* the box follows the name typed, until it is touched */
   else if(/^mg_(cc|li)$/.test(e.target.id)){const c=body.querySelector('#'+e.target.id+'me');if(c&&!c.dataset.set)c.checked=looksMine(e.target.value.trim())}
  });
  el.addEventListener('change',e=>{
-  const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;shown=40;e.target.blur();render()}
+  const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;rewind();e.target.blur();render()}
+  else if(e.target.id==='mgJump'){if(e.target.value!==''){const i=+e.target.value;e.target.blur();jump(i)}}
   else if(e.target.type==='checkbox')e.target.dataset.set='1';
   else if(e.target.id==='mgAdd'&&e.target.value){const n=e.target.value;Players.follow([n]);e.target.blur();enter(n)}
   else if(e.target.id==='mgJoin'&&e.target.value){const L=players(),p=Players.find(L,cur),q=Players.find(L,e.target.value);if(p&&q){Players.join(p,q);e.target.blur();renamed(p.name)}}
  });
  const prevBack=window.__back;
  window.__back=()=>{
-  if(!el.hidden){if(pick!==null){pick=null;render()}else if(cur){if(from)enter(from);else{leave();render()}}else if(tab!=='list'){tab='list';render()}else hide();return true}
+  if(!el.hidden){if(pick!==null){pick=null;render()}else if(cur)goBack();else if(tab!=='list'){tab='list';rewind();render()}else hide();return true}
   const wasOn=typeof RV!=='undefined'&&RV.on,r=prevBack?prevBack():false;
   if(wasOn&&!RV.on)back();
   return r;

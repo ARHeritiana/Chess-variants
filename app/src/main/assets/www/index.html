@@ -57,9 +57,9 @@
 <div class="cap">Tactics rated to your level. Your own mistakes from game reviews come back under My mistakes.</div>
 </div>
 <div class="pane" id="p_learn" hidden>
-<div class="lb">Lessons</div><div class="list" id="lnL"></div>
-<div class="lb">Opening traps</div><div class="list" id="lnTr"></div>
-<div class="lb">Endgame drills</div><div class="list" id="lnD"></div>
+<details class="dd grp" open><summary>Lessons <small></small></summary><div class="sb"><div class="list" id="lnL"></div></div></details>
+<details class="dd grp"><summary>Opening traps <small></small></summary><div class="sb"><div class="list" id="lnTr"></div></div></details>
+<details class="dd grp"><summary>Endgame drills <small></small></summary><div class="sb"><div class="list" id="lnD"></div></div></details>
 <div class="lb">Drills on the other surfaces</div><div class="list" id="lnV"></div>
 <div class="cap" id="lnMsg"></div>
 <details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li><b>Opening traps</b> show how each trap works, and how not to fall into it.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
@@ -67,9 +67,10 @@
 <div class="pane" id="p_lib" hidden>
 <div id="mgBox"><div class="lb">Stats and players</div><div class="list"><button id="mgOpen">My games</button><button data-mg="players">Players</button><button data-mg="stats">My stats</button><button data-mg="imp">Import from chess.com, Lichess or a file</button></div></div>
 <div class="lb">Saved games <span id="hcount"></span></div><div id="hl"></div>
-<div class="lb">Paste a game</div>
+<details class="dd grp" id="pasteF"><summary>Paste a game</summary><div class="sb">
 <textarea id="imp" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste a PGN, or a FEN to play from a position"></textarea>
 <div class="row"><button id="impGo">Load</button><button id="impPaste">Paste</button></div><div class="cap" id="impMsg"></div>
+</div></details>
 </div>
 <div class="pane" id="p_set" hidden>
 <details class="dd sec" data-k="look"><summary>Appearance</summary><div class="sb"><div class="opts grid" id="thg"></div><div class="srow"><span id="lgL">Language &middot; Langue</span><div class="sg" id="lg" role="group" aria-labelledby="lgL"><button data-v="auto">Auto</button><button data-v="en">English</button><button data-v="fr">Français</button></div></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
@@ -101,11 +102,11 @@
 <div class="list" id="vli"><button id="vlb"></button><button id="vlx" hidden></button></div>
 <div class="cap scap" id="vlmsg"></div>
 </div>
-<div id="voa" hidden>
+<div id="voa" hidden><details class="dd more"><summary>Speed, volume and how much it talks</summary><div class="sb">
 <div class="srow"><span id="volvL">How much it talks</span><div class="sg" id="volv" role="group" aria-labelledby="volvL"></div></div>
 <div class="srow"><span id="vorL">Speaking speed</span><div class="sg" id="vor" role="group" aria-labelledby="vorL"></div></div>
 <div class="srow"><span id="vovoL">Voice volume</span><div class="sg" id="vovo" role="group" aria-labelledby="vovoL"></div></div>
-</div>
+</div></details></div>
 <div class="cap scap" id="vomsg"></div>
 <div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
 </div></details>
