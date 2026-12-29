@@ -38,20 +38,27 @@ async function shot(name){
  await sleep(1200);
  sh(`adb exec-out screencap -p > out/${name}.png`,{shell:'/bin/bash'});
  console.log('== '+name+': '+await ev(AUDIT));
+ /* the run's files can't be fetched from where these are looked at, its log can */
+ if(PICK.test(name)){const b=sh(`convert out/${name}.png -resize 393x -quality 72 jpg:- | base64 -w0`,{encoding:'utf8',maxBuffer:1<<26});
+  for(let i=0,n=0;i<b.length;i+=8000,n++)console.log('@@'+name+' '+n+' '+b.slice(i,i+8000))}
 }
 async function fresh(theme,lang){
- await ev(`localStorage.setItem('cos_look2','1');localStorage.setItem('cos_theme','${theme}');localStorage.setItem('cos_lang','${lang}');localStorage.removeItem('cos_save');1`);
+ await ev(`localStorage.setItem('cos_look2','1');localStorage.setItem('cos_look3','1');localStorage.setItem('cos_theme','${theme}');localStorage.setItem('cos_lang','${lang}');localStorage.removeItem('cos_save');1`);
  await ev(`setTimeout(()=>location.reload(),50);1`);await sleep(5000);
 }
-const step=async(name,code,ms)=>{try{if(code)await ev(code);await sleep(ms||500);await shot(name)}catch(e){console.log('!! '+name+': '+e.message.split('\n')[0])}};
+const step=async(name,code,ms)=>{try{if(code){const r=await ev(code);if(typeof r==='string'&&/,/.test(r))console.log('state '+name+': '+r)}await sleep(ms||500);await shot(name)}catch(e){console.log('!! '+name+': '+e.message.split('\n')[0])}};
 const tab=t=>`document.querySelector('#tabs [data-t="${t}"]').click();1`;
 /* the end of a game like the one reported: most pieces taken, White mates */
-const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();newGame('2Q4k/pp4pp/8/8/P2p4/5B2/7P/7K w - - 0 1');
- caps=[...'qrrbbnnppp',...'RNBNPPPPPP'];doMove(legal(s).find(m=>m.fx===2&&m.fy===0&&m.tx===5&&m.ty===0));1`;
+const mate=opp=>`sM='flat';sO=${opp};sS='w';sT=1;startNew();vsAI=false;newGame('2Q4k/pp4pp/8/8/P2p4/5B2/7P/7K w - - 0 1');
+ {const mv=(a,b,c,d)=>doMove(legal(s).find(m=>m.fx===a&&m.fy===b&&m.tx===c&&m.ty===d));mv(7,6,7,5);mv(3,4,3,5);
+ vsAI=sO!=='h';caps=[...'qrrbbnnppp',...'RNBNPPPPPP'];mv(2,0,5,0)}
+ [over,bot,vsAI,document.getElementById('botNext').hidden].join()`;
+const PICK=/over-bot|over-engine|over-two|-play$|-games$|-learn$|-settings$|review/;
 (async()=>{
  await attach();
  const full=process.env.FULL!=='0';
- for(const theme of['heritage','scoresheet'])for(const lang of['en','fr']){
+ const THEMES=require('./themes.json');
+ for(const theme of THEMES)for(const lang of['en','fr']){
   const k=theme+'-'+lang;
   await fresh(theme,lang);
   await step(k+'-play',tab('new'));
