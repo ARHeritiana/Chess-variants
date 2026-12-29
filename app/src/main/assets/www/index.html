@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/mygames.css">
 <link rel="stylesheet" href="css/study.css">
 <link rel="stylesheet" href="css/nav.css">
+<link rel="stylesheet" href="css/scoresheet.css">
 </head>
 <body>
 <div class="amb" aria-hidden="true"></div>
@@ -34,7 +35,8 @@
 <main id="pgb">
 <div class="pane" id="p_new">
 <button id="cont" class="cont" hidden></button>
-<div class="lb">Mode</div><div class="row ibr" id="to"></div>
+<div class="lb pgs">New game</div>
+<div class="fr" id="obox"><div class="lb">Opponent</div><div class="row ibr" id="to"></div></div>
 <div class="lb" id="lb_m">What to play</div><div class="opts grid" id="wd" role="group" aria-label="What to play"></div><div id="vbox" hidden><div class="lb">Variant</div><div class="opts grid g3" id="tm"></div><div class="info" id="sinfo"></div></div>
 
 <div id="f960box" hidden><div class="lb">Start position</div><div class="row"><input id="f960n" type="number" inputmode="numeric" min="0" max="959" step="1" placeholder="0 to 959" aria-label="Start position number, 0 to 959"><button id="f960r" aria-pressed="true">Random</button></div><div class="cap" id="f960c"></div></div>
@@ -44,10 +46,10 @@
 <div class="row" id="lanman" hidden><input id="lanip" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Host address, e.g. 192.168.1.20" aria-label="Host address"><button id="lango">Join</button></div>
 <div id="lanqr" hidden></div>
 <div class="list"><button id="lanx" hidden>Disconnect</button></div></div>
-<div id="lvbox"><div class="lb" id="lvlb">Level</div><div class="row ibr" id="tm2"></div></div>
+<div id="lvbox" class="fr"><div class="lb" id="lvlb">Level</div><div class="row ibr" id="tm2"></div></div>
 <div class="cap" id="ocap"></div>
-<div id="sc"><div class="lb">Play as</div><div class="row ibr" id="tc"></div><div class="cap" id="scap"></div></div>
-<div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div><details class="dd more fold" id="tcsF"><summary>Custom time</summary><div class="sb"><div id="tcs"></div></div></details>
+<div id="sc" class="fr"><div class="lb">Play as</div><div class="row ibr" id="tc"></div><div class="cap" id="scap"></div></div>
+<div class="fr" id="tbox"><div class="lb" id="lb_t">Time control</div><div class="row" id="tpre"></div></div><details class="dd more fold" id="tcsF"><summary>Custom time</summary><div class="sb"><div id="tcs"></div></div></details>
 <div class="pend" id="pend" hidden></div>
 <button class="go" id="ng">Start game</button>
 </div>
@@ -215,6 +217,7 @@
 <script src="js/fr-ui.js"></script>
 <script src="js/fr-names.js"></script>
 <script src="js/pieces-classic.js"></script>
+<script src="js/pieces-merida.js"></script>
 <script src="js/pieces.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/design.js"></script>

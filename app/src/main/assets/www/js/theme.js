@@ -8,15 +8,30 @@
      k      sound kit + pitch                                                                   */
 
 const NA=window.NativeApp||null;           // Android bridge (null in a plain browser)
-let theme='classic',TH=null,BGC=null,animOn=true,menuPref='theme';
+let theme='scoresheet',TH=null,BGC=null,animOn=true,menuPref='theme';
 try{
-  theme=localStorage.getItem('cos_theme')||'classic';
+  /* 2.18: the Scoresheet look became the app's look; switch to it once, the older themes stay in Appearance */
+  if(!localStorage.getItem('cos_look2')){localStorage.setItem('cos_look2','1');localStorage.removeItem('cos_theme')}
+  theme=localStorage.getItem('cos_theme')||'scoresheet';
   menuPref=localStorage.getItem('cos_menu')||'theme';
   const a=localStorage.getItem('cos_anim');
   animOn=a===null?!matchMedia('(prefers-reduced-motion:reduce)').matches:a!=='0';
 }catch(e){}
 
 const THEMES=[
+{id:'scoresheet',name:'Scoresheet',sw:['F4F6F5','7E91B5','B4302A','FFFFFF','17233D'],
+ /* a printed chess book: cool paper, navy ink, hatched diagrams, red pencil for mistakes only */
+ L:{bg:'#f4f6f5',card:'#ffffff',ls:'#ffffff',ds:'#e4e9f1',hatch:'#7e91b5',cc:'#3d4a68',ac:'#17233d',hl:'#f2c94c',ha:.45,eb:'#2c5aa0',
+    fg:'#17233d',muted:'#4c5a78',line:'#bcc6d8',red:'#b4302a'},
+ D:{bg:'#111826',card:'#1a2336',ls:'#e6ebf3',ds:'#c3cde0',hatch:'#52678f',cc:'#26324f',ac:'#d5def0',hl:'#f2c94c',ha:.5,eb:'#2c5aa0',
+    fg:'#e9edf5',muted:'#a7b2ca',line:'#35425e',red:'#ff8d84'},
+ f:{u:'Alegreya Sans',d:'Alegreya',m:'Alegreya Sans',dw:800,tls:'0',fsz:17,serif:1},
+ s:{r:4,rb:3,rs:3,bw:1,sh:'none'},
+ v:{btn:'flat',sheet:'drawer',tabs:'under',tb:'bar',frame:'double',fc:'fg',tex:'hatch',hint:'dot',lm:'fill',bgi:'none'},
+ m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:220,stg:0,ent:'fade',move:'glide',mdur:220,cap:'ring',pulse:0},
+ pc:{set:'merida'},
+ k:['wood',1]},
+
 {id:'classic',name:'Classic',sw:['EDEEDD','7FA07A','2F7D5B','F4F5F1','141719'],
  L:{bg:'#f4f5f1',card:'#ffffff',ls:'#eceedd',ds:'#7fa07a',ac:'#2f7d5b',hl:'#f2d92b',ha:.45,eb:'#2b6cb0'},
  D:{bg:'#121517',card:'#1e2326',ls:'#d9dcc6',ds:'#5f7f5d',ac:'#4fb98a',hl:'#f2d92b',ha:.4,eb:'#66a8f0'},
@@ -77,9 +92,9 @@ const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),
 const sysDark=()=>{try{return NA?!!NA.systemDark():matchMedia('(prefers-color-scheme:dark)').matches}catch(e){return false}};
 
 function palOf(t,dark){
-  const c=t.c||(dark?t.D:t.L),dk=t.c?!!t.dk:dark,fg=dk?'#f2f0ed':'#1d1d1b';
+  const c=t.c||(dark?t.D:t.L),dk=t.c?!!t.dk:dark,fg=c.fg||(dk?'#f2f0ed':'#1d1d1b');
   const P={bg:c.bg,card:c.card,ls:c.ls,ds:c.ds,ac:c.ac,fg,dk,
-    muted:mix(fg,c.bg,.42),line:mix(fg,c.card,.84),onacc:lum(c.ac)>.33?'#161616':'#ffffff',
+    muted:c.muted||mix(fg,c.bg,.42),line:c.line||mix(fg,c.card,.84),hatch:c.hatch,cc:c.cc,red:c.red||'#c0392b',onacc:lum(c.ac)>.33?'#161616':'#ffffff',
     acc2:mix(c.ac,'#000000',.32),b:c.eb||c.ac,hls:'rgb('+hx(c.hl).join(',')+')',hrgb:hx(c.hc||c.ac).join(','),hlc:'rgba('+hx(c.hl).join(',')+','+(c.ha||.55)+')',
     accrgb:hx(c.ac).join(','),pkbg:mix(c.ls,c.ds,.35)};
   P.glow='rgba('+P.accrgb+',.5)';
@@ -122,7 +137,7 @@ function themeCore(id){
   const SH=menuPref==='theme'?v.sheet:menuPref,r=sp.r,sheetR=sheetRadius(SH,r);
   SHEET={base:SH,r,msh:sp.msh||''};
   const V={'--bg':P.bg,'--fg':P.fg,'--muted':P.muted,'--card':P.card,'--line':P.line,'--accent':P.ac,'--onacc':P.onacc,'--acc2':P.acc2,
-    '--b':P.b,'--ls':P.ls,'--ds':P.ds,'--hl':P.hlc,'--accrgb':P.accrgb,'--glow':P.glow,'--pkbg':P.pkbg,
+    '--b':P.b,'--red':P.red,'--ls':P.ls,'--ds':P.ds,'--hl':P.hlc,'--accrgb':P.accrgb,'--glow':P.glow,'--pkbg':P.pkbg,
         '--r':r+'px','--rb':sp.rb+'px','--rs':sp.rs+'px','--rsh':sheetR,'--bw':sp.bw+'px','--sh':sp.sh,
     '--msh':sp.msh||sheetShadow(SH),
     '--neu':P.dk?'6px 6px 14px rgba(0,0,0,.45),-5px -5px 12px rgba(255,255,255,.04)':'7px 7px 16px rgba(165,118,106,.2),-7px -7px 16px rgba(255,255,255,.85)',
@@ -168,8 +183,8 @@ function setAnim(b){
   animOn=b;try{localStorage.setItem('cos_anim',b?'1':'0')}catch(e){}
   document.documentElement.dataset.fx=b?'on':'off';
 }
-/* Classic and Modern follow the system light/dark setting */
-function sysModeChanged(){if(theme==='classic'||theme==='modern')themeCore(theme)}
+/* Scoresheet, Classic and Modern follow the system light/dark setting */
+function sysModeChanged(){const t=THEMES.find(x=>x.id===theme);if(t&&!t.c)themeCore(theme)}
 try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',sysModeChanged)}catch(e){}
 window.__sysMode=sysModeChanged;
 

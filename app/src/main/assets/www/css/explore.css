@@ -7,14 +7,14 @@ body.exm .mv{margin-top:4px}
 .xp .sg{flex:none}
 .xp .sg button{min-height:38px;padding:4px 6px;font-size:13px}
 /* the name card and the move list keep one height whatever the position, so nothing under them moves */
-.xpc{height:calc(5 * 1.45em + 46px);overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
+.xpc{height:calc(5 * 1.45em + 46px);overflow-y:auto;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
 .xpc>b,.xph b{font-weight:700}
 .xpc p{margin:4px 0 0}
 .xph{display:flex;gap:8px;align-items:baseline}
 .xpe{flex:none;font:700 12px/1 var(--fm);padding:3px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
 .xpo{color:var(--muted);font-size:13px}
 .xp .lb{margin:2px 0 0}
-.xpl{display:flex;flex-direction:column;gap:4px;height:calc(5 * 44px + 4 * 4px);overflow-y:auto;overscroll-behavior:contain}
+.xpl{display:flex;flex-direction:column;gap:4px;height:calc(5 * 44px + 4 * 4px);overflow-y:auto}
 .xpr{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px;text-align:left;flex:none}
 .xpsan{flex:none;min-width:5.2em;font-variant-numeric:tabular-nums}
 .xpnm{flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

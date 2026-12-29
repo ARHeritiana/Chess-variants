@@ -29,12 +29,14 @@
 @media(max-height:760px){:root{--w:clamp(280px,min(calc(100vw - 24px),560px,calc(100dvh - 300px)),560px)}}
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:hidden;scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bgimg),var(--bg);background-attachment:fixed;color:var(--fg);
+body{margin:0;background:var(--bg);color:var(--fg);
   font:var(--fsz)/1.4 var(--fu);display:flex;flex-direction:column;align-items:center;
   padding:10px 10px 28px;min-height:100dvh;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent;transition:background-color .5s,color .5s}
 input,.ml{-webkit-user-select:text;user-select:text}
 .amb{position:fixed;inset:0;z-index:-1;pointer-events:none}
+/* the theme's background picture is its own fixed layer: pinned to body it was repainted on every scroll frame */
+body::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--bgimg)}
 h1{font:var(--fdw) 19px/1.2 var(--fd);letter-spacing:var(--tls);text-transform:var(--tt);margin:4px 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 
@@ -79,7 +81,7 @@ img.cp.dup{margin-left:-7px}
 /* ───────── board ───────── */
 .bw{position:relative;width:var(--bd,var(--w))}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card);border-radius:var(--r);
-  box-shadow:var(--sh);touch-action:none}
+  box-shadow:var(--sh);touch-action:pan-y}
 .bw.hit{animation:shake 340ms linear}
 #pk{position:absolute;inset:0;z-index:5;display:none;background:rgba(0,0,0,.18);border-radius:var(--r)}
 #pkp{position:absolute;display:flex;gap:4px;padding:4px;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:0 8px 22px rgba(0,0,0,.38);animation:pop var(--dur) var(--ease) both}
@@ -274,7 +276,7 @@ body.rvm .tb,body.rvm .res{display:none}
 .rvn .rvclose{font-size:15px}
 /* the move's feedback keeps one height whatever the move, so the controls under it never move.
    Engine lines stay on one row each and scroll sideways; anything taller scrolls inside the card. */
-.rvc{--rvch:calc(6 * 1.45em + 14px);height:var(--rvch);min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 10px;margin-bottom:6px}
+.rvc{--rvch:calc(6 * 1.45em + 14px);height:var(--rvch);min-height:0;overflow-y:auto;padding:6px 10px;margin-bottom:6px}
 .rvc .rh{margin-bottom:2px;min-height:40px}.rvc .bdg{width:30px;height:30px;font-size:14px}.rvc .rl{margin-top:1px}
 .rvc .rl.pv{white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .rvc .rl.pv::-webkit-scrollbar{display:none}
@@ -426,7 +428,7 @@ body.lnm #st{visibility:hidden}
 .lnb{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
 .lnb i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 /* fixed height, so the board and the buttons never move as the text changes (long text scrolls inside) */
-.lnc{height:calc(7 * 1.45em + 16px);overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
+.lnc{height:calc(7 * 1.45em + 16px);overflow-y:auto;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.45}
 .lnc p{margin:0 0 6px}.lnc p:last-child{margin-bottom:0}
 .lnc .lns{color:var(--muted);font-size:13px}
 .lnc .lnf{font-weight:600}.lnc .lnf.ok{color:#2e9e5b}.lnc .lnf.bad{color:#d9534f}
