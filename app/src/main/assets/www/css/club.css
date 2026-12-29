@@ -24,6 +24,11 @@ html[data-theme=club] #st.mate{color:var(--fg)}
 html[data-theme=club] .strip{background:transparent;border-color:transparent;border-radius:0;margin:2px 0;padding:4px 2px}
 html[data-theme=club] .strip>.nm{font:600 16px/1.3 var(--fu)}
 html[data-theme=club] .strip>.av{width:30px;height:30px}
+/* what was taken, as grey silhouettes: black pieces would vanish on a dark background */
+html[data-theme=club] .cps{opacity:.55}
+html[data-theme=club] img.cp{filter:brightness(0)}
+html[data-theme=club][data-mode=dark] img.cp{filter:brightness(0) invert(1)}
+html[data-theme=club][data-mode=dark] img.av{filter:drop-shadow(0 0 1px #e8e1dd)}
 html[data-theme=club] .clk{border-radius:5px;background:var(--card);color:var(--muted);min-width:82px;text-align:center;font:500 25px/1 var(--fu);font-variant-numeric:tabular-nums}
 html[data-theme=club] .clk.act{background:var(--fg);color:var(--bg)}
 html[data-theme=club] .clk.low{background:#c33;color:#fff}
@@ -48,7 +53,7 @@ html[data-theme=club] .ml .pl.cur{background:var(--ton);color:var(--onton);font-
 
 /* the bar at the bottom: icons with a word, no boxes */
 html[data-theme=club] .tb{width:100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:8px 0 0;background:var(--card);border-radius:0;box-shadow:none;border:0;padding:4px 0;bottom:env(safe-area-inset-bottom,0px)}
-html[data-theme=club] .tb button{background:transparent;border-color:transparent;color:var(--fg);font-size:12px;border-radius:12px;min-height:54px;min-width:0;overflow:hidden}
+html[data-theme=club] .tb button{background:transparent;border-color:transparent;color:var(--fg);font-size:11.5px;letter-spacing:-.01em;padding-left:0;padding-right:0;border-radius:12px;min-height:54px;min-width:0;overflow:hidden}
 html[data-theme=club] .tb button .ico{width:24px;height:24px}
 html[data-theme=club] .tb #nw{--bbg:transparent;--bcl:var(--fg);--bbd:transparent}
 
