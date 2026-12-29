@@ -17,11 +17,15 @@
   if(!w)return Promise.resolve().then(local);
   return new Promise((res,rej)=>{const id=++seq;pending.set(id,{res,rej});w.postMessage({cmd,id,...args})}).catch(e=>{if(off)return local();throw e});
  }
+ let net3=null;
+ const bytes=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.arrayBuffer()});
+ const load3=()=>net3||(net3=Promise.all([bytes('js/maia3.wasm'),bytes('maia3/maia3.bin')]).then(([w,b])=>Maia3Core.open(w,b)).catch(e=>{net3=null;throw e}));
  window.Maia={
+  /* Maia-3, the bots' network: every legal move with its probability for players of that rating, keyed 'fx,fy,tx,ty,promotion' */
+  human:(elo,hist,legal)=>call('human',{elo,hist,legal},()=>load3().then(n=>Maia3Core.pairs(n,hist,legal,elo))),
+  humanLoad:()=>call('load3',{},()=>load3().then(()=>true)),
   load:elo=>call('load',{elo},()=>MaiaCore.load(elo)).then(()=>elo),
   pick:(elo,hist,legal,opt)=>call('pick',{elo,hist,legal,opt},()=>MaiaCore.load(elo).then(n=>{const p=MaiaCore.pick(n,hist,legal,opt);return p&&{move:p.move}})),
-  /* every legal move with its probability, keyed 'fx,fy,tx,ty,promotion' */
-  probs:(elo,hist,legal)=>call('probs',{elo,hist,legal},()=>MaiaCore.load(elo).then(n=>{const p=MaiaCore.pick(n,hist,legal);return p?p.probs.map(c=>[c.m.fx+','+c.m.fy+','+c.m.tx+','+c.m.ty+','+(c.m.pr||''),c.p]):[]})),
   analyse:(elo,hist,legal,played)=>call('analyse',{elo,hist,legal,played},()=>MaiaCore.load(elo).then(n=>MaiaCore.analyse(n,hist,legal,played)))
  };
 })();

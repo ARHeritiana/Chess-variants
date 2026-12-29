@@ -4,10 +4,14 @@
 const Bots=(()=>{
  const B=BotBrain,$=id=>document.getElementById(id);
  /* one bot for each style, under its own name; its level is a setting, and the stronger it is set the older it looks */
- const NAMES={all:'Tojo',tac:'Rivo',pos:'Fara',sol:'Soa'};
- const KIND={all:'All-round play',tac:'Tactical play',pos:'Positional play',sol:'Solid play and endgames'};
+ const NAMES={all:'Tojo',tac:'Rivo',pos:'Fara',sol:'Soa',att:'Hery',def:'Naina',gam:'Koto',tat:'Zo',ctr:'Lalao',gen:'Mamy'};
+ const KIND={all:'All-round play',tac:'Tactical play',pos:'Positional play',sol:'Solid play and endgames',att:'Attacking play',
+  def:'Defensive play',gam:'Gambit play',tat:'Tactical attacker',ctr:'Counter-attacker',gen:'Gambits, then endgames'};
  const ABOUT={all:'Plays the way most people of this level do.',tac:'Looks for checks, threats and sacrifices.',
-  pos:'Builds the position: pawns, centre, active pieces.',sol:'Castles, trades and plays endgames well.'};
+  pos:'Builds the position: pawns, centre, active pieces.',sol:'Castles, trades and plays endgames well.',
+  att:'Goes after your king with pawns and pieces.',def:'Keeps the king safe and guards every piece.',
+  gam:'Gives up pawns for quick, active pieces.',tat:'Attacks your king and looks for every tactic.',
+  ctr:'Holds firm, then strikes when you overreach.',gen:'Opens with a gambit, then trades into an endgame.'};
  /* the same in PGNs, saved games and both languages: a name and a level */
  const title=o=>{const p=B.parse(o);return p?NAMES[p.style]+' '+p.level:''};
 
@@ -64,9 +68,8 @@ const Bots=(()=>{
   return out;
  }
  async function maiaProbs(level,hist,legalList,list){
-  const[a,b,t]=B.nets(level),key=m=>m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||'');
-  const get=async elo=>{await Maia.load(elo);const P=new Map(await Maia.probs(elo,hist,legalList));return list.map(m=>P.get(key(m))||0)};
-  const A=await get(a);return t?B.blend(A,await get(b),t):A;
+  const P=new Map(await Maia.human(level,hist,legalList));
+  return list.map(m=>P.get(m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''))||0);
  }
  /* the engine's opinion of a few moves: {index: win chance given up against the best of them} */
  async function evaluate(state,ply,list,cands){
@@ -84,8 +87,11 @@ const Bots=(()=>{
   const probs=await maiaProbs(p.level,history,legalList,list),feats=B.features(state,list);
   const o={moves:list,probs,feats,style:p.style,s:BOT_FIT[p.style][B.LEVELS.indexOf(p.level)],line,endgame:B.isEndgame(state),
    tilt:extra&&extra.tilt,book:extra&&extra.book};
-  const r=await B.choose(o,c=>evaluate(state,ply,list,c));
-  return{m:list[r.i],P:B.prior(o).P};
+  const r=await B.choose(o,c=>evaluate(state,ply,list,c)),P=B.prior(o).P;
+  const top=P.map((x,i)=>i).sort((a,b)=>P[b]-P[a]).slice(0,3),u=B.uci(list[r.i]);
+  return{m:list[r.i],P,
+   known:!!line&&(B.preferred(p.style,line).has(u)||typeof OPEN_DATA!=='undefined'&&BotStudy.theory(OPEN_DATA.t,line,u)),
+   sharp:top.some(i=>feats[i].capture||feats[i].check||feats[i].sacrifice)};
  }
  let turn=0;
  function move(){
@@ -101,7 +107,7 @@ const Bots=(()=>{
    if(stale()){free();return}
    let ms=450;
    if(opt.think)ms=BotStudy.thinkMs({level:p.level,ply,left:TCS[tc][0]?clk[hw?1:0]:null,inc:TCS[tc][0]?TCS[tc][1]*1000:0,
-    moves:list.length,P:r.P,recapture:!!(last_&&caps.length&&r.m.tx===last_.tx&&r.m.ty===last_.ty&&s0.b[last_.ty*8+last_.tx])});
+    moves:list.length,P:r.P,known:r.known,sharp:r.sharp,recapture:!!(last_&&caps.length&&r.m.tx===last_.tx&&r.m.ty===last_.ty&&s0.b[last_.ty*8+last_.tx])});
    await wait(Math.max(0,ms-(Date.now()-t0)));
    if(stale()){free();return}
    const m=list.find(x=>x.fx===r.m.fx&&x.fy===r.m.fy&&x.tx===r.m.tx&&x.ty===r.m.ty);
@@ -117,17 +123,17 @@ const Bots=(()=>{
   return{tilt:S.profile.tilt,book:line?BotStudy.bookAt(S.tree,line,hw?'w':'b'):null};
  }
 
- /* ───── the roster on the Play tab: four faces to pick from, and the card of the one picked ───── */
+ /* ───── the roster on the Play tab: the chosen bot and its level on top, a grid of faces underneath ───── */
  let box=null;
  function build(){
   if(box)return box;
   box=$('botbox');if(!box)return null;
-  box.innerHTML='<div class="btl" role="radiogroup" aria-label="'+tr('Choose a bot')+'">'+B.STYLES.map(k=>'<button role="radio" data-s="'+k+'"><i></i><b>'+NAMES[k]+'</b><small></small></button>').join('')+'</div>'+
-   '<div class="btc"><i class="btf" id="botF"></i><div><b id="botN"></b><span id="botK"></span><span id="botA"></span><small id="botD"></small><small id="botRec"></small></div></div>'+
+  box.innerHTML='<div class="btc"><i class="btf" id="botF"></i><div><b id="botN"></b><span id="botK"></span><small id="botD"></small><small id="botRec"></small></div></div>'+
    '<div class="btr"><label class="lb" for="botR">'+tr('Level')+'</label><output id="botV" for="botR"></output></div>'+
    '<div class="bts"><button id="botM" aria-label="'+tr('100 points weaker')+'">\u2212</button><div class="btk"><input id="botR" type="range" min="600" max="2400" step="100"><div class="btn5" aria-hidden="true"><span>600</span><span>1200</span><span>1800</span><span>2400</span></div></div><button id="botP" aria-label="'+tr('100 points stronger')+'">+</button></div>'+
    '<div class="cap" id="botSug"></div>'+
-   '<div class="list"><button id="botThink"></button><button id="botAdapt"></button></div><div class="cap" id="botNote"></div>'+
+   '<div class="btl" role="radiogroup" aria-label="'+tr('Choose a bot')+'">'+B.STYLES.map(k=>'<button role="radio" data-s="'+k+'" aria-label="'+NAMES[k]+'"></button>').join('')+'</div>'+
+   '<div class="list bto"><button id="botThink"></button><button id="botAdapt"></button></div><div class="cap" id="botNote"></div>'+
    '<details class="dd more"><summary>'+tr('How strong are these levels?')+'</summary><div class="sb"><div class="cap">'+tr('Estimates on the Lichess rapid scale. Each bot was set to give up as much winning chance per move as Lichess players of that level. They have not been measured over games against people.')+'</div></div></details>';
   const cur=()=>B.parse(sO)||B.parse(LAST.x);
   const set=(level,style)=>{sO=B.id(style,Math.max(600,Math.min(2400,level)));stg()};
@@ -148,12 +154,11 @@ const Bots=(()=>{
   if(levels[p.style]!==p.level){levels[p.style]=p.level;keep('cos_botlv',levels)}
   for(const b of el.querySelectorAll('[data-s]')){
    const k=b.dataset.s,on=k===p.style,lv=on?p.level:levelOf(k,p.level);
-   b.classList.toggle('on',on);b.setAttribute('aria-checked',on);
-   draw(b.querySelector('i'),k,lv);b.querySelector('small').textContent=lv;
+   b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.title=NAMES[k]+' \u00B7 '+tr(KIND[k]);
+   draw(b,k,lv);
   }
   draw($('botF'),p.style,p.level);
   $('botN').textContent=NAMES[p.style];$('botK').textContent=tr(KIND[p.style]);$('botD').textContent=tr(ABOUT[p.style]);
-  $('botA').textContent=tr('{n} years old',{n:BotFaces.age(p.level)});
   const r=record(p.style);$('botRec').textContent=r.w+r.d+r.l?tr('You against {name}: {w} won, {d} drawn, {l} lost',{name:NAMES[p.style],w:r.w,d:r.d,l:r.l}):'';
   $('botR').value=p.level;$('botV').textContent=p.level;$('botR').setAttribute('aria-valuetext',title(sO));
   $('botM').disabled=p.level<=600;$('botP').disabled=p.level>=2400;

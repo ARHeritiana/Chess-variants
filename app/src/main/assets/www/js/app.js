@@ -377,7 +377,7 @@ function newGame(f0){
  if(typeof lnClose==='function')lnClose();
  if(net&&typeof lanDrop==='function')lanDrop();net=null;
  if(mode!=='flat'){mlv=0;bot=''}if(!stdBoard(mode))slv=0;
- if(typeof Bots!=='undefined')Bots.reset();if(bot){const p=BotBrain.parse(bot),N=BotBrain.nets(p.level);Maia.load(N[0]).catch(()=>{});if(N[2])Maia.load(N[1]).catch(()=>{});SF.init().catch(()=>{})}
+ if(typeof Bots!=='undefined')Bots.reset();if(bot){Maia.humanLoad().catch(()=>{});SF.init().catch(()=>{})}
  if(mlv)Maia.load(mlv).catch(()=>{});
  if(slv)SF.init().catch(()=>{});
  if(typeof Eng.cancel==='function')Eng.cancel();if(typeof SF!=='undefined')SF.reset();busy=false;

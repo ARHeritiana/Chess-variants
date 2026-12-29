@@ -7,20 +7,20 @@ const R=require('../puzzles/rules.js');
 let n=0,bad=0;const ok=(name,v,got)=>{n++;if(!v){bad++;console.error('FAIL '+name+(got===undefined?'':'  → '+JSON.stringify(got)))}};
 
 /* ───── the roster ───── */
-ok('19 ratings from 600 to 2400, four styles',B.LEVELS.length===19&&B.LEVELS[0]===600&&B.LEVELS[18]===2400&&B.STYLES.length===4&&B.IDS.length===76);
+ok('19 ratings from 600 to 2400, one bot a style',B.LEVELS.length===19&&B.LEVELS[0]===600&&B.LEVELS[18]===2400&&B.IDS.length===19*B.STYLES.length&&['all','tac','pos','sol'].every(k=>B.STYLES.includes(k)));
 ok('every id reads back',B.IDS.every(i=>{const p=B.parse(i);return p&&B.id(p.style,p.level)===i}));
 ok('other opponents are not bots',['m1500','s2000','b3','h','xtac650','xfoo900'].every(i=>!B.parse(i)));
 for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s.length===19&&s.every(v=>v>=0&&v<=5),s);const l=FIT.loss[k];ok('each step loses less than the one below: '+k,l.every((v,i)=>!i||v<l[i-1]),l);
  ok('within a tenth of the players of that rating: '+k,l.every((v,i)=>Math.abs(v-FIT.loss.target[i])<=.1*FIT.loss.target[i]),l)}
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
-ok('nets by rating',B.nets(600)[0]===1100&&B.nets(1300).join()==='1100,1500,0.5'&&B.nets(2400)[0]===1900);
 
 /* ───── the portraits ───── */
 const BF=require(W+'bot-faces.js');
-ok('a stronger bot is older',B.LEVELS.every((l,i)=>!i||BF.age(l)>BF.age(B.LEVELS[i-1])),B.LEVELS.map(BF.age));
+/* child to adult: the head gets longer and narrower, the eyes smaller and higher */
+ok('a stronger bot looks older',B.LEVELS.every((l,i)=>!i||BF.grown(l)>BF.grown(B.LEVELS[i-1]))&&BF.grown(600)===0&&BF.grown(2400)===1);
 ok('every bot has a face at every level',B.STYLES.every(k=>B.LEVELS.every(l=>{const f=BF.face(k,l);return f.startsWith('<svg')&&!/NaN|undefined/.test(f)})));
-ok('the four faces differ',new Set(B.STYLES.map(k=>BF.face(k,1500))).size===4);
-ok('a face changes with age',new Set(B.LEVELS.map(l=>BF.stage(BF.age(l)))).size===6);
+ok('the faces all differ',new Set(B.STYLES.map(k=>BF.face(k,1500).replace(/bf\d+/g,''))).size===B.STYLES.length);
+ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
 /* ───── Maia castles (the net writes it as the king taking its rook) ───── */
 global.self={MAIA_BASE:''};global.fetch=async u=>({ok:true,arrayBuffer:async()=>{const b=fs.readFileSync(path.join(W,'..',u));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}});
@@ -30,6 +30,23 @@ async function castling(){
  for(const u of'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6'.split(' ')){s=R.apply(s,R.find(s,u));h.push(s)}
  const M=global.self.MaiaCore,net=await M.load(1500),r=M.pick(net,h.slice(-8),R.legal(s)),c=r.probs.find(x=>x.m.k==='c');
  ok('Maia considers castling where people castle',c&&c.p>.1,c&&c.p);
+}
+
+/* ───── Maia-3, the bots' network ───── */
+const M3=require(W+'maia3.js');
+async function human(){
+ R.setMode('flat');const file=f=>{const b=fs.readFileSync(path.join(W,'..',f));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+ const net=await M3.open(fs.readFileSync(W+'maia3.wasm'),file('maia3/maia3.bin'));
+ const top=(fen,lv,line)=>{let s=R.parseFEN(fen).s;const h=[s];for(const u of line||[]){s=R.apply(s,R.find(s,u));h.push(s)}
+  const j=M3.judge(net,h.slice(-8),R.legal(s),lv),i=j.probs.indexOf(Math.max(...j.probs));return{u:B.uci(j.moves[i]),p:j.probs[i],j,s}};
+ const a=top(R.START,1500);
+ ok('Maia-3 opens with a centre pawn',(a.u==='e2e4'||a.u==='d2d4')&&a.p>.3,[a.u,a.p]);
+ ok('its moves add up to one',Math.abs(a.j.probs.reduce((x,y)=>x+y,0)-1)<1e-6&&a.j.probs.length===20);
+ ok('win, draw and loss too',Math.abs(a.j.wdl.reduce((x,y)=>x+y,0)-1)<1e-6&&a.j.wdl[1]<.5);
+ const t=top(R.START,1500,'e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 d2d3 d7d6'.split(' ')),o=t.j.moves.findIndex(m=>m.k==='c');
+ ok('it castles where people castle',o>=0&&t.j.probs[o]>.15,o>=0&&t.j.probs[o]);
+ const q=top(R.START,1500,'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6'.split(' '));
+ ok('it sees a mate in one',q.u==='h5f7',[q.u,q.p]);
 }
 
 /* ───── a move ───── */
@@ -52,6 +69,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
 }
 (async()=>{
  await castling();
+ await human();
  const x=at('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),feats=B.features(x.s,x.L),probs=x.L.map((m,i)=>(i+1)/210);
  let asked=null;
  const r=await B.choose({moves:x.L,probs,feats,style:'all',s:5},async c=>{asked=c;const L={};c.forEach((i,j)=>L[i]=j===3?0:40);return L},()=>.5);
@@ -81,6 +99,10 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  const times=[];for(let i=0;i<400;i++)times.push(S.thinkMs({level:1500,ply:40,left:600000,inc:0,moves:30,P:[.4,.3,.2,.1]}));
  times.sort((a,b)=>a-b);ok('thinking time is human-sized',times[200]>2000&&times[200]<40000&&times[0]>=500&&times[399]<=60000,[times[0],times[200],times[399]]);
  ok('quick when the clock is low',S.thinkMs({level:1500,ply:80,left:5000,inc:0,moves:30,P:[1]},()=>.99)<=150);
+ const med=o=>{const a=[];for(let i=0;i<300;i++)a.push(S.thinkMs({level:1500,left:600000,inc:0,moves:30,P:[.6,.2,.2],ply:12,...o}));a.sort((x,y)=>x-y);return a[150]};
+ ok('book moves come fast, faster when stronger',med({known:true})<1500&&med({known:true,level:2400})<med({known:true,level:600})&&med({known:true,level:2400})<800,[med({known:true,level:600}),med({known:true,level:2400})]);
+ ok('long thought is for tricky moves',S.tricky([.3,.3,.2])&&!S.tricky([.8,.1])&&S.tricky([.5,.3],true)&&med({ply:40,P:[.25,.25,.25,.25],sharp:true})>med({ply:40,P:[.9,.1]}));
+ ok('known openings are found in the book',S.theory(['',-1,['e2e4',0,['e7e5',1]]],['e2e4'],'e7e5')&&!S.theory(['',-1,['e2e4',0]],['e2e4'],'a7a6')&&!S.theory(null,[],'e2e4'));
  ok('a forced move is quick',S.thinkMs({level:2000,ply:30,left:null,moves:1,P:[1]})===600);
 
  /* ───── the puzzles: every themed line plays with the app's rules ───── */
@@ -96,9 +118,9 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,
   setTimeout:(f,ms)=>setTimeout(f,0),clearTimeout,requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},dispatchEvent(){},CustomEvent:function(t){this.type=t},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-faces.js','bots.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-faces.js','bots.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  const ev=x=>vm.runInContext(x,c);
- ev(`var ASKED=[];Maia.load=async e=>e;Maia.probs=async(e,h,L)=>L.map((m,i)=>[m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),1/L.length]);
+ ev(`var ASKED=[];Maia.humanLoad=async()=>true;Maia.human=async(e,h,L)=>L.map((m,i)=>[m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),1/L.length]);
   SF.init=async()=>{};SF.search=async(fen,o)=>{ASKED.push(o);return{lines:o.searchmoves.map((u,i)=>({u,cp:i?-300:20,mate:null}))}};SF.reset=()=>{}`);
  ev("Bots.opt.think=false;mode='flat';vsAI=true;setOpp('xtac1800');side='b';newGame()");
  ok('the bot is the opponent',ev('bot')==='xtac1800'&&ev('oid()')==='xtac1800'&&ev('mlv')===0&&ev('slv')===0);
@@ -107,7 +129,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  ok('its name goes in the PGN',ev('pgn()').includes('[White "Rivo 1800"]'),ev('pgn()'));
  ok('an engine check asks about several moves at the fitted depth',ev('ASKED').every(o=>o.depth===10&&o.multipv===o.searchmoves.length&&o.multipv>1));
  ok('the game is saved with its bot',ev("saveGame(),JSON.parse(localStorage.getItem('cos_game')).o")==='xtac1800');
- ok('a bot is not listed as a person',/\(tojo\|rivo\|fara\|soa\)/.test(fs.readFileSync(W+'players.js','utf8')));
+ ok('a bot is not listed as a person',/\(tojo\|rivo\|fara\|soa\|hery\|naina\|koto\|zo\|lalao\|mamy\)/.test(fs.readFileSync(W+'players.js','utf8')));
  ok('a variant has no bot',ev("oppBanned('cyl','xall900')&&oppBanned('frc','xall900')&&!oppBanned('flat','xall900')"));
 
  console.log(bad?bad+' of '+n+' checks FAILED':n+' checks passed');process.exit(bad?1:0);
