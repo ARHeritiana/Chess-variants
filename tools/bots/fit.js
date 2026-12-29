@@ -11,7 +11,7 @@ for(const f of fs.readdirSync(DIR))if(/^ev\d+\.jsonl$/.test(f))for(const l of fs
  const s=r.hist[r.hist.length-1];
  rows.push({band:r.band,s,moves:r.mv,loss:r.loss.map(x=>Math.min(CAP,x)),p:r.p,played:r.played,feats:B.features(s,r.mv),eg:B.isEndgame(s)});
 }
-const L=B.LEVELS,probsAt=(r,level)=>{const[a,b,t]=B.nets(level),N={1100:0,1500:1,1900:2};return B.blend(r.p[N[a]],r.p[N[b]],t)};
+const L=B.LEVELS,probsAt=(r,level)=>r.p[L.indexOf(level)];/* Maia-3's probabilities, one list a level */
 /* the chance of each move, exactly as choose() draws it */
 function dist(r,level,style,s,probs){
  const pr=B.prior({moves:r.moves,probs,feats:r.feats,style,s,endgame:r.eg});
@@ -55,10 +55,17 @@ for(const style of B.STYLES){
 for(const level of[900,1500,2100])for(const style of B.STYLES){
  const cache=rows.map(r=>probsAt(r,level)),s=table[style][L.indexOf(level)],T={},N={};
  for(let k=0;k<rows.length;k++){const r=rows[k],P=dist(r,level,style,s,cache[k]);
-  for(const f of['check','capture','trade','sacrifice','threat','castle','damage','activity']){if(!r.feats.some(F=>F[f]))continue;N[f]=(N[f]||0)+1;T[f]=(T[f]||0)+P.reduce((x,p,i)=>x+(r.feats[i][f]?p:0),0)}}
+  for(const f of['check','capture','trade','sacrifice','threat','attack','storm','guard','home','castle','damage','activity']){if(!r.feats.some(F=>F[f]))continue;N[f]=(N[f]||0)+1;T[f]=(T[f]||0)+P.reduce((x,p,i)=>x+(r.feats[i][f]?p:0),0)}}
  const o={};for(const f in T)o[f]=+(100*T[f]/N[f]).toFixed(1);(traits[level]=traits[level]||{})[style]=o;
 }
 console.log('share of turns with that kind of move available where the bot plays it (%)',JSON.stringify(traits,null,1));
+/* how often two styles of the same rating would choose a different move: the total variation distance, averaged over
+   the positions (0: the same player; 100: never the same move) */
+for(const level of[900,1500,2100]){
+ const D=B.STYLES.map(style=>rows.map(r=>dist(r,level,style,table[style][L.indexOf(level)],probsAt(r,level))));
+ console.log('differs from, at',level,'(% of moves)');
+ B.STYLES.forEach((a,i)=>console.log(a.padEnd(4),B.STYLES.map((b,j)=>String(Math.round(100*mean(rows.map((r,k)=>D[i][k].reduce((x,p,m)=>x+Math.abs(p-D[j][k][m]),0)/2)))).padStart(4)).join('')));
+}
 fs.writeFileSync(REPO+'/app/src/main/assets/www/js/bots-data.js',
 `/* The strength number of each bot (bot-brain.js), per style, for ratings 600 to 2400 in steps of 100.
    Written by tools/bots/fit.js from ${rows.length} positions of rapid games on Lichess (database.lichess.org, CC0): at each
