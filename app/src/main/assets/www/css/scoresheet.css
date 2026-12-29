@@ -131,6 +131,14 @@ html[data-theme=scoresheet] #mg .mgd{border:0;background:transparent;color:var(-
 html[data-theme=scoresheet] :is(.mgwdl,.rvb,.lnb,.xpbar,.cdt){border-radius:0}
 html[data-theme=scoresheet] .mgt>b,html[data-theme=scoresheet] .mgrt>b{font-family:var(--fd)}
 
+/* browsing a long list: jump buttons, the drag handle and the folds */
+html[data-theme=scoresheet] #mg .mgnav :is(button,select){border-radius:0}
+html[data-theme=scoresheet] #mgSc .mgth{border:1.4px solid var(--fg);border-radius:2px;color:var(--fg)}
+html[data-theme=scoresheet] #mgSc .mgbub{border-radius:2px;font-family:var(--fd)}
+html[data-theme=scoresheet] :is(.mgfold,details.dd.grp){border-radius:2px}
+html[data-theme=scoresheet] details.dd.grp>summary small{font-family:var(--fd);font-style:italic;font-size:15px}
+html[data-theme=scoresheet] .mgvs>i{font:italic 400 15px var(--fd)}
+
 /* dark: the diagram stays light, like a page under a lamp */
 html[data-theme=scoresheet][data-mode=dark] canvas{box-shadow:0 0 0 1px var(--line)}
 /* navy and black pieces would vanish on the dark page: give the small ones a light edge */
