@@ -23,6 +23,7 @@ jobs:
           node tools/app-tests/steady.js
           node tools/app-tests/openings.js
           node tools/app-tests/voice.js
+          node tools/app-tests/listen.js
           tools/voice/live-test.sh
           node tools/app-tests/explain.js
           node tools/app-tests/french.js

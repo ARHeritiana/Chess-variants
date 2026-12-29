@@ -55,7 +55,10 @@ public class MainActivity extends Activity {
     private static MainActivity current; // for UpdateReceiver
     private WifiManager.LocalOnlyHotspotReservation hotspot;
     private boolean hotspotAskedLocation;
-    private static final int REQ_HOTSPOT = 7;
+    private static final int REQ_HOTSPOT = 7, REQ_MIC = 9;
+    private VoiceInput voiceInput;
+    private int micId; // a listen waiting for the microphone permission
+    private String micGrammar;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -125,7 +128,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); wv.onResume(); wv.evaluateJavascript("window.__resume&&__resume();window.__updResume&&__updResume()", null); applyKeepAwake(); applyImmersive(); }
-    @Override protected void onPause() { wv.onPause(); super.onPause(); }
+    @Override protected void onPause() { if (voiceInput != null) voiceInput.stop(); wv.onPause(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); wv.saveState(o); }
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
@@ -139,6 +142,7 @@ public class MainActivity extends Activity {
         nsdStopHost(); nsdStopFind();
         if (lan != null) lan.shutdown();
         if (live != null) live.destroy();
+        if (voiceInput != null) voiceInput.destroy();
         wv.destroy(); super.onDestroy();
     }
 
@@ -161,6 +165,25 @@ public class MainActivity extends Activity {
             @Override public void on(String type, String json) { call("__voice", type, json); }
         });
         return live;
+    }
+
+    /* ───────── spoken moves (VoiceInput; www/js/listen.js) ───────── */
+    private synchronized VoiceInput voiceInput() {
+        if (voiceInput == null) voiceInput = new VoiceInput(this, new VoiceInput.Out() {
+            @Override public void on(String type, String json) { call("__listen", type, json); }
+        });
+        return voiceInput;
+    }
+
+    private void startListening(int id, String grammar) {
+        if (destroyed) return;
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
+            micId = id; micGrammar = grammar;
+            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, REQ_MIC);
+            return;
+        }
+        micGrammar = null;
+        voiceInput().listen(id, grammar);
     }
 
     /* ───────── game imports (Importer, www/js/online.js) and the battery, which the background analysis watches ───────── */
@@ -313,6 +336,13 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == REQ_MIC) {
+            if (micGrammar == null) return;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) voiceInput().listen(micId, micGrammar);
+            else call("__listen", "error", "{\"id\":" + micId + ",\"why\":\"permission\"}");
+            micGrammar = null;
+            return;
+        }
         if (code != REQ_HOTSPOT) return;
         boolean ok = res.length > 0;
         for (int r : res) ok &= r == PackageManager.PERMISSION_GRANTED;
@@ -541,6 +571,16 @@ public class MainActivity extends Activity {
                 ttsRate = Math.max(.5f, Math.min(2f, rate)); ttsVol = Math.max(0f, Math.min(1f, vol));
                 ttsSay(t);
             } });
+        }
+        @JavascriptInterface public void listenState() { voiceInput().state(); }
+        @JavascriptInterface public void listenDownload() { voiceInput().download(); }
+        @JavascriptInterface public void listenCancel() { voiceInput().cancelDownload(); }
+        @JavascriptInterface public void listenDelete() { voiceInput().delete(); }
+        @JavascriptInterface public void listenStart(final int id, final String grammar) {
+            runOnUiThread(new Runnable() { public void run() { startListening(id, grammar); } });
+        }
+        @JavascriptInterface public void listenStop() {
+            runOnUiThread(new Runnable() { public void run() { micGrammar = null; if (voiceInput != null) voiceInput.stop(); } });
         }
         @JavascriptInterface public void liveState() { live().state(); }
         @JavascriptInterface public void liveDownload() { live().download(); }

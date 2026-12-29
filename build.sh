@@ -19,16 +19,19 @@ if [ -n "${ANDROID_HOME:-}" ] && ls "$ANDROID_HOME"/build-tools/*/aapt >/dev/nul
   AAPT=$BT/aapt; ZIPALIGN=$BT/zipalign; APKSIGNER=$BT/apksigner
   # the d8 in cmdline-tools is newer than the one in build-tools and copes with class files from recent JDKs
   D8=$ANDROID_HOME/cmdline-tools/latest/bin/d8; [ -x "$D8" ] || D8=$BT/d8
-  dex() { "$D8" --release --min-api 21 --lib "$JAR" --output "$OUT" $(find $OUT/classes -name '*.class'); }
+  dex() { "$D8" --release --min-api 21 --lib "$JAR" --output "$OUT" $(find $OUT/classes -name '*.class') app/listen-libs/*.jar; }
 else
   JAR=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
   AAPT=aapt; ZIPALIGN=zipalign; APKSIGNER=apksigner
-  dex() { dalvik-exchange --dex --min-sdk-version=21 --output=$OUT/classes.dex $OUT/classes; }
+  dex() { dalvik-exchange --dex --min-sdk-version=21 --output=$OUT/classes.dex $OUT/classes app/listen-libs/*.jar; }
 fi
 
 # compile-only stubs for newer APIs (app/src/stubs/README.md): on the classpath before android.jar, never packaged
 javac --release 8 -nowarn -classpath "$JAR" -d $OUT/stubs $(find app/src/stubs -name '*.java')
-javac --release 8 -nowarn -classpath "$OUT/stubs:$JAR" -d $OUT/classes $(find app/src/main/java -name '*.java')
+# the Java side of the spoken-move engine (VoiceInput): Vosk's and JNA's classes. Their native libraries are downloaded.
+(cd app/listen-libs && sha256sum -c --quiet SHA256SUMS)
+LISTEN_JARS=$(ls app/listen-libs/*.jar)
+javac --release 8 -nowarn -classpath "$OUT/stubs:$JAR:$(echo $LISTEN_JARS | tr ' ' ':')" -d $OUT/classes $(find app/src/main/java -name '*.java')
 dex
 "$AAPT" package -f -M app/src/main/AndroidManifest.xml -S app/src/main/res -A app/src/main/assets \
   -I "$JAR" --min-sdk-version 21 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -F $OUT/unsigned.apk

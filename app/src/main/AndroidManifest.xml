@@ -14,6 +14,9 @@
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
     </queries>
+    <!-- spoken moves (VoiceInput): asked for the first time they are used; the sound stays on the phone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application android:label="Chess" android:icon="@mipmap/ic_launcher"
         android:allowBackup="true" android:hardwareAccelerated="true" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true"
