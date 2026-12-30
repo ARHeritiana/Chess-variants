@@ -339,7 +339,7 @@ const MG=(()=>{
   if(!prm)return'';
   const C=L.filter(p=>prm.has(p.name)),r=Players.removal(C,L);
   return'<div class="mgstick mgprm"><div class="row"><button class="mgred" data-a="prmgo"'+(C.length?'':' disabled')+'>'+tr('Remove ({n})',{n:C.length})+'</button><button data-a="prmcancel">Cancel</button></div>'+
-   '<div class="cap">'+(C.length?I18N.tn(r.ids.length,'Deletes {n} game.','Deletes {n} games.')+(r.shared?' '+I18N.tn(r.shared,'{n} game shared with your other players stays.','{n} games shared with your other players stay.'):''):tr('Tick the players to remove.'))+'</div></div>';
+   '<div class="cap">'+(C.length?(r.ids.length?I18N.tn(r.ids.length,'Deletes {n} game.','Deletes {n} games.'):tr('No games to delete: they only leave the list.'))+(r.shared?' '+I18N.tn(r.shared,'{n} game shared with your other players stays.','{n} games shared with your other players stay.'):''):tr('Tick the players to remove.'))+'</div></div>';
  }
  function removePlayers(C,L){
   const r=Players.removal(C,L);

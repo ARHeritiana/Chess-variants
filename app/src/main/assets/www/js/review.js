@@ -368,6 +368,7 @@ function rvGraph1(cv){
  g.fillStyle='#3a3a38';g.fillRect(0,0,w,h);
  g.fillStyle='#f1efe8';g.beginPath();g.moveTo(0,h);for(let i=0;i<n;i++)g.lineTo(X(i),Y(d.ev[i]));g.lineTo(w,h);g.closePath();g.fill();
  g.strokeStyle='rgba(128,128,128,.7)';g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+ if(RV.stage==='walk'||RV.i>0){g.strokeStyle=(TH&&TH.pal.ac)||'#2e7dd7';g.lineWidth=2;g.beginPath();g.moveTo(X(RV.i),0);g.lineTo(X(RV.i),h);g.stroke()}/* under the phase names, which must stay readable */
  if(stdBoard(mode)&&n>1){
   const D=Phases.divide(RV.POS),marks=D.mid==null?[]:[[0,0],[D.mid,1]].concat(D.end==null?[]:[[D.end,2]]);
   g.save();g.font='600 10px '+(TH&&TH.fu||'sans-serif');g.textBaseline='top';g.textAlign='right';
@@ -375,16 +376,16 @@ function rvGraph1(cv){
    const x=Math.round(X(i))+.5,next=k+1<marks.length?X(marks[k+1][0]):w;
    if(i){g.strokeStyle='#3f86d6';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
    if(next-x<14)return;/* too short a phase to name */
+   const name=I18N.fr&&ph===1?'Milieu':tr(Phases.NAMES[ph]);/* “Milieu de partie” is too long for the graph's height */
    g.save();g.translate(x+2,4);g.rotate(-Math.PI/2);
-   g.lineWidth=3;g.lineJoin='round';g.strokeStyle='rgba(20,20,20,.6)';g.strokeText(tr(Phases.NAMES[ph]),0,0,h-8);
-   g.fillStyle='#9fd0ff';g.fillText(tr(Phases.NAMES[ph]),0,0,h-8);g.restore();
+   g.lineWidth=3;g.lineJoin='round';g.strokeStyle='rgba(20,20,20,.6)';g.strokeText(name,0,0,h-8);
+   g.fillStyle='#9fd0ff';g.fillText(name,0,0,h-8);g.restore();
   });
   g.restore();
  }
  for(let j=0;j<n-1;j++){const t=d.tag&&d.tag[j],special=t==='great'||t==='brilliant';
   if(!special&&d.cls[j]<3)continue;
   g.fillStyle=special?Marks.KIND[t][1]:CLS[d.cls[j]][1];g.beginPath();g.arc(X(j+1),Y(d.ev[j+1]),special||d.cls[j]===5?3.6:3,0,7);g.fill()}
- if(RV.stage==='walk'||RV.i>0){g.strokeStyle=(TH&&TH.pal.ac)||'#2e7dd7';g.lineWidth=2;g.beginPath();g.moveTo(X(RV.i),0);g.lineTo(X(RV.i),h);g.stroke()}
 }
 function rvSan(P,bm){
  const L=legal(P),m=L.find(x=>x.fx===bm.fx&&x.fy===bm.fy&&x.tx===bm.tx&&x.ty===bm.ty);
