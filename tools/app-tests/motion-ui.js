@@ -26,7 +26,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await wait(300);
  /* the stand-in: run the change on the next turn, as a browser does, and remember which way it went */
  w.document.startViewTransition=change=>{
-  const way=R.dataset.nav;let skip=false,done;const finished=new Promise(r=>done=r);
+  const way=R.dataset.nav+(R.dataset.bar?'+bar-stays':'');let skip=false,done;const finished=new Promise(r=>done=r);
   setTimeout(async()=>{await change();moves.push(skip?'none':way);done()},0);
   return{finished,ready:finished,skipTransition(){skip=true}};
  };
@@ -36,12 +36,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  let k;
  ev("NAV.show('new')");
  k=await went(click('#tabs>button[data-t=set]'));ok(k==='-'&&!$('#p_set').hidden,'changing tab is not a move to the side',k);
- k=await went(click('[data-k=board]>summary'));ok(k==='fwd'&&set()&&!rising(),'a settings row: its screen comes in from the right',[k,set()]);
- k=await went(click('#pgBk'));ok(k==='back'&&!set()&&!rising(),'the back arrow: out to the right again, the list not rising',[k,rising()]);
+ k=await went(click('[data-k=board]>summary'));ok(k==='fwd+bar-stays'&&set()&&!rising(),'a settings row: its screen comes in from the right',[k,set()]);
+ k=await went(click('#pgBk'));ok(k==='back+bar-stays'&&!set()&&!rising(),'the back arrow: out to the right again, the list not rising',[k,rising()]);
  await went(click('[data-k=look]>summary'));
- k=await went(()=>w.__back());ok(k==='back'&&!set(),'the phone’s Back moves the same way',k);
+ k=await went(()=>w.__back());ok(k==='back+bar-stays'&&!set(),'the phone’s Back moves the same way',k);
  await went(click('[data-k=look]>summary'));
- k=await went(click('#tabs>button[data-t=set]'));ok(k==='back'&&!set(),'so does tapping the Settings tab again',k);
+ k=await went(click('#tabs>button[data-t=set]'));ok(k==='back+bar-stays'&&!set(),'so does tapping the Settings tab again',k);
  ev("startNew()");ev("NAV.show('new')");await wait(50);
  k=await went(click('#cont'));ok(k==='fwd'&&!ev('NAV.on'),'“Continue your game” opens the board from the right',k);
  k=await went(click('#bk'));ok(k==='back'&&ev('NAV.on')&&!rising(),'the board’s back arrow goes back, the tab not rising again',[k,rising()]);

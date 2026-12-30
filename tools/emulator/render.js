@@ -104,23 +104,10 @@ const click=q=>`document.querySelector('${q}').click();1`;
 const rate=async r=>{await send('Animation.enable',{});await send('Animation.setPlaybackRate',{playbackRate:r})};
 (async()=>{
  await attach();await night('no');
- for(const[t,p]of[['club','c'],['walnut','w'],['scoresheet','s']]){
-  await fresh(t,'en');
-  await ev(seed);
-  await step(p+'-older',tabTo('lib')+';'+older,1200);await sums(p+' lib');
-  await step(p+'-older-open',`document.querySelector('#hl details.hold>summary').click();setTimeout(()=>{${older}},400);1`,1500);await sums(p+' lib open');
-  await ev(tabTo('learn'));await sleep(800);await sums(p+' learn');
-  await step(p+'-play-folds',`sO='s2000';vsAI=true;NAV.show('new');stg();const x=document.getElementById('tcsF');x.scrollIntoView({block:'center'});1`,1200);await sums(p+' play');
-  await ev(tabTo('set'));await sleep(500);await ev(`window.__back&&1`);await ev(click('[data-k=analysis]>summary'));await sleep(1000);await sums(p+' review settings');await ev(`document.getElementById('pgBk').click();1`);await sleep(800);
-  await ev(click('[data-k=upd]>summary'));await sleep(1000);await step(p+'-upd',`1`,500);await sums(p+' updates');await ev(`document.getElementById('pgBk').click();1`);await sleep(1000);
-  await rate(0.05);
-  await frame(p+'-m-fwd',click('[data-k=board]>summary'));
-  await frame(p+'-m-back',click('#pgBk'));
-  await frame(p+'-m-drawer-close',`document.getElementById('bsw').click();setTimeout(()=>document.getElementById('vdX').click(),5600);1`,8000);
-  await rate(1);await ev(`sO='h';sM='flat';startNew();1`);await sleep(1500);await ev(`NAV.show('new');1`);await sleep(1500);await rate(0.05);
-  await frame(p+'-m-board-open',click('#cont'));
-  await frame(p+'-m-board-back',click('#bk'));
-  await rate(1);await sleep(500);await step(p+'-after-back',`1`,800);
- }
+ await fresh('club','en');await ev(`sO='h';sM='flat';startNew();1`);await sleep(1500);await ev(`NAV.show('new');1`);await sleep(1500);await rate(0.05);
+ await frame('c-m-board-open',click('#cont'));
+ await frame('c-m-board-back',click('#bk'));
+ await rate(1);await ev(tabTo('set'));await sleep(1500);await rate(0.05);
+ await frame('c-m-fwd',click('[data-k=board]>summary'));
  console.log('DONE');process.exit(0);
 })().catch(e=>{console.error('RENDER FAILED',e.message);process.exit(1)});
