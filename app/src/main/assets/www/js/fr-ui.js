@@ -536,6 +536,7 @@ I18N.add({
 'No move yet.':'Aucun coup pour le moment.',
 'Which one: {list}?':'Lequel : {list} ?',
 'Say that again.':'Répétez, s’il vous plaît.',
+'No games to delete: they only leave the list.':'Aucune partie à supprimer : ils quittent seulement la liste.',
 'Brilliant':'Brillant',
 'Brilliant moves':'Coups brillants',
 'Great':'Superbe',

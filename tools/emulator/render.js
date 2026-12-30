@@ -88,9 +88,11 @@ const games=`(async()=>{const g=(w,b,m)=>'[Event "x"]\\n[White "'+w+'"]\\n[Black
  await step('remove-en',`document.querySelector('#mg [data-a="prm"]').click();document.querySelector('#mg [data-pl="dina_m"]').click();1`,800);
  await ev(`MG.hide();1`);
  await step('set-en',`openMenu('set');const d=document.querySelector('[data-k=look]');d.open=true;d.scrollIntoView();1`,1500);
+ await step('play-en',`document.querySelector('#tabs [data-t="new"]').click();sO=BotBrain.id('all',2000);vsAI=true;stg();window.scrollTo(0,0);1`,2500);
+ await step('voice-en',`closeMenu();NAV.left&&NAV.left();window.__listen('state',JSON.stringify({st:'ready',size:1,download:1,disk:1,done:0,total:0}));document.getElementById('lsb').click();1`,1500);
  sh('adb shell cmd uimode night yes');await sleep(4000);await attach();
  await fresh('scoresheet','fr');console.log(await ev(game));await review('sco-fr');
  await step('mid-sco-fr',mid,2500);
- await fresh('walnut','fr');await step('mid-walnut',mid,2500);
+ await fresh('walnut','fr');await step('mid-walnut',mid,6000);
  console.log('DONE');process.exit(0);
 })().catch(e=>{console.error('RENDER FAILED',e.message);process.exit(1)});
