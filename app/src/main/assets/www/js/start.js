@@ -21,18 +21,22 @@ const NAV=(()=>{
  const sub=()=>(typeof PZ!=='undefined'&&PZ.on)||(typeof LN!=='undefined'&&LN.on)||(typeof RV!=='undefined'&&RV.on)||(typeof BX!=='undefined'&&!!BX)||(typeof MG!=='undefined'&&MG.on);
 
  /* ───── the pages ───── */
+ /* where the tab was scrolled to when a screen opened over it */
+ let kept=null;
+ const still=()=>{for(const x of document.querySelectorAll('#pgb>.pane.in'))x.classList.remove('in')};
  function show(t){
-  if(!TITLE[t])t='new';const same=on()&&t===cur;cur=t;
+  if(!TITLE[t])t='new';const same=on()&&t===cur,again=!on()&&t===cur&&kept!==null;cur=t;
   if(typeof closeMenu==='function'&&$('menu').classList.contains('open')){const f=from;closeMenu();from=f}
   page.hidden=false;bar.hidden=false;R.classList.add('nav');
   if(!same)secClose();
   if(typeof stg==='function'){stg();updVw()}
   $('pgT').textContent=TITLE[t];tab(t);cont();chip();pop(false);
-  if(!same){page.scrollTop=0;const p=$('p_'+t);if(p)stag(p)}
+  if(again)page.scrollTop=kept;
+  else if(!same){page.scrollTop=0;const p=$('p_'+t);if(p)stag(p)}
   if(typeof NA!=='undefined'&&NA)try{NA.menuState(true)}catch(e){}
  }
  function hide(){
-  if(!on())return;pop(false);page.hidden=true;bar.hidden=true;R.classList.remove('nav');
+  if(!on())return;pop(false);kept=page.scrollTop;still();page.hidden=true;bar.hidden=true;R.classList.remove('nav');
   if(typeof tk!=='undefined')tk=Date.now();
   if(typeof NA!=='undefined'&&NA)try{NA.menuState(false)}catch(e){}
  }
@@ -44,12 +48,14 @@ const NAV=(()=>{
  /* ───── Settings: a list of sections, each opening as a screen of its own with a back arrow ───── */
  const set=$('p_set'),secs=[...set.querySelectorAll('details.sec')];let sec=null;
  function secShow(d){
-  if(d===sec)return;const was=sec;sec=d;set.classList.toggle('one',!!d);page.classList.toggle('sub',!!d);secs.forEach(x=>x.classList.toggle('cur',x===d));
+  if(d===sec)return;const was=sec;sec=d;still();set.classList.toggle('one',!!d);page.classList.toggle('sub',!!d);secs.forEach(x=>x.classList.toggle('cur',x===d));
   $('pgBk').hidden=!d;$('pgT').textContent=d?d.querySelector('summary b').textContent:TITLE[cur];
   if(d||was)page.scrollTop=0;
  }
  function secClose(){if(!sec)return false;const d=sec;secShow(null);d.open=false;return true}
  secs.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)secShow(d);else if(sec===d)secShow(null)}));
+ /* a section's row opens its screen at once, so that the screen can slide in whole */
+ secs.forEach(d=>d.querySelector('summary').addEventListener('click',e=>{e.preventDefault();d.open=true;secShow(d)}));
  $('pgBk').addEventListener('click',secClose);
 
  /* ───── the running game, at the top of Play ───── */
@@ -64,7 +70,7 @@ const NAV=(()=>{
  /* ───── which game: the button at the top right opens the side menu of variants from its side ───── */
  const guest=()=>typeof LAN!=='undefined'&&LAN.role==='join'&&typeof sO!=='undefined'&&sO==='n';
  function chip(){
-  sw.innerHTML='<span>'+tr(MODES[sM].name)+'</span><i aria-hidden="true">\u25be</i>';
+  sw.innerHTML='<span>'+tr(MODES[sM].name)+'</span><i aria-hidden="true">\u25c2</i>';
   sw.setAttribute('aria-label',tr('Game: {name}. Change',{name:tr(MODES[sM].name)}));sw.disabled=guest();
  }
  const first=t=>String(t||'').replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
@@ -83,7 +89,13 @@ const NAV=(()=>{
   list.innerHTML=h;
  }
  function pop(open){
-  drawer.hidden=scrim.hidden=!open;sw.setAttribute('aria-expanded',open);
+  const was=sw.getAttribute('aria-expanded')==='true';sw.setAttribute('aria-expanded',open);
+  if(!open&&was&&drawer.animate&&typeof Motion!=='undefined'&&Motion.can()){
+   const t={duration:220,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'},
+    a=drawer.animate([{transform:'none'},{transform:'translateX(100%)'}],t),b=scrim.animate([{opacity:1},{opacity:0}],t);
+   const done=()=>{if(sw.getAttribute('aria-expanded')!=='true')drawer.hidden=scrim.hidden=true;a.cancel();b.cancel()};
+   a.onfinish=done;
+  }else drawer.hidden=scrim.hidden=!open;
   if(open){variants();const b=list.querySelector('.on');if(b)b.focus({preventScroll:true})}
  }
  sw.addEventListener('click',()=>pop(true));
@@ -105,7 +117,7 @@ const NAV=(()=>{
  /* ───── Back: close what is on top, then return to the tabs, then leave the app from Play ───── */
  const prevBack=window.__back;
  window.__back=()=>{
-  if(!drawer.hidden){pop(false);return true}
+  if(sw.getAttribute('aria-expanded')==='true'){pop(false);return true}
   if($('menu').classList.contains('open')){closeMenu();return true}
   if(on()){if(!sub()&&cur==='set'&&secClose())return true;if(sub()){hide();return true}if(cur!=='new'){show('new');return true}return false}
   const was=sub();
