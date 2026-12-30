@@ -102,7 +102,9 @@ try{autoQ=localStorage.getItem('cos_aq')==='1';coords=localStorage.getItem('cos_
 try{const v=JSON.parse(localStorage.getItem('cos_tcv')||'null');if(v)TCS[1]=[v[0],v[1],tcl(v[0],v[1])];tc=+localStorage.getItem('cos_tc2')===1?1:0}catch(e){}
 const fmt=ms=>ms>0&&ms<20000?(ms/1000).toFixed(1):((Math.ceil(Math.max(0,ms)/1000)/60|0)+':'+String(Math.ceil(Math.max(0,ms)/1000)%60).padStart(2,'0'));
 function tickClock(){const n=Date.now(),d=n-tk;tk=n;if(!TCS[tc][0]||over||sans.length<1||BX||(typeof RV!=='undefined'&&RV.on)||(typeof LN!=='undefined'&&LN.on)||(typeof PZ!=='undefined'&&PZ.on)||(!net&&(document.documentElement.classList.contains('nav')||document.documentElement.classList.contains('mg'))))return;const i=s.t==='w'?0:1;clk[i]-=d;if(clk[i]<=0){clk[i]=0;if(net&&typeof lanFlag==='function'){lanFlag(i);return}const w=i===0;end((w?'White':'Black')+' ran out of time \u2014 '+(w?'Black':'White')+' wins')}}
-function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;const v=fmt(clk[i]);if(e.textContent!==v)e.textContent=v;e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000)}}
+function updClk(){for(const c of['w','b']){const e=document.getElementById('clk_'+c);if(!e)continue;const i=c==='w'?0:1;const v=fmt(clk[i]);if(e.textContent!==v)e.textContent=v;e.classList.toggle('act',!over&&s.t===c&&sans.length>=1);e.classList.toggle('low',clk[i]<20000);
+ /* for a clock drawn with a face (Walnut): the hand reaches twelve as the time runs out, and the flag falls */
+ const m=(360-(clk[i]/60000%60)*6).toFixed(1)+'deg';if(e._m!==m){e._m=m;e.style.setProperty('--m',m)}e.classList.toggle('fell',clk[i]<=0)}}
 setInterval(()=>{tickClock();updClk()},100);
 /* the WebView freezes timers while the app is in the background: don't charge that time to the player on move */
 window.__resume=()=>{tk=Date.now()};
@@ -130,7 +132,8 @@ try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos
  if(j){if(MODES[j.m])sM=j.m;if(/^[123]$/.test(j.o))j.o='b3';/* the old easy/medium/hard levels became a thinking time */
   if(['h','n'].concat(BIDS,MAIAS,SFIDS,BOTIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
   if(oppBanned(sM,sO))sO=sM==='frc'?'s1500':'b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
-function swr(b,l,v,on){b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+'">'+v+'</b>'}
+/* a row with its value at the end; On and Off are drawn as a switch by the themes */
+function swr(b,l,v,on){const tg=v===tr('On')||v===tr('Off');b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+(tg?' tg':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,tr('Show valid moves'),tr(showHints?'On':'Off'),showHints)}
 function updSnd(){swr(sb,tr('Sound effects'),tr(snd?'On':'Off'),snd)}
 function updHap(){const ok=!!navigator.vibrate||!!NA;swr(document.getElementById('hap'),tr('Haptic feedback'),!ok?tr('N/A'):tr(hapt?'On':'Off'),ok&&hapt)}
@@ -140,10 +143,12 @@ function updFP(){swr(pb,tr('Flip pieces each turn'),vsAI?tr('2 players'):tr(flip
 function updFS(){swr(fsb,tr('Fullscreen'),!fsOK?tr('N/A'):tr(inFS()?'On':'Off'),inFS())}
 function updWake(){swr(wb,tr('Keep screen awake'),!keep?tr('Off'):wakeErr?tr('N/A'):tr('On'),keep&&!wakeErr)}
 function vib(k){if(!hapt)return;const p=k==='mate'?[30,40,60]:k==='check'?[15,30,15]:k==='cap'?18:k==='draw'?[20,30,20]:10;try{if(NA)NA.vibrate(JSON.stringify(p));else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
-const sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>',
+/* the app's icon set (design.js), for the buttons built here */
+const mi=n=>typeof ico==='function'?ico(n):'',
+ sv_=p=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>',
  dots=n=>[[12],[10.5,13.5],[9,12,15]][n-1].map(x=>'<circle cx="'+x+'" cy="15.3" r=".9" fill="currentColor" stroke="none"/>').join(''),
  cpu=n=>sv_('<rect x="4" y="6" width="16" height="13" rx="3"/><path d="M12 6V3"/><circle cx="9" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r=".9" fill="currentColor" stroke="none"/>'+dots(n)),
- ICO={bot:sv_('<circle cx="12" cy="7" r="3.2"/><path d="M8.5 11.2h7M10 11.5c0 3.6-1.4 5.6-3.2 6.7h10.4c-1.8-1.1-3.2-3.1-3.2-6.7M6 21h12"/>'),h:sv_('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14.5 14.4c.8-.3 1.6-.4 2.5-.4 2.6 0 4.5 2 4.5 5"/>'),1:cpu(1),2:cpu(2),3:cpu(3),
+ ICO={bot:mi('pawn'),h:mi('users'),1:cpu(1),2:cpu(2),3:cpu(3),
  flat:sv_('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".45"/>'),
  frc:sv_('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c5 0 6-10 11-10h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
  cyl:sv_('<path d="M7 5h10M7 19h10M7 5C3 8 3 16 7 19M17 5c4 3 4 11 0 14"/><path d="M12 8v8" opacity=".45"/>'),
@@ -160,7 +165,7 @@ function pendNote(){
  const now_=(net?tr('Other device'):vsAI?(bot?Bots.title(bot):OPS.find(o=>o[0]===oid())[1].split(':')[0]):tr('Two players'))+' · '+tr(MODES[mode].name)+' · '+(tc?TCS[1][2]:tr('No clock'));
  const diff=String(sO)!==(net?'n':vsAI?oid():'h')||sM!==mode||(sO!=='h'&&sS!==side)||sT!==tc||(sT&&(sMin!==TCS[1][0]||sInc!==TCS[1][1]))||(sM==='frc'&&sN!=null&&startFen!==f960FEN(sN));
  el.hidden=!diff;el.textContent=tr('Playing now: {now}. Your new choices only apply when you start a new game.',{now:now_});
- go.textContent=diff?tr('Start new game with these settings'):tr('Start game');go.classList.toggle('attn',diff);
+ go.textContent=diff?tr('Start new game with these settings'):tr('Start game');go.classList.toggle('attn',diff);go.dataset.sh=tr('Play');
 }
 function stg(){if(oppBanned(sM,sO))sO=sM==='frc'?(sO==='m1900'?'s2000':'s1500'):'b3';pendNote();
  try{localStorage.setItem('cos_new',JSON.stringify({m:sM,o:sO,s:sS,t:sT,n:sMin,i:sInc,p:sN==null?undefined:sN}))}catch(e){}
@@ -759,9 +764,24 @@ function bgLayer(){
  g.fillStyle=Q.card;g.fillRect(0,0,S,S);
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const px=P+x*C,py=P+y*C;g.fillStyle=(x+y)%2?Q.ds:Q.ls;g.fillRect(px,py,C,C);
+  if(V.tex==='grain')grain(g,px,py,(x+y)%2,y*8+x);
   if(V.tex==='hatch'&&(x+y)%2){g.save();g.beginPath();g.rect(px,py,C,C);g.clip();g.strokeStyle=Q.hatch;g.lineWidth=1.1;g.beginPath();const st=C/7;for(let k=st/2;k<2*C;k+=st){g.moveTo(px+k,py);g.lineTo(px+k-C,py+C)}g.stroke();g.restore()}
  }
+ /* the walnut rim of the board, with a line of brass let into it */
+ if(V.tex==='grain'&&P>0){g.save();g.beginPath();g.rect(0,0,S,S);g.rect(P,P,8*C,8*C);g.clip('evenodd');g.fillStyle='#4b2d18';g.fillRect(0,0,S,S);
+  for(let i=0;i<4;i++)grain(g,i*S/4,0,1,70+i,S/4,S);g.restore();g.strokeStyle='#c8a45c';g.lineWidth=2;g.strokeRect(P-3,P-3,8*C+6,8*C+6)}
  BGC={k:key,c};return c;
+}
+/* wood grain: a few long, slightly bent lines, the same every time for the same square */
+function grain(g,px,py,dark,seed,w=C,h=C){
+ let r=(seed+3)*2654435761%4294967296;const rnd=()=>(r=(r*1664525+1013904223)%4294967296)/4294967296;
+ g.save();g.beginPath();g.rect(px,py,w,h);g.clip();
+ for(let i=0,n=Math.max(7,Math.round(w/9));i<n;i++){
+  const x=px+rnd()*w,b=(rnd()-.5)*w*.22,c2=(rnd()-.5)*w*.22;
+  g.strokeStyle=dark?'rgba(32,14,3,'+(.1+rnd()*.2)+')':'rgba(128,78,28,'+(.07+rnd()*.15)+')';g.lineWidth=.6+rnd()*1.8;
+  g.beginPath();g.moveTo(x,py-4);g.bezierCurveTo(x+b,py+h*.33,x+c2,py+h*.66,x+(rnd()-.5)*6,py+h+4);g.stroke();
+ }
+ g.restore();
 }
 function hintMark(cx,cy,cap,st,AC){
  ctx.save();ctx.lineJoin='round';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=3;
@@ -1009,13 +1029,13 @@ document.getElementById('cl').onclick=()=>{const r=claimReason();if(r&&!over){en
 document.getElementById('ag').onclick=e=>{if(over)return;if(net){lanDrawOffer();closeMenu();return}arm(e.currentTarget,tr('Both agree? Tap again to end in a draw'),()=>{end('Draw by agreement');closeMenu()})};
 const LV_B=n=>tr('Built-in · thinks up to {n} s per move',{n});
 const LV=[['b1',LV_B(1)],['b3',LV_B(3)],['b10',LV_B(10)],['b30',LV_B(30)],['m1100',tr('Maia 1100 · plays like a club beginner')],['m1500',tr('Maia 1500 · plays like a club player')],['m1900',tr('Maia 1900 · plays like a strong club player')],['s1500',tr('Stockfish · limited to about 1500 Elo')],['s2000',tr('Stockfish · limited to about 2000 Elo')],['s2500',tr('Stockfish · limited to about 2500 Elo')],['s3190',tr('Stockfish · full strength')]],OPS=[['h',tr('Two players')]].concat(LV);
-Object.assign(ICO,{hist:sv_('<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>'),imp:sv_('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),dev:sv_('<rect x="2.5" y="5" width="8" height="14" rx="1.6"/><rect x="13.5" y="5" width="8" height="14" rx="1.6"/><path d="M5.5 16.5h2M16.5 16.5h2"/><path d="M10.5 10h3" stroke-dasharray="1 1.4"/>')});
+Object.assign(ICO,{hist:sv_('<path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5M12 7v5l3 2"/>'),imp:sv_('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),dev:mi('devices')});
 for(const k of MAIAS)ICO[k]='<span class="mt">'+k.slice(1)+'</span><span class="ms">Maia</span>';
-const CPU2=ICO[2];
+const CPU2=mi('cpu'),ENG=mi('robot');
 for(const k of BIDS)ICO[k]='<span class="mt">'+k.slice(1)+' s</span><span class="ms">'+tr('per move')+'</span>';
 for(const k of SFIDS)ICO[k]='<span class="mt">'+(k==='s3190'?'Max':k.slice(1))+'</span><span class="ms">'+(k==='s3190'?'Stockfish':'Elo')+'</span>';
 for(const [k,n] of LV){const b=document.createElement('button');b.id='o_'+k;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=ICO[k];b.onclick=()=>{sO=k;stg()};document.getElementById('tm2').appendChild(b)}
-for(const [e,h,n] of[['h',ICO.h+'<span class="ms">'+tr('On the board')+'</span>',tr('On the board: two players share this device')],['n',ICO.dev+'<span class="ms">'+tr('Two devices')+'</span>',tr('Two devices: play another phone on this network')],['x',ICO.bot+'<span class="ms">'+tr('Bots')+'</span>',tr('Play a human-style bot')],['e',CPU2+'<span class="ms">'+tr('Play Engine')+'</span>',tr('Play against an engine')]]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':e==='x'?LAST.x:(g==='h'||g==='n'||g==='x'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
+for(const [e,h,n] of[['h',ICO.h+'<span class="ms">'+tr('On the board')+'</span>',tr('On the board: two players share this device')],['n',ICO.dev+'<span class="ms">'+tr('Two devices')+'</span>',tr('Two devices: play another phone on this network')],['x',ICO.bot+'<span class="ms">'+tr('Bots')+'</span>',tr('Play a human-style bot')],['e',ENG+'<span class="ms">'+tr('Play Engine')+'</span>',tr('Play against an engine')]]){const b=document.createElement('button');b.id='e_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{const g=engOf(sO);sO=e==='h'?'h':e==='n'?'n':e==='x'?LAST.x:(g==='h'||g==='n'||g==='x'?LAST.m:sO);stg()};document.getElementById('to').appendChild(b)}
 for(const [e,h,n] of[['m','<span class="mt sm">Maia</span><span class="ms">'+tr('human-like')+'</span>',tr('Maia: plays like a person')],['s','<span class="mt sm">Stockfish</span><span class="ms">'+tr('engine')+'</span>','Stockfish'],['b',CPU2+'<span class="ms">'+tr('Built-in')+'</span>',tr('Built-in engine')]]){const b=document.createElement('button');b.id='g_'+e;b.className='ib mi';b.title=n;b.setAttribute('aria-label',n);b.innerHTML=h;b.onclick=()=>{sO=LAST[e];stg()};document.getElementById('eg').appendChild(b)}
 document.getElementById('f960n').oninput=e=>{const t=e.target.value.trim(),v=+t;if(t===''){sN=null;stg()}else if(Number.isInteger(v)&&v>=0&&v<960){sN=v;stg()}};
 document.getElementById('f960n').onchange=e=>{e.target.value=sN==null?'':sN};/* out of range: show what is chosen */
@@ -1061,7 +1081,8 @@ const ubt=document.getElementById('ub'),rsb=document.getElementById('rs'),fmb=do
 function flipView(){mf=!mf;draw();renderList();updVw()}
 ubt.onclick=undo;fmb.onclick=flipView;document.getElementById('vw').onclick=flipView;
 rsb.onclick=()=>{if(over)return;arm(rsb,tr('Resign?'),()=>{const w=vsAI?hw:s.t==='w';end((w?'White':'Black')+' resigns \u2014 '+(w?'Black':'White')+' wins')},t=>lab(rsb,t))};
-for(const [m,i] of[[0,0],[1,0],[3,2],[5,0],[10,0],[15,10]]){const b=document.createElement('button');b.className='pre';b.dataset.m=m;b.dataset.i=i;b.textContent=m?tcl(m,i):'\u221E';b.setAttribute('aria-label',m?tr('{m} minutes plus {i} seconds',{m,i}):tr('No clock'));b.onclick=()=>{if(m)sT=1,sMin=m,sInc=i;else sT=0;stg()};document.getElementById('tpre').appendChild(b)}
+for(const [m,i] of[[0,0],[1,0],[3,2],[5,0],[10,0],[15,10]]){const b=document.createElement('button');b.className='pre';b.dataset.m=m;b.dataset.i=i;const est=m*60+40*i;/* the same speed names as on Lichess */
+ b.innerHTML='<b>'+(m?m+'+'+i:'\u221E')+'</b><small>'+tr(!m?'No clock':est<180?'Bullet':est<480?'Blitz':est<1500?'Rapid':'Classical')+'</small>';b.setAttribute('aria-label',m?tr('{m} minutes plus {i} seconds',{m,i}):tr('No clock'));b.onclick=()=>{if(m)sT=1,sMin=m,sInc=i;else sT=0;stg()};document.getElementById('tpre').appendChild(b)}
 document.getElementById('tcs').innerHTML='<div class="step"><span>Minutes</span><div><button data-f="m" data-d="-1" aria-label="'+tr('Less minutes')+'">\u2212</button><input id="tmin" type="number" inputmode="decimal" min="0.5" max="180" step="0.5"><button data-f="m" data-d="1" aria-label="'+tr('More minutes')+'">+</button></div></div><div class="step"><span>'+tr('Increment (sec)')+'</span><div><button data-f="i" data-d="-1" aria-label="'+tr('Less increment')+'">\u2212</button><input id="tinc" type="number" inputmode="numeric" min="0" max="60" step="1"><button data-f="i" data-d="1" aria-label="'+tr('More increment')+'">+</button></div></div>';
 document.querySelectorAll('#tcs button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(b.dataset.f==='m')sMin=Math.min(180,Math.max(.5,Math.round((sMin+d)*2)/2));else sInc=Math.min(60,Math.max(0,sInc+d));sT=1;stg()});
 document.getElementById('tmin').oninput=e=>{const v=parseFloat(e.target.value);if(v>0){sMin=Math.min(180,Math.max(.5,v));sT=1;stg()}};
@@ -1126,10 +1147,11 @@ function updMv(){segSet('mvs',mvSpd);segSet('mvy',mvSty);document.getElementById
 segOn('mvs',v=>{mvSpd=v;try{localStorage.setItem('cos_mspd',v)}catch(e){}if(v==='off'){ANIM=VANIM=null;draw()}updMv()});
 segOn('mvy',v=>{mvSty=v;try{localStorage.setItem('cos_msty',v)}catch(e){}if(mvSpd==='off'){mvSpd='normal';try{localStorage.setItem('cos_mspd',mvSpd)}catch(e){}}updMv()});
 updMv();
-/* settings sections: one open at a time (the generic details.dd behaviour), the open one is remembered */
+/* settings sections are screens of their own (start.js); the open one is kept only across the reload of a language change */
 {let k='';try{k=localStorage.getItem('cos_fold')||''}catch(e){}
  const secs=document.querySelectorAll('#p_set details.sec');
- for(const d of secs){if(k&&d.dataset.k===k&&!d.hidden)d.open=true;
+ let back='';try{back=localStorage.getItem('cos_back')||''}catch(e){}
+  for(const d of secs){if(back==='set'&&k&&d.dataset.k===k&&!d.hidden)d.open=true;
   d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
 window.__back=()=>{if(!document.getElementById('resbg').hidden&&!document.documentElement.classList.contains('nav')){endDlg(false);return true}if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){(BX.back||BX.close)();return true}if(typeof PZ!=='undefined'&&PZ.on){if(PZ.sets){PZ.sets=false;pzBtns();if(PZ.cur)pzPrompt()}else pzQuit();return true}if(typeof LN!=='undefined'&&LN.on){lnQuit();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};

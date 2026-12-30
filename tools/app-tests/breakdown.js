@@ -53,7 +53,7 @@ const Breakdown=require(JS+'breakdown.js'),{COMPONENTS,Components}=require(JS+'c
  ok(read('stockfish','{"version":"19.0.3"}').newer&&!read('stockfish','{"version":"19.0.2"}').newer,'npm');
  ok(read('onnxruntime','<metadata><versioning><release>1.33.0</release></versioning></metadata>').newer,'Maven');
  ok(read('maia',JSON.stringify([{commit:{committer:{date:'2027-02-01T00:00:00Z'}}}])).newer&&!read('maia',JSON.stringify([{commit:{committer:{date:'2020-01-01T00:00:00Z'}}}])).newer,'a later commit');
- ok(!read('openings',JSON.stringify([{sha:'48a8c0e733facfdc9a3723fe882e51ec28014074'}])).newer&&read('openings',JSON.stringify([{sha:'0123456789abcdef'}])).newer,'another commit');
+ ok(!read('openings',JSON.stringify([{sha:by('openings').have+'733facfdc9a3723fe882e51ec28014074'}])).newer&&read('openings',JSON.stringify([{sha:'0123456789abcdef'}])).newer,'another commit');
  ok(read('kokoro-onnx','{"published_at":"2027-01-05T00:00:00Z","tag_name":"v9<img>"}').found==='v9img (2027-01-05)','a release, its name made harmless');
  ok(read('kokoro','{"lastModified":"2027-01-05T00:00:00.000Z"}').newer,'a model');
  ok(read('lichess-db','https://database.lichess.org/standard/lichess_db_standard_rated_2026-12.pgn.zst\n').newer,'a new month of games');

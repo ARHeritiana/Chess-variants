@@ -1,0 +1,116 @@
+/* Walnut: a club table after hours. A walnut and maple board on green baize, brass nameplates for the players, a
+   mechanical clock beside each with its flag, and engraved-looking slab type. Every rule is scoped to the theme;
+   colours come from js/theme.js. */
+html[data-theme=walnut]{--wood:#2b1b11;--wood2:#3b2617;--felt:#1f4536;--felt2:#26533f;--brass:#c8a45c;--ink:#2a1a0e;
+  --bbg:var(--wood2);--bbd:transparent;--bsh:0 2px 0 rgba(0,0,0,.35);--bshp:none;--press:translateY(1px)}
+html[data-theme=walnut] body{font-family:var(--fu);font-variant-numeric:lining-nums tabular-nums;
+  /* the grain of the table: long faint lines, not a wash of colour */
+  background:repeating-linear-gradient(92deg,transparent 0 23px,rgba(0,0,0,.16) 23px 24px,transparent 24px 61px,rgba(255,214,150,.035) 61px 63px),var(--wood)}
+html[data-theme=walnut] #page,html[data-theme=walnut] #mg{background:repeating-linear-gradient(92deg,transparent 0 23px,rgba(0,0,0,.16) 23px 24px,transparent 24px 61px,rgba(255,214,150,.035) 61px 63px),var(--wood)}
+html[data-theme=walnut] :is(.lb,#mg h3,.vds>summary){font:500 17px/1.3 var(--fd);letter-spacing:0;text-transform:none;color:var(--brass)}
+html[data-theme=walnut] :is(.ib.mi .ms,.evn small,.pzr small,.coach b){letter-spacing:0;text-transform:none}
+html[data-theme=walnut] :is(#menu,#page) .ib.mi .ms{font-size:13px;letter-spacing:0;text-transform:none}
+
+/* ── page heads and the brass rail of tabs ── */
+html[data-theme=walnut] .pgh{background:var(--wood);border-bottom:2px solid var(--brass);margin-bottom:12px}
+html[data-theme=walnut] .pgh h1{font:700 27px/1.2 var(--fd);color:var(--fg)}
+html[data-theme=walnut] .pgh .logo{display:none}
+html[data-theme=walnut] #pgBk{background:transparent;box-shadow:none}
+html[data-theme=walnut] #bsw{background:var(--felt);border:1px solid var(--brass);font-weight:500}
+html[data-theme=walnut] #tabs{background:#1d1109;border-top:2px solid var(--brass)}
+html[data-theme=walnut] #tabs button{color:var(--muted);font-weight:500;font-size:13px}
+html[data-theme=walnut] #tabs button .ico{background:none;padding:2px}
+html[data-theme=walnut] #tabs button.on{color:var(--brass);font-weight:700}
+html[data-theme=walnut] #tabs button.on .ico{color:var(--brass)}
+
+/* ── panels are baize, edged with a thread of brass ── */
+html[data-theme=walnut] :is(details.dd,.cont,.rvt,.ac,.rvc,.rvadv,.mgc,.xpc,.lnc,.hvb,.res){background:var(--felt);border:1px solid rgba(200,164,92,.45);border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+html[data-theme=walnut] :is(#menu,#page,#mg) .list{gap:0;border:1px solid rgba(200,164,92,.45);border-radius:6px;background:var(--felt);box-shadow:0 3px 0 rgba(0,0,0,.3);overflow:hidden}
+html[data-theme=walnut] :is(#menu,#page,#mg) .list:not(:has(>:not([hidden]))){display:none}
+html[data-theme=walnut] :is(#menu,#page,#mg) .list>button{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0;min-height:58px;padding:9px 14px}
+html[data-theme=walnut] :is(#menu,#page,#mg) .list>button+button{border-top:1px solid rgba(200,164,92,.25)}
+html[data-theme=walnut] .list>button>span{min-width:0;text-align:left}
+html[data-theme=walnut] .list>button small{font-size:14px;color:var(--muted)}
+html[data-theme=walnut] .list button.hasi>.ico:first-child{color:var(--brass)}
+html[data-theme=walnut] .list .sw{background:none;color:var(--brass);padding:0;min-width:0;font-size:15px}
+/* On and Off: a brass knob in a slot */
+html[data-theme=walnut] :is(.list,#mg) .sw.tg{position:relative;flex:none;width:50px;height:24px;min-width:50px;margin-left:auto;border-radius:12px;background:#140b05;font-size:0;box-shadow:inset 0 2px 3px rgba(0,0,0,.6)}
+html[data-theme=walnut] :is(.list,#mg) .sw.tg::before{content:'';position:absolute;top:-2px;left:-1px;width:28px;height:28px;border-radius:50%;background:#8d8270;border:2px solid #5d5446;transition:left .15s}
+html[data-theme=walnut] :is(.list,#mg) .sw.tg.on::before{left:23px;background:var(--brass);border-color:#7d6230}
+
+/* ── buttons are turned wood; the chosen one is brass ── */
+html[data-theme=walnut] button{border-radius:6px}
+html[data-theme=walnut] :is(.ib,.pre,.opt){background:var(--wood2);border:1px solid rgba(200,164,92,.3);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+html[data-theme=walnut] :is(.ib,.pre,.sg>button,.opt).on{--bbg:var(--brass);--bcl:var(--ink);--bbd:var(--brass);background:var(--brass);color:var(--ink)}
+html[data-theme=walnut] :is(.ib,.pre,.opt).on :is(small,.ico,.ms,.mt){color:var(--ink);opacity:1}
+html[data-theme=walnut] #p_new #tpre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html[data-theme=walnut] #tpre .pre{min-height:66px}
+html[data-theme=walnut] #tpre .pre b{font-size:22px;font-weight:700}
+html[data-theme=walnut] #tpre .pre small{font-size:14px}
+html[data-theme=walnut] :is(.go,.rvgo){min-height:56px;border-radius:6px;font:700 19px var(--fd);--bbg:var(--brass);--bcl:var(--ink);--bbd:var(--brass);box-shadow:0 4px 0 #6e5527}
+html[data-theme=walnut] :is(.go,.rvgo):active{box-shadow:0 1px 0 #6e5527}
+html[data-theme=walnut] .cont{justify-content:flex-start;gap:12px;padding:8px 14px 8px 8px}
+html[data-theme=walnut] .cont b{font:700 19px/1.2 var(--fd)}
+html[data-theme=walnut] .cont>.ico{margin-left:auto;color:var(--brass)}
+html[data-theme=walnut] .cth{border:3px solid var(--wood2)}
+html[data-theme=walnut] .pend{background:var(--wood2);border:1px solid var(--brass)}
+html[data-theme=walnut] .sg{gap:0;border:1px solid rgba(200,164,92,.45);border-radius:6px;overflow:hidden;background:#1d1109}
+html[data-theme=walnut] .sg>button{border:0;border-radius:0;background:transparent;box-shadow:none}
+html[data-theme=walnut] .sg.wrap{border:0;background:none;gap:6px}
+html[data-theme=walnut] .sg.wrap>button{border-radius:6px;background:var(--wood2)}
+html[data-theme=walnut] .sg.wrap>button.on{background:var(--brass)}
+html[data-theme=walnut] .srow>span{color:var(--brass);font-weight:500;font-size:15px}
+html[data-theme=walnut] :is(input,select,textarea){background:#1d1109;color:var(--fg);border:1px solid rgba(200,164,92,.45);border-radius:6px}
+
+/* ── Settings, Learn, Games ── */
+html[data-theme=walnut] #p_set:not(.one) details.sec{margin-bottom:8px}
+html[data-theme=walnut] #p_set details.sec>summary{min-height:66px}
+html[data-theme=walnut] #p_set details.sec>summary b{font-size:18px}
+html[data-theme=walnut] details.dd>summary.hasi>.ico:first-child{color:var(--brass)}
+html[data-theme=walnut] details.dd.grp{background:none;border:0;box-shadow:none}
+html[data-theme=walnut] details.dd.grp>summary{font:700 19px var(--fd);color:var(--brass);padding:8px 2px}
+html[data-theme=walnut] details.dd.grp>.sb{border:0;padding:0 0 6px}
+
+/* ── the board screen: baize around the board, a nameplate and a clock for each player ── */
+html[data-theme=walnut] :is(#bk,#mn){background:transparent;box-shadow:none;border-color:transparent}
+html[data-theme=walnut] #st{background:transparent;border:0;box-shadow:none;font:500 19px/1.25 var(--fd);color:var(--fg)}
+html[data-theme=walnut] .strip{background:transparent;border:0;padding:4px 0;min-height:60px}
+html[data-theme=walnut] .strip>.nm{justify-self:start;max-width:100%;padding:2px 12px;background:var(--brass);color:var(--ink);border:1px solid #8a6c33;border-radius:2px;
+  box-shadow:inset 0 0 0 2px #dcbf7d;font:700 17px/1.4 var(--fd)}
+html[data-theme=walnut] img.av{filter:drop-shadow(0 0 1px #f1e8d6)}
+html[data-theme=walnut] .clk{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;background:var(--wood2);color:var(--fg);border-radius:8px;border:1px solid rgba(200,164,92,.45);font:500 22px/1 var(--fd);font-variant-numeric:tabular-nums}
+/* the face: twelve ticks, a minute hand that reaches twelve as the time runs out, and the red flag it lifts */
+html[data-theme=walnut] .clk::before{content:'';flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--brass);
+  background:
+    conic-gradient(from calc(var(--m,0deg) - 4deg),var(--ink) 0 8deg,transparent 8deg),
+    radial-gradient(circle,transparent 0 63%,#f4ecd9 64%),
+    repeating-conic-gradient(from -2deg,var(--ink) 0 4deg,#f4ecd9 4deg 30deg)}
+html[data-theme=walnut] .clk::after{content:'';position:absolute;margin:-26px 0 0 17px;width:0;height:0;border-left:11px solid #c23b2a;border-top:5px solid transparent;border-bottom:5px solid transparent;transform:rotate(-20deg);transform-origin:left center;transition:transform .5s cubic-bezier(.6,0,1,1)}
+html[data-theme=walnut] .clk.fell::after{transform:rotate(90deg)}
+html[data-theme=walnut] .clk.act{background:var(--brass);color:var(--ink);border-color:var(--brass)}
+html[data-theme=walnut] .clk.low{background:#8e2b1f;color:#fff}
+html[data-theme=walnut] canvas{border-radius:4px;box-shadow:0 6px 0 rgba(0,0,0,.4),0 10px 24px rgba(0,0,0,.45)}
+html[data-theme=walnut] .tb{background:#1d1109;border-top:2px solid var(--brass);box-shadow:none}
+html[data-theme=walnut] .tb button{background:transparent;box-shadow:none;border:0;color:var(--fg)}
+html[data-theme=walnut] .tb button .ico{color:var(--brass)}
+html[data-theme=walnut] .tb #nw{--bbg:transparent;--bcl:var(--fg)}
+html[data-theme=walnut] .ml{background:var(--felt);border-color:rgba(200,164,92,.45);border-radius:4px}
+html[data-theme=walnut] .ml .pl.cur{background:var(--brass);color:var(--ink)}
+html[data-theme=walnut] .mv button{background:var(--wood2)}
+
+/* ── the side menu, the ⋯ sheet, my games ── */
+html[data-theme=walnut] :is(#menu,#vd){background:var(--wood);border-color:var(--brass)}
+html[data-theme=walnut] .vdh h2{font:700 23px var(--fd);color:var(--brass)}
+html[data-theme=walnut] .vdi{background:var(--felt);border:1px solid rgba(200,164,92,.35)}
+html[data-theme=walnut] .vdi.on{background:var(--brass);color:var(--ink)}
+html[data-theme=walnut] .vdi.on :is(small,.ico){color:var(--ink)}
+html[data-theme=walnut] #mg h2{font:700 27px/1.2 var(--fd)}
+html[data-theme=walnut] #mg #mgTabs{gap:0;border-bottom:2px solid var(--brass)}
+html[data-theme=walnut] #mg #mgTabs>button{background:transparent;border:0;box-shadow:none;border-radius:6px 6px 0 0;color:var(--muted)}
+html[data-theme=walnut] #mg #mgTabs>button.on{background:var(--brass);color:var(--ink);font-weight:700}
+html[data-theme=walnut] .mgrow{margin:0 0 8px;gap:0;background:var(--felt);border:1px solid rgba(200,164,92,.35);border-radius:6px}
+html[data-theme=walnut] #mg .mgo{border:0;background:transparent;box-shadow:none}
+html[data-theme=walnut] #mg .mgo.on{background:var(--felt2)}
+html[data-theme=walnut] #mg .mgd{background:transparent;box-shadow:none;border:0;color:var(--muted)}
+html[data-theme=walnut] .mgr.w{color:#9fd6a8}
+html[data-theme=walnut] .mgr.l{color:#f0998a}

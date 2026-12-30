@@ -1299,5 +1299,13 @@ I18N.add({
 'How strong are these levels?':'Que valent ces niveaux ?',
 'Estimates on the Lichess rapid scale. Each bot was set to give up as much winning chance per move as Lichess players of that level. They have not been measured over games against people.':'Des estimations sur l’échelle rapide de Lichess. Chaque robot est réglé pour perdre par coup autant de chances de gain que les joueurs Lichess de ce niveau. Elles n’ont pas été mesurées sur des parties contre des personnes.',
 'You against {name}: {w} won, {d} drawn, {l} lost':'Vous contre {name} : {w} gagnées, {d} nulles, {l} perdues',
-'Play {name} at {n}':'Jouer contre {name} à {n}'
+'Play {name} at {n}':'Jouer contre {name} à {n}',
+/* 2.22: the sections of Settings, the puzzle rows */
+'Theme, language':'Thème, langue','Hints, coordinates, view':'Indications, coordonnées, vue','Engine and move labels':'Moteur et annotations',
+'Speed and style':'Vitesse et style','Sounds and vibration':'Sons et vibration','Spoken commentary':'Commentaire parlé',
+'Fullscreen, stay awake':'Plein écran, écran allumé','New versions of the app':'Nouvelles versions de l’application',
+'Rated to your level':'À votre niveau','From your game reviews':'Tirés de vos analyses',
+/* press and hold */
+'Review':'Analyser','Tap again to delete':'Touchez encore pour supprimer','Games and stats':'Parties et statistiques','Select players':'Sélectionner des joueurs',
+'Continue':'Continuer','Open on the board':'Ouvrir sur l’échiquier','Drill this line':'Travailler cette ligne','Show this position':'Voir cette position','Delete':'Supprimer'
 });

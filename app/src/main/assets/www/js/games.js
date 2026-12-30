@@ -88,6 +88,12 @@ function histRender(){
    else if(b.dataset.a==='c'){b.dataset.l=tr('Copy PGN');cpt(r.pgn,b)}
    else if(b.dataset.a==='d')arm(b,tr('Delete?'),()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
+  /* press and hold (js/hold.js) offers the same, and the review */
+  row.held=()=>({title:row.querySelector('.hm span').textContent,sub:wl,items:[
+   {label:review?tr('Review'):tr('Continue'),icon:review?'chart':'play',run:()=>row.querySelector('.hm').click()},
+   ...(review?[{label:tr('Open on the board'),icon:'play',run:()=>row.querySelector('[data-a="o"]').click()}]:[]),
+   {label:tr('Copy PGN'),icon:'copy',run:()=>{try{if(NA)NA.copy(r.pgn);else navigator.clipboard.writeText(r.pgn)}catch(e){}toast(tr('Copied ✓'))}},
+   {label:tr('Delete'),icon:'trash',danger:true,confirm:tr('Tap again to delete'),run:()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)}}]});
   box.appendChild(row);
  };
  for(const r of a.slice(0,HSHOW))add(el,r);
