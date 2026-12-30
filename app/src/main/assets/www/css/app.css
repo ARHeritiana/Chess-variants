@@ -595,7 +595,7 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 @media not all and (min-aspect-ratio:5/4){
   :root body.rvm{--bd:min(var(--w),max(240px,calc(100dvh - 300px)));display:grid;grid-template-columns:repeat(2,minmax(0,calc(var(--w) / 2)));
     grid-template-rows:repeat(3,min-content) minmax(0,1fr);justify-content:center;align-content:start;align-items:start}
-  :root body.rvm>*{grid-column:1/-1;justify-self:center}
+  :root body.rvm>:is(.bw,.mv,#rv,.lanbar){grid-column:1/-1;justify-self:center}
   :root body.rvm #bs2{grid-column:1;grid-row:2;width:100%;justify-self:stretch}
   :root body.rvm #ts2{grid-column:2;grid-row:2;width:100%;justify-self:stretch}
   :root body.rvm .bw{grid-row:1}
