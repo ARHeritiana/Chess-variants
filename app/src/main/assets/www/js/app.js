@@ -1,15 +1,23 @@
 
-const S=560;let P=28,C=(S-2*P)/8;
-/* Club draws the board to the screen's edges; game review keeps the margin, where its evaluation bar goes */
-function boardPad(){const p=TH&&TH.v.edge&&!(typeof RV!=='undefined'&&RV.on)?0:28;if(p!==P){P=p;C=(S-2*P)/8;BGC=null}}
+const S=560;let P=28,C=(S-2*P)/8,CY=0;
+/* The margin around the board. Club draws the board to the screen's edges; the framed looks keep room for their frame and
+   the variants' edge lines. Game review keeps room at the sides for the evaluation bars, and crops the unused strips above
+   and below (CY: how much of each is left out of the canvas). */
+function boardPad(){
+ const rv=typeof RV!=='undefined'&&RV.on,p=rv?22:TH&&TH.v.edge?0:14,cy=rv?p-12:0;
+ if(p!==P){P=p;C=(S-2*P)/8;BGC=null}
+ if(cy!==CY){CY=cy;sizeCanvas()}
+}
+/* the backing store: the 560-unit square, less the cropped strips */
+function sizeCanvas(){cv.width=Math.round(S*DPR);cv.height=Math.round((S-2*CY)*DPR);cv.style.aspectRatio=S+'/'+(S-2*CY);BGC=null}
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let DPR=Math.min(2,Math.max(1,window.devicePixelRatio||1));cv.width=cv.height=Math.round(S*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+let DPR=Math.min(2,Math.max(1,window.devicePixelRatio||1));sizeCanvas();ctx.setTransform(DPR,0,0,DPR,0,0);
 /* keep the canvas sharp at any board size: backing store = on-screen size x device pixel ratio (the board is drawn on a 560-unit grid) */
 function fitCanvas(){
  const r=cv.getBoundingClientRect();if(!r.width)return;
  const d=Math.min(3.2,Math.max(1,r.width*(window.devicePixelRatio||1)/S));
  if(Math.abs(d-DPR)<.04)return;
- DPR=d;cv.width=cv.height=Math.round(S*DPR);BGC=null;if(typeof s!=='undefined'&&s)draw();
+ DPR=d;sizeCanvas();if(typeof s!=='undefined'&&s)draw();
 }
 const MODES={
  flat:{name:'Classical',info:'The ordinary board: all four edges are walls.'},
@@ -487,7 +495,7 @@ function placePromo(){
  if(!pend)return;
  const pk=document.getElementById('pk'),pl=document.getElementById('pkp'),r=cv.getBoundingClientRect(),k=r.width/S,
   dx=FLP?7-pend.tx:pend.tx,dy=FLP?7-pend.ty:pend.ty,
-  cx=(P+(dx+.5)*C)*k,top=(P+dy*C)*k;
+  cx=(P+(dx+.5)*C)*k,top=(P-CY+dy*C)*k;
  const left=Math.max(2,Math.min(r.width-pl.offsetWidth-2,cx-pl.offsetWidth/2));
  pl.style.left=left+'px';
  /* above the square, or below it when that would leave the board (promotion on the top edge) */
@@ -804,7 +812,7 @@ function draw0(){
 }
 function drawBase(){
  const Q=TH.pal,V=TH.v,t=now(),A=animOn,ki=KI,AC=a=>'rgba('+Q.hrgb+','+a+')';
- ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.shadowColor='transparent';
+ ctx.setTransform(DPR,0,0,DPR,0,-CY*DPR);ctx.globalAlpha=1;ctx.shadowColor='transparent';
  ctx.drawImage(bgLayer(),0,0,S,S);
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const px=P+x*C,py=P+y*C,dk=(x+y)%2;
@@ -881,7 +889,7 @@ function drawBase(){
 /* Board input: tap a piece then a target, or drag a piece onto its target. */
 const drag={on:false,p:null,cx:0,cy:0,touch:false,dn:null,wasSel:false,raf:0};
 function sqAt(e){
- const r=cv.getBoundingClientRect(),k=S/r.width,cx=(e.clientX-r.left)*k,cy=(e.clientY-r.top)*k,fx=cx-P,fy=cy-P;
+ const r=cv.getBoundingClientRect(),k=S/r.width,cx=(e.clientX-r.left)*k,cy=(e.clientY-r.top)*k+CY,fx=cx-P,fy=cy-P;
  if(fx<0||fy<0||fx>=8*C||fy>=8*C)return null;
  let x=fx/C|0,y=fy/C|0;if(FLP){x=7-x;y=7-y}
  return{x,y,cx,cy};
@@ -922,7 +930,7 @@ cv.addEventListener('touchstart',e=>{if(e.cancelable&&(drag.dn||inSel()))e.preve
 cv.addEventListener('pointermove',e=>{
  if(!drag.dn||e.pointerId!==drag.dn.id)return;
  if(!drag.on){if(Math.hypot(e.clientX-drag.dn.x,e.clientY-drag.dn.y)<8)return;drag.on=true;if(typeof vib==='function')vib('lift')}
- const r=cv.getBoundingClientRect(),k=S/r.width;drag.cx=(e.clientX-r.left)*k;drag.cy=(e.clientY-r.top)*k;
+ const r=cv.getBoundingClientRect(),k=S/r.width;drag.cx=(e.clientX-r.left)*k;drag.cy=(e.clientY-r.top)*k+CY;
  if(!drag.raf)drag.raf=requestAnimationFrame(()=>{drag.raf=0;if(drag.on)draw()});
 });
 cv.addEventListener('pointerup',e=>{

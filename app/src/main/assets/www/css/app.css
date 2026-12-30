@@ -310,9 +310,9 @@ body.rvm .vbadge{display:none}
 .rvh button{min-height:38px;padding:4px 16px;font-size:14px}
 .rv .lb{margin-top:6px}
 
-.rvac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
-.ac{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
-.ac span{font-weight:600}.ac b{font:var(--fdw) 34px/1.1 var(--fd)}.ac small{color:var(--muted)}
+.rvac{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ac{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:7px;padding:5px 6px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
+.ac span{font-weight:600}.ac b{font:var(--fdw) 24px/1.2 var(--fd)}.ac small{color:var(--muted)}
 .ac b::after{content:'%';font-size:16px;margin-left:1px}
 #rvK{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#rvK .lb{width:100%;margin:6px 0 0}
 .km{padding:4px 10px;min-height:34px;font-size:13px}
@@ -479,12 +479,12 @@ button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-sty
 
 /* Game review by phase */
 .ph-sum{margin:0 0 6px}
-.ph{padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);margin-bottom:6px}
-.ph-h{display:flex;align-items:center;gap:10px}.ph-h>div{margin-right:auto;min-width:0}
-.ph-a{display:flex;flex-direction:column;align-items:center;min-width:56px}.ph-a small{color:var(--muted);font-size:11px}.ph-a b{font-size:18px}
-.ph-l{margin-top:6px}
-.ph-ev{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px}
-.ph-ev span{width:100%;color:var(--muted)}
+/* by phase: a small table, the key moves of each phase under its line */
+.ph{padding:4px 12px 8px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);margin-bottom:6px}
+.ph-r{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px;align-items:baseline;gap:8px;padding:6px 0 2px;font-variant-numeric:tabular-nums}
+.ph-r>b,.ph-r>small{text-align:center}.ph-r>b{font-size:17px}
+.ph-h{padding-bottom:0}.ph-h small{color:var(--muted);font-size:11px}
+.ph-ev{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 /* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The radar's
    White is white and its Black is black on a mid grey that sets both off, in the light looks and the dark ones. */
 .evg{--t0:#257de0;--t1:#f47230;--t2:#00b894;--t3:#f2a600;--t4:#ee7fac;--t5:#008a17;--t6:#9a9a9a}

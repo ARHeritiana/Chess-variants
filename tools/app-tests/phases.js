@@ -65,5 +65,6 @@ const html=vm.runInContext(`(()=>{mode='flat';vsAI=true;hw=true;
  RV.data=rvFinish(d,'sf');rvPhases();return document.getElementById('rvPh').innerHTML})()`,c);
 ok('the section names the phase and both sides',/By phase/.test(html)&&/Opening/.test(html)&&/You/.test(html)&&/Opponent/.test(html),html);
 ok('no middlegame yet, so only the opening is shown',!/Middlegame|Endgame/.test(html));
-ok('the hung knight is listed, with a button to the move',/Left a piece to be taken<\/span><button class="km" data-p="7"[^>]*>4\. Ng5</.test(html),html);
+ok('the blunder that hung the knight stands under its phase, with a button to the move',/<div class="ph-ev"><button class="km" data-p="7"[^>]*><b[^>]*>\?\?<\/b> 4\. Ng5</.test(html),html);
+ok('one row per phase, with both accuracies',(html.match(/class="ph-r"/g)||[]).length===1&&(html.match(/%<\/b>/g)||[]).length===2,html);
 process.exit(bad?1:0);

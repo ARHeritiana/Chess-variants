@@ -86,6 +86,27 @@ const Players=(()=>{
   return[...M.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
  }
 
+ /* ───── removing players ───── */
+ /* what removing these players (entries of list(), L: all of them) would do: the ids of the games to delete, and how
+    many of their games stay because another listed player played them too */
+ function removal(chosen,L){
+  const out=new Set(chosen.map(p=>p.name+'|'+p.me)),theirs=new Set(),kept=new Set();
+  for(const p of L)if(p.listed&&!out.has(p.name+'|'+p.me))for(const g of p.games)kept.add(g.id);
+  for(const p of chosen)for(const g of p.games)theirs.add(g.id);
+  const ids=[...theirs].filter(id=>!kept.has(id));
+  return{ids,shared:theirs.size-ids.length};
+ }
+ /* stop listing them, and forget what was imported for them, so that a later import starts from nothing */
+ function forget(keys){
+  const S=new Set([...keys].map(norm)),s=read();
+  s.own=s.own.filter(n=>!S.has(norm(n)));s.acc=s.acc.filter(a=>!S.has(norm(a.u)));s.ask=s.ask.filter(n=>!S.has(norm(n)));
+  for(const k of S)delete s.asked[k];
+  write(s);
+  const gone=[];
+  for(let i=0;i<(localStorage.length||0);i++){const x=/^cos_sync_(cc|li)_(.+)$/.exec(localStorage.key(i)||'');if(x&&S.has(norm(x[2])))gone.push(x[0])}
+  for(const k of gone)localStorage.removeItem(k);
+ }
+
  /* ───── whose games a file holds ───── */
  /* list these players, or stop listing them */
  function follow(names){
@@ -160,5 +181,5 @@ const Players=(()=>{
   if(p.me)return unclaim([name]);
   const n=norm(name),s=read();s.groups=s.groups.map(g=>g.filter(x=>x!==n));write(s);
  }
- return{list,find,opponents,claim,unclaim,join,split,follow,unfollow,whose,took,pending,answer,upgrade,offered,setOffered,addAccount,accounts,isMine,known,norm};
+ return{list,find,opponents,claim,unclaim,join,split,follow,unfollow,removal,forget,whose,took,pending,answer,upgrade,offered,setOffered,addAccount,accounts,isMine,known,norm};
 })();
