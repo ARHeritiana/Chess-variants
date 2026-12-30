@@ -585,7 +585,7 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 :root body.rvm .bw{justify-self:start;position:static;width:calc(var(--bc) * var(--rvk,1));margin:0 0 0 calc((var(--col) - var(--bc)) / 2 - var(--bc) * var(--rvl,0))}
 :root:not([data-theme=walnut]) body.rvm #cv{background:transparent;box-shadow:none;border-radius:0}
 :root body.rvm .mv{margin:8px 0 0}
-:root[data-theme=club] body.rvm .mv{border-radius:12px;overflow:hidden;padding:0 4px}
+:root[data-theme=club] body.rvm .mv{border-radius:12px;overflow:hidden;padding:0 4px;background:var(--s2)}
 :root body.rvm .strip{min-height:30px;margin:10px 0 0;padding:1px 0;column-gap:6px}
 :root body.rvm .strip>.av{width:22px;height:22px}
 :root body.rvm .strip>.sub:empty{display:none}
