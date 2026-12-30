@@ -231,3 +231,6 @@ html[data-theme=club] :is(#rvG,#rvG2){border:0;border-radius:6px}
 html[data-theme=club] .rvn button{border-radius:12px;--bbg:var(--s3)}
 html[data-theme=club] .rvh button{--bbg:var(--s3)}
 html[data-theme=club] .km{border-radius:8px}
+
+/* the tab's title already says Puzzles */
+#p_pz #pzSec>.lb{display:none}

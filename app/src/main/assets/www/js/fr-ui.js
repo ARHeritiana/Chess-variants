@@ -535,6 +535,7 @@ I18N.add({
 'Taken back. Your move.':'Coup repris. À vous de jouer.',
 'No move yet.':'Aucun coup pour le moment.',
 'Which one: {list}?':'Lequel : {list} ?',
+'Did you mean {from} to {to}? Say yes, or another move.':'Vouliez-vous dire {from} vers {to} ? Dites « yes », ou un autre coup.',
 'Say that again.':'Répétez, s’il vous plaît.',
 'No games to delete: they only leave the list.':'Aucune partie à supprimer : ils quittent seulement la liste.',
 'Brilliant':'Brillant',
