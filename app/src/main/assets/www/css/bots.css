@@ -38,9 +38,6 @@
 #botbox .list.bto{display:grid;gap:12px;margin:0}
 #botNote{text-align:left;margin-top:8px}
 #botbox .dd{margin-top:10px}
-/* themes whose buttons carry a second ring need that much more room between them */
-html[data-btn=double] #botbox .bts{gap:16px}
-html[data-btn=double] :is(#p_new .ibr,#botbox .list.bto){gap:12px}
 /* with a bot picked the page is long: the start button stays in its place instead of covering the choices */
 #botbox:not([hidden])~#ng.go{position:static;margin-top:12px}
 /* what your games suggest, on Learn */

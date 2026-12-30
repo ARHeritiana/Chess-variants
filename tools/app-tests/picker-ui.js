@@ -11,9 +11,9 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
 (async()=>{
  await new Promise(r=>srv.listen(8769,r));
  const b=await chromium.launch({channel:'chrome'}),errs=[];
- for(const theme of['heritage','scoresheet','classic','neon'])for(const width of[360,412]){
+ for(const theme of['club','scoresheet','walnut'])for(const width of[360,412]){
   const ctx=await b.newContext({viewport:{width,height:780}});
-  await ctx.addInitScript(t=>{localStorage.setItem('cos_look2','1');localStorage.setItem('cos_theme',t)},theme);
+  await ctx.addInitScript(t=>{localStorage.setItem('cos_look3','1');localStorage.setItem('cos_theme',t)},theme);
   const p=await ctx.newPage(),tag=theme+' '+width;
   p.on('response',r=>{if(r.status()>=400&&!/favicon/.test(r.url()))errs.push(tag+': '+r.status()+' '+r.url())});p.on('pageerror',e=>errs.push(tag+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text())||/^bot:/.test(m.text()))errs.push(tag+': '+m.text())});
   await p.goto('http://localhost:8769/index.html');await p.waitForTimeout(600);
@@ -40,7 +40,7 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
   ok(!r.covered.length,tag+': nothing covers a control',r.covered);
   ok(!r.wide,tag+': no sideways scrolling');
   ok(!/years old/.test(r.text),tag+': no age is written');
-  if(theme==='heritage'&&width===360){
+  if(theme==='club'&&width===360){
    await p.evaluate(()=>{Bots.opt.think=false;sO='xall1500';side='b';stg();newGame()});
    await p.waitForFunction(()=>mlog.length>=1,null,{timeout:60000});
    const t=await p.evaluate(async()=>{const t0=performance.now(),x=await Maia.human(1500,[s],legal(s));return{ms:Math.round(performance.now()-t0),n:x.length,move:BotBrain.uci(mlog[0])}});
