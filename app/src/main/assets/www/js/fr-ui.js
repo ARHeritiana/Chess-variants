@@ -720,7 +720,7 @@ I18N.add({
 'No mistakes or blunders in this game':'Ni erreur ni gaffe dans cette partie',
 'The only legal move.':'Le seul coup légal.',
 'A great move: no other was nearly as good.':'Un superbe coup : aucun autre n’était presque aussi bon.',
-'A brilliant move: the best one, and it sacrifices a piece.':'Un coup brillant : le meilleur, et il sacrifie une pièce.',
+'A brilliant move: it sacrifices a piece, and no other move was nearly as good.':'Un coup brillant : il sacrifie une pièce, et aucun autre coup n’était presque aussi bon.',
 'Game review':'Analyse de la partie',
 'Then':'Ensuite',
 'No result.':'Aucun résultat.',
