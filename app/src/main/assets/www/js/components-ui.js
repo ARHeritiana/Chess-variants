@@ -34,5 +34,8 @@
   window.compCheck=()=>{if(waiting)return;waiting=COMPONENTS.length;S.at=Date.now();save();render();
    for(const c of COMPONENTS)NA.componentCheck(c.id,Components.url(c))};
   render();
+  /* a part that arrived with an app update has no answer yet, and the next regular check can be a day away: ask now */
+  let auto=true;try{auto=localStorage.getItem('cos_updauto')!=='0'}catch(e){}
+  if(auto&&S.at&&COMPONENTS.some(c=>!result(c)))setTimeout(compCheck,6000);
  }
 }

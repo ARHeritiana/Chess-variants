@@ -31,27 +31,27 @@ const THEMES=[
  pc:{set:'classic',wf:'#ffffff',ws:'#000000',bf:'#000000',bs:'#000000',bd:'#ececec'},
  k:['wood',1]},
 
-{id:'scoresheet',name:'Scoresheet',sw:['F4F6F5','7E91B5','B4302A','FFFFFF','17233D'],
- /* a printed chess book: cool paper, navy ink, hatched diagrams, red pencil for mistakes only */
- L:{bg:'#f4f6f5',card:'#ffffff',ls:'#ffffff',ds:'#e4e9f1',hatch:'#7e91b5',cc:'#3d4a68',ac:'#17233d',hl:'#f2c94c',ha:.45,eb:'#2c5aa0',
-    fg:'#17233d',muted:'#4c5a78',line:'#bcc6d8',red:'#b4302a'},
- D:{bg:'#111826',card:'#1a2336',ls:'#e6ebf3',ds:'#c3cde0',hatch:'#52678f',cc:'#26324f',ac:'#d5def0',hl:'#f2c94c',ha:.5,eb:'#2c5aa0',
-    fg:'#e9edf5',muted:'#a7b2ca',line:'#35425e',red:'#ff8d84'},
- f:{u:'Alegreya Sans',d:'Alegreya',m:'Alegreya Sans',dw:800,tls:'0',fsz:17,serif:1},
- s:{r:4,rb:3,rs:3,bw:1,sh:'none'},
- v:{btn:'flat',sheet:'drawer',tb:'bar',frame:'double',fc:'fg',tex:'hatch',hint:'dot',lm:'fill',bgi:'none'},
- m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:220,stg:0,ent:'fade',move:'glide',mdur:220,cap:'ring',pulse:0},
+{id:'scoresheet',name:'Scoresheet',sw:['FBFBF7','3D7B61','B3362B','FFFFFF','1C2F6E'],
+ /* the form a tournament player fills in: printed green rules, ballpoint-blue entries, red pencil for mistakes only */
+ L:{bg:'#fbfbf7',card:'#ffffff',ls:'#ffffff',ds:'#e3ede6',hatch:'#3d7b61',cc:'#2e4a3c',ac:'#1c2f6e',hl:'#f2c94c',ha:.45,eb:'#2c5aa0',
+    fg:'#1c2f6e',muted:'#3f6653',line:'#9bbcab',red:'#b3362b'},
+ D:{bg:'#12161c',card:'#171d25',ls:'#e8ece6',ds:'#c6d5ca',hatch:'#4f8a6e',cc:'#24382e',ac:'#c8d4ff',hl:'#f2c94c',ha:.5,eb:'#2c5aa0',
+    fg:'#dfe6ff',muted:'#8fbfa8',line:'#35594a',red:'#ff8a7e'},
+ f:{u:'Archivo Narrow',d:'Archivo Narrow',m:'Archivo Narrow',dw:700,tls:'0',fsz:17},
+ s:{r:0,rb:0,rs:0,bw:1,sh:'none'},
+ v:{btn:'flat',sheet:'drawer',tb:'bar',frame:'line',tex:'hatch',hint:'dot',lm:'fill',bgi:'none'},
+ m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:200,stg:0,ent:'fade',move:'glide',mdur:200,cap:'ring',pulse:0},
  pc:{set:'merida'},
  k:['wood',1]},
 
-{id:'walnut',name:'Walnut',dk:1,sw:['E8D5B0','9C6B47','D9924C','17120F','F0E6D8'],
- c:{bg:'#17120f',card:'#231c17',ls:'#e8d5b0',ds:'#9c6b47',ac:'#d9924c',hl:'#f0c75e',ha:.45},
- f:{u:'Inter',d:'Fraunces',m:'JetBrains Mono',dw:600,tls:'-.01em',serif:1},
- s:{r:14,rb:10,rs:99,bw:1,sh:'0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35)'},
- v:{btn:'soft',sheet:'drawer',tb:'dock',frame:'line',tex:'none',hint:'dot',lm:'fill',
-    bgi:'radial-gradient(1200px 500px at 50% -140px,color-mix(in srgb,var(--accent) 12%,var(--bg)),var(--bg))'},
- m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:260,stg:30,ent:'rise',move:'glide',mdur:260,cap:'ring',pulse:0},
- pc:{set:'classic',wf:'#fbf6ea',ws:'#2a1d12',bf:'#2e2118',bs:'#1b120c',bd:'#efe0c4',sh:1},
+{id:'walnut',name:'Walnut',dk:1,sw:['E2C08A','8A5A33','C8A45C','1F4536','F1E8D6'],
+ /* a club table: a walnut and maple board on green baize, brass nameplates and a mechanical clock with its flag */
+ c:{bg:'#2b1b11',card:'#1f4536',ls:'#e2c08a',ds:'#93603a',ac:'#c8a45c',hl:'#f3d57a',ha:.45,eb:'#c8a45c',fg:'#f1e8d6',muted:'#c9b99b',line:'#6e573a'},
+ f:{u:'Zilla Slab',d:'Zilla Slab',m:'Zilla Slab',dw:700,tls:'0',fsz:17,serif:1},
+ s:{r:6,rb:4,rs:4,bw:1,sh:'0 2px 0 rgba(0,0,0,.35)'},
+ v:{btn:'soft',sheet:'drawer',tb:'bar',frame:'none',tex:'grain',hint:'dot',lm:'fill',bgi:'none'},
+ m:{ease:'cubic-bezier(.2,.8,.2,1)',dur:240,stg:0,ent:'fade',move:'glide',mdur:240,cap:'ring',pulse:0},
+ pc:{set:'classic',wf:'#f8efda',ws:'#2a1a0e',bf:'#2b1a10',bs:'#140b05',bd:'#e8d3ac',sh:1},
  k:['wood',1]}
 ];
 
@@ -144,7 +144,7 @@ function setAnim(b){
   animOn=b;try{localStorage.setItem('cos_anim',b?'1':'0')}catch(e){}
   document.documentElement.dataset.fx=b?'on':'off';
 }
-/* Scoresheet, Classic and Modern follow the system light/dark setting */
+/* Club and Scoresheet follow the system light/dark setting; Walnut is always the dim club room */
 function sysModeChanged(){const t=THEMES.find(x=>x.id===theme);if(t&&!t.c)themeCore(theme)}
 try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',sysModeChanged)}catch(e){}
 window.__sysMode=sysModeChanged;

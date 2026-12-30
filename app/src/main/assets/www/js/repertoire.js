@@ -192,6 +192,9 @@ function repRow(host,l){
  b.onclick=()=>{RP.queue=[];repDrill(l.id)};
  const d=document.createElement('button');d.className='rpdel';d.setAttribute('aria-label',tr('Delete this line'));d.textContent='✕';
  d.onclick=()=>arm(d,tr('Delete?'),()=>{repDelete(l.id);repPanel()});
+ row.held=()=>({title:I18N.opening(l.name),sub:repSideName(l.side),items:[
+  {label:tr('Drill this line'),icon:'target',run:()=>b.click()},
+  {label:tr('Delete this line'),icon:'trash',danger:true,confirm:tr('Tap again to delete'),run:()=>{repDelete(l.id);repPanel()}}]});
  row.appendChild(b);row.appendChild(d);host.appendChild(row);
 }
 let repShown='';

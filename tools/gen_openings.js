@@ -21,7 +21,7 @@ const doc=stub();doc.getElementById=()=>stub();doc.querySelectorAll=()=>[];doc.q
 const store={},ls={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,Float32Array,Int8Array,Int16Array,Uint16Array,Int32Array,Uint32Array,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['theme.js','maia.js','maia-proxy.js','sf.js','engine.js','app.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+for(const f of['i18n.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','app.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 const A=vm.runInContext('({legal,apply,san,check,parseFEN,START,setMode:m=>{mode=m}})',c);
 const start=()=>A.parseFEN(A.START).s,FL='abcdefgh';
 const uciOf=(P,m)=>{const p=P.b[m.fy*8+m.fx],pr=(p==='P'&&m.ty===0)||(p==='p'&&m.ty===7)?(m.pr||'q'):'';return FL[m.fx]+(8-m.fy)+FL[m.tx]+(8-m.ty)+pr};

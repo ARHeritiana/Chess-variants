@@ -25,6 +25,7 @@ const NAV=(()=>{
   if(!TITLE[t])t='new';const same=on()&&t===cur;cur=t;
   if(typeof closeMenu==='function'&&$('menu').classList.contains('open')){const f=from;closeMenu();from=f}
   page.hidden=false;bar.hidden=false;R.classList.add('nav');
+  if(!same)secClose();
   if(typeof stg==='function'){stg();updVw()}
   $('pgT').textContent=TITLE[t];tab(t);cont();chip();pop(false);
   if(!same){page.scrollTop=0;const p=$('p_'+t);if(p)stag(p)}
@@ -39,6 +40,17 @@ const NAV=(()=>{
  function left(){if(on()){from=cur;hide()}}
  /* a full screen has closed: back to the tab it came from */
  function ret(){if(!from||on()||sub())return;const f=from;from=null;show(f)}
+
+ /* ───── Settings: a list of sections, each opening as a screen of its own with a back arrow ───── */
+ const set=$('p_set'),secs=[...set.querySelectorAll('details.sec')];let sec=null;
+ function secShow(d){
+  if(d===sec)return;const was=sec;sec=d;set.classList.toggle('one',!!d);page.classList.toggle('sub',!!d);secs.forEach(x=>x.classList.toggle('cur',x===d));
+  $('pgBk').hidden=!d;$('pgT').textContent=d?d.querySelector('summary b').textContent:TITLE[cur];
+  if(d||was)page.scrollTop=0;
+ }
+ function secClose(){if(!sec)return false;const d=sec;secShow(null);d.open=false;return true}
+ secs.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)secShow(d);else if(sec===d)secShow(null)}));
+ $('pgBk').addEventListener('click',secClose);
 
  /* ───── the running game, at the top of Play ───── */
  function cont(){
@@ -79,7 +91,7 @@ const NAV=(()=>{
  scrim.addEventListener('click',()=>pop(false));
  list.addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;setWorld(b.dataset.w);chip();cont();pop(false)});
 
- bar.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){from=null;show(b.dataset.t)}});
+ bar.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){from=null;if(b.dataset.t===cur)secClose();show(b.dataset.t)}});
  document.querySelectorAll('[data-mg]').forEach(b=>b.addEventListener('click',()=>{if(typeof MG!=='undefined')MG.show(b.dataset.mg)}));
  $('bk').addEventListener('click',()=>window.__back());
 
@@ -95,7 +107,7 @@ const NAV=(()=>{
  window.__back=()=>{
   if(!drawer.hidden){pop(false);return true}
   if($('menu').classList.contains('open')){closeMenu();return true}
-  if(on()){if(sub()){hide();return true}if(cur!=='new'){show('new');return true}return false}
+  if(on()){if(!sub()&&cur==='set'&&secClose())return true;if(sub()){hide();return true}if(cur!=='new'){show('new');return true}return false}
   const was=sub();
   if(prevBack&&prevBack()){if(was)setTimeout(ret,0);return true}
   const f=from||cur;from=null;show(f);return true;

@@ -684,5 +684,26 @@ const MG=(()=>{
  GDB.onChange(()=>{if(!Online.busy){if(tab!=='imp')render()}});
  AN.onChange(progress);
  migrate().then(()=>{Players.upgrade(GDB.all());AN.start();render()});
- return{show,hide,open,played,imported,deleted,render,get on(){return!el.hidden}};
+ /* press and hold (js/hold.js): what can be done with the player or the game under the finger */
+ function held(b){
+  if(prm||pick!==null)return null;
+  const row=b.closest('.mgrow');
+  if(row){
+   const id=+row.dataset.id,g=games().find(x=>x.id===id);if(!g)return null;
+   const t=b.querySelector('.mgvs'),you=cur?g.you:'';
+   return{title:(t?t.textContent:b.textContent).replace(/\s+/g,' ').trim(),items:[
+    {label:tr('Review'),icon:'chart',run:()=>open(id,0,you)},
+    {label:tr('Select games'),icon:'check',run:()=>{pickWhy='del';pick=new Set([id]);render()}},
+    {label:tr('Delete this game'),icon:'trash',danger:true,confirm:tr('Tap again to delete'),run:()=>GDB.remove([id]).then(render)}]};
+  }
+  const opponent=b.dataset.opp!=null,name=opponent?b.dataset.opp:b.dataset.pl,L=players(),q=name!=null&&Players.find(L,name);
+  if(!q)return null;
+  const n=Players.removal([q],L).ids.length,items=[{label:tr('Games and stats'),icon:'chart',run:()=>{last='';enter(name,opponent?cur:undefined)}}];
+  if(!q.listed)items.push({label:tr('Add to players'),icon:'plus',run:()=>{Players.follow([q.name]);render()}});
+  if(!opponent&&tab==='players'&&!cur)items.push({label:tr('Select players'),icon:'check',run:()=>{prm=new Set([name]);render()}});
+  if(q.owner&&!q.me&&!q.accounts.length)items.push({label:tr('Remove from players'),icon:'x',run:()=>{Players.unfollow(q.keys);render()}});
+  if(n)items.push({label:tr('Delete their games ({n})',{n}),icon:'trash',danger:true,confirm:tr('Tap again to remove'),run:()=>{if(opponent){removePlayers([q],L)}else{if(cur)leave();removePlayers([q],L)}}});
+  return{title:q.name,sub:I18N.tn(q.games.length,'{n} game','{n} games'),items};
+ }
+ return{show,hide,open,played,imported,deleted,render,held,get on(){return!el.hidden}};
 })();
