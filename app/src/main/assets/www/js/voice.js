@@ -106,7 +106,7 @@ const Voice=(()=>{
    P.buf.set(u,p);p.catch(()=>P.buf.delete(u));if(P.buf.size>60)P.buf.delete(P.buf.keys().next().value)}
   return p;
  }
- const busy=()=>!!P.tm||!!(P.cur&&P.cur.playing)||V.mode==='phone'&&now()<P.until;
+ const busy=()=>!!P.tm||!!(P.cur&&P.cur.playing)||now()<P.until;
  function stop(){
   P.tok++;P.prio=0;P.next=null;P.until=0;if(P.tm){clearTimeout(P.tm);P.tm=0}
   const c=P.cur;P.cur=null;if(c){c.playing=false;try{if(c.el)c.el.pause();if(c.src)c.src.stop()}catch(e){}if(c.live){clearTimeout(c.wait);try{NB.liveStop()}catch(e){}}}
@@ -114,23 +114,23 @@ const Voice=(()=>{
  }
  /* say a remark. Something less important than what is being said is dropped (with queue: said right after it);
     anything else replaces it. Returns whether it will be said. */
- function say(parts,prio,delay,queue,fb){
-  parts=(parts||[]).filter(Boolean);if(V.mode==='off'||!parts.length)return false;
+ function say(parts,prio,delay,queue,fb,as){
+  const mode=as||V.mode;parts=(parts||[]).filter(Boolean);if(mode==='off'||!parts.length)return false;
   prio=prio||1;
-  if(busy()){if(queue&&!P.next){P.next={parts,prio,fb};return true}if(prio<P.prio)return false}
+  if(busy()){if(queue&&!P.next){P.next={parts,prio,fb,as};return true}if(prio<P.prio)return false}
   const keep=P.next;stop();P.next=keep;
   const tok=P.tok;P.prio=prio;
-  if(liveOn()){/* the words for the live voice, its recordings (fb, or these parts' own clips) if it is late or fails */
+  if(liveOn()&&mode===V.mode){/* the words for the live voice, its recordings (fb, or these parts' own clips) if it is late or fails */
    const t=parts.map(p=>p.t).filter(Boolean).join(' '),ids=(fb||parts).filter(Boolean).flatMap(p=>p.ids);
    if(t){NB.livePrepare(t,V.name,rate());/* make it during the delay */
     P.tm=setTimeout(()=>{P.tm=0;liveSay(t,ids,tok)},Math.max(0,delay||0));return true}
   }
-  if(V.mode==='kokoro'){const ids=parts.flatMap(p=>p.ids);if(P.wa)ids.forEach(i=>buf(i).catch(()=>{}));else ids.forEach(el);/* load while the move sound plays */
+  if(mode==='kokoro'){const ids=parts.flatMap(p=>p.ids);if(P.wa)ids.forEach(i=>buf(i).catch(()=>{}));else ids.forEach(el);/* load while the move sound plays */
    P.tm=setTimeout(()=>{P.tm=0;play(ids,0,tok)},Math.max(0,delay||0))}
   else P.tm=setTimeout(()=>{P.tm=0;speak(parts.map(p=>p.t).join(' '),tok)},Math.max(0,delay||0));
   return true;
  }
- function done(tok){if(tok!==P.tok)return;P.cur=null;P.prio=0;const n=P.next;P.next=null;if(n)say(n.parts,n.prio,150,false,n.fb)}
+ function done(tok){if(tok!==P.tok)return;P.cur=null;P.prio=0;const n=P.next;P.next=null;if(n)say(n.parts,n.prio,150,false,n.fb,n.as)}
  /* the live voice: liveStart / liveEnd come back from the app (window.__voice) */
  let liveId=0;
  function liveSay(t,ids,tok){
@@ -173,11 +173,14 @@ const Voice=(()=>{
   const pr=a.play();if(pr&&pr.catch)pr.catch(()=>end(false));
  }
  /* the phone voice cannot tell when it has finished: a remark is taken to last about 0.4 s a word */
+ /* the end of the phone voice's sentence is reported by the app ('spoken') or the page; the guess by length is only a
+    fallback, on the long side */
+ function spoken(){if(P.until){P.until=0;done(P.tok)}}
  function speak(t,tok){
   if(tok!==P.tok)return;
-  const ms=t.split(/\s+/).length*400/rate()+300;P.until=now()+ms;setTimeout(()=>{if(tok===P.tok)done(tok)},ms);
+  const ms=t.split(/\s+/).length*600/rate()+1500,until=P.until=now()+ms;setTimeout(()=>{if(tok===P.tok&&P.until===until){P.until=0;done(tok)}},ms);
   if(NB&&NB.ttsSpeakAt){if(NB.ttsLanguage)NB.ttsLanguage(I18N.lang);NB.ttsSpeakAt(t,rate(),vol())}
-  else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang=I18N.fr?'fr-FR':'en-GB';u.rate=rate();u.volume=vol();speechSynthesis.speak(u)}catch(e){}}
+  else if(typeof speechSynthesis!=='undefined'){try{const u=new SpeechSynthesisUtterance(t);u.lang=I18N.fr?'fr-FR':'en-GB';u.rate=rate();u.volume=vol();u.onend=()=>{if(tok===P.tok)spoken()};speechSynthesis.speak(u)}catch(e){}}
  }
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')stop()});
  function active(kind){
@@ -317,10 +320,22 @@ const Voice=(()=>{
  /* the end of a game that was not decided on the board (resignation, time, agreed draw) */
  function gameEnd(t){if(inGame()){const r=endLine(t);if(r)say([r],4,(typeof animDelay==='function'?animDelay():0)+400)}}
 
+ /* ── for playing without looking (listen.js): said whether or not the commentary is on ── */
+ const phoneThere=()=>hasPhone()&&V.phone!==false;
+ /* a move, with the voice chosen for the commentary; without one, the phone's, else the recordings */
+ function announce(sn,queue){
+  const m=move(sn);if(!m)return false;
+  return say([m],3,queue?250:120,true,null,V.mode!=='off'?V.mode:phoneThere()?'phone':'kokoro');
+ }
+ /* a sentence that has no recording: the phone's voice */
+ const tell=t=>phoneThere()&&say([{ids:[],t}],4,0,false,null,'phone');
+ const quiet=()=>!busy()&&!P.next;
+
  /* ── events from the app (the phone voice) ── */
  window.__voice=(type,data)=>{
   let d={};try{d=JSON.parse(data||'{}')}catch(e){}
   if(type==='phone'){V.phone=!!d.ok;V.err=d.ok?'':tr('This phone has no speech engine. Install one (for example Speech Services by Google) in the system settings, or choose Kokoro.')}
+  if(type==='spoken'){spoken();return}
   if(type==='liveStart'||type==='liveEnd'){liveEvent(type,d);return}
   if(type==='live'){const was=LV.st;Object.assign(LV,d);if(was==='ready'&&LV.st!=='ready'&&P.cur&&P.cur.live)liveFallback(P.cur)}
   ui();
@@ -328,7 +343,7 @@ const Voice=(()=>{
  const set=(k,key,v)=>{V[k]=v;put(key,typeof v==='boolean'?(v?'1':'0'):v)};
  if(NB&&NB.liveState&&V.live)setTimeout(()=>{try{NB.liveState()}catch(e){}},400);/* is the pack still there? */
  return{
-  V,LV,NAMES,RATES,VOLS,LEVELS,active,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,ahead,liveOn,
+  V,LV,NAMES,RATES,VOLS,LEVELS,active,announce,tell,quiet,stop,hasPhone,review,reviewClose,gameStart,gameUndo,gameMove,gameEnd,botEval,ahead,liveOn,
   onChange(f){ui=f},
   setMode(m){set('mode','cos_voice',m);V.err='';stop();ui()},
   setName(n){set('name',NAME_KEY,n);P.el.clear();P.buf.clear();stop();ui()},
