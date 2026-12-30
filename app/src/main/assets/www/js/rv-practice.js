@@ -99,7 +99,7 @@ function rvPrHead(X){
  /* after the reply, the card below speaks of the opponent's move: keep what was said of yours */
  const j=k-2;
  if(j>=0&&X.P[j].t===pr.side&&X.E[j]&&X.E[j+1]){
-  const forced=Marks.forced(X.P[j]),tag=forced?'forced':RV.top&&X.E[j+1].tag||null,g=rvGrade(X.P[j],X.E[j],X.E[j+1],X.M[j],RV.lab),m=rvMark(tag,tag?0:g.c),best=X.E[j].best;
+  const forced=Marks.forced(X.P[j]),tag=forced?'forced':X.E[j+1].tag||null,g=rvGrade(X.P[j],X.E[j],X.E[j+1],X.M[j],RV.lab),m=rvMark(tag,tag?0:g.c),best=X.E[j].best;
   h+='<div class="rl">'+tr('Your move {mv}',{mv:I18N.san(X.S[j])})+tr(': ')+'<b style="color:'+m[1]+'">'+m[0]+'</b>'+
    (!tag&&g.c>=3&&best&&!sameMv(best,X.M[j])?' · '+tr('best was {mv}',{mv:I18N.san(rvSan(X.P[j],best))}):'')+'</div>';
  }

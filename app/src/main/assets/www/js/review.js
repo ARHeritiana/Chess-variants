@@ -7,8 +7,6 @@ try{RV.adv=localStorage.cos_rvadv==='1';RV.wdl=localStorage.cos_rvwdl!=='0'}catc
 /* arrows for the three best moves in the position on the board, as on Lichess */
 RV.arr=true;
 try{RV.arr=localStorage.cos_rvarr!=='0'}catch(e){}
-RV.top=true;/* also mark great and brilliant moves (marks.js) */
-try{RV.top=localStorage.cos_rvtop!=='0'}catch(e){}
 try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
 /* ───── what the user can choose in Settings > Game review ─────
    def: the engine a review starts with (the buttons in a review change that review only);
@@ -90,14 +88,6 @@ function rvButtons(){
   else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi',tr('Built-in')]].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
  if(eg==='mj')for(const v of[1100,1500,1900])mk(l,'Maia '+v,RV.ml===v,()=>{RV.ml=v;try{localStorage.cos_rvml=v}catch(x){}updRvSet();rvStart()});
  else QUAL.forEach((q,i)=>mk(l,q[0],RV.q===i,()=>{RV.q=i;try{localStorage.cos_rvq=i}catch(x){}updRvSet();rvStart()}));
- const g=$r('rvTopT');g.innerHTML='';
- mk(g,RV.top?tr('Great and brilliant moves: on'):tr('Great and brilliant moves: off'),RV.top,rvTopFlip);
-}
-function rvTopFlip(){
- RV.top=!RV.top;try{localStorage.cos_rvtop=RV.top?'1':'0'}catch(x){}rvButtons();
- const d=RV.data;if(!d)return;/* still analysing: the option is read when that is done */
- RV.want={i:RV.i,stage:RV.stage};
- if(RV.top&&rvTagsStale(d))rvStart();else{rvFinish(d,rvEngine());rvShow()}
 }
 /* the progress bar, while the review is being worked out */
 function rvWait(t){RV.data=null;RV.arrow=null;rvStage('sum');$r('rvR').hidden=true;$r('rvP').hidden=false;$r('rvBar').style.width='0';$r('rvPt').textContent=t}
@@ -117,7 +107,7 @@ async function rvStart(){
   fresh=true;RV.cache[key]=d;
  }
  d=rvFinish(d,eg);/* by the methods chosen now */
- if(RV.top&&rvTagsStale(d)){
+ if(rvTagsStale(d)){
   rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
   let tg=null;try{tg=await rvTagPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without them the review still stands */
   if(tok!==RV.tok)return;
@@ -126,12 +116,11 @@ async function rvStart(){
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
  if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
 }
-/* Great and brilliant moves for an analysis that does not have them yet (kept from before, or the option was just turned
-   on). It reads like the analysis itself: the same words and bar. A new analysis looks for them as it goes (rvAnalyse). */
+/* Great and brilliant moves for an analysis that does not have them yet (kept from before). It reads like the analysis itself: the same words and bar. A new analysis looks for them as it goes (rvAnalyse). */
 async function rvTagPass(d,eg,tok){
  const n=RV.MV.length,tg=new Array(n).fill(null);
  for(let j=0;j<n;j++){
-  if(tok!==RV.tok||!RV.top)return null;
+  if(tok!==RV.tok)return null;
   rvProg(j+1,n,eg);
   tg[j]=await rvTagOne(eg,RV.POS[j],j+startPly,RV.MV[j],rvE(j,d),rvE(j+1,d),j?RV.MV[j-1]:null);
  }
@@ -181,7 +170,7 @@ function rvSave(key,d){
 function rvProg(i,n,eg){$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')}
 async function rvAnalyse(eg,tok){
  const n=RV.POS.length,ev=new Array(n),best=new Array(n),ex=new Array(n),Q=QUAL[RV.q];
- let net=null,tg=RV.top?new Array(n-1).fill(null):null;
+ let net=null,tg=new Array(n-1).fill(null);
  if(eg==='mj')net=await Maia.load(RV.ml);
  if(eg==='sf')await SF.init();
  for(let i=0;i<n;i++){
@@ -192,8 +181,7 @@ async function rvAnalyse(eg,tok){
   /* the move that led here, now that both its ends are known: was it great or brilliant? */
   if(tg&&i){
    const d={ev,best,ex};
-   if(!RV.top)tg=null;
-   else try{tg[i-1]=await rvTagOne(eg,RV.POS[i-1],i-1+startPly,RV.MV[i-1],rvE(i-1,d),rvE(i,d),i>1?RV.MV[i-2]:null)}
+   try{tg[i-1]=await rvTagOne(eg,RV.POS[i-1],i-1+startPly,RV.MV[i-1],rvE(i-1,d),rvE(i,d),i>1?RV.MV[i-2]:null)}
     catch(err){if(tok===RV.tok)console.error(err);tg=null}/* the review stands without them */
    if(tok!==RV.tok)return null;
   }
@@ -266,7 +254,7 @@ function rvFinish(d,eg){
  for(let i=0;i<n;i++){const x=d.ex&&d.ex[i];if(x&&!x.term&&(x.cp!=null||x.mate!=null))d.ev[i]=rvWin({cp:x.cp,mate:x.mate,wdl:x.sw})}d.cls=[];d.tag=[];d.acc=[0,0];d.nm=[0,0];d.cnt=[[0,0,0,0,0,0],[0,0,0,0,0,0]];d.tcnt=[{book:0,miss:0,forced:0,great:0,brilliant:0},{book:0,miss:0,forced:0,great:0,brilliant:0}];
  for(let j=0;j<n-1;j++){
   const w=RV.POS[j].t==='w',g=rvGrade(RV.POS[j],rvE(j,d),rvE(j+1,d),RV.MV[j],RV.lab),
-   t=Marks.forced(RV.POS[j])?'forced':RV.top&&d.tg&&d.tg[j]||null,l=t?0:g.l,c=t?0:g.c;/* a labelled move gave nothing away */
+   t=Marks.forced(RV.POS[j])?'forced':d.tg&&d.tg[j]||null,l=t?0:g.l,c=t?0:g.c;/* a labelled move gave nothing away */
   const lab=t||(book[j]&&c<=2?'book':rvMissed(j,c,d.cls[j-1],d.ev)?'miss':null);
   d.loss[j]=l;d.cls[j]=c;d.tag[j]=lab;const sd=w?0:1;
   d.acc[sd]+=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));d.nm[sd]++;if(lab)d.tcnt[sd][lab]++;else d.cnt[sd][c]++;
@@ -322,7 +310,7 @@ function rvShow(){
  rvAccSay();
  const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
  const some=t=>d.tcnt[0][t]+d.tcnt[1][t]?trow(t):'';
- $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(RV.top&&d.tg?trow('brilliant')+trow('great'):'')+some('book')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
+ $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(d.tg?trow('brilliant')+trow('great'):'')+some('book')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   some('miss')+some('forced')+rvCplRow(d);
  const bad=d.cls.some(c=>c>=4),km=rvKeys();
  /* with the phases shown, the key moments stand in their phase (rvPhases); without them, in one list */
@@ -511,7 +499,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
   return{h,arrow,arrow2,c};
  }
  /* t: a label that replaces the grade; lab: what the move is called, which may be Book or Miss beside its grade */
- const g=rvGrade(P,e0,e1,mv,RV.lab),ex=e0.ex||{},bm=e0.best,star=tag==='great'||tag==='brilliant',t=Marks.forced(P)?'forced':RV.top&&star?tag:null;c=t?0:g.c;
+ const g=rvGrade(P,e0,e1,mv,RV.lab),ex=e0.ex||{},bm=e0.best,star=tag==='great'||tag==='brilliant',t=Marks.forced(P)?'forced':star?tag:null;c=t?0:g.c;
  const lab=t||(tag==='book'||tag==='miss'?tag:null),[name,colour,,symbol]=rvMark(lab,c);
  const lossT=!t&&g.l>=1?' <span class="dim">'+tr('(−{p}% win chance)',{p:g.l.toFixed(0)})+'</span>':'';
  const why=rvWhy(P,mv,prev,e0,e1,c,rvRepaint),said=(side)=>why&&why.some(f=>f.kind==='mate'&&f.side===side);
@@ -1030,7 +1018,7 @@ async function rvXEval(){
    if(RV.x!==X||X.P[j]!==P||RV.key!==key||RV.xt!==xt)continue;/* the line changed while the engine was thinking */
    X.E[j]=e||{ev:X.E[j-1]?X.E[j-1].ev:50,best:null,ex:{}};
    if(X.k===j||X.k===j+1)rvXShow();renderList();draw();
-   if(e&&RV.top&&j>0&&X.E[j-1]){/* the grade is on screen; a special label may follow */
+   if(e&&j>0&&X.E[j-1]){/* the grade is on screen; a special label may follow */
     let t=null;try{t=await rvTagOne(eg,X.P[j-1],X.b+j-1+startPly,X.M[j-1],X.E[j-1],e,j>1?X.M[j-2]:X.b>0?RV.MV[X.b-1]:null)}catch(err){}
     if(t&&RV.x===X&&X.E[j]===e&&RV.key===key){e.tag=t;if(X.k===j)rvXShow();renderList();draw()}
    }
@@ -1045,7 +1033,7 @@ function rvListHTML(){
   const c=RV.data.cls[i];h+='<span class="pl'+(c!=null?rvKls(RV.data.tag[i],c):'')+(X.k===0&&i+1===X.b?' cur':'')+'" data-p="'+(i+1)+'">'+I18N.san(sans[i])+'</span>'}
  h+='<span class="xs" aria-hidden="true"></span>';
  for(let j=0;j<X.M.length;j++){const pl=X.b+j+startPly;if(pl%2===0)h+='<b>'+((pl>>1)+1)+'.</b>';else if(j===0)h+='<b>'+((pl>>1)+1)+'…</b>';
-  const e0=X.E[j],e1=X.E[j+1],t=Marks.forced(X.P[j])?'forced':RV.top&&e1&&e1.tag||null,c=e0&&e1?t?0:rvGrade(X.P[j],e0,e1,X.M[j],RV.lab).c:null;
+  const e0=X.E[j],e1=X.E[j+1],t=Marks.forced(X.P[j])?'forced':e1&&e1.tag||null,c=e0&&e1?t?0:rvGrade(X.P[j],e0,e1,X.M[j],RV.lab).c:null;
   h+='<span class="pl xl'+(c!=null?rvKls(t,c):'')+(j+1===X.k?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(X.S[j])+'</span>'}
  return h;
 }

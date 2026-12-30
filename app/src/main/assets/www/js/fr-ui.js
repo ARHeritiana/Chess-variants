@@ -629,8 +629,6 @@ I18N.add({
 'Pieces slide, then settle with a small sway.':'Les pièces glissent, puis se posent avec un léger balancement.',
 'Pieces hop to their square.':'Les pièces sautent sur leur case.',
 'Pieces appear on their new square at once.':'Les pièces apparaissent aussitôt sur leur nouvelle case.',
-'Great and brilliant moves: on':'Coups superbes et brillants : oui',
-'Great and brilliant moves: off':'Coups superbes et brillants : non',
 'Starting {name}…':'Démarrage de {name}…',
 '{name} could not run here.':'{name} n’a pas pu tourner ici.',
 'Try Maia instead.':'Essayez plutôt Maia.',

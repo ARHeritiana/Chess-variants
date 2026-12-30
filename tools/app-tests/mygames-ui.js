@@ -25,7 +25,6 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
    w.AudioContext=undefined;w.fetch=()=>Promise.reject(new Error('offline'));
    w.Element.prototype.setPointerCapture=()=>{};w.Element.prototype.scrollIntoView=()=>{};
    w.localStorage.setItem('cos_me',JSON.stringify({names:['alice'],cc:'',li:''}));
-   w.localStorage.setItem('cos_rvtop','0');/* this page has no engine to look for great moves with */
    /* what Importer.java does with a picked file: a piece of text, then the end once the page has taken it */
    const bridge={pickPgn:id=>setTimeout(()=>w.__imp('data',JSON.stringify({id,text:w.pickedFile})),5),
     netNext:id=>setTimeout(()=>w.__imp('end',JSON.stringify({id,status:200})),5),netStop:()=>{},
@@ -35,6 +34,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  const w=dom.window,ev=x=>w.eval(x);
  const until=async(x,ms=20000)=>{const t=Date.now();while(!ev(x)){if(Date.now()-t>ms)throw new Error('timeout: '+x);await wait(20)}};
  await until("typeof NAV==='object'&&typeof MG==='object'&&!!s");
+ ev('rvTagOne=async()=>null');/* this page has no engine to look for great moves with */
  await wait(500);
  const $=q=>w.document.querySelector(q),click=q=>$(q).click(),text=()=>$('#mg').textContent;
 
