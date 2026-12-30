@@ -102,12 +102,28 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok('only your finished games count',S.total.n===3&&S.total.w===2&&S.total.l===1&&S.analysed===3,S.total);
  ok('by colour and ending',S.byColor.w.n===1&&S.byColor.b.n===2&&S.ends.w.mate===2&&S.ends.l.resign===1,[S.byColor,S.ends]);
  ok('filters',ev(`GameStats.filter(GDB.all(),{src:'lichess'}).length`)===1&&ev(`GameStats.filter(GDB.all(),{color:'b',speed:'blitz'}).length`)===2);
- /* sentences from larger figures */
- const many2=Array.from({length:40},(_,i)=>({id:i,date:1e12+i*1e6,you:i%2?'b':'w',res:i%2?'1-0':(i%4?'1/2-1/2':'1-0'),n:60,speed:'blitz',src:'lichess',we:1500+i,be:1500+i,op:i%2?'Sicilian Defense: Najdorf':'Italian Game',end:i%2?'time':'mate',
-  st:{acc:[80,70],hi:90,lo:10,low:[0,0],ph:[[[10,92,0,0,0],[15,75,1,1,0],[5,60,0,0,1]],[[10,92,0,0,0],[15,75,1,1,0],[5,60,0,0,1]]],ev:[[[10,'hung',5,1]],[[11,'hung',5,1]]]}}));
+ /* sentences from larger figures. The player leaves two pieces in eight games out of ten, the opponents one in one of
+    ten; the openings are played better than the opponents play them, the endgames worse */
+ const figures=(i,same)=>{const me=i%2,w=i%3,mine=[[10,92+w,0,0,0],[15,75+w,1,1,0],[5,60+w,0,0,1]],theirs=same?mine:[[10,84+w,0,0,0],[15,75+w,1,1,0],[5,74-w,0,0,0]];
+  const hung=i%5?[[10,'hung',5,1],[12,'hung',5,1]]:[],back=same?hung:i%10===0?[[11,'hung',5,1]]:[];
+  return{acc:[80,70],hi:90,lo:10,low:[0,0],ph:me?[theirs,mine]:[mine,theirs],ev:me?[back,hung]:[hung,back]}};
+ const played=same=>Array.from({length:40},(_,i)=>({id:i,date:1e12+i*1e6,you:i%2?'b':'w',res:i%2?'1-0':(i%4?'1/2-1/2':'1-0'),n:60,speed:'blitz',src:'lichess',we:1500+i,be:1500+i,op:i%2?'Sicilian Defense: Najdorf':'Italian Game',end:i%2?'time':'mate',st:figures(i,same)}));
+ const many2=played(false);
  const M=ev(`GameStats.compute(${JSON.stringify(many2)})`);
  const txt=[...M.insights.good,...M.insights.bad].join(' | ');
- ok('strengths and weaknesses are said',/best phase is the opening/.test(txt)&&/weakest phase is the endgame/.test(txt)&&/Italian Game works/.test(txt)&&/pieces to be taken/.test(txt)&&/on time/.test(txt),txt);
+ ok('strengths and weaknesses are said, beside the opponents',/opening is better than your opponents': 93% accuracy against 85%/.test(txt)&&/endgame is weaker than your opponents': 61% accuracy against 73%/.test(txt)&&/Italian Game works/.test(txt)&&/pieces to be taken more often than your opponents: 1\.6 times a game against 0\.1 \(in 8 games out of 10\)/.test(txt)&&/on time/.test(txt),txt);
+ const E=ev(`GameStats.compute(${JSON.stringify(played(true))})`),even=[...E.insights.good,...E.insights.bad].join(' | ');
+ ok('what the opponents do just as much is not held against the player',!/accuracy against|pieces to be taken|tactics|forced mates/.test(even),even);
+ /* several slips in one game: the games it happens in, and the times a game, are two figures */
+ const twice=many2.map((g,i)=>({...g,st:{...g.st,ev:g.st.ev.map(e=>e.length===2&&i%2?[...e,[14,'hung',5,1],[16,'hung',5,1]]:e)}}));
+ const W=ev(`GameStats.compute(${JSON.stringify(twice)})`).insights.bad.join(' | ');
+ ok('the games it happens in are counted as games',/2\.4 times a game against 0\.1 \(in 8 games out of 10\)/.test(W),W);
+ /* a summary from before is worked out again from the stored analysis, without the engine */
+ const was=ev(`JSON.stringify(GDB.all().find(g=>g.w==='carol').st)`),before=ev('asked');
+ ev(`(g=>{g.st={...g.st,v:1,acc:[99,99],ph:g.st.ph.map(s=>s.map(p=>[p[0],99,p[2],p[3],p[4]]))}})(GDB.all().find(g=>g.w==='carol'))`);
+ await ev('AN.upgrade()');
+ const now=ev(`JSON.stringify(GDB.all().find(g=>g.w==='carol').st)`);
+ ok('an old summary gets the new accuracy from its stored analysis',now===was&&ev('asked')===before,[was,now]);
  const Y=[{id:1,you:'w',res:'1-0',date:Date.UTC(2025,5,1)},{id:2,you:'w',res:'0-1',date:Date.UTC(2026,5,1)},{id:3,you:'',res:'1-0',date:0}];
  const ids=f=>ev(`GameStats.filter(${JSON.stringify(Y)},${JSON.stringify(f)}).map(g=>g.id).join()`);
  ok('filters by year and by result',ids({days:'y2025'})==='1'&&ids({res:'l'})==='2'&&ids({res:'w'})==='1'&&ids({days:0})==='1,2,3',[ids({days:'y2025'}),ids({res:'l'})]);
@@ -170,7 +186,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ev(`AN.request('three',{name:'x'},[])`);ok('nothing to do makes no request',ev('AN.list().length')===0);
 
  const T=ev(`GameStats.compute(${JSON.stringify(many2)},true)`),other=[...T.insights.good,...T.insights.bad].join(' | ');
- ok('another player\'s stats do not say "you"',/Their best phase/.test(other)&&!/\b(you|your)\b/i.test(other),other);
+ ok('another player\'s stats do not say "you"',/Their opening is better than their opponents/.test(other)&&!/\b(you|your)\b/i.test(other),other);
 
  /* importing another player leaves your own names alone */
  c.fetch=url=>{const user=/user\/(\w+)/.exec(url)[1],line=JSON.stringify({...li,id:'x'+user,createdAt:li.createdAt+1,players:{white:{user:{name:user}},black:{user:{name:'Zed'}}}})+'\n';

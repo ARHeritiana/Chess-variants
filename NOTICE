@@ -69,3 +69,5 @@ This project is distributed under the GNU GPL v3 or later (see LICENSE).
   the themes of the Lichess puzzle database (CC0); the test positions in tools/app-tests/explain.js come from that database.
 - Game phases (www/js/phases.js): the rule for where the middlegame and endgame begin is a port of Divider.scala from
   scalachess (github.com/lichess-org/scalachess), MIT licence, copyright (c) 2012-2025 Thibault Duplessis.
+- Game accuracy (www/js/phases.js, gameScore): the arithmetic of AccuracyPercent.scala in lila, the Lichess server
+  (github.com/lichess-org/lila), GNU AGPL-3.0. Under section 13 of the GPL-3 the AGPL-3.0 applies to that part.

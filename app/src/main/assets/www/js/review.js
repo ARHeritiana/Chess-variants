@@ -12,7 +12,7 @@ try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&
    win: how an evaluation becomes a win chance; lab: how moves are graded; ac: how a side's accuracy is put together;
    wsrc: where advanced analysis takes win / draw / loss from; bd: the theme breakdown. The first value is the default. */
 const RVOPT={def:['cos_rveng',['sf','mj','bi']],win:['cos_rvwin',['li','wdl','pawn']],lab:['cos_rvlab',['std','li','cp']],
- ac:['cos_rvacc',['avg','li']],wsrc:['cos_rvwsrc',['sf','mj']],bd:['cos_rvbd',['on','off']]};
+ ac:['cos_rvacc',['li','avg']],wsrc:['cos_rvwsrc',['sf','mj']],bd:['cos_rvbd',['on','off']]};
 for(const k in RVOPT){const[key,vals]=RVOPT[k];let v='';try{v=localStorage[key]}catch(e){}RV[k]=vals.includes(v)?v:vals[0]}
 RV.eng=RV.def;RV.pickGid='';
 const $r=id=>document.getElementById(id);
@@ -238,16 +238,8 @@ function rvGrade(P,e0,e1,mv,rule){
 }
 /* ev = White's win % per position; a move's loss is how much the mover's win % fell */
 const rvE=(i,d)=>{d=d||RV.data;return{ev:d.ev[i],best:d.best[i],ex:d.ex[i]}};
-/* Lichess's accuracy for a game (lila AccuracyPercent): each move weighted by how sharp the game was around it, that mean
-   averaged with the harmonic mean, so one bad move counts for more. ev: White's win % per position; -> (move numbers) => % */
-function rvLichessScore(ev,loss){
- const n=ev.length,ws=Math.max(2,Math.min(8,Math.floor((n-1)/10))),win=[];
- for(let i=2;i<Math.min(ws,n);i++)win.push(ev.slice(0,ws));
- if(n<ws)win.push(ev);else for(let i=0;i+ws<=n;i++)win.push(ev.slice(i,i+ws));
- const wt=win.map(a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.max(.5,Math.min(12,Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length)))});
- const acc=j=>loss[j]<=0?100:Math.max(0,Math.min(100,103.1668100711649*Math.exp(-0.04354415386753951*loss[j])-3.166924740191411+1));
- return js=>{let s=0,t=0,h=0;for(const j of js){const a=acc(j),w=wt[j]||.5;s+=a*w;t+=w;h+=1/Math.max(1,a)}return js.length?(s/t+js.length/h)/2:null};
-}
+/* Lichess's accuracy for a game (phases.js, shared with the stats): (ev, loss) -> (move numbers) => % */
+const rvLichessScore=(ev,loss)=>Phases.gameScore(ev,loss);
 function rvFinish(d,eg){
  const n=RV.POS.length;d.loss=[];
  /* engines that score in centipawns: the win chance follows the method chosen (Maia gives its own odds) */

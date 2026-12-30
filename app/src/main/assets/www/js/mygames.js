@@ -309,10 +309,11 @@ const MG=(()=>{
   h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b),'The percentage is your score: a win counts 1, a draw a half.');
   const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
-   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
+   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>',
+    S.analysed<5?'':s(tr('Tactics, phases and winning positions are compared with your opponents in the same games, and only a clear difference is shown.'),tr('Tactics, phases and winning positions are compared with their opponents in the same games, and only a clear difference is shown.')));
   if(S.analysed){
    h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
-    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy here is always the average of each move’s 103.17 × e^(−0.04354 × L) − 3.17, from 0 to 100, where L is the win chance the move gave away on Lichess’s curve. The accuracy selector in Game review does not change these figures.'));
+    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve. The accuracy selector in Game review does not change these figures.'));
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=more('wrong','What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+tr(label)+'</span><b>'+x.n+'</b><small>'+tr('in {p} of games',{p:pct(100*x.games/S.analysed)})+'</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+tr(', move {n}',{n:(e.j>>1)+1})+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
