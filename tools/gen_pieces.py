@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerates app/src/main/assets/www/js/pieces-classic.js from the piece artwork bundled with python-chess
 (the cburnett set by Colin M. L. Burnett, GPLv2+ / BSD / GFDL tri-licence). Colours are replaced by
-placeholders so each theme can recolour the pieces: D = dark/outline, L = light, M = mid detail."""
+placeholders so a theme can colour the pieces: D = dark/outline, L = light, M = mid detail."""
 import re, os, chess.svg as s
 out = {}
 for k, v in s.PIECES.items():
