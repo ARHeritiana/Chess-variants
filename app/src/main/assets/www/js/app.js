@@ -21,7 +21,7 @@ function boardFit(wood,std){
 /* soft corners for the board and its bars in Club, like the cards around them */
 function roundOff(){
  if(!ctx.roundRect)return;
- const cut=(x,y,w,h,r)=>{ctx.beginPath();ctx.rect(x,y,w,h);ctx.roundRect(x,y,w,h,r);ctx.fill('evenodd')};
+ const cut=(x,y,w,h,r)=>{ctx.beginPath();ctx.rect(x-1,y-1,w+2,h+2);ctx.roundRect(x,y,w,h,r);ctx.fill('evenodd')};/* a unit wider, or the old edge is left as a hairline */
  ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
  cut(P,P,8*C,8*C,10);cut(BARX,P,BARW,8*C,5);cut(S-BARX-BARW,P,BARW,8*C,5);ctx.restore();
 }
