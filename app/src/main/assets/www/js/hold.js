@@ -10,7 +10,13 @@ const Hold=(()=>{
   return null;
  }
  function close(){
-  if(!box)return false;box.remove();box=null;document.documentElement.classList.remove('holding');
+  if(!box)return false;const gone=box;box=null;document.documentElement.classList.remove('holding');
+  /* the sheet goes back down, the way it came up */
+  if(gone.animate&&typeof animOn!=='undefined'&&animOn){
+   const t={duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};
+   gone.style.pointerEvents='none';gone.querySelector('.hs').animate([{transform:'none'},{transform:'translateY(100%)'}],t);
+   gone.animate([{opacity:1},{opacity:0}],t).onfinish=()=>gone.remove();
+  }else gone.remove();
   if(back&&back.isConnected)try{back.focus({preventScroll:true})}catch(e){}back=null;return true;
  }
  function open(what,from){
