@@ -4,7 +4,7 @@
    Requests are not kept when the app closes. Games that Lichess had already analysed need no engine and are taken as they
    come. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
 const AN=(()=>{
- const SET_KEY='cos_an',VER=2;/* 2: accuracy is Lichess's game formula, not a plain average */
+ const SET_KEY='cos_an',VER=3;/* 2: accuracy is Lichess's game formula, not a plain average; 3: centipawn loss, tactics by type, pieces */
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
@@ -110,8 +110,7 @@ const AN=(()=>{
  }
 
  /* ───── the summary of a game ───── */
- /* old: an earlier summary of the same analysis, whose list of what went wrong is kept rather than worked out again */
- function summarize(g,P,MV,d,old){
+ function summarize(g,P,MV,d){
   return flat(()=>{
    const n=MV.length,cls=[],loss=[],tag=[];
    const E=i=>({ev:d.ev[i],best:d.best[i],ex:d.ex[i]});
@@ -126,14 +125,24 @@ const AN=(()=>{
     return Explain.why(I);
    }catch(e){console.warn(e);return[]}};
    const score=Phases.gameScore(d.ev,loss),acc=[0,1].map(sd=>score(loss.map((l,j)=>j).filter(j=>(P[j].t==='w'?0:1)===sd)));
-   const R=Phases.report({states:P,cls,loss,tag,why:old?null:whyOf,score});
+   /* per side: centipawns lost [sum, moves], tactics by type {'allow:fork': n}, and each piece's moves [n, sum of the moves'
+      accuracy, mistakes and blunders] */
+   const cpl=[[0,0],[0,0]],mot=[{},{}],pc=[{},{}];
+   for(let j=0;j<n;j++){
+    const sd=P[j].t==='w'?0:1,a=rvCp(E(j)),b=rvCp(E(j+1)),m=MV[j],p=P[j].b[m.fy*8+m.fx].toLowerCase(),x=pc[sd][p]||(pc[sd][p]=[0,0,0]);
+    if(a!=null&&b!=null){cpl[sd][0]+=Math.max(0,sd?b-a:a-b);cpl[sd][1]++}
+    x[0]++;x[1]+=Phases.accuracy(loss[j]);if(cls[j]>=4)x[2]++;
+   }
+   const counted=j=>{const F=whyOf(j),m=mot[P[j].t==='w'?0:1];for(const k of new Set(F.map(f=>f.side+':'+f.kind)))m[k]=(m[k]||0)+1;return F};
+   const R=Phases.report({states:P,cls,loss,tag,why:counted,score});
+   for(const s of pc)for(const k in s)s[k][1]=Math.round(s[k][1]);
    const r1=v=>v==null?null:Math.round(v*10)/10;
    /* the best and worst White's chances ever were, and bad moves made with the clock nearly out */
    let hi=0,lo=100;for(const v of d.ev){hi=Math.max(hi,v);lo=Math.min(lo,v)}
    const tc=/^(\d+)/.exec(g.tc||''),base=tc?+tc[1]:0,low=[0,0];
    if(g.clk&&base>=60)for(let j=2;j<n;j++)if(cls[j]>=4&&g.clk[j-2]!=null&&g.clk[j-2]<Math.max(10,base*.1))low[P[j].t==='w'?0:1]++;
-   return{v:VER,acc:acc.map(r1),hi:r1(hi),lo:r1(lo),low,
-    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:old?old.ev:R.side.map(s=>s.ev.map(e=>[e.j,e.k,e.c,e.ph]))};
+   return{v:VER,acc:acc.map(r1),hi:r1(hi),lo:r1(lo),low,cpl,mot,pc,
+    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:R.side.map(s=>s.ev.map(e=>[e.j,e.k,e.c,e.ph]))};
   });
  }
 
@@ -181,10 +190,11 @@ const AN=(()=>{
   for(const g of GDB.all().filter(g=>g.st&&g.st.v!==VER)){
    try{
     const an=await GDB.getAn(g.id),R=an&&positions(g);
-    g.st=an&&an.pos.length===R.P.length?summarize(g,R.P,R.MV,toReview(an.pos),g.st):null;
+    g.st=an&&an.pos.length===R.P.length?summarize(g,R.P,R.MV,toReview(an.pos)):null;
     await GDB.save(g,true);
    }catch(e){console.warn('summary of game '+g.id+': '+(e&&e.message||e))}
-   if(++n%10===0){tell();await new Promise(r=>setTimeout(r,20))}
+   if(++n%5===0)tell();
+   await new Promise(r=>setTimeout(r,20));/* the screen stays in reach */
   }
   if(n)tell();
  }

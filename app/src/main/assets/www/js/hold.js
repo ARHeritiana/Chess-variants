@@ -55,7 +55,7 @@ const Hold=(()=>{
  document.addEventListener('keydown',e=>{if(box&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);
  const prevBack=window.__back;
  window.__back=()=>close()||(prevBack?prevBack():false);
- return{add:(sel,make)=>kinds.push({sel,make}),close,get on(){return!!box}};
+ return{add:(sel,make)=>kinds.push({sel,make}),open,close,get on(){return!!box}};
 })();
 
 /* the kinds of item that have actions */

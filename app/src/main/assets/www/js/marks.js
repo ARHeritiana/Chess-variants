@@ -11,7 +11,8 @@
    Loaded after app.js (legal, apply, captured) and explain.js (material, captures). */
 const Marks=(()=>{
  /* name, colour, plural, badge symbol: the same shape as review.js's grades */
- const KIND={brilliant:[tr('Brilliant'),'#12a594',tr('Brilliant moves'),'!!'],great:[tr('Great'),'#4f7fd1',tr('Great moves'),'!'],forced:[tr('Forced'),'#7d868f',tr('Forced moves'),'\u25A1']};
+ /* "Book" and "Miss" are set by review.js (rvFinish) and only name a move: they change no figure */
+ const KIND={book:[tr('Book'),'#a98a63',tr('Book moves'),'\u2261'],miss:[tr('Miss'),'#d6568f',tr('Misses'),'\u2715'],brilliant:[tr('Brilliant'),'#12a594',tr('Brilliant moves'),'!!'],great:[tr('Great'),'#4f7fd1',tr('Great moves'),'!'],forced:[tr('Forced'),'#7d868f',tr('Forced moves'),'\u25A1']};
  const GAP=10,/* win chance in points by which every other move must fall short for "Great" and "Brilliant" */
   MANY=5,/* "Great" needs at least this many legal moves */
   SOUND=45,/* both need the mover's win chance after the move to be at least this */

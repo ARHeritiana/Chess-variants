@@ -18,12 +18,13 @@ const GameStats=(()=>{
  function compute(list,they){
   const games=list.filter(counted).sort((a,b)=>a.date-b.date);
   const out={total:tally(),byColor:{w:tally(),b:tally()},bySpeed:{},openings:{w:{},b:{}},ends:{w:{},l:{},d:{}},
-   phases:[0,1,2].map(()=>({n:0,acc:0,games:0,inacc:0,mist:0,blun:0})),kinds:{},analysed:0,vs:versus(),
+   phases:[0,1,2].map(()=>({n:0,acc:0,games:0,inacc:0,mist:0,blun:0})),kinds:{},analysed:0,vs:versus(),more:detail(),
    convert:{n:0,won:0},save:{n:0,saved:0},lowClock:0,ratings:{},trend:null};
   const accs=[];
   for(const g of games){
    const i=g.you==='w'?0:1,r=resultOf(g),sp=g.speed||'other';
    count(out.total,g);count(out.byColor[g.you],g);count(out.bySpeed[sp]||(out.bySpeed[sp]=tally()),g);
+   places(out.more,g,i);
    const fam=family(g.op);if(fam)count(out.openings[g.you][fam]||(out.openings[g.you][fam]=tally()),g);
    const how=g.end||'other';out.ends[r][how]=(out.ends[r][how]||0)+1;
    const rating=i?g.be:g.we;
@@ -31,7 +32,7 @@ const GameStats=(()=>{
    const s=g.st;if(!s)continue;
    out.analysed++;if(s.acc[i]!=null)accs.push(s.acc[i]);
    s.ph[i].forEach(([n,acc,inacc,mist,blun],k)=>{const P=out.phases[k];if(!n)return;P.n+=n;P.acc+=acc*n;P.games++;P.inacc+=inacc;P.mist+=mist;P.blun+=blun});
-   compare(out.vs,g,i);
+   compare(out.vs,g,i);deeper(out.more,g,i);
    const seen=new Set();
    for(const[j,k,c]of s.ev[i]){
     const K=out.kinds[k]||(out.kinds[k]={n:0,games:0,ex:[]});K.n++;if(!seen.has(k)){K.games++;seen.add(k)}
@@ -83,6 +84,49 @@ const GameStats=(()=>{
     over enough games */
  const CLEAR=1.65,ENOUGH=8;
 
+ /* ───── the figures behind the sentences, for the player ([0]) and the opponents ([1]) ─────
+    cpl: [centipawns lost, moves]; motifs: {'allow:fork': n}; pieces: {n: [moves, sum of accuracy, mistakes]};
+    time: per phase [seconds, moves]; castle and strength: results {name: tally} */
+ const detail=()=>({cpl:[[0,0],[0,0]],motifs:[{},{}],pieces:[{},{}],time:[0,1,2].map(()=>[[0,0],[0,0]]),timed:0,castle:{},strength:{}});
+ const CASTLE={g:'short',c:'long'};
+ /* which side a player castled: the first move from the king's square says it (nothing else can leave it before the king) */
+ function castled(g,i){
+  if(g.fen0||!g.uci)return'';
+  const home=i?'e8':'e1',m=g.uci.split(' ').find((u,k)=>k%2===i&&u.slice(0,2)===home);
+  return m&&m[1]===m[3]&&CASTLE[m[2]]||'none';
+ }
+ /* the opponent's rating beside the player's */
+ function strength(g,i){
+  const me=i?g.be:g.we,them=i?g.we:g.be;if(!me||!them)return'';
+  const d=them-me;return d<=-200?'much weaker':d<=-75?'weaker':d<75?'level':d<200?'stronger':'much stronger';
+ }
+ function places(M,g,i){
+  const c=castled(g,i),r=strength(g,i);
+  if(c)count(M.castle[c]||(M.castle[c]=tally()),g);
+  if(r)count(M.strength[r]||(M.strength[r]=tally()),g);
+ }
+ function deeper(M,g,i){
+  const s=g.st;
+  for(const me of[0,1]){
+   const sd=me?1-i:i;
+   if(s.cpl){M.cpl[me][0]+=s.cpl[sd][0];M.cpl[me][1]+=s.cpl[sd][1]}
+   if(s.mot)for(const k in s.mot[sd])M.motifs[me][k]=(M.motifs[me][k]||0)+s.mot[sd][k];
+   if(s.pc)for(const p in s.pc[sd]){const x=M.pieces[me][p]||(M.pieces[me][p]=[0,0,0]);for(let k=0;k<3;k++)x[k]+=s.pc[sd][p][k]}
+  }
+  /* seconds a move by phase, from the clock times kept with imported games */
+  const tc=/^(\d+)(?:\+(\d+))?$/.exec(g.tc||'');if(!tc||!g.clk)return;
+  const first=g.fen0&&g.fen0.split(' ')[1]==='b'?1:0;M.timed++;
+  for(const me of[0,1]){
+   const sd=me?1-i:i,counts=s.ph[sd].map(p=>p[0]);
+   let ph=0,done=0;
+   for(let j=sd^first;j<g.clk.length;j+=2){
+    while(ph<2&&done>=counts[ph]){ph++;done=0}
+    const before=j>1?g.clk[j-2]:+tc[1],used=before-g.clk[j]+(+tc[2]||0);done++;
+    if(used>=0&&isFinite(used)){M.time[ph][me][0]+=used;M.time[ph][me][1]++}
+   }
+  }
+ }
+
  /* the sentences are written here in both languages (i18n.js is not loaded in the plain node tests) */
  const fr=()=>typeof I18N!=='undefined'&&I18N.fr;
  const pct=v=>Math.round(v)+(fr()?'\u00a0%':'%'),dec=v=>String(Math.round(v*10)/10).replace('.',fr()?',':'.');
@@ -94,17 +138,19 @@ const GameStats=(()=>{
   const good=[],bad=[],add=(L,weight,text)=>L.push({weight,text}),s=(you,them)=>they?them:you,F=fr(),ph=PH(),col_=COL();
   /* one sentence, English or French */
   const say=(en,french)=>F?french().replace(/ ([:;?!])/g,'\u00a0$1'):en();
-  const T=o.total,A=o.analysed,V=o.vs;
+  const T=o.total,A=o.analysed,V=o.vs,study=new Set();
   if(V&&A>=ENOUGH){
    /* accuracy, phase by phase, against the opponents' in the same phase of the same games */
    for(let p=0;p<3;p++){
     const r=paired(V.phases[p]),d=r.a-r.b;if(r.n<ENOUGH||Math.abs(d)<3||Math.abs(r.t)<CLEAR)continue;
     add(d>0?good:bad,10*Math.abs(r.t),say(()=>s('Your','Their')+' '+ph[p]+' is '+(d>0?'better':'weaker')+' than '+s('your','their')+' opponents\': '+pct(r.a)+' accuracy against '+pct(r.b)+'.',
      ()=>s('Votre','Sa')+' précision dans '+ph[p]+' est '+(d>0?'meilleure':'plus faible')+' que celle de '+s('vos','ses')+' adversaires : '+pct(r.a)+' contre '+pct(r.b)+'.'));
+    if(d<0&&p)study.add(p===1?'puzzles':'drill');
    }
    /* one kind of slip: how often, against the opponents, and in how many of the games */
    const slip=(k,least,en,french,advice,conseil)=>{
     const r=paired(V.kinds[k]),d=r.a-r.b;if(Math.abs(d)<least||Math.abs(r.t)<CLEAR)return;
+    if(d>0)study.add(k==='mated'||k==='missmate'?'lesson:mate':'lesson:tactics').add('puzzles');
     /* G: the games it happened in, which is not the times a game: one game can hold several */
     const G=Math.round(10*V.kinds[k].filter(x=>x[0]>0).length/A),more=d>0,inEn=more&&G?' (in '+G+' games out of 10)':'',inFr=more&&G?' (dans '+G+' parties sur 10)':'';
     add(more?bad:good,10*Math.abs(r.t),say(
@@ -141,6 +187,7 @@ const GameStats=(()=>{
    const best=L.reduce((a,b)=>b.score>a.score?b:a),worst=L.reduce((a,b)=>b.score<a.score?b:a);
    if(best.score>=Math.max(60,T.score+10))add(good,(best.score-T.score)/2,say(()=>'The '+best.name+' works for '+s('you','them')+' as '+col_[col]+': '+pct(best.score)+' over '+best.n+' games.',
     ()=>'« '+named(best.name)+' » '+s('vous réussit','réussit à ce joueur')+' avec '+col_[col]+' : '+pct(best.score)+' sur '+best.n+' parties.'));
+   if(worst.score<=Math.min(40,T.score-10))study.add('opening:'+worst.name);
    if(worst.score<=Math.min(40,T.score-10))add(bad,(T.score-worst.score)/2,say(()=>'The '+worst.name+' costs '+s('you','them')+' as '+col_[col]+': '+pct(worst.score)+' over '+worst.n+' games.',
     ()=>'« '+named(worst.name)+' » '+s('vous coûte des points','coûte des points à ce joueur')+' avec '+col_[col]+' : '+pct(worst.score)+' sur '+worst.n+' parties.'));
   }
@@ -151,7 +198,8 @@ const GameStats=(()=>{
     ()=>s('Votre','Sa')+' précision '+(up?'monte':'baisse')+' : '+pct(o.trend.now)+' sur '+s('vos','ses')+' '+o.trend.n+' dernières parties, contre '+pct(o.trend.before)+' avant.');
    if(d>=3)add(good,d*3,line(true));else if(d<=-3)add(bad,-d*3,line(false))}
   const top=L=>L.sort((a,b)=>b.weight-a.weight).slice(0,4).map(x=>x.text);
-  return{good:top(good),bad:top(bad)};
+  /* study: where in the app to work on what stands out ('lesson:id', 'drill', 'puzzles', 'opening:name') */
+  return{good:top(good),bad:top(bad),study:[...study]};
  }
  return{compute,filter,insights,resultOf,family,counted,yearOf};
 })();

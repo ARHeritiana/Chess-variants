@@ -52,14 +52,12 @@ ok('bounce: a knight offered to a bishop off the wall',sac('bs','4k3/8/8/5b2/8/8
 /* ───── counts, accuracy and the labels in the review's data ───── */
 /* Qg7+ leaves Black one move, the capture */
 const set=(fen,moves,o)=>ev(`(()=>{mode='flat';const P=[P0(${q(fen)})],M=[];for(const u of ${q(moves)}){const m=uci(P[P.length-1],u);M.push(m);P.push(apply(P[P.length-1],m))}
- RV.POS=P;RV.MV=M;RV.top=${!!o.top};return rvFinish(${q(o.d)},'sf')})()`);
+ RV.POS=P;RV.MV=M;return rvFinish(${q(o.d)},'sf')})()`);
 const F='6k1/8/8/8/8/8/6Q1/K7 w - - 0 1',d0={ev:[90,50,10],best:[null,null,null],ex:[{},{},{}],tg:['great',null]};
-let d=set(F,['g2g7','g8g7'],{top:false,d:d0});
+let d=set(F,['g2g7','g8g7'],{d:d0});
 ok('the only legal reply is Forced, not Best, and gives nothing away',d.tag[1]==='forced'&&d.cls[1]===0&&d.loss[1]===0&&d.acc[1]>99.9,d);
 ok('it is counted as Forced only',d.tcnt[1].forced===1&&d.cnt[1].every(n=>n===0),d.cnt);
-ok('option off: no great label, the move keeps its grade',d.tag[0]===null&&d.cls[0]===5&&d.tcnt[0].great===0&&d.cnt[0][5]===1,d);
-d=set(F,['g2g7','g8g7'],{top:true,d:d0});
-ok('option on: the stored label shows, counts as its own line, and the move counts as perfect',d.tag[0]==='great'&&d.cls[0]===0&&d.loss[0]===0&&d.tcnt[0].great===1&&d.cnt[0].every(n=>n===0)&&d.acc[0]>99.9,d);
+ok('the stored label shows, counts as its own line, and the move counts as perfect',d.tag[0]==='great'&&d.cls[0]===0&&d.loss[0]===0&&d.tcnt[0].great===1&&d.cnt[0].every(n=>n===0)&&d.acc[0]>99.9,d);
 ok('each move is counted once',[0,1].every(s=>d.cnt[s].reduce((a,b)=>a+b,0)+Object.values(d.tcnt[s]).reduce((a,b)=>a+b,0)===d.nm[s]));
 
 /* ───── which moves get a label, with each engine ───── */

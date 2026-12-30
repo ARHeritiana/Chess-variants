@@ -309,6 +309,8 @@ body.rvm .mv{margin-top:4px}
 .ml .pl.t-brilliant::after{content:'!!';color:#12a594;font-size:12px;margin-left:2px}
 .ml .pl.t-great::after{content:'!';color:#4f7fd1;font-size:12px;margin-left:2px}
 .ml .pl.t-forced::after{content:'\25A1';color:#7d868f;font-size:11px;margin-left:2px}
+.ml .pl.t-book::after{content:'\2261';color:#a98a63;font-size:12px;margin-left:2px}
+.ml .pl.t-miss::after{content:'\2715';color:#d6568f;font-size:11px;margin-left:2px}
 .ml .pl.cur::after{color:inherit}
 .hr button{padding:4px 8px}
 body.rvm .vbadge{display:none}
@@ -463,7 +465,7 @@ button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-sty
 
 /* advanced analysis panel (review): win / draw / loss, three best lines, the rest folded away */
 .dd .sb>.list+.scap{margin-top:8px}
-#rvEng{margin-bottom:6px}
+#rvEng,#rvLv{margin-bottom:8px}
 .rvadv{padding:10px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.4;margin-bottom:8px}
 .rvadv.old{opacity:.45}
 .rvadv .awdl{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(128,128,128,.22);box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
@@ -546,10 +548,75 @@ html[data-theme] .tb.lsn6 button{padding-left:0;padding-right:0;font-size:min(12
 body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #lsp,html.mg #lsp{display:none}
 @media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){#lsp{left:auto;right:20px;transform:none}}
 /* Game review, under the graph: the arrows' switch and Practise from here; its choice takes the whole width */
-.rvtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.rvtools>*{flex:1 1 140px;min-width:0;margin:0}
-.rvtools>#rvPr:empty{display:none}
+.rvtools{display:flex;flex-wrap:wrap;gap:6px}
+.rvtools>*{flex:1 1 140px;min-width:0;margin:0 0 8px}
+.rvtools>:empty{display:none}
 .rvtools>#rvPr.open{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
 .rvtools #rvPr>*{margin:0}
 .rvpr-row{flex-wrap:nowrap}
 .rvpr-row select{flex:1;min-width:0;min-height:42px;font:inherit}
+/* Game review: Learn from your mistakes, and the time spent on each move */
+.rvlearn{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.rvlearn:empty{display:none}
+.rvlearn button{min-height:44px;font-weight:600}
+.rl.ok{color:#2e9e5b;font-weight:600}
+.rvtm{margin:0 0 8px}
+.rvtm svg{width:100%;height:62px;display:block;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);cursor:pointer}
+.rvtm .tmw{fill:var(--fg);opacity:.35}
+.rvtm .tmb{fill:var(--fg);opacity:.8}
+.rvtm .tml{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+/* My stats: what to study, and the tables of the deeper figures */
+.mgstudy{display:flex;flex-direction:column;gap:6px}
+.mgstudy button{min-height:42px;text-align:left;padding:6px 12px}
+.mgtab.mgt2{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
+.mgtab.mgt4{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
+.mgtab.mgt4 b:nth-child(5){font-size:11px;font-weight:600;color:var(--muted)}
+
+/* ───────── game review: the board stays, the rest scrolls ─────────
+   While reviewing, the page itself does not scroll: the board sits at the very top and only the panel (.rv) scrolls, under
+   it on a tall screen and beside it on a wide one. The app bar is put away (the panel has its own Close). A screen too
+   short for both scrolls as a whole page, board first. :root raises these above the theme sheets. */
+:root body.rvm .bar{display:none}
+:root body.rvm .bw{order:-5}
+:root body.rvm #bs2{order:-4}
+:root body.rvm #ts2{order:-3}
+:root body.rvm .mv{order:-2;margin:0}
+:root body.rvm .strip{min-height:30px;margin:1px 0;padding-top:1px;padding-bottom:1px}
+:root body.rvm .strip>.av{width:22px;height:22px}
+:root body.rvm .strip{column-gap:5px}
+:root body.rvm .strip>.nm{font-size:15px;padding-left:4px;padding-right:4px}
+:root body.rvm .strip>.clk{min-width:0;padding:4px 6px;font-size:15px}
+:root body.rvm .strip>.clk::before,:root body.rvm .strip>.clk::after{display:none}
+:root body.rvm #rv{margin-top:4px;padding-bottom:24px}
+:root body.rvm #rv.walk{margin-top:4px}
+:root body.rvm{padding-top:env(safe-area-inset-top,0px)}
+/* tall (and nearly square) screens: the board is as wide as the screen unless that leaves no room under it */
+/* the two players share one line under the board */
+@media not all and (min-aspect-ratio:5/4){
+  :root body.rvm{--bd:min(var(--w),max(240px,calc(100dvh - 300px)));display:grid;grid-template-columns:repeat(2,minmax(0,calc(var(--w) / 2)));
+    grid-template-rows:repeat(3,min-content) minmax(0,1fr);justify-content:center;align-content:start;align-items:start}
+  :root body.rvm>:is(.bw,.mv,#rv,.lanbar){grid-column:1/-1;justify-self:center}
+  :root body.rvm #bs2{grid-column:1;grid-row:2;width:100%;justify-self:stretch}
+  :root body.rvm #ts2{grid-column:2;grid-row:2;width:100%;justify-self:stretch}
+  :root body.rvm .bw{grid-row:1}
+  :root body.rvm .mv{grid-row:3}
+  :root body.rvm #rv{grid-row:4}
+}
+@media (min-height:560px) and (max-aspect-ratio:5/4){
+  :root body.rvm{height:100dvh;min-height:0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+  :root body.rvm #rv{align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  :root body.rvm #rv>*{flex-shrink:0}
+}
+/* wide screens: board on the left, players, moves and the scrolling panel on the right */
+@media (min-aspect-ratio:5/4){
+  :root body.rvm{--bd:min(calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),calc(100vw - 300px),860px);
+    display:grid;height:100dvh;min-height:0;overflow:hidden;grid-template-columns:var(--bd) minmax(0,420px);grid-template-rows:repeat(3,min-content) minmax(0,1fr);
+    justify-content:center;align-content:stretch;align-items:start;column-gap:12px;row-gap:0;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + env(safe-area-inset-bottom,0px))}
+  :root body.rvm .bw{grid-column:1;grid-row:1/5;position:static;width:var(--bd)}
+  :root body.rvm #ts2{grid-column:2;grid-row:1}
+  :root body.rvm #bs2{grid-column:2;grid-row:2}
+  :root body.rvm .mv{grid-column:2;grid-row:3}
+  :root body.rvm #rv{grid-column:2;grid-row:4;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  :root body.rvm #rv>*{flex-shrink:0}
+  :root body.rvm :is(.strip,.mv,#rv){width:100%;min-width:0}
+}
