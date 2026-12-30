@@ -13,9 +13,10 @@ const Motion=(()=>{
   return[pane?pane.id:'',pane&&$('p_set').classList.contains('one')?$('pgT').textContent:'',h?h.textContent:mg&&!mg.hidden,
    typeof PZ!=='undefined'&&PZ.on,typeof LN!=='undefined'&&LN.on,typeof RV!=='undefined'&&RV.on,typeof BX!=='undefined'&&!!BX].join('|');
  }
- function run(dir,change){
+ /* stay: the move is within a tab, so the bar of tabs holds still; otherwise it slides with its screen */
+ function run(dir,change,stay){
   if(!can()){change();return}
-  busy=true;R.dataset.nav=dir;
+  busy=true;R.dataset.nav=dir;if(stay)R.dataset.bar='stay';
   const before=where();
   const vt=document.startViewTransition(()=>{
    change();
@@ -26,7 +27,7 @@ const Motion=(()=>{
     if(where()===before)vt.skipTransition();done();
    },60));
   });
-  const end=()=>{delete R.dataset.nav;busy=false};
+  const end=()=>{delete R.dataset.nav;delete R.dataset.bar;busy=false};
   vt.finished.then(end,end);
   if(vt.ready)vt.ready.catch(()=>{});/* a skipped transition is not an error */
  }
@@ -41,7 +42,7 @@ const Motion=(()=>{
   if(!el){el=e.target.closest(FORWARD);dir='fwd'}
   if(!el||el.disabled||!can())return;
   e.preventDefault();e.stopImmediatePropagation();
-  run(dir,()=>{replay=true;try{el.click()}finally{replay=false}});
+  run(dir,()=>{replay=true;try{el.click()}finally{replay=false}},el.matches('summary,#pgBk,#tabs>button'));
  },true);
  /* the phone's Back: the same way out as the arrow. What lies on top of a screen (a sheet, the side menu, a question)
     has its own way of closing, and on the Play tab Back leaves the app */
@@ -51,7 +52,7 @@ const Motion=(()=>{
    (typeof Heavy!=='undefined'&&Heavy.open)||!$('resbg').hidden;
   const home=typeof NAV!=='undefined'&&NAV.on&&NAV.tab==='new'&&(!$('mg')||$('mg').hidden);
   if(over||home||!can())return back?back():false;
-  run('back',back);return true;
+  run('back',back,!$('page').hidden&&$('p_set').classList.contains('one')&&(!$('mg')||$('mg').hidden));return true;
  };
  return{run,can};
 })();

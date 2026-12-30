@@ -148,8 +148,8 @@ details.dd.hold{margin-top:6px}
 html[data-theme=scoresheet] #hold .hs{border-radius:0;border-top:4px double var(--muted)}
 html[data-theme=walnut] #hold .hs{border-radius:10px 10px 0 0;background:var(--wood);border-top:2px solid var(--brass)}
 
-/* screens move the way their arrow points (js/motion.js): in from the right, back out to the right. The tabs stay put */
-html[data-nav] #tabs{view-transition-name:navbar}
+/* screens move the way their arrow points (js/motion.js): in from the right, back out to the right. Within a tab, the bar of tabs holds still */
+html[data-bar=stay] #tabs{view-transition-name:navbar}
 html[data-nav]::view-transition{background:var(--bg)}
 html[data-nav]::view-transition-old(root),html[data-nav]::view-transition-new(root){mix-blend-mode:normal}
 html[data-nav=fwd]::view-transition-old(root){z-index:1;animation:navunder .26s cubic-bezier(.2,.8,.2,1) both}
