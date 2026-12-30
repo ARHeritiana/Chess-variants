@@ -47,7 +47,7 @@ const BotStudy=(()=>{
  /* log: results against the bots, oldest first ({b: id, r}) -> {level, why} or null */
  function level(G,log,B){
   const L=(log||[]).map(x=>({p:B.parse(x.b),r:x.r})).filter(x=>x.p);
-  const round=v=>clamp(Math.round(v/100)*100,600,2400);
+  const round=v=>clamp(Math.round(v/100)*100,600,2600);
   if(L.length>=3){
    const last=L.slice(-3),at=last[2].p.level;
    const w=last.filter(x=>x.r==='w'&&x.p.level>=at).length,l=last.filter(x=>x.r==='l'&&x.p.level<=at).length;
@@ -89,7 +89,7 @@ const BotStudy=(()=>{
   if(o.moves<=1)return 600;
   const timed=o.left!=null,left=(timed?o.left:6e5),group=o.level<1300?'low':o.level<1900?'mid':'high';
   const short=t=>Math.round(timed&&left<20000?Math.min(t,Math.max(150,left/40)):t);
-  const skill=clamp((o.level-600)/1800,0,1);
+  const skill=clamp((o.level-600)/2000,0,1);
   /* from memory: quick, and quicker the stronger it is */
   if(o.known&&o.ply<30)return short((1500-1000*skill)*(.6+.8*rnd()));
   const hard=tricky(o.P,o.sharp);

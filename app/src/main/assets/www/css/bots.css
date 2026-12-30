@@ -16,10 +16,10 @@
 .bts{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:start;margin-top:6px}
 #page .bts>button{min-width:48px;min-height:48px;margin:0;padding:0;font-size:24px;line-height:1}
 .btk{min-width:0}
-/* the scale: a tick every 100, a taller one every 600, drawn under the slider's track */
+/* the scale: a tick every 100, a taller one every 500, drawn under the slider's track */
 #botR{appearance:none;-webkit-appearance:none;display:block;width:100%;height:36px;margin:0;background:
-  repeating-linear-gradient(90deg,var(--fg) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/3)) 12px 100%/calc(100% - 24px) 11px no-repeat,
-  repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px calc((100% - 1px)/18)) 12px calc(100% - 3px)/calc(100% - 24px) 5px no-repeat;
+  repeating-linear-gradient(90deg,var(--fg) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/4)) 12px 100%/calc(100% - 24px) 11px no-repeat,
+  repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px calc((100% - 1px)/20)) 12px calc(100% - 3px)/calc(100% - 24px) 5px no-repeat;
   touch-action:pan-y}
 #botR::-webkit-slider-runnable-track{height:3px;background:var(--fg)}
 #botR::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:var(--card);border:3px solid var(--fg)}

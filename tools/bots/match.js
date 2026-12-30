@@ -6,7 +6,7 @@ const REPO=path.join(__dirname,'../..'),WWW=REPO+'/app/src/main/assets/www/';
 const R=require(REPO+'/tools/puzzles/rules.js'),B=require(WWW+'js/bot-brain.js'),FIT=require(WWW+'js/bots-data.js');
 const M3=require(WWW+'js/maia3.js'),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length);
 let net;
-const PAIRS=[['xall800','xall600'],['xall1200','xall1000'],['xall1600','xall1400'],['xall2000','xall1800'],['xall2400','xall2200'],
+const PAIRS=[['xall800','xall600'],['xall1200','xall1000'],['xall1600','xall1400'],['xall2000','xall1800'],['xall2400','xall2200'],['xall2600','xall2400'],
  ...['tac','pos','sol','att','def','gam','tat','ctr','gen'].map(k=>['x'+k+'1500','xall1500'])];
 const[shard,of,games]=process.argv.slice(2).map(Number);
 const sf=spawn(process.execPath,['stockfish.js'],{stdio:['pipe','pipe','inherit']});let buf='',wait=null;

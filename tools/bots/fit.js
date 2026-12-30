@@ -67,7 +67,7 @@ for(const level of[900,1500,2100]){
  B.STYLES.forEach((a,i)=>console.log(a.padEnd(4),B.STYLES.map((b,j)=>String(Math.round(100*mean(rows.map((r,k)=>D[i][k].reduce((x,p,m)=>x+Math.abs(p-D[j][k][m]),0)/2)))).padStart(4)).join('')));
 }
 fs.writeFileSync(REPO+'/app/src/main/assets/www/js/bots-data.js',
-`/* The strength number of each bot (bot-brain.js), per style, for ratings 600 to 2400 in steps of 100.
+`/* The strength number of each bot (bot-brain.js), per style, for ratings 600 to 2600 in steps of 100.
    Written by tools/bots/fit.js from ${rows.length} positions of rapid games on Lichess (database.lichess.org, CC0): at each
    rating the bot gives up as much win chance per move as the players did. The ratings are estimates on Lichess's rapid
    scale; they are not measured over games against people. */
