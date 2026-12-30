@@ -48,6 +48,7 @@ function rvPrPanel(){
 }
 function rvPrStart(opp,side){
  if(!RV.on||!RV.data)return;
+ $r('rv').scrollTop=0;/* the card that says who you play is at the top of the panel */
  try{localStorage[RVPR_KEY]=opp}catch(e){}
  RV.prSet.open=false;
  if(!RV.x){const i=Math.min(curView(),RV.POS.length-1);RV.x={b:i,P:[RV.POS[i]],M:[],S:[],Q:[],E:[rvE(i)],k:0}}

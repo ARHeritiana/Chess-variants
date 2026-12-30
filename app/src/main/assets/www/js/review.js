@@ -70,7 +70,7 @@ function openReview(){
  if(typeof Voice!=='undefined')Voice.reviewClose();
  RV.want=RV.resume&&RV.resume.gid===RV.gid?RV.resume:null;/* closed by mistake? it opens again where you were */
  RV.on=true;RV.i=0;RV.data=null;RV.arrow=RV.arrow2=null;RV.advArr=RV.advD=null;RV.stage='sum';RV.x=null;RV.sel=null;RV.cur=null;sel=null;HINT=null;
- document.body.classList.add('rvm');$r('rv').hidden=false;rvSync();
+ document.body.classList.add('rvm');$r('rv').hidden=false;document.documentElement.scrollTop=0;rvSync();
  rvStart();
 }
 function closeReview(){
@@ -303,6 +303,7 @@ function rvChip(e,P){
 }
 /* stage 'sum': accuracy, graph, counts, key moments.  stage 'walk': step through the game with feedback and arrows. */
 function rvStage(st){
+ if(RV.stage!==st)$r('rv').scrollTop=0;/* the panel scrolls on its own, under or beside the board */
  RV.stage=st;
  $r('rvSumBox').hidden=st!=='sum';$r('rvWalk').hidden=st!=='walk';$r('rv').classList.toggle('walk',st==='walk');
 }
