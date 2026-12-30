@@ -4,9 +4,26 @@ const S=560;let P=28,C=(S-2*P)/8,CY=0;
    the variants' edge lines. Game review keeps room at the sides for the evaluation bars, and crops the unused strips above
    and below (CY: how much of each is left out of the canvas). */
 function boardPad(){
- const rv=typeof RV!=='undefined'&&RV.on,p=rv?22:TH&&TH.v.edge?0:14,cy=rv?p-12:0;
+ const rv=typeof RV!=='undefined'&&RV.on,wood=!!(TH&&TH.v.tex==='grain'),std=!rv||stdBoard(mode),
+  p=rv?(std?26:32):TH&&TH.v.edge?0:14,cy=rv?p-(std&&!wood?1:12):0;/* the variants' wall lines lie outside the board */
  if(p!==P){P=p;C=(S-2*P)/8;BGC=null}
  if(cy!==CY){CY=cy;sizeCanvas()}
+ if(rv)boardFit(wood,std);
+}
+/* Game review keeps page margins (app.css). It is told how much of the canvas is seen: from the evaluation bar's left edge
+   to the right edge of the board, or of the second bar. Walnut's rim fills the canvas. */
+let FIT='';
+function boardFit(wood,std){
+ const two=rvAdvOn()&&RV.wdl,l=wood?0:BARX,r=wood?S:two?S-BARX:P+8*C+(std?0:11),k=l+' '+r;
+ if(k===FIT)return;
+ FIT=k;const st=document.documentElement.style;st.setProperty('--rvk',(S/(r-l)).toFixed(5));st.setProperty('--rvl',(l/(r-l)).toFixed(5));
+}
+/* soft corners for the board and its bars in Club, like the cards around them */
+function roundOff(){
+ if(!ctx.roundRect)return;
+ const cut=(x,y,w,h,r)=>{ctx.beginPath();ctx.rect(x,y,w,h);ctx.roundRect(x,y,w,h,r);ctx.fill('evenodd')};
+ ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
+ cut(P,P,8*C,8*C,10);cut(BARX,P,BARW,8*C,5);cut(S-BARX-BARW,P,BARW,8*C,5);ctx.restore();
 }
 /* the backing store: the 560-unit square, less the cropped strips */
 function sizeCanvas(){cv.width=Math.round(S*DPR);cv.height=Math.round((S-2*CY)*DPR);cv.style.aspectRatio=S+'/'+(S-2*CY);BGC=null}
@@ -761,7 +778,8 @@ function bgLayer(){
  if(BGC&&BGC.k===key)return BGC.c;
  const c=(BGC&&BGC.c)||document.createElement('canvas');c.width=c.height=Math.round(S*DPR);
  const g=c.getContext('2d'),Q=TH.pal,V=TH.v;g.setTransform(DPR,0,0,DPR,0,0);
- g.fillStyle=Q.card;g.fillRect(0,0,S,S);
+ /* in Game review the margin is the page itself (Walnut draws its rim there) */
+ if(V.tex==='grain'||!(typeof RV!=='undefined'&&RV.on)){g.fillStyle=Q.card;g.fillRect(0,0,S,S)}
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
   const px=P+x*C,py=P+y*C;g.fillStyle=(x+y)%2?Q.ds:Q.ls;g.fillRect(px,py,C,C);
   if(V.tex==='grain')grain(g,px,py,(x+y)%2,y*8+x);
@@ -905,6 +923,7 @@ function drawBase(){
  drawHint();
  if(drag.on&&drag.p)drawPiece(drag.p,drag.cx,drag.cy+C*.05,{sc:1.2,lift:drag.touch?C*.55:0,rot:rot&&rot.rot});
  drawFx(t);
+ if(TH.id==='club'&&typeof RV!=='undefined'&&RV.on&&!BX)roundOff();
 }
 /* Board input: tap a piece then a target, or drag a piece onto its target. */
 const drag={on:false,p:null,cx:0,cy:0,touch:false,dn:null,wasSel:false,raf:0};
