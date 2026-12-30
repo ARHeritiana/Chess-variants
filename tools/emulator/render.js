@@ -90,27 +90,25 @@ const ITEMS=`(()=>JSON.stringify([...document.querySelectorAll('summary,select,#
  if(e.tagName!=='SELECT'){const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(!n.textContent.trim())continue;g.selectNodeContents(n);const q=g.getBoundingClientRect();if(!t)t={l:q.left,t:q.top,b:q.bottom};else{t.l=Math.min(t.l,q.left);t.t=Math.min(t.t,q.top);t.b=Math.max(t.b,q.bottom)}}}
  const name=(e.id?'#'+e.id+' ':'')+e.tagName.toLowerCase()+' '+(e.tagName==='SELECT'?e.options[e.selectedIndex].text:e.textContent.trim()).replace(/\\s+/g,' ').slice(0,34);
  const marker=e.tagName==='SUMMARY'?getComputedStyle(e,'::after').display!=='none'&&getComputedStyle(e,'::after').content!=='none':true;
- return{name,marker,x:r.left,y:r.top,w:r.width,h:r.height,tl:t&&t.l,cy:t?(t.t+t.b)/2:r.top+r.height/2}}).filter(i=>i.marker&&i.y>=0&&i.y+i.h<=innerHeight&&i.w>0)))()`;
-/* where the arrow's own pixels are, in a box at the right end of each fold or drop-down */
-function ink(png,x,y,w,h){
- const out=execSync(`convert ${png} -crop ${Math.round(w)}x${Math.round(h)}+${Math.round(x)}+${Math.round(y)} +repage -depth 8 txt:-`,{encoding:'utf8',maxBuffer:1<<26});
- const px=[];for(const l of out.split('\n')){const m=l.match(/^(\d+),(\d+): \((\d+),(\d+),(\d+)/);if(m)px.push([+m[1],+m[2],+m[3],+m[4],+m[5]])}
- const count=new Map();for(const p of px){const k=p[2]+','+p[3]+','+p[4];count.set(k,(count.get(k)||0)+1)}
- const bg=[...count].sort((a,b)=>b[1]-a[1])[0][0].split(',').map(Number);
- const on=px.filter(p=>Math.abs(p[2]-bg[0])+Math.abs(p[3]-bg[1])+Math.abs(p[4]-bg[2])>60);
- if(!on.length)return null;
- const xs=on.map(p=>p[0]),ys=on.map(p=>p[1]);return{l:Math.min(...xs),r:Math.max(...xs)+1,t:Math.min(...ys),b:Math.max(...ys)+1}}
+ /* only what is really in view: not under a sheet, the side menu or the tabs */
+ const top=[[r.left+4,r.top+3],[r.right-12,r.top+r.height/2],[r.right-12,r.bottom-3]].every(p=>{const x=document.elementFromPoint(p[0],p[1]);return x&&(x===e||e.contains(x)||x.contains(e))});
+ return{name,marker,top,x:r.left,y:r.top,w:r.width,h:r.height,tl:t&&t.l,cy:t?(t.t+t.b)/2:r.top+r.height/2}}).filter(i=>i.marker&&i.top&&i.w>0)))()`;
+const HIDE=`(()=>{const s=document.createElement('style');s.id='noarrows';s.textContent='summary::after{visibility:hidden!important;transition:none!important}html[data-theme] body select:not([multiple]),html[data-theme] body #mg select:not([multiple]){background-image:none!important}#bsw i{visibility:hidden!important}';document.head.appendChild(s)})();1`;
+const grab=async f=>{const s=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(f,Buffer.from(s.result.data,'base64'))};
+/* the arrow's pixels are the ones that change when the arrows are hidden */
 async function measure(tag){
  try{await sleep(900);
  const items=JSON.parse(await ev(ITEMS));if(!items.length){console.log('MEASURE '+tag+': nothing');return}
- const shot_=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync('out/m.png',Buffer.from(shot_.result.data,'base64'));
- const dpr=+sh('identify -format %w out/m.png')/await ev('innerWidth');
+ await grab('out/a.png');await ev(HIDE);await sleep(700);await grab('out/b.png');await ev(`document.getElementById('noarrows').remove();1`);
+ const dpr=+sh('identify -format %w out/a.png')/await ev('innerWidth');
+ sh(`convert out/a.png out/b.png -compose difference -composite -threshold 8% -depth 8 out/d.png`);
  for(const i of items){
-  /* leave the box's own border and rounded corners out */
-  const bx=(i.x+i.w-36)*dpr,bw=30*dpr,by=(i.y+5)*dpr,bh=(i.h-10)*dpr,k=ink('out/m.png',bx,by,bw,bh);
-  if(!k){console.log('MEASURE '+tag+' | '+i.name+' | no arrow found');continue}
-  const dy=(by+(k.t+k.b)/2)/dpr-i.cy,right=(i.x+i.w)-(bx+k.r)/dpr,left=i.tl==null?null:i.tl-i.x;
-  console.log('MEASURE '+tag+' | '+i.name+' | off centre '+dy.toFixed(1)+' | from right '+right.toFixed(1)+(left==null?'':' | words from left '+left.toFixed(1))+(Math.abs(dy)>1.5?'  <-- LOW/HIGH':''))}
+  const bx=Math.round((i.x+i.w-48)*dpr),bw=Math.round(60*dpr),by=Math.round((i.y+2)*dpr),bh=Math.round((i.h-4)*dpr);
+  const out=execSync(`convert out/d.png -crop ${bw}x${bh}+${bx}+${by} +repage txt:-`,{encoding:'utf8',maxBuffer:1<<26});
+  const xs=[],ys=[];for(const l of out.split('\n')){const m=l.match(/^(\d+),(\d+): .*(#FFFFFF|white)/i);if(m){xs.push(+m[1]);ys.push(+m[2])}}
+  if(!xs.length){console.log('MEASURE '+tag+' | '+i.name+' | no arrow found');continue}
+  const dy=(by+(Math.min(...ys)+Math.max(...ys)+1)/2)/dpr-i.cy,right=(i.x+i.w)-(bx+Math.max(...xs)+1)/dpr,wide=(Math.max(...xs)-Math.min(...xs)+1)/dpr,left=i.tl==null?null:i.tl-i.x;
+  console.log('MEASURE '+tag+' | '+i.name+' | off centre '+dy.toFixed(1)+' | from right '+right.toFixed(1)+' | arrow wide '+wide.toFixed(1)+(left==null?'':' | words from left '+left.toFixed(1))+(Math.abs(dy)>1.5?'  <-- LOW/HIGH':''))}
  }catch(e){console.log('!! measure '+tag+': '+e.message.split('\n')[0])}}
 const many=`(async()=>{const g=(w,b,m,d)=>'[Event "x"]\\n[White "'+w+'"]\\n[Black "'+b+'"]\\n[Date "'+d+'"]\\n\\n'+m+' 1-0\\n\\n';
  await GDB.add(GDB.fromPGN(g('Rakoto','dina_m','1. e4 e5','2026.12.01')+g('dina_m','Rakoto','1. d4 d5','2026.11.02')+g('hery','Rakoto','1. c4 c5','2026.10.03')+g('dina_m','hery','1. Nf3 d5','2026.09.04'),{src:'pgn'}).recs);
@@ -127,8 +125,8 @@ const mgTab=t=>`document.querySelector('#mg [data-t="${t}"]').click();1`;
   await ev(mgTab('players'));await sleep(800);await ev(openAll);await step(p+'-mg-players',`1`,600);await measure(p+' players');
   await ev(mgTab('stats'));await sleep(800);await ev(openAll);await sleep(400);await measure(p+' stats');
   await ev(mgTab('imp'));await sleep(800);await measure(p+' import');
-  await ev(`MG.hide();1`);await ev(tabTo('lib'));await sleep(600);await measure(p+' games tab');
-  await ev(tabTo('learn'));await sleep(600);await measure(p+' learn');
+  await ev(`MG.hide();1`);await ev(`histWrite(Array.from({length:8},(_, i)=>({id:Date.now()-i*36e5,res:'1-0',you:'w',opp:'Soa 2000',n:40,mode:'flat',pgn:'1. e4 e5 *',g:{o:'h'}})));histRender();1`);await ev(tabTo('lib'));await ev(`document.querySelector('#hl details.hold').scrollIntoView({block:'center'});1`);await sleep(600);await measure(p+' games tab');
+  await ev(tabTo('learn'));await sleep(600);await measure(p+' learn');await ev(`document.getElementById('page').scrollTop=9999;1`);await sleep(500);await step(p+'-learn-end',`1`,400);await measure(p+' learn end');
   await ev(`sO='s2000';vsAI=true;NAV.show('new');stg();document.getElementById('tcsF').scrollIntoView({block:'center'});1`);await measure(p+' play');
   await ev(tabTo('set'));await sleep(600);await measure(p+' settings');
   for(const k of['analysis','voice','moves']){await ev(`NAV.show('set');document.querySelector('[data-k=${k}]>summary').click();1`);await sleep(900);await measure(p+' settings '+k);await ev(`document.getElementById('pgBk').click();1`);await sleep(900)}
