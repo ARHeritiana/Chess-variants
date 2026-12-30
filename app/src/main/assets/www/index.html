@@ -86,7 +86,7 @@
 <div class="srow" id="rvr_ml"><span id="rvs_mlL">Maia rating</span><div class="sg" id="rvs_ml" role="group" aria-labelledby="rvs_mlL"><button data-v="1100">1100</button><button data-v="1500">1500</button><button data-v="1900">1900</button></div></div>
 <div class="srow" id="rvr_q"><span id="rvs_qL">Time per move (Stockfish, Built-in)</span><div class="sg" id="rvs_q" role="group" aria-labelledby="rvs_qL"><button data-v="0">Fast</button><button data-v="1">Standard</button><button data-v="2">Deep</button></div></div>
 <div class="cap scap">The Cylinder and Bounce boards are always reviewed by the built-in engine.</div>
-<div class="list"><button id="advb"></button><button id="wdlb"></button></div>
+<div class="list"><button id="arrb"></button><button id="advb"></button><button id="wdlb"></button></div>
 <div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical and Fischer random games.</div>
 <details class="dd"><summary>Advanced settings</summary><div class="sb">
 <div class="srow" id="rvr_win"><span id="rvs_winL">Win chance (eval bar, accuracy, labels)</span><div class="sg" id="rvs_win" role="group" aria-labelledby="rvs_winL"><button data-v="li">Lichess</button><button data-v="wdl">Stockfish</button><button data-v="pawn">Pawns</button></div><div class="cap scap" id="rvc_win"></div></div>
@@ -196,6 +196,7 @@
 <div id="rvWalk" hidden>
 <div class="rvc" id="rvC"></div>
 <canvas id="rvG2" height="64" aria-label="Evaluation graph"></canvas>
+<div class="rvtools"><div class="sg" id="rvArrT"></div><div id="rvPr"></div></div>
 <div class="rvn rvn5"><button id="rvBack">Summary</button><button id="rvPM" class="ic" aria-label="Previous mistake" title="Previous mistake"><span aria-hidden="true">&#9664;</span><b class="q">?</b></button><button id="rvM" class="ic" aria-label="Next mistake" title="Next mistake"><b class="q">?</b><span aria-hidden="true">&#9654;</span></button><button class="rvflip ic" aria-label="Flip board" title="Flip board"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/></svg></button><button class="rvclose ic" aria-label="Close review" title="Close review">&#10005;</button></div>
 <div class="rvadv" id="rvAdv" hidden></div>
 <div class="rvadv evg" id="rvBd" hidden></div>
@@ -246,6 +247,7 @@
 <script src="js/evalgraphs.js"></script>
 <script src="js/phases.js"></script>
 <script src="js/review.js"></script>
+<script src="js/rv-practice.js"></script>
 <script src="js/voice-bank.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/learn-data.js"></script>

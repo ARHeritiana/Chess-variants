@@ -4,6 +4,9 @@
 const RV={on:false,x:null,sel:null,xt:0,xbusy:false,cur:null,eng:'sf',ml:1500,q:1,tok:0,i:0,POS:[],MV:[],data:null,cache:{},gid:'',saved:null,arrow:null,arrow2:null,stage:'sum',key:''};
 RV.adv=false;RV.wdl=true;RV.advC={};RV.advT=0;RV.advMore=false;
 try{RV.adv=localStorage.cos_rvadv==='1';RV.wdl=localStorage.cos_rvwdl!=='0'}catch(e){}
+/* arrows for the three best moves in the position on the board, as on Lichess */
+RV.arr=true;
+try{RV.arr=localStorage.cos_rvarr!=='0'}catch(e){}
 RV.top=true;/* also mark great and brilliant moves (marks.js) */
 try{RV.top=localStorage.cos_rvtop!=='0'}catch(e){}
 try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
@@ -73,7 +76,7 @@ function closeReview(){
  if(!RV.on)return;
  RV.resume=RV.data?{gid:RV.gid,i:RV.i,stage:RV.stage}:null;
  RV.tok++;RV.xt++;if(typeof SF!=='undefined')SF.stop();if(Eng.cancel)Eng.cancel();if(pend)cancelPromo();
- rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
+ rvFFStop(false);RV.on=false;RV.arrow=null;RV.x=null;RV.pr=null;RV.sel=null;VANIM=null;if(typeof Voice!=='undefined')Voice.reviewClose();document.body.classList.remove('rvm');$r('rv').hidden=true;
  const st=$r('st');stSet(st,RV.saved.txt);st.className=RV.saved.cls;
  tk=Date.now();rvSync();viewTo(sans.length);
 }
@@ -98,7 +101,7 @@ function rvTopFlip(){
 function rvWait(t){RV.data=null;RV.arrow=null;rvStage('sum');$r('rvR').hidden=true;$r('rvP').hidden=false;$r('rvBar').style.width='0';$r('rvPt').textContent=t}
 async function rvStart(){
  const eg=rvEngine(),key=rvKey(eg),tok=++RV.tok;
- if(typeof SF!=='undefined')SF.stop();if(RV.x){RV.x=null;RV.xt++;if(pend)cancelPromo()}RV.sel=null;
+ if(typeof SF!=='undefined')SF.stop();if(RV.x){RV.x=null;RV.xt++;if(pend)cancelPromo()}RV.sel=null;RV.pr=null;
  rvButtons();RV.key=key;rvBdAhead();
  let d=RV.cache[key]||rvSaved(key,eg),fresh=false;
  if(d&&!rvUsable(d,eg))d=null;
@@ -547,7 +550,7 @@ function rvView(){
  }
  if(i===n-1){h+='<div class="rl">'+(d.ex[i].term?'<b>'+d.ex[i].term+'</b> · ':'')+tr('End of the game.')+' <button class="lnk" id="rvEnd">'+tr('Back to the summary')+'</button></div>'}
  else if(j>=0&&i<3)h+=TRY;
- rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
+ rvCard(h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();RV.prSet.open=false;rvPrPanel();
  const be=$r('rvEnd');if(be)be.onclick=()=>{rvStage('sum');viewTo(0)};
  rvGraph();rvVoice(vo);rvAhead(i);
 }
@@ -638,12 +641,28 @@ async function rvFill(){
  if(done){rvSave(RV.key,d);if(typeof AN!=='undefined'&&typeof curDb!=='undefined'&&curDb)AN.extend(curDb,d).catch(e=>console.warn(e))}
  if(RV.filling===tok)RV.filling=null;
 }
-/* the board gets one arrow, for the best line; the others are listed under the controls */
+/* ───── engine arrows: the three best moves in the position on the board, the best one the strongest ─────
+   On in a walk through the game, your own lines included. Stockfish gives three lines on the classical board; the
+   built-in engine of the other surfaces gives its best move only. */
+/* (practice keeps its own switch, off at the start) */
+const rvArrShown=()=>RV.pr?RV.pr.arr:RV.arr;
+const rvArrOn=()=>RV.on&&rvArrShown()&&!!RV.data&&RV.stage==='walk';
+const rvArrOf=ms=>rvArrOn()&&ms.length?ms.slice(0,3).map(m=>({a:[m.fx,m.fy,m.tx,m.ty]})):null;
+function rvArrSet(on){
+ if(RV.pr)RV.pr.arr=on;
+ else{RV.arr=on;try{localStorage.cos_rvarr=on?'1':'0'}catch(x){}}
+ updAdv();rvArrButton();
+ if(!RV.on||!RV.data)return;
+ rvAdvUpdate();draw();
+}
+function rvArrButton(){
+ const b=$r('rvArrT');if(!b)return;
+ b.innerHTML='';const e=document.createElement('button');
+ const on=rvArrShown();e.textContent=on?tr('Arrows: on'):tr('Arrows: off');e.className=on?'on':'';e.onclick=()=>rvArrSet(!rvArrShown());b.appendChild(e);
+}
 function rvAdvArrows(r,P){
- const t=r.lines[0];
  rvAdvSet(P,r);
- const m=t.pv&&t.pv[0]?SF.fromUci(t.pv[0]):null;
- RV.advArr=m?[{a:[m.fx,m.fy,m.tx,m.ty]}]:null;
+ RV.advArr=rvArrOf(r.lines.map(l=>l&&l.pv&&l.pv[0]?SF.fromUci(l.pv[0]):null).filter(Boolean));
  draw();
 }
 /* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
@@ -661,24 +680,32 @@ const rvN=n=>n==null?'\u2013':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/
 function rvAdvUpdate(){
  rvBdUpdate();
  const box=$r('rvAdv');if(!box)return;
- const on=rvAdvOn(),was=!box.hidden;
+ const on=rvAdvOn(),was=!box.hidden,arr=rvArrOn(),std=stdBoard(mode);
  box.hidden=!on;RV.advT++;
- if(!on){RV.advArr=RV.advD=null;if(was)draw();if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();return}
+ if(!on){RV.advD=null;if(was)draw()}
+ if(!on&&!(arr&&std)){
+  if(RV.advBusy&&typeof SF!=='undefined')SF.stopDet();
+  const e=arr?rvAdvE():null;RV.advArr=rvArrOf(e&&e.best?[e.best]:[]);draw();return;
+ }
  const P=rvPos(),X=RV.x,ply=(X?X.b+X.k:Math.min(curView(),RV.POS.length-1))+startPly;
- if(!legal(P).length){RV.advArr=RV.advD=null;if(rvAdvE())rvAdvSet(P,null);draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+tr('Game over: nothing left to analyse.')+'</div>';return}
+ if(!legal(P).length){RV.advArr=RV.advD=null;if(on&&rvAdvE())rvAdvSet(P,null);draw();if(on){box.classList.remove('old');box.innerHTML='<div class="rl dim">'+tr('Game over: nothing left to analyse.')+'</div>'}return}
  const fen=SF.toFen(P,ply),c=RV.advC[fen];
- if(c){box.classList.remove('old');box.innerHTML=rvAdvHTML(c,P,ply);rvAdvArrows(c,P);rvMaiaWdl(c,P,ply,RV.advT);return}
+ const show=r=>{if(on){box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply)}rvAdvArrows(r,P)};
+ if(c){show(c);if(on)rvMaiaWdl(c,P,ply,RV.advT);return}
+ /* at once, the best move the review already knows; the three follow when the engine has them */
+ const e=rvAdvE();RV.advArr=rvArrOf(e&&e.best?[e.best]:[]);
  /* hold the last figures, dimmed, until the new ones arrive: nothing disappears or changes shape in between */
- RV.advArr=null;rvAdvSet(P,null);draw();
- if(box.querySelector('.ast'))box.classList.add('old');else{box.classList.remove('old');box.innerHTML=rvAdvHTML(null)}
- const fail=msg=>{RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+msg+'</div>'};
+ if(on){rvAdvSet(P,null);if(box.querySelector('.ast'))box.classList.add('old');else{box.classList.remove('old');box.innerHTML=rvAdvHTML(null)}}
+ draw();
+ if(!on&&X&&!X.E[X.k])return;/* your own line: it is evaluated first, then this is called again */
+ const fail=msg=>{if(!on)return;RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+msg+'</div>'};
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
  SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:3,stale:()=>t!==RV.advT}).then(r=>{
   RV.advBusy=false;if(!r)return;
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
   if(!r.lines.length)return fail(tr('No result.'));
-  box.classList.remove('old');box.innerHTML=rvAdvHTML(r,P,ply);rvAdvArrows(r,P);rvMaiaWdl(r,P,ply,t);
+  show(r);if(on)rvMaiaWdl(r,P,ply,t);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail(tr('Detailed analysis failed.'))});
 }
 /* ───────── theme breakdown (breakdown.js), drawn by evalgraphs.js: a radar of the position, bars over the game ───────── */
@@ -790,6 +817,7 @@ function rvAdvHTML(r,P,ply){
 }
 /* Settings > Game review */
 function updAdv(){
+ swr($r('arrb'),tr('Best-move arrows'),tr(RV.arr?'On':'Off'),RV.arr);
  swr($r('advb'),tr('Advanced analysis'),tr(RV.adv?'On':'Off'),RV.adv);
  swr($r('wdlb'),tr('Win / draw / loss'),RV.wdl?tr('Shown'):tr('Hidden'),RV.adv&&RV.wdl);
  $r('wdlb').disabled=!RV.adv;
@@ -805,7 +833,8 @@ function advSet(){
 $r('advb').onclick=()=>{RV.adv=!RV.adv;advSet()};
 $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
 $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
-updAdv();
+$r('arrb').onclick=()=>rvArrSet(!RV.arr);
+updAdv();rvArrButton();
 /* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
 const RVACC={
  L:tr('L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.'),
@@ -888,6 +917,7 @@ function rvBoard(){
 }
 function rvTry(m){
  const P=rvPos(),p=P.b[m.fy*8+m.fx];RV.sel=null;
+ if(RV.pr&&P.t!==RV.pr.side){draw();return}/* practising: the other side is the opponent's to move */
  if(((p==='P'&&m.ty===0)||(p==='p'&&m.ty===7))&&!m.pr){
   if(autoQ)m={...m,pr:'q'};else{askPromo(m,P,rvPlay);return}
  }
@@ -910,7 +940,7 @@ function rvPlay(m){
  if(pieceAnim()){VANIM=mkAnim(m,P.b[m.fy*8+m.fx],q,m.k==='e'?P.ep.pawn:[m.tx,m.ty],{drop:dropped});VANIM.x=X.k;VANIM.xl=X}
  const kd=sn.includes('=')?'promo':m.k==='c'?'castle':q?'cap':'move',dl=VANIM?VANIM.md:0;
  setTimeout(()=>{if(!L2.length)sfx(ck?'mate':'draw');else{sfx(kd);if(ck)setTimeout(()=>sfx('check'),140)}},dl*.85);
- rvStage('walk');rvXShow();draw();renderList();rvXEval();
+ rvStage('walk');rvXShow();draw();renderList();rvXEval();if(RV.pr)rvPrNext();
 }
 /* show position k of the line (one step animates, like the game's own moves) */
 function rvXTo(k){
@@ -921,29 +951,30 @@ function rvXTo(k){
   const fw=k>k0,j=fw?k0:k,m=X.M[j],P0=X.P[j],cp=m.k==='e'?[m.tx,m.fy]:[m.tx,m.ty];
   VANIM=mkAnim(m,P0.b[m.fy*8+m.fx],fw?P0.b[cp[1]*8+cp[0]]:null,cp,{back:!fw});VANIM.x=k;VANIM.xl=X;
  }
- rvXShow();draw();renderList();
+ rvXShow();draw();renderList();if(RV.pr)rvPrNext();
 }
 /* leave the line (viewTo calls this before it shows a game position) */
-function rvXOff(){if(!RV.x)return false;RV.x=null;RV.sel=null;RV.xt++;return true}
+function rvXOff(){if(!RV.x)return false;RV.x=null;RV.sel=null;RV.xt++;if(RV.pr){RV.pr=null;rvArrButton()}return true}
 /* "Back to the game": the game position the line started from */
 function rvXBack(){if(!RV.x)return false;viewTo(RV.x.b);return true}
 function rvStep(dir){
  const X=RV.x;
  if(!X){viewTo(curView()+dir);return}
  if(dir<0&&X.k===0){viewTo(X.b-1);return}
- rvXTo(X.k+dir);
+ rvXTo(X.k+(RV.pr&&dir<0&&X.k>1&&X.P[X.k-1].t!==RV.pr.side?-2:dir));
 }
 /* One button, two jobs: in a line of your own it is "Resume game" (back to the game where you left it, in the accent
    colour so it stands out), otherwise it opens the summary. Back and Escape do the same. */
 function rvBackBtn(){const b=$r('rvBack'),X=RV.x;
- if(X){const pl=X.b+startPly-1,at=X.b?((pl>>1)+1)+(pl%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start');
+ if(X&&RV.pr){b.innerHTML='<span aria-hidden="true">&#8617;</span> '+tr('Back to review');b.title=tr('Back to review');b.removeAttribute('aria-label')}
+ else if(X){const pl=X.b+startPly-1,at=X.b?((pl>>1)+1)+(pl%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start');
   b.innerHTML='<span aria-hidden="true">&#8617;</span> '+tr('Resume game');b.title=tr('Back to the game at {at}',{at});b.setAttribute('aria-label',tr('Resume the game at {at}',{at}))}
  else{b.textContent=tr('Summary');b.title=tr('Summary of the game');b.removeAttribute('aria-label')}
  b.classList.toggle('main',!!X)}
 function rvXShow(){
  const X=RV.x;if(!X||!RV.on)return;
  const k=X.k,st=$r('st'),pl0=X.b+startPly;RV.i=X.b;rvBackBtn();
- const head='<div class="rl xh">'+tr('Your line from {at}. The game is not changed: <b>Resume game</b> takes you back to it.',{at:X.b?((pl0-1>>1)+1)+((pl0-1)%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start')})+'</div>';
+ const head=RV.pr?rvPrHead(X):'<div class="rl xh">'+tr('Your line from {at}. The game is not changed: <b>Resume game</b> takes you back to it.',{at:X.b?((pl0-1>>1)+1)+((pl0-1)%2?'… ':'. ')+I18N.san(sans[X.b-1]):tr('the start')})+'</div>';
  let h,arrow=null,arrow2=null,vo={key:'x|'+RV.xt+'|'+X.b+'|'+k+'|'+(k?X.S[k-1]:''),kind:'pos'};
  if(k===0){
   h='<div class="rh"><div><b>'+tr('Start of your line')+'</b><br><span class="dim">'+rvEvT(X.E[0],X.P[0])+'</span></div>'+rvChip(X.E[0],X.P[0])+'</div>';
@@ -957,7 +988,7 @@ function rvXShow(){
  const Qk=X.P[k],ek=X.E[k];
  if(ek&&ek.ex&&ek.ex.term)h+='<div class="rl"><b>'+ek.ex.term+'</b> · '+tr('end of your line.')+'</div>';
  else if(k===X.M.length&&!rvAdvOn())h+=rvNext(Qk,pl0+k,ek,tr('Engine expects'))||'';
- rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();
+ rvCard(head+h);RV.arrow=arrow;RV.arrow2=arrow2;rvAdvUpdate();rvPrPanel();
  rvGraph();rvVoice(vo);
 }
 /* evaluate the line's positions one at a time (the one on the board first) with the review's engine and settings */
@@ -1008,9 +1039,13 @@ function drawRev(){
    rvBar(BARX,P,BARW,8*C,Math.max(0,Math.min(100,cu.ev==null?50:cu.ev))/100);
    ctx.restore()}
  }
- if(RV.advArr)arrowAt(RV.advArr[0].a,'#3a78c2');/* the engine's best move here */
- if(RV.arrow2)arrowAt(RV.arrow2,'#d9392b');
- if(RV.arrow)arrowAt(RV.arrow,'#2e9e5b');
+ /* with the engine's arrows on, they alone are drawn: they speak of the position on the board, while the green and red
+    ones look back at the move just played */
+ if(rvArrOn()){const A=RV.advArr||[];for(let k=A.length-1;k>=0;k--)arrowAt(A[k].a,'#3a78c2',[1,.55,.25][k])}
+ else{
+  if(RV.arrow2)arrowAt(RV.arrow2,'#d9392b');
+  if(RV.arrow)arrowAt(RV.arrow,'#2e9e5b');
+ }
  if(d&&cu&&cu.mv&&(cu.c===0||cu.c>=3)){/* a special label always has c 0 */
   const c=cu.c,mv=cu.mv,t=dc(mv.tx,mv.ty),cx=P+(t[0]+1)*C-C*.2,cy=P+t[1]*C+C*.2;
   ctx.save();ctx.fillStyle=rvMark(cu.tag,c)[1];ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
