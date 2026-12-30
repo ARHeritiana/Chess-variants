@@ -47,7 +47,7 @@ const BotStudy=(()=>{
  /* log: results against the bots, oldest first ({b: id, r}) -> {level, why} or null */
  function level(G,log,B){
   const L=(log||[]).map(x=>({p:B.parse(x.b),r:x.r})).filter(x=>x.p);
-  const round=v=>clamp(Math.round(v/100)*100,600,2400);
+  const round=v=>clamp(Math.round(v/100)*100,600,2600);
   if(L.length>=3){
    const last=L.slice(-3),at=last[2].p.level;
    const w=last.filter(x=>x.r==='w'&&x.p.level>=at).length,l=last.filter(x=>x.r==='l'&&x.p.level<=at).length;
@@ -69,17 +69,37 @@ const BotStudy=(()=>{
     30-39, 40-59, 60-79, 80 and on), measured on rapid 10-minute games (tools/bots/) */
  const SHARE={low:[.0052,.0103,.0131,.0154,.0164,.0144,.0115],mid:[.0034,.0071,.0113,.0147,.0174,.0184,.0136],high:[.0033,.0067,.011,.0159,.0199,.0208,.0189]};
  const stage=p=>p<10?0:p<20?1:p<30?2:p<40?3:p<60?4:p<80?5:6;
- /* {level, ply, left (ms on its clock, null without one), inc (ms), moves (legal), P (the bot's probabilities), recapture} -> ms */
+ /* Is the move to make among known openings? line: the game's moves so far, u: the move, tree: OPEN_DATA.t
+    ([move, name, children...]) */
+ function theory(tree,line,u){
+  let at=tree;if(!at||!line)return false;
+  for(const m of line.concat(u)){let next=null;for(let i=2;i<at.length;i++)if(at[i][0]===m){next=at[i];break}if(!next)return false;at=next}
+  return true;
+ }
+ /* a position worth a long think: the likely moves are close, or there are tactics about and no one move stands out */
+ function tricky(P,sharp){
+  let best=0;for(const p of P||[])if(p>best)best=p;
+  return best<.35||!!sharp&&best<.65;
+ }
+ /* {level, ply, left (ms on its clock, null without one), inc (ms), moves (legal), P (the bot's probabilities), recapture,
+     known (the move is opening theory or from its own repertoire), sharp (a capture, check or sacrifice is among the
+     likely moves)} -> ms */
  function thinkMs(o,rnd){
   rnd=rnd||Math.random;
   if(o.moves<=1)return 600;
   const timed=o.left!=null,left=(timed?o.left:6e5),group=o.level<1300?'low':o.level<1900?'mid':'high';
+  const short=t=>Math.round(timed&&left<20000?Math.min(t,Math.max(150,left/40)):t);
+  const skill=clamp((o.level-600)/2000,0,1);
+  /* from memory: quick, and quicker the stronger it is */
+  if(o.known&&o.ply<30)return short((1500-1000*skill)*(.6+.8*rnd()));
+  const hard=tricky(o.P,o.sharp);
   let H=0;for(const p of o.P||[])if(p>0)H-=p*Math.log(p);
-  const z=Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());/* a long think now and then */
-  let t=SHARE[group][stage(o.ply)]*(left+20*(o.inc||0))*Math.exp(.9*z)*clamp(.45+.4*H,.45,1.6)*(o.recapture?.4:1);
+  const z=Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());/* a long think now and then, on a tricky move */
+  let t=SHARE[group][stage(o.ply)]*(left+20*(o.inc||0))*Math.exp((hard?.9:.35)*z)*clamp(.45+.4*H,.45,1.6)*(o.recapture?.4:1);
   t=clamp(t,500,timed?Math.min(60000,Math.max(500,left*.12)):20000);
-  if(timed&&left<20000)t=Math.min(t,Math.max(150,left/40));
-  return Math.round(t);
+  /* out of book but still in the opening: nothing hard, nothing long */
+  if(o.ply<20&&!hard)t=Math.min(t,(6000-4000*skill)*(.5+.5*rnd()));
+  return short(t);
  }
 
  /* ───── puzzles and lessons for your weak spots ───── */
@@ -117,6 +137,6 @@ const BotStudy=(()=>{
   return out.slice(0,4);
  }
 
- return{MIN,profile,tree,bookAt,level,thinkMs,points,puzzleWeights,pick,lessons,TRAIN,ALL};
+ return{MIN,profile,tree,bookAt,level,thinkMs,theory,tricky,points,puzzleWeights,pick,lessons,TRAIN,ALL};
 })();
 if(typeof module!=='undefined')module.exports=BotStudy;

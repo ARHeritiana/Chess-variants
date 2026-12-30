@@ -9,7 +9,7 @@ const Players=(()=>{
  const KEY='cos_players';
  const norm=n=>String(n||'').trim().toLowerCase();
  /* not a person: unknown names and the computer opponents, as this app and others write them */
- const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
+ const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
  function read(){
   let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   const names=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[];

@@ -1,28 +1,18 @@
 /* How the human-style bots choose a move (Classical board). Pure: no page, no engine, so the same code runs in the app,
    in the tests and in the calibration (tools/bots/).
 
-   A bot starts from Maia's move probabilities (what people of about its rating play), tilts them towards its style, then
+   A bot starts from Maia-3's move probabilities (what people of its rating play), tilts them towards its style, then
    two things set its strength, both driven by one number s fitted per style and rating (bots-data.js):
      s 0..1  sometimes moves carelessly, and picks more loosely than Maia
      s 1..2  picks more strictly among the likely moves
      s 2..5  more and more often has Stockfish look at its likely moves and drops the ones that lose too much */
 const BotBrain=(()=>{
- const LEVELS=[];for(let r=600;r<=2400;r+=100)LEVELS.push(r);
- const STYLES=['all','tac','pos','sol'];
+ const LEVELS=[];for(let r=600;r<=2600;r+=100)LEVELS.push(r);/* Maia-3 was trained on 600 to 2600 */
+ /* the single styles, then the combined ones */
+ const STYLES=['all','tac','pos','sol','att','def','gam','tat','ctr','gen'];
  const DEPTH=10,CARELESS=3,SOLID_END=.7;/* the depth of the check: the one the strengths were fitted with */
+ const ENDERS={sol:1,gen:1};/* these play endgames above their rating */
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*clamp(t,0,1);
- /* which Maia nets a rating reads, and how much of the second */
- function nets(level){
-  if(level<=1100)return[1100,1100,0];if(level>=1900)return[1900,1900,0];
-  if(level===1500)return[1500,1500,0];
-  return level<1500?[1100,1500,(level-1100)/400]:[1500,1900,(level-1500)/400];
- }
- /* two nets' probabilities for the same moves -> their geometric blend */
- function blend(a,b,t){
-  if(!b||!t)return a.slice();
-  const o=a.map((x,i)=>Math.pow(x,1-t)*Math.pow(b[i],t)),n=o.reduce((x,y)=>x+y,0)||1;
-  return o.map(x=>x/n);
- }
  function params(s){
   s=clamp(s,0,5);
   return{
@@ -72,9 +62,16 @@ const BotBrain=(()=>{
  const material=b=>{let n=0;for(const p of b){if(!p)continue;const k=p.toLowerCase();if(k!=='p'&&k!=='k')n+=VAL[k]}return n};
  const isEndgame=s=>material(s.b)<=19;/* about a rook and a minor each, or less */
  const dist=(a,b)=>Math.max(Math.abs((a&7)-(b&7)),Math.abs((a>>3)-(b>>3)));
+ /* pieces of colour w that could be won: attacked and not defended, or attacked by something cheaper */
+ function loose(b,w){
+  let n=0;
+  for(let i=0;i<64;i++){const p=b[i];if(!mine(p,w))continue;const k=p.toLowerCase();if(k==='k')continue;
+   const a=attacker(b,i,!w);if(a&&(a<VAL[k]-.5||!attacker(b,i,w)))n++}
+  return n;
+ }
  /* the features of each move: a list of {name: amount} */
  function features(s,moves){
-  const b=s.b,w=s.t==='w',eg=isEndgame(s),ek=b.indexOf(w?'k':'K'),ok=b.indexOf(w?'K':'k'),before=[weak(b,w),weak(b,!w)];
+  const b=s.b,w=s.t==='w',eg=isEndgame(s),ek=b.indexOf(w?'k':'K'),ok=b.indexOf(w?'K':'k'),before=[weak(b,w),weak(b,!w)],left=loose(b,w);
   return moves.map(m=>{
    const f=m.fy*8+m.fx,t=m.ty*8+m.tx,p=b[f],k=p.toLowerCase(),F={};
    const taken=m.k==='e'?'p':m.k==='c'?null:b[t]&&b[t].toLowerCase(),a=after(s,m),at=m.k==='c'?m.ty*8+(m.tx>m.fx?6:2):t;
@@ -94,6 +91,11 @@ const BotBrain=(()=>{
    if(k!=='p'&&k!=='k'&&!taken){const more=hit.length-reach(b,f).length;if(more>0)F.activity=Math.min(1,more/6)}
    if(eg&&k==='k'&&dist(at,27)+dist(at,36)<dist(f,27)+dist(f,36))F.king=1;
    if(k==='p'&&passed(b,f,w))F.passer=1;
+   /* a pawn running at a castled king */
+   if(k==='p'&&!eg&&((ek&7)<3||(ek&7)>4)&&Math.abs((f&7)-(ek&7))<=1)F.storm=1;
+   /* a move that leaves fewer of its own pieces hanging, and one that brings a piece home to the king */
+   const safer=left-loose(a,w);if(safer>0)F.guard=Math.min(2,safer);
+   if(k!=='p'&&k!=='k'&&!eg&&dist(at,ok)<=2&&dist(f,ok)>2)F.home=1;
    return F;
   });
  }
@@ -102,15 +104,29 @@ const BotBrain=(()=>{
   all:{},
   tac:{check:.9,threat:.8,sacrifice:.8,attack:.7,capture:.2,trade:-.6,queens:-1.2,castle:-.2},
   pos:{centre:.5,develop:.5,activity:.9,damage:-1,repair:.5,cripple:.7,sacrifice:-.6,check:-.2,shield:-.4},
-  sol:{trade:.8,queens:.9,castle:1,shield:-.8,damage:-.7,sacrifice:-1.2,king:.8,passer:.6,attack:-.3}
+  sol:{trade:.8,queens:.9,castle:1,shield:-.8,damage:-.7,sacrifice:-1.2,king:.8,passer:.6,attack:-.3},
+  att:{attack:1.2,storm:1.3,check:.4,activity:.3,queens:-1.3,trade:-.8,home:-.5},
+  def:{guard:1.1,home:.9,castle:1.2,shield:-.9,sacrifice:-1.3,attack:-.8,storm:-.8,check:-.4,damage:-.6},
+  gam:{sacrifice:1.3,develop:1,activity:.6,threat:.4,centre:.3,trade:-.4}
  };
+ /* the combined styles: two single ones, each a little softer */
+ const mix=(a,b)=>{const o={};for(const x of[a,b])for(const k in x)o[k]=+((o[k]||0)+.75*x[k]).toFixed(2);return o};
+ WEIGHTS.tat=mix(WEIGHTS.tac,WEIGHTS.att);
+ WEIGHTS.ctr=mix(WEIGHTS.def,WEIGHTS.tac);/* holds firm, then strikes */
+ WEIGHTS.gen=mix(WEIGHTS.gam,{trade:1.1,queens:1.2,king:1.1,passer:.9,castle:.6});
  /* each style's taste in the first moves, as coordinate moves from the usual start */
  const LINES={
   all:[],
   tac:['e2e4 e7e5 f2f4','e2e4 e7e5 g1f3 b8c6 f1c4','e2e4 e7e5 d2d4 e5d4 c2c3','e2e4 c7c5 d2d4 c5d4 c2c3','d2d4 d7d5 e2e4','e2e4 c7c5','d2d4 g8f6 c2c4 e7e5'],
   pos:['d2d4 g8f6 c2c4 e7e6 g1f3 b7b6','d2d4 d7d5 c2c4 e7e6 b1c3 g8f6','c2c4 e7e5 b1c3 g8f6 g1f3','g1f3 d7d5 g2g3','e2e4 e7e6 d2d4 d7d5','d2d4 g8f6 c2c4 e7e6 b1c3 f8b4'],
-  sol:['d2d4 d7d5 g1f3 g8f6 c1f4','d2d4 d7d5 c2c4 c7c6','e2e4 c7c6 d2d4 d7d5','e2e4 e7e5 g1f3 b8c6 f1b5 g8f6','d2d4 g8f6 g1f3 g7g6 c1f4','e2e4 c7c5 b1c3']
+  sol:['d2d4 d7d5 g1f3 g8f6 c1f4','d2d4 d7d5 c2c4 c7c6','e2e4 c7c6 d2d4 d7d5','e2e4 e7e5 g1f3 b8c6 f1b5 g8f6','d2d4 g8f6 g1f3 g7g6 c1f4','e2e4 c7c5 b1c3'],
+  att:['e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5','e2e4 e7e5 b1c3 g8f6 f2f4','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1g5','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6 c1e3 f8g7 f2f3','d2d4 g8f6 c1g5','d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 f2f4','e2e4 e7e6 d2d4 d7d5 b1c3'],
+  def:['e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5','e2e4 e7e5 g1f3 g8f6','d2d4 d7d5 g1f3 g8f6 e2e3 e7e6','g1f3 g8f6 g2g3 g7g6','d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7','d2d4 d7d5 c2c4 c7c6','e2e4 e7e6 d2d4 d7d5 b1d2'],
+  gam:['e2e4 e7e5 f2f4','e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 b2b4','e2e4 c7c5 d2d4 c5d4 c2c3','e2e4 e7e5 d2d4 e5d4 c2c3','d2d4 d7d5 c2c4','d2d4 g8f6 c2c4 e7e5','d2d4 g8f6 c2c4 c7c5 d4d5 b7b5','d2d4 d7d5 e2e4 d5e4 b1c3','e2e4 e7e5 g1f3 f7f5']
  };
+ LINES.tat=[...new Set(LINES.tac.concat(LINES.att))];
+ LINES.ctr=['e2e4 c7c5','e2e4 e7e5 g1f3 g8f6','e2e4 d7d5','d2d4 g8f6 c2c4 g7g6 b1c3 d7d5','d2d4 g8f6 c2c4 c7c5 d4d5 b7b5','d2d4 g8f6 c2c4 e7e5','g1f3 d7d5 g2g3'];
+ LINES.gen=LINES.gam;
  const uci=m=>'abcdefgh'[m.fx]+(8-m.fy)+'abcdefgh'[m.tx]+(8-m.ty)+(m.pr||'');
  /* line: the game's moves so far (coordinate strings), from the usual start; null otherwise */
  function preferred(style,line){
@@ -123,8 +139,8 @@ const BotBrain=(()=>{
     o: {moves, probs (Maia's, same order), feats, style, s, line, tilt ({feature: weight}, from the player's games),
     book ({move: weight}, the same source), endgame} -> {P: probabilities, C: careless probabilities, par} */
  function prior(o){
-  /* the solid bot plays endgames above its rating, and gives it back elsewhere (the fit matches the whole) */
-  const par=params(o.s+(o.style==='sol'&&o.endgame?SOLID_END:0)),W=WEIGHTS[o.style]||{},pref=preferred(o.style,o.line),tilt=o.tilt||{},book=o.book||{};
+  /* the endgame bots play endgames above their rating, and give it back elsewhere (the fit matches the whole) */
+  const par=params(o.s+(ENDERS[o.style]&&o.endgame?SOLID_END:0)),W=WEIGHTS[o.style]||{},pref=preferred(o.style,o.line),tilt=o.tilt||{},book=o.book||{};
   const L=o.moves.map((m,i)=>{
    let v=Math.log(o.probs[i]+1e-6);const F=o.feats[i];
    for(const k in F)v+=((W[k]||0)+(tilt[k]||0))*F[k];
@@ -132,7 +148,9 @@ const BotBrain=(()=>{
    return v;
   });
   const soft=T=>{let mx=-Infinity;for(const v of L)if(v>mx)mx=v;return norm(L.map(v=>Math.exp((v-mx)/T)))};
-  return{P:soft(par.T),C:par.q?soft(CARELESS):null,par};
+  /* its repertoire: moves it knows by heart, which the check leaves alone */
+  const known=o.moves.map(m=>pref.has(uci(m)));
+  return{P:soft(par.T),C:par.q?soft(CARELESS):null,par,known};
  }
  /* the moves the engine is asked about: the likeliest ones */
  function candidates(pr){
@@ -141,7 +159,7 @@ const BotBrain=(()=>{
  }
  /* loss[i]: how much win chance (0..100) candidate i gives up against the best of them -> probabilities over all moves */
  function checked(pr,cands,loss){
-  const P=pr.P.map(()=>0);for(const i of cands)if(loss[i]!=null&&loss[i]<=pr.par.tau)P[i]=pr.P[i];
+  const P=pr.P.map(()=>0);for(const i of cands)if(pr.known&&pr.known[i]||loss[i]!=null&&loss[i]<=pr.par.tau)P[i]=pr.P[i];
   if(!P.some(x=>x>0)){let b=cands[0];for(const i of cands)if(loss[i]!=null&&(loss[b]==null||loss[i]<loss[b]))b=i;P[b]=1}
   return norm(P);
  }
@@ -163,8 +181,8 @@ const BotBrain=(()=>{
  }
  /* a bot as an opponent: 'x' + style + rating, such as xtac1300 */
  const id=(style,level)=>'x'+style+level;
- const parse=o=>{const m=/^x(all|tac|pos|sol)(\d{3,4})$/.exec(o||'');return m&&LEVELS.includes(+m[2])?{style:m[1],level:+m[2]}:null};
+ const parse=o=>{const m=/^x(all|tac|pos|sol|att|def|gam|tat|ctr|gen)(\d{3,4})$/.exec(o||'');return m&&LEVELS.includes(+m[2])?{style:m[1],level:+m[2]}:null};
  const IDS=[];for(const k of STYLES)for(const l of LEVELS)IDS.push(id(k,l));
- return{id,parse,IDS,LEVELS,STYLES,DEPTH,nets,blend,params,features,isEndgame,material,prior,candidates,checked,sample,choose,uci,preferred,WEIGHTS,LINES};
+ return{id,parse,IDS,LEVELS,STYLES,DEPTH,params,features,isEndgame,material,prior,candidates,checked,sample,choose,uci,preferred,WEIGHTS,LINES};
 })();
 if(typeof module!=='undefined')module.exports=BotBrain;

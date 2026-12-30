@@ -8,6 +8,7 @@ const COMPONENTS=[
  {id:'stockfish',name:'Stockfish.js',use:'moves and scores',kind:'npm',pkg:'stockfish',have:'19.0.2'},
  {id:'fairy',name:'Fairy-Stockfish evaluation',use:'theme breakdown',kind:'commit',repo:'fairy-stockfish/Fairy-Stockfish',path:'src/evaluate.cpp',have:'2026-12-28'},
  {id:'maia',name:'Maia networks',use:'the Maia opponent and reviews',kind:'commit',repo:'CSSLab/maia-chess',path:'maia_weights',have:'2026-12-28'},
+ {id:'maia3',name:'Maia-3',use:'the bots',kind:'model',model:'UofTCSSLab/Maia3-ablate-3M',have:'2026-05-23'},
  {id:'kokoro',name:'Kokoro voice model',use:'voices',kind:'model',model:'hexgrad/Kokoro-82M',have:'2026-12-28'},
  {id:'kokoro-onnx',name:'kokoro-onnx',use:'the voice model’s export',kind:'release',repo:'thewh1teagle/kokoro-onnx',have:'2026-12-28'},
  {id:'sherpa',name:'sherpa-onnx',use:'the live voice’s word lists',kind:'release',repo:'k2-fsa/sherpa-onnx',have:'2026-12-28'},
