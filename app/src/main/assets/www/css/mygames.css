@@ -90,13 +90,13 @@ html.mg{overflow:hidden}
 #mg .mgfold+:not(.mgfold){margin-top:10px}
 #mg .mgnew{flex-direction:column;gap:0;margin:0;border-top:1px solid var(--line)}
 #mg .mgnew>button{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;color:inherit;font-weight:600}
-#mg .mgnew>button::after{content:'';flex:none;width:8px;height:8px;margin:0 3px 0 auto;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg)}
+#mg .mgnew>button::after{content:'';flex:none;width:24px;height:24px;background:var(--muted);-webkit-mask:var(--chev) center/24px 24px no-repeat;mask:var(--chev) center/24px 24px no-repeat;margin:0 -8px 0 auto;transform:rotate(-90deg)}
 .mgfold>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none;font-weight:600}
 .mgfold>summary::-webkit-details-marker{display:none}
 .mgfold>summary>span{flex:1;min-width:0}
 .mgfold>summary>small{color:var(--muted);font-weight:400}
-.mgfold>summary::after{content:'';flex:none;width:8px;height:8px;margin:0 2px 2px 0;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
-.mgfold[open]>summary::after{transform:rotate(-135deg)}
+.mgfold>summary::after{content:'';flex:none;width:24px;height:24px;background:var(--muted);-webkit-mask:var(--chev) center/24px 24px no-repeat;mask:var(--chev) center/24px 24px no-repeat;margin-right:-6px}
+.mgfold[open]>summary::after{transform:rotate(180deg)}
 .mgfold>.mgfb{padding-bottom:10px}
 #mg .mgstick{position:sticky;top:-10px;z-index:2;background:var(--bg);padding:6px 0;margin-bottom:4px}
 #mg .mgnav{display:flex;gap:6px}

@@ -17,7 +17,8 @@ html.nav{overflow:hidden}
 .pgh h1{display:flex;align-items:center;gap:.45em;margin:0;font-size:22px;min-width:0}
 .pgh .logo{width:1.4em;height:1.4em;flex:none}
 #bsw{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:6px 14px;border-radius:var(--rs);font-weight:600;font-size:14px}
-#bsw i{font-style:normal}
+/* the side menu's button: the same arrow, pointing the way the menu comes */
+#bsw i{flex:none;width:20px;height:20px;margin-right:-6px;background:currentColor;-webkit-mask:var(--chev) center/20px 20px no-repeat;mask:var(--chev) center/20px 20px no-repeat;transform:rotate(90deg)}
 #pgb{padding-bottom:18px}
 #pgb>.pane>.lb:first-child{margin-top:4px}
 #page .list{margin-bottom:8px}
@@ -39,8 +40,8 @@ html[data-btn] .vdi.on,.vdi.on{--bcl:var(--fg);color:var(--fg);background:color-
 .vdi b{font-size:16px}.vdi small{font-size:13px;line-height:1.35;color:var(--muted);text-transform:none;letter-spacing:0}
 .vds>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted)}
 .vds>summary::-webkit-details-marker{display:none}
-.vds>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
-.vds[open]>summary::after{transform:rotate(-135deg)}
+.vds>summary::after{content:'';flex:none;width:24px;height:24px;background:var(--muted);-webkit-mask:var(--chev) center/24px 24px no-repeat;mask:var(--chev) center/24px 24px no-repeat;margin-right:-6px}
+.vds[open]>summary::after{transform:rotate(180deg)}
 .vds .vdi{width:calc(100% - 12px);margin-left:12px}
 
 /* the board is chosen at the top, so Play's own Classical / Variants picker stays out of sight (its note stays) */
@@ -119,7 +120,7 @@ details.dd.hold{margin-top:6px}
 .pgh h1{flex:1}
 #p_set details.sec>summary>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 #p_set details.sec>summary small{font-weight:400;font-size:13px;color:var(--muted)}
-#p_set:not(.one) details.sec>summary::after{transform:rotate(-45deg)}
+#p_set:not(.one) details.sec>summary::after{transform:rotate(-90deg);margin-right:-8px}
 #p_set.one details.sec:not(.cur){display:none}
 #p_set.one details.sec.cur>summary{display:none}
 #p_set.one details.sec.cur{border:0;background:none;box-shadow:none;margin:0}
