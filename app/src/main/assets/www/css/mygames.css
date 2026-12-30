@@ -6,7 +6,7 @@ html.mg{overflow:hidden}
 #mg{overflow-anchor:none}/* lists keep their own place when games are added above */
 #mgL [hidden]{display:none!important}
 #mg .mgh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-#mg h2{margin:0;font:var(--fdw) 22px var(--fd);letter-spacing:var(--tls);text-transform:var(--tt)}
+#mg h2{margin:0;font:var(--fdw) 22px var(--fd);letter-spacing:var(--tls)}
 #mg h3{margin:0 0 8px;font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted)}
 #mg button{min-height:40px}
 #mg #mgTabs{margin-bottom:10px}
@@ -32,7 +32,7 @@ html.mg{overflow:hidden}
 .mgm b,.mgm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a long name is cut short, the accuracy beside it never is */
 .mgm b.mgvs{display:flex;align-items:baseline;gap:8px}
-.mgvs>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mgvs>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .mgvs>i{flex:none;font-style:normal;font-weight:400;font-size:13px;color:var(--muted)}
 .mgm small,.mgn small,.mga small,.mgrt small{color:var(--muted);font-size:12px;font-weight:400}
 .mga{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:14px}
@@ -69,6 +69,11 @@ html.mg{overflow:hidden}
 #mg .mgjob button{min-height:44px;padding:8px 16px;flex:none}
 #mg .mgup button:disabled,#mg .mgo:disabled{opacity:.45}
 #mg .mgo.on{border-color:var(--accent)}
+.mgtick.on{border-color:var(--accent);color:var(--accent)}
+.mgcl{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mg .mgcl>button{min-height:44px;padding:4px 2px}
+#mg button.mgred:not(:disabled){color:var(--red,#d9392b)}
+.mgprm .cap{margin:4px 0 0}
 .mgtick{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700}
 #mg .mgo.on .mgtick{border-color:var(--accent);color:var(--accent)}
 .mgnames{max-height:40vh;overflow-y:auto;margin-bottom:8px}

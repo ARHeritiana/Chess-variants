@@ -8,6 +8,7 @@
 .list button.hasi>b.sw{margin-left:auto}
 .list button.hasi:disabled>.ico:first-child{color:inherit}
 .list button.lnr.hasi>.lnrt{flex:1;min-width:0}
+.list button.lnr.hasi>.lnrs{flex:none}
 details.dd>summary.hasi>.ico:first-child{width:22px;height:22px;color:var(--accent)}
 /* labelled buttons in rows, result card and panels: icon before the label */
 .row button.hasi,.rbt button.hasi,.go.hasi,.rvhb button.hasi,.lnh button.hasi,#pzSec .list button.hasi{display:inline-flex;align-items:center;justify-content:center;gap:8px}

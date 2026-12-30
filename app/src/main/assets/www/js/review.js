@@ -4,8 +4,8 @@
 const RV={on:false,x:null,sel:null,xt:0,xbusy:false,cur:null,eng:'sf',ml:1500,q:1,tok:0,i:0,POS:[],MV:[],data:null,cache:{},gid:'',saved:null,arrow:null,arrow2:null,stage:'sum',key:''};
 RV.adv=false;RV.wdl=true;RV.advC={};RV.advT=0;RV.advMore=false;
 try{RV.adv=localStorage.cos_rvadv==='1';RV.wdl=localStorage.cos_rvwdl!=='0'}catch(e){}
-RV.top=false;/* also mark great and brilliant moves (marks.js) */
-try{RV.top=localStorage.cos_rvtop==='1'}catch(e){}
+RV.top=true;/* also mark great and brilliant moves (marks.js) */
+try{RV.top=localStorage.cos_rvtop!=='0'}catch(e){}
 try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
 /* ───── what the user can choose in Settings > Game review ─────
    def: the engine a review starts with (the buttons in a review change that review only);
@@ -113,7 +113,7 @@ async function rvStart(){
  }
  d=rvFinish(d,eg);/* by the methods chosen now */
  if(RV.top&&rvTagsStale(d)){
-  rvWait(tr('Looking for great and brilliant moves…'));
+  rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
   let tg=null;try{tg=await rvTagPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without them the review still stands */
   if(tok!==RV.tok)return;
   if(tg){d.tg=tg;d.tgw=rvTagKey();fresh=true}
@@ -121,12 +121,13 @@ async function rvStart(){
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
  if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
 }
-/* Great and brilliant moves: a second look at the moves that were the engine's own */
+/* Great and brilliant moves for an analysis that does not have them yet (kept from before, or the option was just turned
+   on). It reads like the analysis itself: the same words and bar. A new analysis looks for them as it goes (rvAnalyse). */
 async function rvTagPass(d,eg,tok){
  const n=RV.MV.length,tg=new Array(n).fill(null);
  for(let j=0;j<n;j++){
   if(tok!==RV.tok||!RV.top)return null;
-  $r('rvBar').style.width=(100*j/n)+'%';$r('rvPt').textContent=tr('Looking for great and brilliant moves: {i} of {n}',{i:j+1,n});
+  rvProg(j+1,n,eg);
   tg[j]=await rvTagOne(eg,RV.POS[j],j+startPly,RV.MV[j],rvE(j,d),rvE(j+1,d),j?RV.MV[j-1]:null);
  }
  return tg;
@@ -172,19 +173,28 @@ function rvSaved(key,eg){
 function rvSave(key,d){
  try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg,tgw:d.tgw})}catch(e){}
 }
+function rvProg(i,n,eg){$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')}
 async function rvAnalyse(eg,tok){
  const n=RV.POS.length,ev=new Array(n),best=new Array(n),ex=new Array(n),Q=QUAL[RV.q];
- const prog=i=>{if(tok!==RV.tok)return;$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')};
- let net=null;
+ let net=null,tg=RV.top?new Array(n-1).fill(null):null;
  if(eg==='mj')net=await Maia.load(RV.ml);
  if(eg==='sf')await SF.init();
  for(let i=0;i<n;i++){
   if(tok!==RV.tok)return null;
   const e=await rvEval1(eg,RV.POS[i],i+startPly,RV.POS.slice(Math.max(0,i-7),i+1),i<n-1?RV.MV[i]:null,net);
   if(tok!==RV.tok)return null;
-  ev[i]=e.ev;best[i]=e.best;ex[i]=e.ex;prog(i+1);
+  ev[i]=e.ev;best[i]=e.best;ex[i]=e.ex;
+  /* the move that led here, now that both its ends are known: was it great or brilliant? */
+  if(tg&&i){
+   const d={ev,best,ex};
+   if(!RV.top)tg=null;
+   else try{tg[i-1]=await rvTagOne(eg,RV.POS[i-1],i-1+startPly,RV.MV[i-1],rvE(i-1,d),rvE(i,d),i>1?RV.MV[i-2]:null)}
+    catch(err){if(tok===RV.tok)console.error(err);tg=null}/* the review stands without them */
+   if(tok!==RV.tok)return null;
+  }
+  rvProg(i+1,n,eg);
  }
- return rvFinish({ev,best,ex},eg);
+ return rvFinish({ev,best,ex,...(tg&&{tg,tgw:rvTagKey()})},eg);
 }
 /* one position: White's win % (ev), the engine's move (best) and the details shown in the card (ex, White's point of view) */
 async function rvEval1(eg,P,ply,hist,mv,net){
@@ -293,10 +303,10 @@ function rvShow(){
  const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
  $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(RV.top&&d.tg?trow('brilliant')+trow('great'):'')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   (d.tcnt[0].forced+d.tcnt[1].forced?trow('forced'):'');
- const km=[];d.cls.forEach((c,j)=>{if(c>=4)km.push(j)});
- $r('rvK').innerHTML=km.length?'<div class="lb">'+tr('Key moments')+'</div>'+km.slice(0,16).map(j=>{const pl=j+startPly;
-   return '<button class="km" data-p="'+(j+1)+'" style="border-color:'+CLS[d.cls[j]][1]+'"><b style="color:'+CLS[d.cls[j]][1]+'">'+CLS[d.cls[j]][3]+'</b> '+((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+I18N.san(sans[j])+'</button>'}).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+' more</span>':''):'<div class="rl dim">'+tr('No mistakes or blunders. Clean game.')+'</div>';
- const nm=!km.length;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?tr('No mistakes or blunders in this game'):b.getAttribute('aria-label')}
+ const bad=d.cls.some(c=>c>=4),km=rvKeys();
+ /* with the phases shown, the key moments stand in their phase (rvPhases); without them, in one list */
+ $r('rvK').innerHTML=stdBoard(mode)?'':km.length?'<div class="lb">'+tr('Key moments')+'</div>'+km.slice(0,16).map(rvKm).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+'</span>':''):'<div class="rl dim">'+tr('No mistakes or blunders. Clean game.')+'</div>';
+ const nm=!bad;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?tr('No mistakes or blunders in this game'):b.getAttribute('aria-label')}
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
  const W=RV.want;RV.want=null;
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
@@ -321,33 +331,32 @@ function rvFindings(j){
   return Explain.why(I)}catch(e){console.error(e);return[]}
 }
 const rvNo=j=>{const pl=j+startPly;return((pl>>1)+1)+(pl%2?'\u2026':'.')+' '+I18N.san(sans[j])};
+/* the moves worth a second look: mistakes, blunders, and the great and brilliant ones */
+const rvKeys=()=>RV.data.cls.map((c,j)=>c>=4||RV.data.tag[j]==='great'||RV.data.tag[j]==='brilliant'?j:-1).filter(j=>j>=0);
+function rvKm(j){
+ const d=RV.data,m=rvMark(d.tag[j]==='forced'?null:d.tag[j],d.cls[j]);
+ return'<button class="km" data-p="'+(j+1)+'" style="border-color:'+m[1]+'"><b style="color:'+m[1]+'">'+m[3]+'</b> '+rvNo(j)+'</button>';
+}
 function rvPhases(){
  const box=$r('rvPh'),d=RV.data;if(!box)return;box.innerHTML='';
  if(!stdBoard(mode)||!d||!RV.MV.length)return;
- const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:rvEngine()==='sf'?rvFindings:null});
+ const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:null});
  const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?tr('You'):tr('Opponent')):[tr('White'),tr('Black')][k];
- const op=rvOpening(RV.POS);
+ const keys=rvKeys(),ex=you&&Phases.extremes(R.side[you==='b'?1:0]);
  let h='<div class="lb">'+tr('By phase')+'</div>';
- const ex=you&&Phases.extremes(R.side[you==='b'?1:0]);
  if(ex)h+='<div class="rl ph-sum">'+tr('Your best phase here was the <b>{best}</b>, your weakest the <b>{worst}</b>.',{best:tr(Phases.NAMES[ex.best]).toLowerCase(),worst:tr(Phases.NAMES[ex.worst]).toLowerCase()})+'</div>';
+ h+='<div class="ph"><div class="ph-r ph-h"><span></span><small>'+who(order[0])+'</small><small>'+who(order[1])+'</small></div>';
+ const num=j=>((j+startPly)>>1)+1;
  for(let ph=0;ph<3;ph++){
-  const n=R.side[0].ph[ph].n+R.side[1].ph[ph].n;if(!n)continue;
+  if(!(R.side[0].ph[ph].n+R.side[1].ph[ph].n))continue;
   let first=-1,last=-1;for(let j=0;j<RV.MV.length;j++)if(Phases.phaseOf(j,R.div)===ph){if(first<0)first=j;last=j}
-  const num=j=>((j+startPly)>>1)+1,fig=k=>{const p=R.side[k].ph[ph];return'<span class="ph-a"><small>'+who(k)+'</small> <b>'+(p.acc==null?'\u2013':Math.round(p.acc)+'%')+'</b></span>'};
-  h+='<div class="ph"><div class="ph-h"><div><b>'+tr(Phases.NAMES[ph])+'</b><br><span class="dim">'+tr('moves')+' '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</span></div>'+order.map(fig).join('')+'</div>';
-  if(ph===0&&op)h+='<div class="rl dim">'+I18N.opening(op.name)+'</div>';
-  for(const k of order){
-   const s=R.side[k],p=s.ph[ph];if(!p.n)continue;
-   const ev=s.ev.filter(e=>e.ph===ph);
-   if(!ev.length){h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b> '+(p.inacc?I18N.tn(p.inacc,'{n} inaccuracy, nothing worse.','{n} inaccuracies, nothing worse.'):p.n>1?tr('no slips.'):tr('one good move.'))+'</div>';continue}
-   h+='<div class="rl ph-l"><b>'+who(k)+(I18N.fr?'\u00a0:':':')+'</b></div>';
-   for(const[key,label]of Phases.KINDS){
-    const L=ev.filter(e=>e.k===key);if(!L.length)continue;
-    h+='<div class="ph-ev"><span>'+tr(label)+'</span>'+L.map(e=>'<button class="km" data-p="'+(e.j+1)+'" style="border-color:'+CLS[e.c][1]+'">'+rvNo(e.j)+'</button>').join('')+'</div>';
-   }
-  }
-  h+='</div>';
+  const acc=k=>{const a=R.side[k].ph[ph].acc;return'<b>'+(a==null?'\u2013':Math.round(a)+'%')+'</b>'};
+  h+='<div class="ph-r"><span><b>'+tr(Phases.NAMES[ph])+'</b> <small class="dim">'+tr('moves')+' '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</small></span>'+order.map(acc).join('')+'</div>';
+  const here=keys.filter(j=>Phases.phaseOf(j,R.div)===ph);
+  if(here.length)h+='<div class="ph-ev">'+here.map(rvKm).join('')+'</div>';
  }
+ h+='</div>';
+ if(!keys.length)h+='<div class="rl dim">'+tr('No mistakes or blunders. Clean game.')+'</div>';
  box.innerHTML=h;
  box.onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
 }
@@ -359,8 +368,24 @@ function rvGraph1(cv){
  g.fillStyle='#3a3a38';g.fillRect(0,0,w,h);
  g.fillStyle='#f1efe8';g.beginPath();g.moveTo(0,h);for(let i=0;i<n;i++)g.lineTo(X(i),Y(d.ev[i]));g.lineTo(w,h);g.closePath();g.fill();
  g.strokeStyle='rgba(128,128,128,.7)';g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
- for(let j=0;j<n-1;j++)if(d.cls[j]>=3){g.fillStyle=CLS[d.cls[j]][1];g.beginPath();g.arc(X(j+1),Y(d.ev[j+1]),d.cls[j]===5?3.6:3,0,7);g.fill()}
- if(RV.stage==='walk'||RV.i>0){g.strokeStyle=(TH&&TH.pal.ac)||'#2e7dd7';g.lineWidth=2;g.beginPath();g.moveTo(X(RV.i),0);g.lineTo(X(RV.i),h);g.stroke()}
+ if(RV.stage==='walk'||RV.i>0){g.strokeStyle=(TH&&TH.pal.ac)||'#2e7dd7';g.lineWidth=2;g.beginPath();g.moveTo(X(RV.i),0);g.lineTo(X(RV.i),h);g.stroke()}/* under the phase names, which must stay readable */
+ if(stdBoard(mode)&&n>1){
+  const D=Phases.divide(RV.POS),marks=D.mid==null?[]:[[0,0],[D.mid,1]].concat(D.end==null?[]:[[D.end,2]]);
+  g.save();g.font='600 10px '+(TH&&TH.fu||'sans-serif');g.textBaseline='top';g.textAlign='right';
+  marks.forEach(([i,ph],k)=>{
+   const x=Math.round(X(i))+.5,next=k+1<marks.length?X(marks[k+1][0]):w;
+   if(i){g.strokeStyle='#3f86d6';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+   if(next-x<14)return;/* too short a phase to name */
+   const name=I18N.fr&&ph===1?'Milieu':tr(Phases.NAMES[ph]);/* “Milieu de partie” is too long for the graph's height */
+   g.save();g.translate(x+2,4);g.rotate(-Math.PI/2);
+   g.lineWidth=3;g.lineJoin='round';g.strokeStyle='rgba(20,20,20,.6)';g.strokeText(name,0,0,h-8);
+   g.fillStyle='#9fd0ff';g.fillText(name,0,0,h-8);g.restore();
+  });
+  g.restore();
+ }
+ for(let j=0;j<n-1;j++){const t=d.tag&&d.tag[j],special=t==='great'||t==='brilliant';
+  if(!special&&d.cls[j]<3)continue;
+  g.fillStyle=special?Marks.KIND[t][1]:CLS[d.cls[j]][1];g.beginPath();g.arc(X(j+1),Y(d.ev[j+1]),special||d.cls[j]===5?3.6:3,0,7);g.fill()}
 }
 function rvSan(P,bm){
  const L=legal(P),m=L.find(x=>x.fx===bm.fx&&x.fy===bm.fy&&x.tx===bm.tx&&x.ty===bm.ty);
@@ -539,7 +564,7 @@ function rvView(){
    figures (depth, nodes, speed, hash) and its best lines. Stockfish 19 only has the neural evaluation, so king safety,
    mobility, pawn structure and the like are not reported by it, and are not shown. */
 /* the upright bars in the board's side margins: distance from the canvas edge, and width */
-const BARX=6,BARW=14;
+const BARX=4,BARW=14;
 /* Every evaluation bar looks the same: dark, with White's share light from White's end (bottom, or left when the bar lies
    across; the other end when the board is flipped) and a line in the middle. wp = White's share, 0 to 1; null = no figure. */
 function rvBar(x,y,w,h,wp,across){
@@ -551,28 +576,32 @@ function rvBar(x,y,w,h,wp,across){
 }
 /* advanced analysis on the board: it keeps its layout the whole walk-through, so the classic bar never flashes up in between */
 const rvAdvOn=()=>RV.on&&RV.adv&&rvEngine()==='sf'&&!!RV.data&&RV.stage==='walk';
-/* the advanced bars in the board's margins: win / draw / loss along the top, the total (the card's EVAL figure) along the
-   bottom. D is null or D.old while the position has no figures yet: an empty frame, or the last figures dimmed. */
+/* a figure written up a bar, from its bottom end (up=true) or down from its top end */
+function rvBarText(text,x,y,bottom,col){
+ ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.fillStyle=col;ctx.font='700 10px sans-serif';ctx.textBaseline='middle';ctx.textAlign=bottom?'left':'right';ctx.fillText(text,0,.5);ctx.restore();
+}
+/* advanced analysis on the board: the total (the card's EVAL figure) stands on the left, win / draw / loss on the right.
+   D is null or D.old while the position has no figures yet: an empty frame, or the last figures dimmed. */
 function rvAdvBars(D,cu){
- const x0=P,x1=S-P;D=D||{};ctx.save();
- ctx.globalAlpha=D.old?.45:1;
- const by=5,bh=17;
- if(!RV.wdl){}
- else if(D.wdl){
-  const p=D.wdl.map(v=>v/1000),cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];let x=x0;
-  const ord=FLP?[2,1,0]:[0,1,2];
-  for(const k of ord){const w=p[k]*(x1-x0);ctx.fillStyle=cols[k];ctx.fillRect(x,by,w,bh);
-   if(p[k]>=.12){ctx.fillStyle=txt[k];ctx.font='700 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(p[k]*100)+'%',x+w/2,by+bh/2+.5)}x+=w}
- }else{ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x0,by,x1-x0,bh)}
- if(RV.wdl){ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x0+.5,by+.5,x1-x0-1,bh-1)}
+ const y0=P,h=8*C;D=D||{};ctx.save();
  /* the total comes from the review itself, not from the analysis in progress, so it is dimmed only while it is unknown */
- const wp=cu.ev==null?null:Math.max(0,Math.min(100,cu.ev))/100,ty=S-by-bh;
+ const wp=cu.ev==null?null:Math.max(0,Math.min(100,cu.ev))/100;
  ctx.globalAlpha=cu.ev==null?.45:1;
- rvBar(x0,ty,x1-x0,bh,wp,true);
+ rvBar(BARX,y0,BARW,h,wp);
  if(wp!=null&&cu.txt){/* the figure sits at the end of whoever is better, on that side's colour */
-  const white=wp>=.5,left=white!==!!FLP;
-  ctx.fillStyle=white?'#1f1f1f':'#f4f2ea';ctx.font='700 11px sans-serif';ctx.textBaseline='middle';
-  ctx.textAlign=left?'left':'right';ctx.fillText(cu.txt,left?x0+5:x1-5,ty+bh/2+.5);
+  const white=wp>=.5,bottom=white!==!!FLP;
+  rvBarText(cu.txt,BARX+BARW/2,bottom?y0+h-4:y0+4,bottom,white?'#1f1f1f':'#f4f2ea');
+ }
+ if(RV.wdl){
+  const x=S-BARX-BARW;ctx.globalAlpha=D.old?.45:1;
+  if(D.wdl){
+   const p=D.wdl.map(v=>v/1000),cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];
+   let y=y0;
+   for(const k of FLP?[0,1,2]:[2,1,0]){/* from the top: Black's odds first, White's at White's end */
+    const hh=p[k]*h;ctx.fillStyle=cols[k];ctx.fillRect(x,y,BARW,hh);
+    if(hh>=34)rvBarText(Math.round(p[k]*100)+'%',x+BARW/2,y+hh-4,true,txt[k]);y+=hh}
+  }else{ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x,y0,BARW,h)}
+  ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y0+.5,BARW-1,h-1);
  }
  ctx.restore();
 }

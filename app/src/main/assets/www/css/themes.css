@@ -1,26 +1,16 @@
 /* Chess Variants — theme variants.
-   js/theme.js sets <html data-theme data-mode data-btn data-sheet data-tabs data-tb> plus the CSS variables.
-   Each block below is one dimension of a theme's personality. */
+   js/theme.js sets <html data-theme data-mode data-btn data-sheet data-tb> plus the CSS variables.
+   Each block below is one dimension of a look. */
 
 /* ───────── BUTTON STYLES ───────── */
 html[data-btn=soft]{--bbg:var(--card);--bbd:var(--line);--bsh:0 1px 2px rgba(0,0,0,.05)}
 html[data-btn=flat]{--bbg:color-mix(in srgb,var(--fg) 7%,var(--card));--bbd:transparent;--bsh:none}
-html[data-btn=outline]{--bbg:transparent;--bbd:color-mix(in srgb,var(--fg) 55%,transparent);--bsh:none}
-html[data-btn=neon]{--bbg:color-mix(in srgb,var(--accent) 7%,transparent);--bbd:var(--accent);--bcl:var(--accent);--bsh:0 0 8px var(--glow),inset 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent);--bshp:0 0 16px var(--glow),inset 0 0 12px color-mix(in srgb,var(--accent) 30%,transparent)}
-html[data-btn=double]{--bbg:transparent;--bbd:color-mix(in srgb,var(--fg) 70%,transparent);--bsh:0 0 0 3px var(--card),0 0 0 4px color-mix(in srgb,var(--fg) 40%,transparent)}
-/* accent-filled buttons keep each style's depth */
-html[data-btn=neon] :is(button.on,.go,.tb button:last-child){--bbg:var(--accent);--bcl:var(--onacc);--bsh:0 0 16px var(--glow)}
-html[data-btn=double] :is(button.on,.go,.tb button:last-child){--bsh:0 0 0 3px var(--card),0 0 0 4px var(--accent)}
 
 /* ───────── MENU STYLES ───────── */
 html[data-sheet=bottom] #menu{left:50%;bottom:0;width:min(100vw,600px);max-height:86dvh;border-bottom:0;border-radius:var(--rsh);
   padding:4px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translate(-50%,105%);
   box-shadow:var(--msh),0 90px 0 var(--card);transition:transform var(--dur) var(--sheet-ease),visibility 0s linear var(--dur)}
 html[data-sheet=bottom] #menu.open{transform:translate(-50%,0);visibility:visible;transition:transform var(--dur) var(--sheet-ease)}
-
-html[data-sheet=modal] #menu{left:50%;top:50%;width:min(92vw,520px);max-height:84dvh;border-radius:var(--rsh);padding:54px 16px 14px;
-  transform:translate(-50%,-44%) scale(.93);opacity:0;transition:transform var(--dur) var(--sheet-ease),opacity var(--dur) ease,visibility 0s linear var(--dur)}
-html[data-sheet=modal] #menu.open{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform var(--dur) var(--sheet-ease),opacity var(--dur) ease}
 
 html[data-sheet=drawer] #menu{right:0;top:0;bottom:0;width:min(90vw,390px);border-radius:var(--rsh);border-width:0 0 0 var(--bw);padding:56px 16px 24px;
   transform:translateX(105%);transition:transform var(--dur) var(--sheet-ease),visibility 0s linear var(--dur)}
@@ -35,15 +25,9 @@ html[data-sheet=top] #menu{left:50%;top:0;width:min(100vw,600px);max-height:88dv
 html[data-sheet=top] #menu.open{transform:translate(-50%,0);visibility:visible;transition:transform var(--dur) var(--sheet-ease)}
 html[data-sheet=top] .grab{order:9;margin:12px auto 6px}
 
-/* the full-screen panel opens out of the button that was pressed (theme.js sheetFor sets --mox/--moy) */
-html[data-sheet=full] #menu{inset:0;border:0;border-radius:0;padding:calc(58px + env(safe-area-inset-top,0px)) 18px 26px;
-  clip-path:circle(0 at var(--mox,100%) var(--moy,0px));transition:clip-path var(--dur) var(--sheet-ease),visibility 0s linear var(--dur)}
-html[data-sheet=full] #menu.open{clip-path:circle(150vmax at var(--mox,100%) var(--moy,0px));visibility:visible;transition:clip-path var(--dur) var(--sheet-ease)}
-
 html[data-sheet=bottom] .mx{display:none}
 html:not([data-sheet=bottom]):not([data-sheet=top]) .grab{display:none}
 html:not([data-sheet=bottom]) .mx{display:block}
-html[data-sheet=full] .mx{top:calc(12px + env(safe-area-inset-top,0px))}
 html[data-sheet=top] .mx{top:calc(12px + env(safe-area-inset-top,0px));right:14px}
 html[data-sheet=top] .tabs{margin-right:0}
 html[data-sheet=top] #menu{padding-top:calc(58px + env(safe-area-inset-top,0px))}
@@ -57,39 +41,4 @@ html[data-tb=bar] .tb{width:calc(100% + 20px);max-width:none;margin:8px 0 0;bott
   border:solid var(--line);border-width:var(--bw) 0 0;box-shadow:0 -8px 26px rgba(0,0,0,.1);
   background:var(--card);
   --bbg:transparent;--bbd:transparent;--bsh:none;--bshp:none;--bf:none}
-html[data-tb=island] .tb{gap:8px}
-html[data-tb=island] .tb button{border-radius:calc(var(--rb)*1.5);box-shadow:var(--bsh,var(--sh))}
 html[data-tb] .tb #nw{--bbg:var(--accent);--bcl:var(--onacc);--bbd:var(--accent)}
-
-/* ───────── AMBIENT BACKGROUNDS ───────── */
-@keyframes beam{0%{transform:translateY(-160px)}100%{transform:translateY(110vh)}}
-.amb::before,.amb::after{content:none;position:absolute}
-html[data-theme=neon] .amb{background:linear-gradient(color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,transparent) 1px,transparent 1px) 0 0/40px 100%}
-html[data-theme=neon] .amb::before{content:'';left:0;right:0;top:0;height:160px;background:linear-gradient(transparent,color-mix(in srgb,var(--accent) 16%,transparent),transparent);animation:beam 7s linear infinite}
-html[data-theme=neon] .amb::after{content:'';inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px)}
-html[data-theme=heritage] .amb{
-  background-image:radial-gradient(ellipse at center,transparent 55%,rgba(60,40,10,.12) 100%),url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-
-/* ───────── THEME SIGNATURES (small touches that make each one feel distinct) ───────── */
-/* Classic: calm cards, accent on the board frame */
-html[data-theme=classic] canvas{box-shadow:var(--sh)}
-/* Heritage: paper rules, italic voice, wooden board edge */
-html[data-theme=heritage] :is(#st,.strip,.ml,.res){border-style:solid;border-color:color-mix(in srgb,var(--fg) 45%,transparent)}
-html[data-theme=heritage] #st{font-style:italic;letter-spacing:.02em;font-size:15px}
-html[data-theme=heritage] canvas{box-shadow:0 0 0 3px #6b4a2b,0 0 0 4px #3a2a20,0 14px 28px rgba(60,35,10,.3)}
-html[data-theme=heritage] .lb{font-style:italic;text-transform:none;letter-spacing:.02em;font-size:14px}
-html[data-theme=heritage] .vbadge,html[data-theme=heritage] .ml .pl.cur{border-radius:3px}
-/* Modern: hairlines, no shadows, mono labels */
-html[data-theme=modern] #st{font-size:14px;letter-spacing:.01em;box-shadow:none}
-html[data-theme=modern] :is(canvas,.strip,.ml,.res){box-shadow:none}
-html[data-theme=modern] .clk,html[data-theme=modern] .ml{font-family:var(--fm)}
-/* Neon: glowing edges, chamfered status */
-html[data-theme=neon] canvas{box-shadow:0 0 0 1px var(--accent),0 0 28px var(--glow)}
-html[data-theme=neon] #st{clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border-radius:0;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-size:13px;padding:4px 18px}
-html[data-theme=neon] #st.mate{color:#fff;background:#ff2d95}
-html[data-theme=neon] :is(.strip,.ml,details.dd,#menu,#tabs,.res){border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-html[data-theme=neon] #menu{background:linear-gradient(color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,color-mix(in srgb,var(--accent) 7%,transparent) 1px,transparent 1px) 0 0/40px 100%,var(--card)}
-html[data-theme=neon] .clk{color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);background:transparent;text-shadow:0 0 8px var(--glow)}
-html[data-theme=neon] .clk.act{background:var(--accent);color:var(--onacc);text-shadow:none}
-html[data-theme=neon] .ml .pl.cur{box-shadow:0 0 10px var(--glow)}
-

@@ -38,6 +38,20 @@ is('Nbd2',hear(TWO,'knight b d two'),'the file picks one');
 const PROMO='7k/P7/8/8/8/8/8/7K w - - 0 1';
 is('a8=N',hear(PROMO,'a eight knight'),'promotion to the piece named');
 ok(hear(PROMO,'a eight').split(' ').length===4,'a promotion with no piece named offers all four');
+/* hands-free: only what is beyond doubt is played */
+const clear=(fen,text)=>{ev(fen?`newGame(${JSON.stringify(fen)})`:'newGame()');const s=ev('s'),moves=ev('moves'),map=L.phrases(s,moves),found=L.clear(map,text);return{map,found,san:found.map(m=>ev('san')(s,m,moves)).sort().join(' ')}};
+ok(clear(null,'e two e four').san==='e4','a move heard in full is clear');
+ok(clear(null,'[unk] e four').san==='','with a word not understood it is not');
+ok(clear('4k3/8/8/8/8/8/1P6/2B1K3 w - - 0 1','bishop a three').san==='','nor when a letter would have to be guessed');
+ok(clear(PROMO,'a eight').san==='a8=Q','a bare promotion means the queen');
+ok(clear(PROMO,'a eight knight').san==='a8=N','the piece named is kept');
+const two=clear(TWO,'knight d two');
+ok(two.san==='Nbd2 Nfd2','two knights: the app has to ask',two.san);
+const W2=L.which(two.map,two.found);
+ok(W2.get('b')&&W2.get('b')[0].fx===1&&W2.get('the f one')[0].fx===5&&W2.get('f one')[0].fx===5,'“b”, “the f one” or the square answers “which one?”',[...W2.keys()].slice(0,8));
+ok(!W2.has('one')&&!W2.has('knight d two'),'what both pieces share does not answer it');
+ok(W2.get('knight b d two').length===1,'the whole move said again does');
+ok(L.COMMANDS['take back']==='back'&&L.withCommands(two.map).includes('stop listening'),'the recogniser expects the commands too');
 /* a letter heard as one that sounds like it, only when nothing fits */
 is('Be3',hear('4k3/8/8/8/8/8/1P6/2B1K3 w - - 0 1','bishop a three'),'“a” taken for “e” when a3 cannot be reached');
 /* the list of downloads: fixed https addresses, each with its size and hash, and both libraries for every processor */

@@ -4,24 +4,20 @@
 const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const REPO=path.join(__dirname,'../..'),WWW=REPO+'/app/src/main/assets/www/';
 const R=require(REPO+'/tools/puzzles/rules.js'),B=require(WWW+'js/bot-brain.js'),FIT=require(WWW+'js/bots-data.js');
-global.self={MAIA_BASE:''};
-global.fetch=async u=>({ok:true,arrayBuffer:async()=>{const b=fs.readFileSync(WWW+u);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}});
-require(WWW+'js/maia.js');const M=self.MaiaCore;
-const PAIRS=[['xall800','xall600'],['xall1200','xall1000'],['xall1600','xall1400'],['xall2000','xall1800'],['xall2400','xall2200'],
- ['xtac1500','xall1500'],['xpos1500','xall1500'],['xsol1500','xall1500']];
+const M3=require(WWW+'js/maia3.js'),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length);
+let net;
+const PAIRS=[['xall800','xall600'],['xall1200','xall1000'],['xall1600','xall1400'],['xall2000','xall1800'],['xall2400','xall2200'],['xall2600','xall2400'],
+ ...['tac','pos','sol','att','def','gam','tat','ctr','gen'].map(k=>['x'+k+'1500','xall1500'])];
 const[shard,of,games]=process.argv.slice(2).map(Number);
 const sf=spawn(process.execPath,['stockfish.js'],{stdio:['pipe','pipe','inherit']});let buf='',wait=null;
 sf.stdout.on('data',d=>{buf+=d;if(wait&&wait.re.test(buf)){const w=wait,b=buf;wait=null;buf='';w.res(b)}});
 const ask=(cmd,re)=>new Promise(res=>{wait={re,res};sf.stdin.write(cmd+'\n')});
 const win=(cp,mate)=>mate!=null?(mate>0?100:0):50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
-let nets;
 async function move(id,hist,line){
  const s=hist[hist.length-1],p=B.parse(id),legal=R.legal(s),list=[];
  for(const m of legal){const q=s.b[m.fy*8+m.fx];if((q==='P'&&m.ty===0)||(q==='p'&&m.ty===7))for(const pr of['q','r','b','n'])list.push({...m,pr});else list.push(m)}
  if(list.length===1)return list[0];
- const key=m=>m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),[a,b,t]=B.nets(p.level);
- const get=e=>{const P=new Map(M.pick(nets[e],hist.slice(-8),legal).probs.map(c=>[key(c.m),c.p]));return list.map(m=>P.get(key(m))||0)};
- const probs=t?B.blend(get(a),get(b),t):get(a);
+ const probs=M3.judge(net,hist.slice(-8),list,p.level).probs;
  const r=await B.choose({moves:list,probs,feats:B.features(s,list),style:p.style,s:FIT[p.style][B.LEVELS.indexOf(p.level)],line,endgame:B.isEndgame(s)},async c=>{
   const names=c.map(i=>B.uci(list[i]));
   const o=await ask('setoption name MultiPV value '+c.length+'\nposition fen '+R.fen(s)+'\ngo depth '+B.DEPTH+' searchmoves '+names.join(' '),/bestmove [^\n]*\n/);
@@ -45,7 +41,7 @@ async function game(white,black){
 }
 (async()=>{
  await ask('uci',/uciok/);
- nets={};for(const e of[1100,1500,1900])nets[e]=await M.load(e);
+ net=await M3.open(fs.readFileSync(WWW+'js/maia3.wasm'),ab(fs.readFileSync(WWW+'maia3/maia3.bin')));
  let k=0;
  for(let g=0;g<games;g++)for(const[a,b]of PAIRS){
   if(k++%of!==shard)continue;

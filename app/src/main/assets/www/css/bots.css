@@ -1,54 +1,47 @@
-/* The bot roster on the Play tab: a rating on a ruled scale, then the four players as rows of a table.
+/* The bot picker on the Play tab: the chosen bot with its level on top, then a grid of faces.
    Colours and type come from the theme's variables (js/theme.js), so every theme styles it. */
-#botbox{margin:2px 0 10px}
+#botbox{margin:4px 0 14px}
 #botbox[hidden],#botNext[hidden]{display:none}
+/* the chosen bot */
+.btc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;margin:0 0 12px}
+.btf{display:block;width:96px;height:96px;font-style:normal;line-height:0;border-radius:10px;overflow:hidden}
+.btc b{display:block;font:800 28px/1.1 var(--fd,inherit)}
+.btc span{display:block;font:italic 400 16px/1.3 var(--fd,inherit);color:var(--fg)}
+.btc small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--muted)}
+.btc small:empty{display:none}
+/* its level */
 .btr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #page .btr .lb{margin:0}
 #botV{font:800 28px/1 var(--fd,inherit);font-variant-numeric:lining-nums tabular-nums;color:var(--fg)}
-.bts{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:start;margin-top:4px}
+.bts{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:start;margin-top:6px}
 #page .bts>button{min-width:48px;min-height:48px;margin:0;padding:0;font-size:24px;line-height:1}
 .btk{min-width:0}
-/* the scale: a tick every 100, a taller one every 600, drawn under the slider's track */
+/* the scale: a tick every 100, a taller one every 500, drawn under the slider's track */
 #botR{appearance:none;-webkit-appearance:none;display:block;width:100%;height:36px;margin:0;background:
-  repeating-linear-gradient(90deg,var(--fg) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/3)) 12px 100%/calc(100% - 24px) 11px no-repeat,
-  repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px calc((100% - 1px)/18)) 12px calc(100% - 3px)/calc(100% - 24px) 5px no-repeat;
+  repeating-linear-gradient(90deg,var(--fg) 0 1.5px,transparent 1.5px calc((100% - 1.5px)/4)) 12px 100%/calc(100% - 24px) 11px no-repeat,
+  repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px calc((100% - 1px)/20)) 12px calc(100% - 3px)/calc(100% - 24px) 5px no-repeat;
   touch-action:pan-y}
 #botR::-webkit-slider-runnable-track{height:3px;background:var(--fg)}
 #botR::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:var(--card);border:3px solid var(--fg)}
 #botR::-moz-range-track{height:3px;background:var(--fg)}
 #botR::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--card);border:3px solid var(--fg)}
 .btn5{display:flex;justify-content:space-between;padding:0 2px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-/* four faces in a row, then the picked one's card */
-.btl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#page .btl>button{display:block;min-width:0;margin:0;padding:4px 4px 6px;border:1px solid var(--line);border-radius:2px;background:var(--card);color:var(--fg);box-shadow:none;text-align:center}
-#page .btl>button.on{border-color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg);background:color-mix(in srgb,var(--fg) 11%,var(--card))}
-.btl i,.btf{display:block;font-style:normal;line-height:0}
-.btl i{aspect-ratio:1}
-.btl svg,.btf svg{width:100%;height:100%;display:block}
-.btl b{display:block;margin-top:4px;font:700 16px/1.2 var(--fd,inherit)}
-.btl small{display:block;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.btc{display:grid;grid-template-columns:minmax(0,108px) minmax(0,1fr);gap:12px;align-items:start;margin:12px 0}
-.btf{aspect-ratio:1;border:1.5px solid var(--fg)}
-.btc b{display:block;font:800 26px/1.1 var(--fd,inherit)}
-.btc span{display:block;font:italic 400 15px/1.3 var(--fd,inherit);color:var(--fg)}
-.btc small{display:block;margin-top:4px;font-size:13.5px;line-height:1.35;color:var(--muted)}
-.btc small:empty{display:none}
-#botbox button:focus-visible,#botR:focus-visible,#botNext:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-#botSug{text-align:left;margin:6px 0 0}
+#botSug{text-align:left;margin:8px 0 0}
 #botSug:empty,#botNote:empty{display:none}
-.btl{margin:10px 0}
-#page .btl>button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;margin:-1px 0 0;padding:8px 10px;min-height:60px;text-align:left;border:1px solid var(--line);border-radius:0;background:var(--card);color:var(--fg);box-shadow:none}
-#page .btl>button.on{position:relative;z-index:1;background:color-mix(in srgb,var(--fg) 11%,var(--card));box-shadow:inset 0 0 0 2px var(--fg)}
-.btl img{width:40px;height:40px}
-.btl span{min-width:0}
-.btl b{display:block;font:700 18px/1.2 var(--fd,inherit)}
-.btl small{display:block;font-size:13.5px;line-height:1.3;color:var(--muted);white-space:normal}
-.btl em{font-style:normal;font-size:12.5px;line-height:1.35;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
-.btl em b{display:inline;font:700 14px var(--fu,inherit);color:var(--fg)}
+/* the faces: five to a row, nothing but the portrait; the chosen one is framed. No theme ring around them, so the
+   frames never run into each other. */
+.btl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}
+#page .btl>button,html[data-btn] #page .btl>button{display:block;aspect-ratio:1;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:8px;overflow:hidden;background:none;box-shadow:none;line-height:0}
+#page .btl>button.on,html[data-btn] #page .btl>button.on{box-shadow:none;outline:3px solid var(--accent);outline-offset:2px}
+.btl svg,.btf svg{display:block;width:100%;height:100%}
 #botbox button:focus-visible,#botR:focus-visible,#botNext:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-#botNote{text-align:left;margin-top:6px}
+#botbox .list.bto{display:grid;gap:12px;margin:0}
+#botNote{text-align:left;margin-top:8px}
+#botbox .dd{margin-top:10px}
+/* with a bot picked the page is long: the start button stays in its place instead of covering the choices */
+#botbox:not([hidden])~#ng.go{position:static;margin-top:12px}
+/* what your games suggest, on Learn */
 #lnYou[hidden]{display:none}
 #lnYou .sugg{text-align:left}
 #lnYou .sugg span{display:block;font-weight:700}
 #lnYou .sugg small{display:block;font-weight:400;font-size:13.5px;line-height:1.3;color:var(--muted);white-space:normal}
-#botbox .dd{margin-top:8px}

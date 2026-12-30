@@ -2,7 +2,7 @@
    players are within 100 points of each other. node tools/bots/sample.js <games.pgn.zst, or its first few hundred MB> <data dir>
    -> pos.json and clock.json */
 const fs=require('fs'),zlib=require('zlib');
-const BANDS=[];for(let r=600;r<=2400;r+=100)BANDS.push(r);
+const BANDS=[];for(let r=600;r<=2600;r+=100)BANDS.push(r);/* above about 2400 rapid games are rare: stream several GB */
 const out={},seen={},clock={};for(const b of BANDS){out[b]=[];clock[b]=[]}
 const SRC=process.argv[2],DIR=process.argv[3]||'.',PER=600;
 let h={},games=0,finished=false;
@@ -13,7 +13,7 @@ require('./pz.js').lines(SRC,l=>{
  if(!l.startsWith('1.')){return}
  const H=h;h={};games++;
  const we=+H.WhiteElo,be=+H.BlackElo,tc=/^(\d+)\+(\d+)$/.exec(H.TimeControl||'');
- if(!we||!be||!tc||H.Variant)return;
+ if(!we||!be||!tc||H.Variant||H.WhiteTitle==='BOT'||H.BlackTitle==='BOT')return;/* people only: computer accounts fill the top ratings */
  const est=+tc[1]+40*+tc[2];if(est<480||est>1500)return;/* rapid */
  if(Math.abs(we-be)>100)return;
  const b=Math.round((we+be)/200)*100;if(!out[b]||(out[b].length>=PER&&clock[b].length>=4000))return;

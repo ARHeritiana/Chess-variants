@@ -57,7 +57,7 @@ Source: owner feedback and two Android screenshots shared on 2026-11-01. These a
 
 **Requested:** Redesign arrows with clearer visual hierarchy, sensible stroke/arrowhead sizes, and tails anchored toward the edge of the origin square or offset from the piece rather than drawn over it. Ensure destination visibility; arrows must be readable across themes, board sizes, and orientations. Test unusual movements on Cylinder/Bounce too.
 
-**Done when:** The start and end of a suggested move are visually obvious without covering the relevant piece artwork; arrows look consistent in all four themes and on phones.
+**Done when:** The start and end of a suggested move are visually obvious without covering the relevant piece artwork; arrows look consistent in all three themes and on phones.
 
 ### P2 — Restore ordinary vertical scrolling on the noninteractive review graph
 
