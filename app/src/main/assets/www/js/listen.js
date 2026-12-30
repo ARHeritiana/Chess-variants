@@ -9,7 +9,13 @@ const ListenWords=(()=>{
  const NAME={n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
  /* words that change nothing about which move is meant */
  const FILLER=new Set(['to','takes','captures','the','equals','promote','promotes','on','and']);
- const short=t=>String(t).toLowerCase().replace(/\[unk\]/g,' ').split(/\s+/).filter(w=>w&&!FILLER.has(w)).join(' ');
+ /* The letter a is also the article, which the model expects to be mumbled: these two words are in its dictionary and are
+    listened for as well, for "a" said the way its name sounds, in English and in French */
+ const SAME={ay:'a',ah:'a'};
+ const short=t=>String(t).toLowerCase().replace(/\[unk\]/g,' ').split(/\s+/).filter(w=>w&&!FILLER.has(w)).map(w=>SAME[w]||w).join(' ');
+ /* "two" and "to" sound alike: the same words with each "to" also read as "two" */
+ const twos=t=>String(t).trim().split(/\s+/).reduce((all,w)=>all.flatMap(a=>(w==='to'?['to','two']:[w]).map(x=>a?a+' '+x:x)),['']).slice(1);
+ const spoken=keys=>{const out=new Set(keys);for(const k of keys)if(/\ba\b/.test(k))for(const w of Object.keys(SAME))out.add(k.replace(/\ba\b/g,w));return[...out]};
  /* letters the ear mixes up, tried only when what was heard fits no legal move */
  const ALIKE={a:['e'],e:['a','b','d'],b:['d','e'],d:['b','e','g'],g:['d','c'],c:['g']};
  /* every way of saying each legal move: Map(phrase -> [moves]); a promotion is one move per piece */
@@ -49,7 +55,7 @@ const ListenWords=(()=>{
   return map;
  }
  /* what the recogniser is told to expect. [unk] takes whatever is none of these */
- const grammar=map=>JSON.stringify([...map.keys(),'[unk]']);
+ const grammar=map=>JSON.stringify([...spoken([...map.keys()]),'[unk]']);
  /* what is said to the app itself */
  const COMMANDS={'take back':'back','undo move':'back','repeat move':'repeat','stop listening':'stop','cancel':'cancel'};
  /* the moves a heard text means beyond doubt: every word known, no letter guessed. Several moves that differ only by the
@@ -58,7 +64,9 @@ const ListenWords=(()=>{
   const t=String(text||'').trim().replace(/\s+/g,' ');
   if(!t||/\[unk\]/.test(t))return[];
   let found=map.get(t);
-  if(!found){const k=short(t);found=[];for(const[p,ms]of map)if(short(p)===k)found.push(...ms)}
+  const loosely=text=>{const k=short(text),out=[];for(const[p,ms]of map)if(short(p)===k)out.push(...ms);return out};
+  if(!found)found=loosely(t);
+  if(!found.length)found=twos(t).flatMap(loosely);
   const by=new Map();
   for(const m of found){const k=[m.fx,m.fy,m.tx,m.ty].join(),old=by.get(k);if(!old||m.pr==='q')by.set(k,m)}
   return[...by.values()];
@@ -84,7 +92,9 @@ const ListenWords=(()=>{
   for(const text of texts||[]){
    const t=String(text).replace(/\[unk\]/g,' ').trim().replace(/\s+/g,' ');
    if(!t)continue;
-   for(const m of map.get(t)||loose.get(short(t))||[])out.set(key(m),m);
+   let ms=map.get(t)||loose.get(short(t));
+   if(!ms)ms=twos(t).flatMap(x=>loose.get(short(x))||[]);
+   for(const m of ms)out.set(key(m),m);
   }
   if(!out.size)for(const text of texts||[]){
    const w=short(text).split(' ');
@@ -92,8 +102,28 @@ const ListenWords=(()=>{
   }
   return[...out.values()];
  }
- const withCommands=map=>JSON.stringify([...map.keys(),...Object.keys(COMMANDS),'[unk]']);
- return{phrases,grammar,match,short,clear,which,withCommands,COMMANDS};
+ /* A French "a" is easily taken for "f". When the first guess reads f and a later one reads a in the same words, and both
+    are legal, the two moves are returned to be asked about */
+ function doubt(map,texts){
+  const top=short(texts&&texts[0]||'').split(' '),first=clear(map,texts&&texts[0]);
+  if(first.length===1)for(const t of texts.slice(1)){
+   const k=short(t).split(' ');
+   if(k.length!==top.length||!top.some((w,i)=>w==='f'&&k[i]==='a')||!top.every((w,i)=>w===k[i]||w==='f'&&k[i]==='a'))continue;
+   const other=clear(map,t);
+   if(other.length===1&&other[0]!==first[0])return[first[0],other[0]];
+  }
+  return first;
+ }
+ /* For a text no legal move fits: some accents' "e" is heard as "a". The moves it would be with e, never to be played
+    without asking */
+ function meant(map,text){
+  if(/\[unk\]/.test(text))return[];
+  const w=short(text).split(' '),at=w.map((x,i)=>x==='a'?i:-1).filter(i=>i>=0),found=new Set();
+  for(const set of[...at.map(i=>[i]),at])if(set.length)for(const m of clear(map,w.map((x,i)=>set.includes(i)?'e':x).join(' ')))found.add(m);
+  return[...found];
+ }
+ const withCommands=map=>JSON.stringify([...spoken([...map.keys()]),...Object.keys(COMMANDS),'[unk]']);
+ return{phrases,grammar,match,short,clear,doubt,meant,which,withCommands,COMMANDS};
 })();
 if(typeof module!=='undefined')module.exports=ListenWords;
 
@@ -166,9 +196,16 @@ if(typeof document!=='undefined'&&typeof NA!=='undefined'&&NA&&typeof NA.listenS
   quiet=0;
   if(pos!==s||!canPlay())return;
   const c=ListenWords.COMMANDS[top];if(c){unclear=0;return command(c)}
-  const found=ListenWords.clear(asking||map,top);
+  const found=ListenWords.doubt(asking||map,texts.map(t=>String(t).trim()));
   if(found.length===1)return play(found[0]);
   $l('lsc').replaceChildren();
+  const near=found.length||asking?[]:ListenWords.meant(map,top);
+  if(near.length===1){
+   const m=near[0];asking=new Map(map).set('yes',near);unclear=0;
+   tell(tr('Did you mean {from} to {to}? Say yes, or another move.',{from:sq(m.fx,m.fy),to:sq(m.tx,m.ty)}));
+   button(I18N.san(san(s,m,moves)),()=>play(m));
+   return;
+  }
   if(found.length>1){
    asking=ListenWords.which(map,found);unclear=0;
    const names=found.map(m=>sq(m.fx,m.fy));

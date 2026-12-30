@@ -26,6 +26,20 @@ is('',hear(null,'knight f six'),'an illegal move is not offered');
 is('',hear(null,'hello'),'other words are not a move');
 is('',hear(null),'nothing heard is nothing offered');
 is('e4',hear(null,'knight f six','e four'),'the next best thing heard is tried');
+/* the letter a, "two" and "to", and the letters the ear takes for one another */
+function moves(f,fen){ev(fen?`newGame(${JSON.stringify(fen)})`:'newGame()');const s=ev('s'),ms=ev('moves');return f(L.phrases(s,ms)).map(m=>ev('san')(s,m,ms)).join(' ')}
+is('a4',moves(m=>L.clear(m,'ay four')),'"a" said as its name');
+is('a3',moves(m=>L.clear(m,'ah three')),'"a" said the French way');
+is('Na3',moves(m=>L.clear(m,'knight ay three')),'a piece to the a-file');
+is('e4',moves(m=>L.clear(m,'e to e four')),'"two" heard as "to"');
+is('c3',moves(m=>L.clear(m,'c to to c three')),'"two" and "to" together');
+ok(L.grammar(L.phrases(ev('s'),ev('moves'))).includes('"ay four"'),'the recogniser is told the other spellings');
+is('f4 a4',moves(m=>L.doubt(m,['f four','ah four'])),'f first, a close behind: asked');
+is('f4',moves(m=>L.doubt(m,['f four'])),'f alone is played');
+is('f4',moves(m=>L.doubt(m,['f four','f three'])),'another guess that is not an a changes nothing');
+is('',moves(m=>L.clear(m,'knight a two')),'an illegal a-move is not played');
+is('',moves(m=>L.meant(m,'[unk] knight a two')),'unknown sounds are never guessed from');
+is('Be2',moves(m=>L.meant(m,'bishop a two'),'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'),'"e" heard as "a": offered as e');
 const EP='rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3';
 is('exf6',hear(EP,'e takes f six'),'en passant');
 const CASTLE='r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';

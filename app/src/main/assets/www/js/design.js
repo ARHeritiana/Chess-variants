@@ -82,7 +82,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'pawn',
  coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',
- ub:'undo',ht:'bulb',fm:'updown',rs:'flag',nw:'plus',vf:'first',vp:'prev',vn:'next',vl:'last',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
+ ub:'undo',ht:'bulb',fm:'updown',rs:'flag',nw:'plus',vf:'first',vp:'prev',vn:'next',vl:'last',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',pzYouGo:'target',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={pgBk:'back',mn:'more',mx:'x',bk:'back',mgX:'back',vdX:'x'};
 const ICO_TAB={new:'pawn',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};

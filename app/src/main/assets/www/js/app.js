@@ -133,7 +133,7 @@ try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos
   if(['h','n'].concat(BIDS,MAIAS,SFIDS,BOTIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
   if(oppBanned(sM,sO))sO=sM==='frc'?'s1500':'b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
 /* a row with its value at the end; On and Off are drawn as a switch by the themes */
-function swr(b,l,v,on){const tg=v===tr('On')||v===tr('Off');b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+(tg?' tg':'')+'">'+v+'</b>'}
+function swr(b,l,v,on){const tg=['On','Off','Shown','Hidden'].some(x=>v===tr(x));b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+(tg?' tg':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,tr('Show valid moves'),tr(showHints?'On':'Off'),showHints)}
 function updSnd(){swr(sb,tr('Sound effects'),tr(snd?'On':'Off'),snd)}
 function updHap(){const ok=!!navigator.vibrate||!!NA;swr(document.getElementById('hap'),tr('Haptic feedback'),!ok?tr('N/A'):tr(hapt?'On':'Off'),ok&&hapt)}
