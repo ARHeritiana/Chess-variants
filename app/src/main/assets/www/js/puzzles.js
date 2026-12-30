@@ -65,9 +65,9 @@ function pzSync(){
  const a=pzMineHere(),due=a.filter(x=>x.due<=Date.now()).length;
   /* there is no puzzle set for Fischer random: only the player's own mistakes */
  const none=pzW()==='frc';b.disabled=none||!pzAllowed();$p('pzMineGo').disabled=!pzAllowed();
- const y=$p('pzYouGo');if(y){y.hidden=pzW()!=='flat';y.disabled=!pzAllowed();y.innerHTML='<span>'+tr('For you')+'</span><b class="sw">'+tr('From your games')+'</b>'}
- b.innerHTML='<span>'+tr('Puzzles')+'</span><b class="sw">'+(none?tr('None for this board'):pzRating(pzW()))+'</b>';
- $p('pzMineGo').innerHTML='<span>'+tr('My mistakes')+'</span><b class="sw'+(due?' on':'')+'">'+(due?tr('{n} due',{n:due}):a.length?tr('{n} saved',{n:a.length}):tr('None yet'))+'</b>';
+ const y=$p('pzYouGo');if(y){y.hidden=pzW()!=='flat';y.disabled=!pzAllowed();y.innerHTML='<span>'+tr('For you')+'<small>'+tr('From your games')+'</small></span>'}
+ b.innerHTML='<span>'+tr('Puzzles')+'<small>'+tr('Rated to your level')+'</small></span><b class="sw">'+(none?tr('None for this board'):pzRating(pzW()))+'</b>';
+ $p('pzMineGo').innerHTML='<span>'+tr('My mistakes')+'<small>'+tr('From your game reviews')+'</small></span><b class="sw'+(due?' on':'')+'">'+(due?tr('{n} due',{n:due}):a.length?tr('{n} saved',{n:a.length}):tr('None yet'))+'</b>';
  $p('pzWhy').textContent=pzAllowed()?'':tr('Puzzles open between moves: finish the computer’s turn or the game on another device first.');
 }
 async function pzOpen(set){
