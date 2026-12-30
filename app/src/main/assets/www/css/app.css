@@ -133,8 +133,14 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card
 details.dd{border:var(--bw) solid var(--line);border-radius:calc(var(--r)*1);margin-bottom:10px;background:var(--card)}
 details.dd>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px;cursor:pointer;font-weight:600;line-height:1.25}
 details.dd>summary::-webkit-details-marker{display:none}
-details.dd>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform var(--dur) var(--ease)}
-details.dd[open]>summary::after{transform:rotate(-135deg)}
+/* every fold and drop-down arrow is one drawing, centred in its own box, so it sits level with its words */
+:root{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 9.5l5 5 5-5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--chevsel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 9.5l5 5 5-5' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+details.dd>summary::after{content:'';flex:none;width:24px;height:24px;background:var(--muted);-webkit-mask:var(--chev) center/24px 24px no-repeat;mask:var(--chev) center/24px 24px no-repeat;margin:0 -6px 0 auto;transition:transform var(--dur) var(--ease)}
+details.dd[open]>summary::after{transform:rotate(180deg)}
+/* the drop-down boxes: the same arrow, as far from the edge as the words are */
+html[data-theme] body select:not([multiple]),html[data-theme] body #mg select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:var(--chevsel);background-repeat:no-repeat;background-position:right 6px center;background-size:24px 24px;padding-right:34px;text-overflow:ellipsis}
+html[data-theme=walnut]{--chevsel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 9.5l5 5 5-5' fill='none' stroke='%23c8a45c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-theme=scoresheet]{--chevsel:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 9.5l5 5 5-5' fill='none' stroke='%233d7b61' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 @supports selector(::details-content){
   details.dd::details-content{block-size:0;overflow:hidden;transition:block-size var(--dur) var(--ease),content-visibility var(--dur) allow-discrete}
   details.dd[open]::details-content{block-size:auto}
@@ -472,7 +478,10 @@ button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-sty
 .rvadv .alv.w{background:#f4f2ea;color:#1f1f1f}.rvadv .alv.b{background:#2b2b2b;color:#f4f2ea}
 .rvadv .aln.none .alv{color:var(--muted)}
 .rvadv .adt{margin-top:4px;font-size:12px;border-top:1px solid rgba(128,128,128,.22)}
-.rvadv .adt summary{cursor:pointer;min-height:32px;line-height:32px;color:var(--muted)}
+.rvadv .adt summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;min-height:32px;line-height:32px;color:var(--muted)}
+.rvadv .adt summary::-webkit-details-marker{display:none}
+.rvadv .adt summary::after{content:'';flex:none;width:24px;height:24px;background:var(--muted);-webkit-mask:var(--chev) center/24px 24px no-repeat;mask:var(--chev) center/24px 24px no-repeat;margin-right:-6px}
+.rvadv .adt[open]>summary::after{transform:rotate(180deg)}
 .rvadv .adt p{margin:6px 0 0;color:var(--muted)}
 .rvadv table{width:100%;border-collapse:collapse;margin:8px 0 0;font:12px var(--fm);font-variant-numeric:tabular-nums}.rvadv th,.rvadv td{padding:1px 4px;text-align:right}.rvadv th{font:600 11px var(--fu);color:var(--muted)}
 .rvadv tr.u{background:rgba(128,128,128,.22);font-weight:700}

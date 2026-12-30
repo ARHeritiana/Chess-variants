@@ -70,7 +70,7 @@ const NAV=(()=>{
  /* ───── which game: the button at the top right opens the side menu of variants from its side ───── */
  const guest=()=>typeof LAN!=='undefined'&&LAN.role==='join'&&typeof sO!=='undefined'&&sO==='n';
  function chip(){
-  sw.innerHTML='<span>'+tr(MODES[sM].name)+'</span><i aria-hidden="true">\u25c2</i>';
+  sw.innerHTML='<span>'+tr(MODES[sM].name)+'</span><i aria-hidden="true"></i>';
   sw.setAttribute('aria-label',tr('Game: {name}. Change',{name:tr(MODES[sM].name)}));sw.disabled=guest();
  }
  const first=t=>String(t||'').replace(/\*\*/g,'').split(/(?<=\.)\s/)[0];
