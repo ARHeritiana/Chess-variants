@@ -31,7 +31,7 @@ function rvLearnGo(i){
 }
 function rvLearnStop(){
  if(!RV.learn)return;
- RV.learn=null;rvXOff();rvArrButton();rvStage('sum');viewTo(0);
+ RV.learn=null;rvXOff();rvStage('sum');viewTo(0);
 }
 /* how the move tried is judged: '' none yet, 'best', 'good', 'same' (the game's own), 'wait' or 'bad' */
 function rvLearnVerdict(j){
@@ -46,7 +46,7 @@ function rvLearnVerdict(j){
 function rvLearnShow(){
  const L=RV.learn;if(!L)return false;
  const j=L.list[L.i],X=RV.x;
- if(X?X.b!==j||X.k>1:Math.min(curView(),RV.POS.length-1)!==j){RV.learn=null;rvArrButton();return false}
+ if(X?X.b!==j||X.k>1:Math.min(curView(),RV.POS.length-1)!==j){RV.learn=null;return false}
  const P=RV.POS[j],best=RV.data.best[j],pl=j+startPly,num=((pl>>1)+1)+(pl%2?'… ':'. ');
  const bm=I18N.san(rvSan(P,best)),played=I18N.san(sans[j]),mine=X&&X.k?I18N.san(X.S[0]):'';
  const v=L.shown?'':rvLearnVerdict(j),right=v==='best'||v==='good';
@@ -64,7 +64,7 @@ function rvLearnShow(){
  RV.arrow=L.shown?[best.fx,best.fy,best.tx,best.ty]:null;RV.arrow2=null;RV.advArr=null;
  const e=X&&X.k?X.E[1]:rvE(j);
  RV.cur={ev:e?e.ev:null,txt:e?rvEvS(e,X&&X.k?X.P[1]:P):'…',mv:null,c:-1};
- rvBackBtn();rvArrButton();rvAdvUpdate();rvGraph();
+ rvBackBtn();rvAdvUpdate();rvGraph();
  const box=$r('rvPr');box.innerHTML='';box.classList.add('open');
  const row=document.createElement('div');row.className='sg';box.appendChild(row);
  const button=(t,on,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(on)b.className='on';b.onclick=fn;row.appendChild(b)};

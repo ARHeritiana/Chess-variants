@@ -680,14 +680,9 @@ const rvArrOf=ms=>rvArrOn()&&ms.length?ms.slice(0,3).map(m=>({a:[m.fx,m.fy,m.tx,
 function rvArrSet(on){
  if(RV.pr)RV.pr.arr=on;
  else{RV.arr=on;try{localStorage.cos_rvarr=on?'1':'0'}catch(x){}}
- updAdv();rvArrButton();
+ updAdv();
  if(!RV.on||!RV.data)return;
  rvAdvUpdate();draw();
-}
-function rvArrButton(){
- const b=$r('rvArrT');if(!b)return;
- b.innerHTML='';b.hidden=!!RV.learn;const e=document.createElement('button');
- const on=rvArrShown();e.textContent=on?tr('Arrows: on'):tr('Arrows: off');e.className=on?'on':'';e.onclick=()=>rvArrSet(!rvArrShown());b.appendChild(e);
 }
 function rvAdvArrows(r,P){
  rvAdvSet(P,r);
@@ -863,7 +858,7 @@ $r('advb').onclick=()=>{RV.adv=!RV.adv;advSet()};
 $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
 $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
 $r('arrb').onclick=()=>rvArrSet(!RV.arr);
-updAdv();rvArrButton();
+updAdv();
 /* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
 const RVACC={
  L:tr('L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.'),
@@ -984,7 +979,7 @@ function rvXTo(k){
  rvXShow();draw();renderList();if(RV.pr)rvPrNext();
 }
 /* leave the line (viewTo calls this before it shows a game position) */
-function rvXOff(){if(!RV.x)return false;RV.x=null;RV.sel=null;RV.xt++;if(RV.pr){RV.pr=null;rvArrButton()}return true}
+function rvXOff(){if(!RV.x)return false;RV.x=null;RV.sel=null;RV.xt++;RV.pr=null;return true}
 /* "Back to the game": the game position the line started from */
 function rvXBack(){if(!RV.x)return false;viewTo(RV.x.b);return true}
 function rvStep(dir){
@@ -1120,6 +1115,21 @@ function rvFFTo(to){
 }
 $r('rvb').onclick=openReview;$r('rvg').onclick=openReview;$r('rvX').onclick=closeReview;
 document.querySelectorAll('.rvflip').forEach(b=>b.onclick=flipView);document.querySelectorAll('.rvclose').forEach(b=>b.onclick=closeReview);
+/* the walk-through's menu: what can be done with the position, kept off the screen until asked for */
+function rvMenu(){
+ if(!RV.on||!RV.data)return;
+ const items=[],add=(label,icon,run)=>items.push({label,icon,run}),busy=!!(RV.learn||RV.pr);
+ if(!busy&&legal(rvPos()).length)add(tr('Practise from here'),'robot',rvPrOpen);
+ add(RV.thr?tr('Hide threat'):tr('Show threat'),'alert',rvThrFlip);
+ if(!RV.learn)add(rvArrShown()?tr('Hide arrows'):tr('Show arrows'),'target',()=>rvArrSet(!rvArrShown()));
+ if(!busy){const you=rvYou();for(const side of you?[you]:['w','b']){const n=rvMistakes(side).length;
+  if(n)add((you?tr('Learn from your mistakes'):side==='w'?tr('Learn from White’s mistakes'):tr('Learn from Black’s mistakes'))+' ('+n+')','cap',()=>rvLearnStart(side))}}
+ add(tr('Flip board'),'updown',flipView);
+ add(tr('Copy PGN'),'copy',()=>{$r('cpg').click();toast(tr('Copied ✓'))});
+ if(!busy)add(tr('Engine and depth'),'sliders',()=>{rvStage('sum');viewTo(0);const e=$r('rvEng');if(e.scrollIntoView)e.scrollIntoView({block:'center'})});
+ Hold.open({title:tr('Game review'),items},$r('rvMore'));
+}
+if($r('rvMore')&&typeof ico==='function'){$r('rvMore').innerHTML=ico('menu');$r('rvMore').onclick=rvMenu}
 $r('rvM').onclick=()=>rvJump(1);$r('rvPM').onclick=()=>rvJump(-1);
 $r('rvGo').onclick=()=>{rvStage('walk');viewTo(1)};
 $r('rvBack').onclick=()=>{if(!rvXBack()){rvStage('sum');viewTo(0)}};

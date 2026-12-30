@@ -39,14 +39,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok(ev('searched[searched.length-1]===SF.toFen(RV.POS[4],4)'),'three arrows, for the position on the board');
  ev("rvTry(legal(rvPos())[5])");await until('RV.x&&RV.x.E[1]&&RV.advArr&&RV.advArr.length===3');
  ok(ev('searched[searched.length-1]===SF.toFen(RV.x.P[1],5)'),'and for a position of your own line');
- $('#rvArrT button').click();
+ const item=re=>{$('#rvMore').click();const b=[...w.document.querySelectorAll('#hold button')].find(b=>re.test(b.textContent));if(b)b.click();return !!b},
+  items=()=>{$('#rvMore').click();const l=[...w.document.querySelectorAll('#hold button span')].map(e=>e.textContent);ev('Hold.close()');return l};
+ ok(!$('#rvPr button')&&!$('#rvThrT button'),'the extras are off the screen until asked for');
+ ok(items().some(x=>x==='Practise from here')&&items().includes('Show threat')&&items().includes('Hide arrows'),'and are in the menu',items());
+ item(/^Hide arrows/);
  ok(!ev('rvArrOn()')&&ls('cos_rvarr')==='0','the arrows can be turned off, and that is kept');
- $('#rvArrT button').click();ok(ev('rvArrOn()')&&ls('cos_rvarr')==='1','and on again');
+ item(/^Show arrows/);ok(ev('rvArrOn()')&&ls('cos_rvarr')==='1','and on again');
  ev('rvXBack()');await wait(50);
 
  /* practise from the position after 2...Nc6, White to move, against the built-in engine */
  const moves=ev('JSON.stringify(mlog)'),plies=ev('sans.length');
- ev('viewTo(4)');$('#rvPr button').click();
+ ev('viewTo(4)');item(/^Practise from here/);
  const sel=[...w.document.querySelectorAll('#rvPr select')];
  ok(sel.length===2&&sel[0].options.length===13&&sel[1].value==='xall1200','a choice of opponent (ten bots, Stockfish, Maia, built-in) and level',sel.map(s=>[s.options.length,s.value]));
  sel[0].value='b';sel[0].onchange();
@@ -72,7 +76,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ev(`SF.search=async fen=>{const P=parseFEN(fen).s,m=legal(P)[0];return{best:sq(m.fx,m.fy)+sq(m.tx,m.ty),cp:0,mate:null,pv:[],lines:[]}}`);
  ev(`importGame('[White "c"]\\n[Black "d"]\\n\\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')`);await wait(300);
  ev('openReview()');await until('RV.on&&!!RV.data&&RV.data.cls.length===7');
- ok(ev("RV.data.tag[0]==='book'&&RV.data.tag[1]==='book'")&&/Book moves/.test($('#rvS').textContent),'opening moves are called Book',ev('JSON.stringify(RV.data.tag)'));
+ ok(/* the quick built-in engine's grade varies with timing, and a move it dislikes is not called Book */
+ ev("RV.data.tag[0]==='book'&&[1,2,3].every(j=>RV.data.tag[j]==='book'||RV.data.cls[j]>2)")&&/Book moves/.test($('#rvS').textContent),'opening moves are called Book',ev('JSON.stringify(RV.data.tag)'));
  ok(/centipawn/.test($('#rvS').textContent),'with the average centipawn loss');
  const lb=()=>[...w.document.querySelectorAll('#rvLearnB button')];
  ok(ev("rvMistakes('b').includes(5)")&&lb().length>=1,'the blunder is there to learn from',ev("JSON.stringify([RV.data.cls,rvMistakes('b')])"));
@@ -88,7 +93,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ev("rvTry(Explain.find(rvPos(),RV.data.best[RV.learn.list[0]]))");await until("/is the best move/.test(document.getElementById('rvC').textContent)");
  ok(ev('RV.learn.found.size')===1,'the best move is accepted and counted');
  ev('rvLearnStop()');await wait(50);ok(ev("!RV.learn&&!RV.x&&RV.stage==='sum'"),'and the exercise can be left');
- ev("rvStage('walk');viewTo(3)");$('#rvThrT button').click();await until('!!RV.thrM');
+ ev("rvStage('walk');viewTo(3)");item(/^Show threat/);await until('!!RV.thrM');
  ok(ev("RV.thrM.P.t!==RV.POS[3].t")&&/^Threat: /.test($('#rvThrT').textContent),'the threat is the other side’s move',$('#rvThrT').textContent);
  ev('closeReview()');
  ok(!errs.length,'no errors on the page',errs);

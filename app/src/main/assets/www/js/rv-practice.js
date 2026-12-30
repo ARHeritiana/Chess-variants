@@ -19,8 +19,12 @@ function rvPrDefault(K){
  let v='';try{v=localStorage[RVPR_KEY]||''}catch(e){}
  return[v,bot,mode==='flat'&&typeof BotBrain!=='undefined'?BotBrain.id('all',1200):'',stdBoard(mode)?'s2000':'b3'].find(id=>id&&rvPrKind(K,id))||'b3';
 }
-/* the button under the board's card, and the choice it opens: {open, opp, side} */
+/* "Practise from here", from the menu, and the choice it opens under the board's card: {open, opp, side} */
 RV.prSet={open:false,opp:'',side:''};
+function rvPrOpen(){
+ RV.prSet.open=true;RV.prSet.side=rvPos().t;rvPrPanel();
+ const b=$r('rvPr');if(b.scrollIntoView)b.scrollIntoView({block:'nearest'});
+}
 function rvPrPanel(){
  const box=$r('rvPr');if(!box)return;
  if(RV.learn&&RV.on&&RV.data)return;/* the exercise has its own buttons here */
@@ -30,7 +34,7 @@ function rvPrPanel(){
  const button=(host,text,on,fn)=>{const e=mk(host,'button',text,on?'on':'');e.onclick=fn;return e};
  if(RV.pr||!legal(rvPos()).length)return;/* while practising, the button under the board's card goes back */
  const S=RV.prSet;
- if(!S.open){button(mk(box,'div',null,'sg'),tr('Practise from here'),false,()=>{S.open=true;S.side=rvPos().t;rvPrPanel()});return}
+ if(!S.open)return;/* opened from the menu (rvPrOpen) */
  box.classList.add('open');
  const K=rvPrKinds();if(!rvPrKind(K,S.opp))S.opp=rvPrDefault(K);
  const kind=rvPrKind(K,S.opp),row=mk(box,'div',null,'row rvpr-row');
@@ -55,7 +59,7 @@ function rvPrStart(opp,side){
  else{const X=RV.x,k=X.k;X.P.length=k+1;X.M.length=X.S.length=X.Q.length=k;X.E.length=k+1}
  /* the best-move arrows are off while you practise, until you ask for them */
  RV.pr={opp,side,arr:false,thinking:null,tok:0};
- rvArrButton();rvStage('walk');rvXShow();draw();renderList();rvXEval();rvPrNext();
+ rvStage('walk');rvXShow();draw();renderList();rvXEval();rvPrNext();
 }
 /* the opponent's move from the line's last position, asked of whoever was chosen */
 async function rvPrMove(opp,X){

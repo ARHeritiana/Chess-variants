@@ -9,12 +9,15 @@ function rvThreatPos(P){
  const T={...P,t:P.t==='w'?'b':'w',ep:null};
  return legal(T).length?T:null;
 }
+function rvThrFlip(){RV.thr=!RV.thr;rvThreatUpdate();draw()}
+/* shown only while the threat is on: it names the move, and a tap puts it away (the menu turns it on) */
 function rvThreatButton(){
  const box=$r('rvThrT');if(!box)return;box.innerHTML='';
+ if(!RV.thr)return;
  const b=document.createElement('button');b.type='button';
- const m=RV.thr&&RV.thrM;
- b.textContent=!RV.thr?tr('Show threat'):m?tr('Threat: {mv}',{mv:I18N.san(rvSan(m.P,m.m))}):tr('Threat: none or looking…');
- b.className=RV.thr?'on':'';b.onclick=()=>{RV.thr=!RV.thr;rvThreatUpdate();draw()};box.appendChild(b);
+ const m=RV.thrM;
+ b.textContent=(m?tr('Threat: {mv}',{mv:I18N.san(rvSan(m.P,m.m))}):tr('Threat: none or looking…'))+' \u2715';
+ b.className='on';b.onclick=rvThrFlip;box.appendChild(b);
 }
 function rvThreatUpdate(){
  const t=++RV.thrT;RV.thrM=null;
