@@ -18,7 +18,6 @@
 <link rel="stylesheet" href="css/club.css">
 </head>
 <body>
-<div class="amb" aria-hidden="true"></div>
 <div class="bar"><button id="bk" aria-label="Back">&#8249;</button><div id="st" role="status" aria-live="polite"></div><button id="mn" aria-expanded="false" aria-controls="menu" aria-label="Game options">&#8943;</button></div>
 <div id="sbg"></div>
 <div id="menu" role="dialog" aria-label="This game">
@@ -180,15 +179,14 @@
 <div id="rvSumBox">
 <div class="rl" id="rvOp" style="margin:0 0 6px" hidden></div>
 <div class="rvac" id="rvAcc"></div>
-<div class="sg" id="rva_ac" role="group" aria-label="Accuracy formula"><button data-v="avg">Average</button><button data-v="li">Lichess formula</button></div>
-<div class="cap scap" id="rvAccF"></div>
-<details class="dd more" id="rvAccHow"><summary>Full formula</summary><div class="sb"><ul class="tips" id="rvAccL"></ul></div></details>
+<details class="dd more" id="rvAccHow"><summary>Accuracy formula</summary><div class="sb"><div class="sg" id="rva_ac" role="group" aria-label="Accuracy formula"><button data-v="avg">Average</button><button data-v="li">Lichess formula</button></div>
+<div class="cap scap" id="rvAccF"></div><ul class="tips" id="rvAccL"></ul></div></details>
 <canvas id="rvG" height="64" aria-label="Evaluation graph"></canvas>
+<button class="rvgo" id="rvGo">Start walkthrough &#9654;</button>
 <div class="rvadv evg" id="rvBdS" hidden></div>
 <div class="rvt" id="rvS"></div>
 <div id="rvPh"></div>
 <div id="rvK"></div>
-<button class="rvgo" id="rvGo">Start walkthrough &#9654;</button>
 <div class="lb">Analysed by</div>
 <div class="sg" id="rvEng"></div>
 <div class="sg" id="rvLv"></div>

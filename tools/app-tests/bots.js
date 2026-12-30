@@ -7,17 +7,17 @@ const R=require('../puzzles/rules.js');
 let n=0,bad=0;const ok=(name,v,got)=>{n++;if(!v){bad++;console.error('FAIL '+name+(got===undefined?'':'  → '+JSON.stringify(got)))}};
 
 /* ───── the roster ───── */
-ok('19 ratings from 600 to 2400, one bot a style',B.LEVELS.length===19&&B.LEVELS[0]===600&&B.LEVELS[18]===2400&&B.IDS.length===19*B.STYLES.length&&['all','tac','pos','sol'].every(k=>B.STYLES.includes(k)));
+ok('21 ratings from 600 to 2600, one bot a style',B.LEVELS.length===21&&B.LEVELS[0]===600&&B.LEVELS[20]===2600&&B.IDS.length===21*B.STYLES.length&&['all','tac','pos','sol'].every(k=>B.STYLES.includes(k)));
 ok('every id reads back',B.IDS.every(i=>{const p=B.parse(i);return p&&B.id(p.style,p.level)===i}));
 ok('other opponents are not bots',['m1500','s2000','b3','h','xtac650','xfoo900'].every(i=>!B.parse(i)));
-for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s.length===19&&s.every(v=>v>=0&&v<=5),s);const l=FIT.loss[k];ok('each step loses less than the one below: '+k,l.every((v,i)=>!i||v<l[i-1]),l);
+for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s.length===21&&s.every(v=>v>=0&&v<=5),s);const l=FIT.loss[k];ok('each step loses less than the one below: '+k,l.every((v,i)=>!i||v<l[i-1]),l);
  ok('within a tenth of the players of that rating: '+k,l.every((v,i)=>Math.abs(v-FIT.loss.target[i])<=.1*FIT.loss.target[i]),l)}
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
 
 /* ───── the portraits ───── */
 const BF=require(W+'bot-faces.js');
 /* child to adult: the head gets longer and narrower, the eyes smaller and higher */
-ok('a stronger bot looks older',B.LEVELS.every((l,i)=>!i||BF.grown(l)>BF.grown(B.LEVELS[i-1]))&&BF.grown(600)===0&&BF.grown(2400)===1);
+ok('a stronger bot looks older',B.LEVELS.every((l,i)=>!i||BF.grown(l)>BF.grown(B.LEVELS[i-1]))&&BF.grown(600)===0&&BF.grown(2600)===1);
 ok('every bot has a face at every level',B.STYLES.every(k=>B.LEVELS.every(l=>{const f=BF.face(k,l);return f.startsWith('<svg')&&!/NaN|undefined/.test(f)})));
 ok('the faces all differ',new Set(B.STYLES.map(k=>BF.face(k,1500).replace(/bf\d+/g,''))).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
@@ -100,7 +100,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  times.sort((a,b)=>a-b);ok('thinking time is human-sized',times[200]>2000&&times[200]<40000&&times[0]>=500&&times[399]<=60000,[times[0],times[200],times[399]]);
  ok('quick when the clock is low',S.thinkMs({level:1500,ply:80,left:5000,inc:0,moves:30,P:[1]},()=>.99)<=150);
  const med=o=>{const a=[];for(let i=0;i<300;i++)a.push(S.thinkMs({level:1500,left:600000,inc:0,moves:30,P:[.6,.2,.2],ply:12,...o}));a.sort((x,y)=>x-y);return a[150]};
- ok('book moves come fast, faster when stronger',med({known:true})<1500&&med({known:true,level:2400})<med({known:true,level:600})&&med({known:true,level:2400})<800,[med({known:true,level:600}),med({known:true,level:2400})]);
+ ok('book moves come fast, faster when stronger',med({known:true})<1500&&med({known:true,level:2600})<med({known:true,level:600})&&med({known:true,level:2600})<800,[med({known:true,level:600}),med({known:true,level:2400})]);
  ok('long thought is for tricky moves',S.tricky([.3,.3,.2])&&!S.tricky([.8,.1])&&S.tricky([.5,.3],true)&&med({ply:40,P:[.25,.25,.25,.25],sharp:true})>med({ply:40,P:[.9,.1]}));
  ok('known openings are found in the book',S.theory(['',-1,['e2e4',0,['e7e5',1]]],['e2e4'],'e7e5')&&!S.theory(['',-1,['e2e4',0]],['e2e4'],'a7a6')&&!S.theory(null,[],'e2e4'));
  ok('a forced move is quick',S.thinkMs({level:2000,ply:30,left:null,moves:1,P:[1]})===600);

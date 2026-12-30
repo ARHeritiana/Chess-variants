@@ -5,21 +5,19 @@
 :root{
   /* palette (overwritten by theme.js) */
   --bg:#f6f5f1;--fg:#1d1d1b;--muted:#6b6a64;--card:#fff;--line:#d9d6cc;
-  --accent:#2f7d5b;--onacc:#fff;--acc2:#1f5a41;--b:#2b6cb0;--ls:#ecdcb8;--ds:#b58863;
-  --hl:rgba(255,214,0,.4);--accrgb:47,125,91;--glow:rgba(47,125,91,.45);
+  --accent:#88511d;--onacc:#fff;--b:#3893e8;--ls:#f0d9b5;--ds:#b58863;
+  --hl:rgba(155,199,0,.41);--accrgb:136,81,29;--red:#c0392b;
   --pkbg:#c9a77c;
   /* shape */
   --r:14px;--rb:10px;--rs:99px;--rsh:22px 22px 0 0;--bw:1px;
   --sh:0 1px 2px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.08);
   --msh:0 -10px 40px rgba(0,0,0,.28);
-  --neu:6px 6px 14px rgba(0,0,0,.11),-6px -6px 14px rgba(255,255,255,.8);
-  --neui:inset 4px 4px 9px rgba(0,0,0,.12),inset -4px -4px 9px rgba(255,255,255,.8);
   /* type */
   --fu:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fd:var(--fu);--fm:ui-monospace,Menlo,monospace;
-  --fdw:700;--tt:none;--tls:-.01em;--btt:none;--bls:0;--fsz:16px;--lbs:.04em;
+  --fdw:700;--tls:-.01em;--fsz:16px;--lbs:.04em;
   /* motion */
-  --ease:cubic-bezier(.2,.8,.2,1);--sheet-ease:var(--ease);--dur:260ms;--stg:30ms;--ent:rise;--shk:0px;
-  --scrim:rgba(0,0,0,.42);--sblur:0px;
+  --ease:cubic-bezier(.2,.8,.2,1);--sheet-ease:var(--ease);--dur:260ms;--stg:30ms;--ent:rise;
+  --scrim:rgba(0,0,0,.42);
   --w:clamp(280px,min(calc(100vw - 24px),560px),560px);
   --bgimg:none;
   interpolate-size:allow-keywords;
@@ -34,16 +32,15 @@ body{margin:0;background:var(--bg);color:var(--fg);
   padding:10px 10px 28px;min-height:100dvh;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent;transition:background-color .5s,color .5s}
 input,.ml{-webkit-user-select:text;user-select:text}
-.amb{position:fixed;inset:0;z-index:-1;pointer-events:none}
 /* the theme's background picture is its own fixed layer: pinned to body it was repainted on every scroll frame */
 body::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--bgimg)}
-h1{font:var(--fdw) 19px/1.2 var(--fd);letter-spacing:var(--tls);text-transform:var(--tt);margin:4px 0}
+h1{font:var(--fdw) 19px/1.2 var(--fd);letter-spacing:var(--tls);margin:4px 0}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 
 /* ───────── buttons: one rule, styled by variables ───────── */
 button{font:inherit;color:var(--bcl,var(--fg));background:var(--bbg,var(--card));
   border:var(--bw) solid var(--bbd,var(--line));padding:6px 11px;border-radius:var(--rb);cursor:pointer;
-  box-shadow:var(--bsh,none);text-transform:var(--btt);letter-spacing:var(--bls);
+  box-shadow:var(--bsh,none);
   -webkit-backdrop-filter:var(--bf,none);backdrop-filter:var(--bf,none);
   transition:transform calc(var(--dur)*.45) var(--ease),box-shadow calc(var(--dur)*.45) var(--ease),background-color .18s,color .18s,border-color .18s}
 button:active:not(:disabled){transform:var(--press,scale(.96));box-shadow:var(--bshp,var(--bsh,none))}
@@ -85,7 +82,6 @@ img.cp.dup{margin-left:-5px}
 .bw{position:relative;width:var(--bd,var(--w))}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card);border-radius:var(--r);
   box-shadow:var(--sh);touch-action:pan-y}
-.bw.hit{animation:shake 340ms linear}
 #pk{position:absolute;inset:0;z-index:5;display:none;background:rgba(0,0,0,.18);border-radius:var(--r)}
 #pkp{position:absolute;display:flex;gap:4px;padding:4px;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:0 8px 22px rgba(0,0,0,.38);animation:pop var(--dur) var(--ease) both}
 #pkp button{padding:0;border:0;border-radius:calc(var(--rb)*.8);background:var(--pkbg);box-shadow:none;line-height:1;display:flex;align-items:center;justify-content:center;}
@@ -101,7 +97,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:var(--card
 .tb #nw{--bbg:var(--accent);--bcl:var(--onacc);--bbd:var(--accent)}
 
 /* ───────── menu (container; each theme picks its own sheet style in themes.css) ───────── */
-#sbg{position:fixed;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(var(--sblur));backdrop-filter:blur(var(--sblur));
+#sbg{position:fixed;inset:0;background:var(--scrim);
   opacity:0;pointer-events:none;transition:opacity var(--dur) ease;z-index:19}
 #sbg.show{opacity:1;pointer-events:auto}
 #menu{position:fixed;z-index:20;display:flex;flex-direction:column;background:var(--card);color:var(--fg);
@@ -186,14 +182,8 @@ html[data-btn] .opt.on,.opt.on{--bcl:var(--fg);color:var(--fg);background:var(--
 
 /* ───────── keyframes (picked by --ent / used by effects) ───────── */
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
-@keyframes slidex{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
-@keyframes slidexl{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes blurin{from{opacity:0;filter:blur(8px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
-@keyframes wipe{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
-@keyframes shake{0%,100%{transform:none}18%{transform:translate(calc(var(--shk)*-1),calc(var(--shk)*.5))}36%{transform:translate(var(--shk),calc(var(--shk)*-.6))}54%{transform:translate(calc(var(--shk)*-.7),0)}72%{transform:translate(calc(var(--shk)*.45),calc(var(--shk)*.2))}}
 
 /* theme-swap reveal (View Transitions) */
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -249,7 +239,7 @@ body.rvm .tb,body.rvm .res{display:none}
 .vbadge{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:4;font-size:12px;padding:4px 12px;border-radius:99px;background:var(--accent);color:var(--onacc);border:0;box-shadow:var(--sh);white-space:nowrap}
 .res{width:var(--w);margin:6px 0;padding:10px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);box-shadow:var(--sh);text-align:center}
 .res[hidden],.vbadge[hidden]{display:none}
-.res .rt{font:var(--fdw) 17px var(--fd);margin-bottom:8px;letter-spacing:var(--tls);text-transform:var(--tt)}
+.res .rt{font:var(--fdw) 17px var(--fd);margin-bottom:8px;letter-spacing:var(--tls)}
 .rbt{display:flex;flex-wrap:wrap;gap:8px}.rbt button{flex:1 1 40%;min-width:0;min-height:44px;font-weight:600;margin:0;padding:6px 8px}
 .rbt #rm{--bbg:var(--accent);--bcl:var(--onacc);--bbd:var(--accent)}
 .av{width:28px;height:28px;flex:none;margin-right:2px}
@@ -316,13 +306,13 @@ body.rvm .mv{margin-top:4px}
 .ml .pl.cur::after{color:inherit}
 .hr button{padding:4px 8px}
 body.rvm .vbadge{display:none}
-.rvh{justify-content:space-between;font:var(--fdw) 17px var(--fd);letter-spacing:var(--tls);text-transform:var(--tt)}
+.rvh{justify-content:space-between;font:var(--fdw) 17px var(--fd);letter-spacing:var(--tls)}
 .rvh button{min-height:38px;padding:4px 16px;font-size:14px}
 .rv .lb{margin-top:6px}
 
-.rvac{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
-.ac{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
-.ac span{font-weight:600}.ac b{font:var(--fdw) 34px/1.1 var(--fd)}.ac small{color:var(--muted)}
+.rvac{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ac{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:7px;padding:5px 6px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
+.ac span{font-weight:600}.ac b{font:var(--fdw) 24px/1.2 var(--fd)}.ac small{color:var(--muted)}
 .ac b::after{content:'%';font-size:16px;margin-left:1px}
 #rvK{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#rvK .lb{width:100%;margin:6px 0 0}
 .km{padding:4px 10px;min-height:34px;font-size:13px}
@@ -425,7 +415,7 @@ body.lnm #st{visibility:hidden}
 .ln{width:var(--w);display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .lnh{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .lnt{display:flex;flex-direction:column;min-width:0}
-.lnt b{font:var(--fdw) 17px var(--fd);letter-spacing:var(--tls);text-transform:var(--tt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lnt b{font:var(--fdw) 17px var(--fd);letter-spacing:var(--tls);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lnt small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lnX{flex:none;min-height:38px;padding:4px 16px;font-size:14px}
 .lnb{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
@@ -446,7 +436,7 @@ html[data-mode=dark] .lnc .lnf.ok{color:#5fd08a}html[data-mode=dark] .lnc .lnf.b
 .lnrt b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .lnrt small{font-size:12px;color:var(--muted);white-space:normal}
 .lnrs{flex:none;font-size:13px;color:var(--accent);white-space:nowrap;letter-spacing:1px}
-/* five tabs: the labels scale with the menu's width (measured against each theme's display font) */
+/* five tabs: the labels scale with the menu's width (measured against each look's display font) */
 @media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){
   .ln{grid-column:2;grid-row:2/9;width:100%;margin-top:0}
   .lnc{height:calc(10 * 1.45em + 16px)}
@@ -489,12 +479,12 @@ button.hall{display:block;width:100%;margin:8px 0 2px;background:none;border-sty
 
 /* Game review by phase */
 .ph-sum{margin:0 0 6px}
-.ph{padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);margin-bottom:6px}
-.ph-h{display:flex;align-items:center;gap:10px}.ph-h>div{margin-right:auto;min-width:0}
-.ph-a{display:flex;flex-direction:column;align-items:center;min-width:56px}.ph-a small{color:var(--muted);font-size:11px}.ph-a b{font-size:18px}
-.ph-l{margin-top:6px}
-.ph-ev{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px}
-.ph-ev span{width:100%;color:var(--muted)}
+/* by phase: a small table, the key moves of each phase under its line */
+.ph{padding:4px 12px 8px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);margin-bottom:6px}
+.ph-r{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px;align-items:baseline;gap:8px;padding:6px 0 2px;font-variant-numeric:tabular-nums}
+.ph-r>b,.ph-r>small{text-align:center}.ph-r>b{font-size:17px}
+.ph-h{padding-bottom:0}.ph-h small{color:var(--muted);font-size:11px}
+.ph-ev{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 /* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The radar's
    White is white and its Black is black on a mid grey that sets both off, in the light looks and the dark ones. */
 .evg{--t0:#257de0;--t1:#f47230;--t2:#00b894;--t3:#f2a600;--t4:#ee7fac;--t5:#008a17;--t6:#9a9a9a}

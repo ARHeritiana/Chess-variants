@@ -7,7 +7,7 @@
      s 1..2  picks more strictly among the likely moves
      s 2..5  more and more often has Stockfish look at its likely moves and drops the ones that lose too much */
 const BotBrain=(()=>{
- const LEVELS=[];for(let r=600;r<=2400;r+=100)LEVELS.push(r);
+ const LEVELS=[];for(let r=600;r<=2600;r+=100)LEVELS.push(r);/* Maia-3 was trained on 600 to 2600 */
  /* the single styles, then the combined ones */
  const STYLES=['all','tac','pos','sol','att','def','gam','tat','ctr','gen'];
  const DEPTH=10,CARELESS=3,SOLID_END=.7;/* the depth of the check: the one the strengths were fitted with */

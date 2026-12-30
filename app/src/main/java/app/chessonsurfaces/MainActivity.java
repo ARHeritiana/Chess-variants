@@ -19,6 +19,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -246,6 +247,9 @@ public class MainActivity extends Activity {
         Bundle p = new Bundle(); p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, ttsVol);
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, p, "cv");
     }
+    private void ttsOver() {
+        runOnUiThread(new Runnable() { public void run() { if (!destroyed) call("__voice", "spoken", "{}"); } });
+    }
     /** The phone's own speech engine, started the first time it is used. Runs on the UI thread. */
     private void ttsSay(String text) {
         if (ttsState == -1) { call("__voice", "phone", "{\"ok\":false}"); return; }
@@ -261,6 +265,12 @@ public class MainActivity extends Activity {
                         if (st != TextToSpeech.SUCCESS) { ttsState = -1; call("__voice", "phone", "{\"ok\":false}"); return; }
                         ttsState = 2;
                         ttsApplyLanguage();
+                        // the page waits for the end of a sentence before it listens, so that it does not hear itself
+                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override public void onStart(String id) {}
+                            @Override public void onDone(String id) { ttsOver(); }
+                            @Override public void onError(String id) { ttsOver(); }
+                        });
                         call("__voice", "phone", "{\"ok\":true}");
                         if (ttsPending != null) { ttsGo(ttsPending); ttsPending = null; }
                     }});

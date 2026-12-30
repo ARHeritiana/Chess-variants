@@ -130,13 +130,13 @@ const Bots=(()=>{
   box=$('botbox');if(!box)return null;
   box.innerHTML='<div class="btc"><i class="btf" id="botF"></i><div><b id="botN"></b><span id="botK"></span><small id="botD"></small><small id="botRec"></small></div></div>'+
    '<div class="btr"><label class="lb" for="botR">'+tr('Level')+'</label><output id="botV" for="botR"></output></div>'+
-   '<div class="bts"><button id="botM" aria-label="'+tr('100 points weaker')+'">\u2212</button><div class="btk"><input id="botR" type="range" min="600" max="2400" step="100"><div class="btn5" aria-hidden="true"><span>600</span><span>1200</span><span>1800</span><span>2400</span></div></div><button id="botP" aria-label="'+tr('100 points stronger')+'">+</button></div>'+
+   '<div class="bts"><button id="botM" aria-label="'+tr('100 points weaker')+'">\u2212</button><div class="btk"><input id="botR" type="range" min="600" max="2600" step="100"><div class="btn5" aria-hidden="true"><span>600</span><span>1100</span><span>1600</span><span>2100</span><span>2600</span></div></div><button id="botP" aria-label="'+tr('100 points stronger')+'">+</button></div>'+
    '<div class="cap" id="botSug"></div>'+
    '<div class="btl" role="radiogroup" aria-label="'+tr('Choose a bot')+'">'+B.STYLES.map(k=>'<button role="radio" data-s="'+k+'" aria-label="'+NAMES[k]+'"></button>').join('')+'</div>'+
    '<div class="list bto"><button id="botThink"></button><button id="botAdapt"></button></div><div class="cap" id="botNote"></div>'+
    '<details class="dd more"><summary>'+tr('How strong are these levels?')+'</summary><div class="sb"><div class="cap">'+tr('Estimates on the Lichess rapid scale. Each bot was set to give up as much winning chance per move as Lichess players of that level. They have not been measured over games against people.')+'</div></div></details>';
   const cur=()=>B.parse(sO)||B.parse(LAST.x);
-  const set=(level,style)=>{sO=B.id(style,Math.max(600,Math.min(2400,level)));stg()};
+  const set=(level,style)=>{sO=B.id(style,Math.max(600,Math.min(2600,level)));stg()};
   $('botR').oninput=e=>set(+e.target.value,cur().style);
   $('botM').onclick=()=>set(cur().level-100,cur().style);
   $('botP').onclick=()=>set(cur().level+100,cur().style);
@@ -161,7 +161,7 @@ const Bots=(()=>{
   $('botN').textContent=NAMES[p.style];$('botK').textContent=tr(KIND[p.style]);$('botD').textContent=tr(ABOUT[p.style]);
   const r=record(p.style);$('botRec').textContent=r.w+r.d+r.l?tr('You against {name}: {w} won, {d} drawn, {l} lost',{name:NAMES[p.style],w:r.w,d:r.d,l:r.l}):'';
   $('botR').value=p.level;$('botV').textContent=p.level;$('botR').setAttribute('aria-valuetext',title(sO));
-  $('botM').disabled=p.level<=600;$('botP').disabled=p.level>=2400;
+  $('botM').disabled=p.level<=600;$('botP').disabled=p.level>=2600;
   swr($('botThink'),tr('Takes time to think'),tr(opt.think?'On':'Off'),opt.think);
   swr($('botAdapt'),tr('Adapts to your games'),tr(opt.adapt?'On':'Off'),opt.adapt);
   let note='';
@@ -176,7 +176,7 @@ const Bots=(()=>{
  function nextUI(r){
   const b=$('botNext');if(!b)return;
   const p=B.parse(bot),to=p&&(r==='w'?p.level+100:r==='l'?p.level-100:0);
-  b.hidden=!to||to<600||to>2400;if(b.hidden)return;
+  b.hidden=!to||to<600||to>2600;if(b.hidden)return;
   b.textContent=tr('Play {name} at {n}',{name:NAMES[p.style],n:to});
   b.onclick=()=>{sO=B.id(p.style,to);setOpp(sO);stg();newGame()};
  }

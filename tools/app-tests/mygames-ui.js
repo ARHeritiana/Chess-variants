@@ -25,6 +25,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
    w.AudioContext=undefined;w.fetch=()=>Promise.reject(new Error('offline'));
    w.Element.prototype.setPointerCapture=()=>{};w.Element.prototype.scrollIntoView=()=>{};
    w.localStorage.setItem('cos_me',JSON.stringify({names:['alice'],cc:'',li:''}));
+   w.localStorage.setItem('cos_rvtop','0');/* this page has no engine to look for great moves with */
    /* what Importer.java does with a picked file: a piece of text, then the end once the page has taken it */
    const bridge={pickPgn:id=>setTimeout(()=>w.__imp('data',JSON.stringify({id,text:w.pickedFile})),5),
     netNext:id=>setTimeout(()=>w.__imp('end',JSON.stringify({id,status:200})),5),netStop:()=>{},
@@ -189,6 +190,25 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  click('#mg [data-opp="alice"], #mgOL [data-opp]');
  ev('window.__back()');await wait(60);
  ok($('#mg .mgpn').textContent==='alice (you)'&&listedOpp()===208,'back returns to the list as it was left',[$('#mg .mgpn').textContent,listedOpp()]);
+ click('#mgX');
+
+ /* removing games: chosen ones, then whole players, each asking once more before it deletes */
+ const armed=async q=>{click(q);await wait(500);click(q);await wait(300)};
+ const of=name=>ev('GDB.all().filter(g=>g.w==="'+name+'"||g.b==="'+name+'").length');
+ ev('MG.show("list")');click('#mgTabs [data-t="list"]');await wait(100);
+ const before=ev('GDB.all().length');
+ click('#mg [data-a="sel"]');click('#mg .mgo');
+ ok(/Delete selected \(1\)/.test(text()),'games can be chosen for deleting',text().slice(0,300));
+ click('#mg [data-a="pdel"]');
+ ok(ev('GDB.all().length')===before&&/Delete 1 game\?/.test(text()),'the first tap only asks');
+ await wait(500);click('#mg [data-a="pdel"]');await wait(300);
+ ok(ev('GDB.all().length')===before-1,'the second deletes the chosen game',[before,ev('GDB.all().length')]);
+ click('#mgTabs [data-t="players"]');click('#mg [data-a="prm"]');
+ const dora=of('dora'),ida=of('ida'),alice=of('alice');
+ click('#mg [data-pl="dora"]');
+ ok(new RegExp('Deletes '+dora+' game').test(text())&&$('#mg [data-pl="dora"]').getAttribute('aria-pressed')==='true','ticking a player says what goes',text().slice(0,300));
+ await armed('#mg [data-a="prmgo"]');
+ ok(of('dora')===0&&of('ida')===ida&&of('alice')===alice&&!rows().includes('dora')&&rows().includes('ida'),'their games go and they leave the list; the others stay',[of('dora'),of('ida'),of('alice'),rows()]);
  click('#mgX');
 
  ok(!errs.length,'no script errors',errs.slice(0,5));

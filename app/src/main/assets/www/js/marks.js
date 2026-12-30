@@ -1,5 +1,5 @@
-/* Game review's special labels. "Forced": there was no other legal move, on every board. "Great" and "Brilliant" are an
-   option (Advanced, off by default). chess.com's formula is not public; these follow what is published or open source:
+/* Game review's special labels. "Forced": there was no other legal move, on every board. "Great" and "Brilliant" are part
+   of every analysis unless turned off in a review. chess.com's formula is not public; these follow what is published or open source:
    Great     = the engine's move, the only one that keeps the mover from dropping to about even or worse;
    Brilliant = the engine's move, the only good one, and it gives up a piece.
    Both need every other move to be clearly worse (10 points of win chance: En Croissant, src/utils/score.ts, GPL-3.0) and

@@ -43,12 +43,15 @@ const MG=(()=>{
  }
  /* a game that can still be asked for */
  const askable=g=>AN.wants(g)&&!g.lev&&!AN.queued(g.id);
+ /* what games are being picked for ('an': analysis, 'del': deleting), and the players ticked for removal (names, or null) */
+ let pickWhy='an',prm=null;
+ const pickable=g=>pickWhy==='del'||askable(g);
  /* One game in a list. With a side to see it from (yours, or the player's whose page it is), that side's accuracy is at
     the far right and the opponent's beside their name; a game with no side shows White's and Black's at the right. */
  function row(g,at){
   const i=g.you==='b'?1:0,vs=g.st&&g.you&&g.st.acc[1-i]!=null?' <i title="'+esc(tr('Opponent’s accuracy'))+'">'+pct(g.st.acc[1-i])+'</i>':'',a=g.st?g.you?pct(g.st.acc[i]):pct(g.st.acc[0])+' / '+pct(g.st.acc[1]):(g.fail||0)>1?tr('no analysis'):AN.queued(g.id)?tr('waiting'):tr('not analysed');
   const choose=pick!==null,on=choose&&pick.has(g.id);
-  return'<div class="mgrow" data-id="'+g.id+'" data-i="'+at+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(askable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b class="mgvs"><span>'+esc(who(g))+'</span>'+vs+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
+  return'<div class="mgrow" data-id="'+g.id+'" data-i="'+at+'"><button class="mgo'+(on?' on':'')+'"'+(choose?' aria-pressed="'+on+'"'+(pickable(g)?'':' disabled'):'')+'>'+(choose?'<span class="mgtick" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+badge(g)+'<span class="mgm"><b class="mgvs"><span>'+esc(who(g))+'</span>'+vs+'</b><small>'+esc([tr(SPEED[g.speed]||''),when(g.date),tr(SRC[g.src])].filter(Boolean).join(' \u00b7 '))+'</small>'+
    (g.op?'<small>'+esc(I18N.opening(g.op))+'</small>':'')+'</span><span class="mga"><b>'+a+'</b>'+(g.st?'<small>accuracy</small>':'')+'</span></button>'+(choose?'':'<button class="mgd" aria-label="Delete this game">\u2715</button>')+'</div>';
  }
  /* the players, worked out once for each redraw or tap (fresh() forgets them) */
@@ -150,7 +153,9 @@ const MG=(()=>{
  let drawn=[];
  const STEP=40;
  /* while choosing: what is ticked, and what to do with it */
- const pickBar=L=>pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(askable).length})+'</button><button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button><button data-a="pcancel">Cancel</button></div>';
+ const pickBar=L=>pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(pickable).length})+'</button>'+
+  (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+
+  '<button data-a="pcancel">Cancel</button></div>';
  const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
  const monthHead=g=>'<h3 class="mgmonth">'+monthName(monthNo(g))+'</h3>';
  /* games a up to b of the list, with a heading wherever the month changes; head: one over the first too */
@@ -164,7 +169,7 @@ const MG=(()=>{
   const L=drawn=matching(),n=L.length;
   if(win.start>=n)win.start=Math.max(0,n-PAGE);
   const a=win.start,stick=(n>PAGE?navHTML(L):'')+pickBar(L);/* stays at the top while the list is scrolled */
-  return(stick?'<div class="mgstick">'+stick+'</div>':'')+'<div class="cap" id="mgCount">'+countLine(n,a)+'</div>'+
+  return(stick?'<div class="mgstick">'+stick+'</div>':'')+'<div class="mgcl"><div class="cap" id="mgCount">'+countLine(n,a)+'</div>'+(pick===null&&n?'<button class="lnk" data-a="sel">Select games</button>':'')+'</div>'+
    '<button class="go" data-a="earlier"'+(a?'':' hidden')+'>Show earlier games</button><div id="mgRows">'+slice(a,shownTo(),true)+'</div>'+
    '<button class="go" data-a="more"'+(shownTo()<n?'':' hidden')+'>Show more</button>';
  }
@@ -329,11 +334,30 @@ const MG=(()=>{
 
  /* ───── players: the ones whose games were asked for, each with their games, stats and opponents ───── */
  const matchP=L=>{const q=pq.trim().toLowerCase();return L.filter(p=>p.listed&&(!q||p.names.concat(p.me?['you']:[]).some(n=>n.toLowerCase().includes(q))))};
+ /* removing players: which of their games go, said before it is done */
+ function prmBar(L){
+  if(!prm)return'';
+  const C=L.filter(p=>prm.has(p.name)),r=Players.removal(C,L);
+  return'<div class="mgstick mgprm"><div class="row"><button class="mgred" data-a="prmgo"'+(C.length?'':' disabled')+'>'+tr('Remove ({n})',{n:C.length})+'</button><button data-a="prmcancel">Cancel</button></div>'+
+   '<div class="cap">'+(C.length?I18N.tn(r.ids.length,'Deletes {n} game.','Deletes {n} games.')+(r.shared?' '+I18N.tn(r.shared,'{n} game shared with your other players stays.','{n} games shared with your other players stay.'):''):tr('Tick the players to remove.'))+'</div></div>';
+ }
+ function removePlayers(C,L){
+  const r=Players.removal(C,L);
+  for(const p of C)if(!p.me)Players.forget(p.keys);
+  msg='';last='';
+  GDB.remove(r.ids).then(()=>{fresh();render()});
+ }
+ function prmPaint(){
+  const L=players(),bar=body.querySelector('.mgprm'),t=document.createElement('template');
+  t.innerHTML=prmBar(L);if(bar)bar.replaceWith(t.content.firstChild);
+  body.querySelector('#mgPL').innerHTML=playerRows(L);
+ }
  function playerRows(L){
   const M=matchP(L);
   return(M.length?'<div class="cap">'+I18N.tn(M.length,'{n} player','{n} players')+'</div>':'<div class="cap">No player has that name.</div>')+
    (M.length?'<div class="mgc">'+M.slice(0,pshown).map(p=>{const n=p.w+p.d+p.l;
-    return'<button class="mgt mgp" data-pl="'+esc(p.name)+'"><span class="mgn">'+esc(p.name+(p.me&&p.name!=='You'?tr(' (you)'):''))+'<small>'+(p.names.length>1?tr('also')+' '+esc(p.names.slice(1,3).join(', '))+' \u00b7 ':'')+I18N.tn(p.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:p.w,d:p.d,l:p.l})+(p.acc!=null?tr(' · accuracy ')+pct(p.acc):'')+'</small>'+record({n,w:p.w,d:p.d,l:p.l})+'</span><b>'+(n?pct(100*(p.w+p.d/2)/n):'')+'</b></button>'}).join('')+'</div>':'')+
+    const on=prm&&prm.has(p.name);
+    return'<button class="mgt mgp" data-pl="'+esc(p.name)+'"'+(prm?' aria-pressed="'+on+'"':'')+'>'+(prm?'<span class="mgtick'+(on?' on':'')+'" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+'<span class="mgn">'+esc(p.name+(p.me&&p.name!=='You'?tr(' (you)'):''))+'<small>'+(p.names.length>1?tr('also')+' '+esc(p.names.slice(1,3).join(', '))+' \u00b7 ':'')+I18N.tn(p.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:p.w,d:p.d,l:p.l})+(p.acc!=null?tr(' · accuracy ')+pct(p.acc):'')+'</small>'+record({n,w:p.w,d:p.d,l:p.l})+'</span><b>'+(n?pct(100*(p.w+p.d/2)/n):'')+'</b></button>'}).join('')+'</div>':'')+
    (M.length>pshown?'<button class="go" data-a="pmore">Show more</button>':'');
  }
  /* somebody in the games who is not listed can be listed by hand */
@@ -344,7 +368,8 @@ const MG=(()=>{
  }
  function playersHTML(L){
   if(!L.some(p=>p.listed))return whoseHTML()+'<div class="mge"><p>No players yet.</p><p>Import a player by username from chess.com or Lichess, or your PGN file. Their opponents are listed under them.</p><button class="go" data-a="imp">Import games</button></div>'+addHTML(L);
-  return whoseHTML()+'<input id="mgPQ" type="search" placeholder="Search a username or a name" aria-label="Search players" value="'+esc(pq)+'"><div id="mgPL">'+playerRows(L)+'</div>'+addHTML(L);
+  return(prm?prmBar(L):whoseHTML())+'<input id="mgPQ" type="search" placeholder="Search a username or a name" aria-label="Search players" value="'+esc(pq)+'">'+
+   (prm?'':'<div class="mgcl"><span></span><button class="lnk" data-a="prm">Remove players</button></div>')+'<div id="mgPL">'+playerRows(L)+'</div>'+(prm?'':addHTML(L));
  }
  /* a player's opponents, with their results against each. A long list shows the most played, then one section for
     each first letter, filled when it is opened; the search reaches any name. */
@@ -388,12 +413,13 @@ const MG=(()=>{
    (p.names.length>1?'<p class="dim">'+tr('Also:')+' '+esc(p.names.slice(1).join(', '))+'</p>':'')+
    '<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
    (p.accounts.length?'<div class="row mgup mgnew">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
-   '<details class="mgc mgfold mgman" data-k="names"'+(isOpen('names')?' open':'')+'><summary><span>Names of this player</span></summary><div class="mgfb">'+
+   '<details class="mgc mgfold mgman" data-k="names"'+(isOpen('names')?' open':'')+'><summary><span>Names and removal</span></summary><div class="mgfb">'+
    '<p class="dim">Join the usernames of one person, so their games and stats are counted together.</p>'+
    (others.length?'<select id="mgJoin" aria-label="Add another name of this player"><option value="">Same person as\u2026</option>'+others.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name)+(q.me?tr(' (you)'):'')+' \u00b7 '+q.n+'</option>').join('')+'</select>':'')+
    (p.names.length>1?'<div class="mgex">'+p.names.map(n=>'<button class="km" data-split="'+esc(n)+'">'+tr('Separate {x}',{x:esc(n)})+'</button>').join('')+'</div>':'')+
    '<div class="row">'+(p.me?(Players.known()?'<button data-a="pnotme">This is not me</button>':''):'<button data-a="pme">This is me</button>')+
-   (p.owner&&!p.me&&!p.accounts.length?'<button data-a="unfollow">Remove from players</button>':'')+'</div></div></details>'+
+   (p.owner&&!p.me&&!p.accounts.length?'<button data-a="unfollow">Remove from players</button>':'')+'</div>'+
+   '<div class="row"><button class="mgred" data-a="pwipe">'+tr('Delete their games ({n})',{n:Players.removal([p],L).ids.length})+'</button></div></div></details>'+
    '<div id="mgO">'+(pick===null?offerHTML(p):'')+'</div>'+
    '<div class="sg mgsub" role="tablist">'+tabs.map(([k,v])=>'<button data-sub="'+k+'" class="'+(sub===k?'on':'')+'" aria-selected="'+(sub===k)+'">'+v+'</button>').join('')+'</div>'+
    (sub==='stats'?statsHTML(p.me?'':p.name):sub==='opp'?oppHTML(p,L):'<input id="mgQ" type="search" placeholder="Search an opponent or an opening" aria-label="Search" value="'+esc(F.q)+'">'+filterFold(true)+
@@ -558,8 +584,11 @@ const MG=(()=>{
   const b=e.target.closest('button');if(!b)return;
   fresh();
   if(b.id==='mgX')return hide();
-  if(b.dataset.t){if(cur)leave();pick=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;el.scrollTop=0;return render()}
-  if(b.dataset.pl!=null){last='';return enter(b.dataset.pl)}
+  if(b.dataset.t){if(cur)leave();pick=null;prm=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;el.scrollTop=0;return render()}
+  if(b.dataset.pl!=null){
+   if(prm){const n=b.dataset.pl;prm.has(n)?prm.delete(n):prm.add(n);return prmPaint()}
+   last='';return enter(b.dataset.pl);
+  }
   if(b.dataset.opp!=null)return enter(b.dataset.opp,cur);
   if(b.dataset.vs!=null){const p=player();if(!p)return;const o=Players.opponents(p,players()).find(x=>x.name===b.dataset.vs);if(o){ask(p,o.ids,o.name);render()}return}
   if(b.dataset.sub){sub=b.dataset.sub;pick=null;rewind();return render()}
@@ -568,7 +597,7 @@ const MG=(()=>{
    const who=b.closest('[data-who]'),p=who&&Players.find(players(),who.dataset.who);if(!p)return;
    Players.setOffered(p);
    if(b.dataset.a==='an_all')ask(p,p.games.map(g=>g.id));
-   if(b.dataset.a==='an_pick'){last='';if(tab!=='players'||!cur)enter(p.name);sub='games';pick=new Set()}
+   if(b.dataset.a==='an_pick'){last='';if(tab!=='players'||!cur)enter(p.name);sub='games';pickWhy='an';pick=new Set()}
    return render();
   }
   if(b.dataset.split!=null){const p=player();if(!p)return;const rest=p.names.find(n=>n!==b.dataset.split)||'';Players.split(p,b.dataset.split);return renamed(rest)}
@@ -606,7 +635,13 @@ const MG=(()=>{
   else if(a==='unfollow'){const p=player();if(p){Players.unfollow(p.keys);leave();render()}}
   else if(a==='own'){const names=[...body.querySelectorAll('[data-own]')].filter(x=>x.checked).map(x=>x.dataset.own);if(!names.length)return;Players.answer(names);fresh();if(names.length===1)return enter(names[0]);tab='players';render()}
   else if(a==='ownnone'){Players.answer([]);render()}
-  else if(a==='pall'){for(const g of matching())if(askable(g))pick.add(g.id);redraw()}
+  else if(a==='pall'){for(const g of matching())if(pickable(g))pick.add(g.id);redraw()}
+  else if(a==='sel'){pickWhy='del';pick=new Set();render()}
+  else if(a==='pdel'){if(pick&&pick.size)arm(b,I18N.tn(pick.size,'Delete {n} game?','Delete {n} games?'),()=>{const ids=[...pick];pick=null;GDB.remove(ids).then(()=>{fresh();render()})})}
+  else if(a==='prm'){prm=new Set();render()}
+  else if(a==='prmcancel'){prm=null;render()}
+  else if(a==='prmgo'){const L=players(),C=L.filter(p=>prm.has(p.name));if(C.length)arm(b,tr('Tap again to remove'),()=>{prm=null;removePlayers(C,L)})}
+  else if(a==='pwipe'){const L=players(),p=player();if(p)arm(b,tr('Tap again to remove'),()=>{leave();removePlayers([p],L)})}
   else if(a==='pcancel'){pick=null;render()}
   else if(a==='pgo'){const p=player();if(p&&pick.size){ask(p,[...pick]);pick=null;render()}}
   else if(a==='pmore'){pshown+=100;body.querySelector('#mgPL').innerHTML=playerRows(players())}
@@ -639,7 +674,7 @@ const MG=(()=>{
  });
  const prevBack=window.__back;
  window.__back=()=>{
-  if(!el.hidden){if(pick!==null){pick=null;render()}else if(cur)goBack();else if(tab!=='list'){tab='list';rewind();render()}else hide();return true}
+  if(!el.hidden){if(pick!==null||prm){pick=null;prm=null;render()}else if(cur)goBack();else if(tab!=='list'){tab='list';rewind();render()}else hide();return true}
   const wasOn=typeof RV!=='undefined'&&RV.on,r=prevBack?prevBack():false;
   if(wasOn&&!RV.on)back();
   return r;

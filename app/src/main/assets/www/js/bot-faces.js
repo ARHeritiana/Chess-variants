@@ -1,11 +1,11 @@
 /* The bots' portraits, drawn here (original artwork, part of this project). Each bot is one character who grows up
-   with its level: about six years old at 600, in the mid-thirties at 2400. The age is in the drawing only: a child has
+   with its level: about six years old at 600, in the mid-thirties at 2600. The age is in the drawing only: a child has
    a round head, large low eyes, full cheeks and narrow shoulders; an adult a longer face, smaller higher eyes, a jaw and
    a broader frame. Pure: face(style, level) returns an SVG string, so it can be drawn and checked outside the app. */
 const BotFaces=(()=>{
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,f=v=>+v.toFixed(2);
- /* 0 for the youngest look, 1 for the oldest */
- const grown=level=>clamp((level-600)/1800,0,1);
+ /* 0 for the youngest look, 1 for the oldest; the upper levels change faster, so that each still looks a step older */
+ const grown=level=>{const t=clamp((level-600)/2000,0,1);return t*(.65+.35*t)};
  const hex=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
  const mix=(a,b,t)=>{const x=hex(a),y=hex(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 
@@ -26,11 +26,11 @@ const BotFaces=(()=>{
  /* the measures of a face at a given age (t 0..1), in a 100 x 100 frame */
  function frame(t){
   const L=(a,b)=>a+(b-a)*t,
-   top=L(21,13.5),chin=L(68.5,68),H=chin-top,W=L(24,19.2),
-   ey=top+H*L(.595,.5),gap=L(10.4,8.9),
-   er=L(3.9,3.05),eh=L(3.9,2.35),
-   ny=ey+L(6,10.2),my=ny+L(5.2,6.6);
-  return{t,top,chin,H,W,ey,gap,er,eh,ny,my,nk:L(6.2,9.4),sh:L(24,41),sy:chin+L(7.5,8),mw:L(5.4,7.6),jaw:L(0,1),cx:50};
+   top=L(21,12.5),chin=L(68.5,69.5),H=chin-top,W=L(24,18.5),
+   ey=top+H*L(.595,.485),gap=L(10.4,8.6),
+   er=L(3.9,2.9),eh=L(3.9,2.1),
+   ny=ey+L(6,11),my=ny+L(5.2,6.8);
+  return{t,top,chin,H,W,ey,gap,er,eh,ny,my,nk:L(6.2,10.2),sh:L(24,43.5),sy:chin+L(7.5,7.5),mw:L(5.4,7.8),jaw:L(0,1.3),cx:50};
  }
 
  const P=(d,fill,extra)=>'<path d="'+d+'" fill="'+fill+'"'+(extra||'')+'/>';
@@ -132,14 +132,17 @@ const BotFaces=(()=>{
   }
   /* cheeks: rosy when small, a fold beside the mouth when grown */
   if(t<.55)for(const s of[-1,1])o+=E(cx+s*W*.6,ny+1,4.3,2.6,'#d5555a',' opacity="'+f(.34*(1-t/.55))+'"');
-  if(t>.78)for(const s of[-1,1])o+=S(d`M ${cx+s*5.6} ${ny-.5} Q ${cx+s*(w+2.2)} ${my-2.6} ${cx+s*(w+1.4)} ${my+.6}`,shade,.7,' opacity="'+f((t-.78)*2.6)+'"');
+  if(t>.66)for(const s of[-1,1])o+=S(d`M ${cx+s*5.6} ${ny-.5} Q ${cx+s*(w+2.2)} ${my-2.6} ${cx+s*(w+1.4)} ${my+.6}`,shade,.75,' opacity="'+f(Math.min(.62,(t-.66)*2.2))+'"');
+  /* a line under each eye, late */
+  if(t>.8)for(const s of[-1,1])o+=S(d`M ${cx+s*(g.gap-g.er*.8)} ${ey+g.eh+1.7} Q ${cx+s*g.gap} ${ey+g.eh+2.8} ${cx+s*(g.gap+g.er*.8)} ${ey+g.eh+1.5}`,shade,.55,' opacity="'+f(Math.min(.42,(t-.8)*2.4))+'"');
   return o;
  }
  /* beards arrive with adulthood, and only for some */
  function beard(k,g,outline,uid){
-  const{cx,my,chin,W,mw,t,ny}=g;if(!k.beard||t<.72)return'';
-  const c=k.hair,a=clamp((t-.72)/.2,0,1);
-  if(k.beard==='goatee')return t<.8?'':'<g>'+P(d`M ${cx-5.5} ${chin-4.6} Q ${cx} ${chin-7} ${cx+5.5} ${chin-4.6} Q ${cx+4} ${chin+1.6} ${cx} ${chin+2} Q ${cx-4} ${chin+1.6} ${cx-5.5} ${chin-4.6} Z`,c)+'</g>';
+  const{cx,my,chin,W,mw,t,ny}=g;if(!k.beard||t<.6)return'';
+  const c=k.hair,a=clamp((t-.6)/.35,0,1);
+  if(k.beard==='goatee'){if(t<.68)return'';const r=2.6+clamp((t-.68)/.32,0,1)*3.4;/* it grows fuller */
+   return'<g>'+P(d`M ${cx-r} ${chin-r*.8} Q ${cx} ${chin-r*1.25} ${cx+r} ${chin-r*.8} Q ${cx+r*.75} ${chin+r*.3} ${cx} ${chin+r*.36} Q ${cx-r*.75} ${chin+r*.3} ${cx-r} ${chin-r*.8} Z`,c)+'</g>'}
   return'<g clip-path="url(#'+uid+')" opacity="'+f((k.beard==='short'?.85:.28)*a)+'">'
    +P(d`M ${cx-W-2} ${ny-6} C ${cx-W*.66} ${ny+1} ${cx-mw} ${my-4} ${cx} ${my-3} C ${cx+mw} ${my-4} ${cx+W*.66} ${ny+1} ${cx+W+2} ${ny-6} L ${cx+W+2} ${chin+4} L ${cx-W-2} ${chin+4} Z`,c)
    +E(cx,my+1.4,mw+1,3.4,k.skin)+'</g>';
@@ -147,7 +150,7 @@ const BotFaces=(()=>{
 
  /* hair: [behind the head, in front of it] */
  function hair(k,g){
-  const{cx,top,W,ey,chin,t,H}=g,c=k.hair,hi=mix(c,'#e8b890',.22),L=cx-W,R=cx+W,hl=top+H*(.2+.015*t);
+  const{cx,top,W,ey,chin,t,H}=g,c=k.hair,hi=mix(c,'#e8b890',.22),L=cx-W,R=cx+W,hl=top+H*(.21-.01*t*t);
   let back='',front='';
   /* the plain cap of hair most styles start from: down to the temples, with a hairline at line */
   const cap=(rise,side,line)=>P(d`M ${L-side} ${ey-2} C ${L-side-1.5} ${top-rise*.4} ${cx-W*.62} ${top-rise} ${cx} ${top-rise} C ${cx+W*.62} ${top-rise} ${R+side+1.5} ${top-rise*.4} ${R+side} ${ey-2} L ${R-1.6} ${ey-4} C ${R-3} ${line+1} ${cx+W*.4} ${line-1.5} ${cx} ${line} C ${cx-W*.4} ${line+1.5} ${L+3} ${line+1} ${L+1.6} ${ey-4} Z`,c);
@@ -163,7 +166,7 @@ const BotFaces=(()=>{
      +S(d`M ${cx-W*.5} ${top-1} C ${cx-4} ${top-h+2} ${cx+4} ${top-h+1} ${cx+9} ${top-h+3}`,hi,1.3);
     break}
    case'bun':{
-    back=(t<.3?E(L+1,top+5,7.5,7.5,c)+E(R-1,top+5,7.5,7.5,c):E(cx,top-4.5,10.5-t*.5,8.5,c))+E(cx,ey-5,W+2.6,ey-top-1,c);
+    back=(t<.3?E(L+1,top+5,7.5,7.5,c)+E(R-1,top+5,7.5,7.5,c):E(cx,top-3.6,10.5-t*.5,8.3,c))+E(cx,ey-5,W+2.6,ey-top-1,c);
     front=cap(2.4,1.2,hl-1)+P(d`M ${cx+3} ${hl-1} C ${cx-6} ${hl+1} ${L+3} ${hl+3} ${L+1.6} ${ey-3} C ${L} ${top+6} ${cx-8} ${top+1} ${cx+3} ${hl-1} Z`,c)
      +S(d`M ${cx-W*.6} ${top+3} Q ${cx} ${top-2} ${cx+W*.55} ${top+2}`,hi,1.2)+(t<.3?E(L+3,top+8,2.2,2.2,k.trim)+E(R-3,top+8,2.2,2.2,k.trim):E(cx,top-.5,6,1.8,k.trim));
     break}
