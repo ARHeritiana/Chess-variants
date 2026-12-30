@@ -545,3 +545,11 @@ html[data-theme] .tb.lsn6 button{padding-left:0;padding-right:0;font-size:min(12
 #lsx{display:block;width:100%;min-height:44px;margin-top:6px}
 body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #lsp,html.mg #lsp{display:none}
 @media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){#lsp{left:auto;right:20px;transform:none}}
+/* Game review, under the graph: the arrows' switch and Practise from here; its choice takes the whole width */
+.rvtools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.rvtools>*{flex:1 1 140px;min-width:0;margin:0}
+.rvtools>#rvPr:empty{display:none}
+.rvtools>#rvPr.open{flex-basis:100%;display:flex;flex-direction:column;gap:6px}
+.rvtools #rvPr>*{margin:0}
+.rvpr-row{flex-wrap:nowrap}
+.rvpr-row select{flex:1;min-width:0;min-height:42px;font:inherit}
