@@ -18,7 +18,7 @@ const GameStats=(()=>{
  function compute(list,they){
   const games=list.filter(counted).sort((a,b)=>a.date-b.date);
   const out={total:tally(),byColor:{w:tally(),b:tally()},bySpeed:{},openings:{w:{},b:{}},ends:{w:{},l:{},d:{}},
-   phases:[0,1,2].map(()=>({n:0,acc:0,games:0,inacc:0,mist:0,blun:0})),kinds:{},analysed:0,
+   phases:[0,1,2].map(()=>({n:0,acc:0,games:0,inacc:0,mist:0,blun:0})),kinds:{},analysed:0,vs:versus(),
    convert:{n:0,won:0},save:{n:0,saved:0},lowClock:0,ratings:{},trend:null};
   const accs=[];
   for(const g of games){
@@ -31,6 +31,7 @@ const GameStats=(()=>{
    const s=g.st;if(!s)continue;
    out.analysed++;if(s.acc[i]!=null)accs.push(s.acc[i]);
    s.ph[i].forEach(([n,acc,inacc,mist,blun],k)=>{const P=out.phases[k];if(!n)return;P.n+=n;P.acc+=acc*n;P.games++;P.inacc+=inacc;P.mist+=mist;P.blun+=blun});
+   compare(out.vs,g,i);
    const seen=new Set();
    for(const[j,k,c]of s.ev[i]){
     const K=out.kinds[k]||(out.kinds[k]={n:0,games:0,ex:[]});K.n++;if(!seen.has(k)){K.games++;seen.add(k)}
@@ -49,6 +50,39 @@ const GameStats=(()=>{
   out.insights=insights(out,they);
   return out;
  }
+ /* ───── beside the opponents ─────
+    Nearly everybody leaves pieces and walks into forks, so a weakness is only one when it sets the player apart from the
+    people they played: the same games, the other side. */
+ /* what is counted in a game: [key, the kinds of phases.js that count] */
+ const BESIDE=[['hung',['hung']],['tactic',['tactic']],['miss',['misspiece','misstactic']],['missmate',['missmate']],['mated',['mated']]];
+ /* per game, [the player's figure, the opponent's]; reply: [chances, chances handed back] for each of the two */
+ const versus=()=>({kinds:Object.fromEntries(BESIDE.map(([k])=>[k,[]])),phases:[[],[],[]],reply:[[0,0],[0,0]]});
+ function compare(V,g,i){
+  const s=g.st,two=[s.ev[i],s.ev[1-i]];
+  for(const[k,keys]of BESIDE)V.kinds[k].push(two.map(ev=>ev.filter(e=>keys.includes(e[1])).length));
+  for(let p=0;p<3;p++){const a=s.ph[i][p],b=s.ph[1-i][p];if(a&&b&&a[0]>=4&&b[0]>=4&&a[1]!=null&&b[1]!=null)V.phases[p].push([a[1],b[1]])}
+  /* a mistake or blunder answered at once by one of the other side */
+  const bad=two.map(ev=>new Set(ev.filter(e=>e[2]>=4).map(e=>e[0])));
+  for(const me of[0,1])for(const j of bad[1-me])if(j+1<g.n){V.reply[me][0]++;if(bad[me].has(j+1))V.reply[me][1]++}
+ }
+ /* pairs of figures from the same games -> their means, and how many standard errors apart they are */
+ function paired(L){
+  const n=L.length;if(!n)return{n:0,a:0,b:0,t:0};
+  let a=0,b=0;for(const[x,y]of L){a+=x;b+=y}a/=n;b/=n;
+  let v=0;for(const[x,y]of L)v+=(x-y-(a-b))**2;
+  const se=Math.sqrt(v/Math.max(1,n-1)/n);
+  return{n,a,b,t:a===b?0:se?(a-b)/se:a>b?99:-99};
+ }
+ /* two shares, x of n and y of m, the same way */
+ function shares(x,n,y,m){
+  if(!n||!m)return{a:0,b:0,t:0};
+  const a=x/n,b=y/m,p=(x+y)/(n+m),se=Math.sqrt(p*(1-p)*(1/n+1/m));
+  return{a,b,t:se?(a-b)/se:0};
+ }
+ /* a difference is said from this many standard errors (nine times in ten it is then more than chance), and compared only
+    over enough games */
+ const CLEAR=1.65,ENOUGH=8;
+
  /* the sentences are written here in both languages (i18n.js is not loaded in the plain node tests) */
  const fr=()=>typeof I18N!=='undefined'&&I18N.fr;
  const pct=v=>Math.round(v)+(fr()?'\u00a0%':'%'),dec=v=>String(Math.round(v*10)/10).replace('.',fr()?',':'.');
@@ -60,38 +94,44 @@ const GameStats=(()=>{
   const good=[],bad=[],add=(L,weight,text)=>L.push({weight,text}),s=(you,them)=>they?them:you,F=fr(),ph=PH(),col_=COL();
   /* one sentence, English or French */
   const say=(en,french)=>F?french().replace(/ ([:;?!])/g,'\u00a0$1'):en();
-  const T=o.total,A=o.analysed;
-  if(A>=5){
-   const P=o.phases.map((p,i)=>({...p,i})).filter(p=>p.n>=30);
-   if(P.length>1){
-    P.sort((a,b)=>b.acc-a.acc);const b=P[0],w=P[P.length-1];
-    if(b.acc-w.acc>=4){
-     add(good,b.acc-w.acc,say(()=>s('Your','Their')+' best phase is the '+ph[b.i]+', at '+pct(b.acc)+' accuracy.',()=>s('Votre','Sa')+' meilleure phase est '+ph[b.i]+' : '+pct(b.acc)+' de précision.'));
-     add(bad,b.acc-w.acc,say(()=>s('Your','Their')+' weakest phase is the '+ph[w.i]+', at '+pct(w.acc)+' accuracy.',()=>s('Votre','Sa')+' phase la plus faible est '+ph[w.i]+' : '+pct(w.acc)+' de précision.'));
-    }
+  const T=o.total,A=o.analysed,V=o.vs;
+  if(V&&A>=ENOUGH){
+   /* accuracy, phase by phase, against the opponents' in the same phase of the same games */
+   for(let p=0;p<3;p++){
+    const r=paired(V.phases[p]),d=r.a-r.b;if(r.n<ENOUGH||Math.abs(d)<3||Math.abs(r.t)<CLEAR)continue;
+    add(d>0?good:bad,10*Math.abs(r.t),say(()=>s('Your','Their')+' '+ph[p]+' is '+(d>0?'better':'weaker')+' than '+s('your','their')+' opponents\': '+pct(r.a)+' accuracy against '+pct(r.b)+'.',
+     ()=>s('Votre','Sa')+' précision dans '+ph[p]+' est '+(d>0?'meilleure':'plus faible')+' que celle de '+s('vos','ses')+' adversaires : '+pct(r.a)+' contre '+pct(r.b)+'.'));
    }
-   const rate=k=>(o.kinds[k]?o.kinds[k].n:0)/A,per=v=>v>=.95?say(()=>dec(v)+' times a game',()=>dec(v)+' fois par partie'):say(()=>'in '+Math.round(v*10)+' games out of 10',()=>'dans '+Math.round(v*10)+' parties sur 10');
-   const hung=rate('hung');
-   if(hung>=.4)add(bad,hung*30,say(()=>s('You','They')+' leave pieces to be taken, '+per(hung)+'.'+s(' Before moving, check what each of your pieces is attacked by.',''),
-    ()=>s('Vous laissez','Ce joueur laisse')+' des pièces en prise, '+per(hung)+'.'+s(' Avant de jouer, vérifiez ce qui attaque chacune de vos pièces.','')));
-   else if(hung<=.15&&A>=10)add(good,10,say(()=>s('You','They')+' rarely leave a piece to be taken.',()=>s('Vous laissez','Ce joueur laisse')+' rarement une pièce en prise.'));
-   const tac=rate('tactic');
-   if(tac>=.35)add(bad,tac*28,say(()=>s('You','They')+' walk into forks, pins and other tactics, '+per(tac)+'.',()=>s('Vous tombez','Ce joueur tombe')+' dans des fourchettes, des clouages et d’autres tactiques, '+per(tac)+'.'));
-   const miss=rate('misspiece')+rate('misstactic');
-   if(miss>=.5)add(bad,miss*18,say(()=>s('You','They')+' miss chances to win material, '+per(miss)+'.'+s(' Look for captures and checks on every move.',''),
-    ()=>s('Vous manquez','Ce joueur manque')+' des occasions de gagner du matériel, '+per(miss)+'.'+s(' À chaque coup, cherchez les prises et les échecs.','')));
-   else if(miss<=.2&&A>=10)add(good,9,say(()=>s('You','They')+' seldom miss a chance to win material.',()=>s('Vous manquez','Ce joueur manque')+' rarement une occasion de gagner du matériel.'));
-   const ch=rate('chance');if(ch>=.3)add(bad,ch*20,say(()=>s('You often let your','They often let their')+' opponent\'s mistakes go unpunished, '+per(ch)+'.',()=>s('Vous laissez souvent les erreurs de votre adversaire impunies','Ce joueur laisse souvent les erreurs adverses impunies')+', '+per(ch)+'.'));
-   const mm=rate('missmate');if(mm>=.15)add(bad,mm*25,say(()=>s('You','They')+' miss forced mates, '+per(mm)+'.',()=>s('Vous manquez','Ce joueur manque')+' des mats forcés, '+per(mm)+'.'));
-   const md=rate('mated');if(md>=.25)add(bad,md*22,say(()=>s('You','They')+' allow forced mates, '+per(md)+'.'+s(' Watch your king, above all the back rank.',''),
-    ()=>s('Vous permettez','Ce joueur permet')+' des mats forcés, '+per(md)+'.'+s(' Surveillez votre roi, surtout sur la dernière rangée.','')));
+   /* one kind of slip: how often, against the opponents, and in how many of the games */
+   const slip=(k,least,en,french,advice,conseil)=>{
+    const r=paired(V.kinds[k]),d=r.a-r.b;if(Math.abs(d)<least||Math.abs(r.t)<CLEAR)return;
+    /* G: the games it happened in, which is not the times a game: one game can hold several */
+    const G=Math.round(10*V.kinds[k].filter(x=>x[0]>0).length/A),more=d>0,inEn=more&&G?' (in '+G+' games out of 10)':'',inFr=more&&G?' (dans '+G+' parties sur 10)':'';
+    add(more?bad:good,10*Math.abs(r.t),say(
+     ()=>s('You','They')+' '+en+' '+(more?'more':'less')+' often than '+s('your','their')+' opponents: '+dec(r.a)+' times a game against '+dec(r.b)+inEn+'.'+(more?s(advice,''):''),
+     ()=>s(french[0],french[1])+' '+(more?'plus':'moins')+' souvent que '+s('vos','ses')+' adversaires : '+dec(r.a)+' fois par partie contre '+dec(r.b)+inFr+'.'+(more?s(conseil,''):'')));
+   };
+   slip('hung',.15,'leave pieces to be taken',['Vous laissez des pièces en prise','Ce joueur laisse des pièces en prise'],' Before moving, check what each of your pieces is attacked by.',' Avant de jouer, vérifiez ce qui attaque chacune de vos pièces.');
+   slip('tactic',.15,'walk into forks, pins and other tactics',['Vous tombez dans des tactiques (fourchettes, clouages…)','Ce joueur tombe dans des tactiques (fourchettes, clouages…)'],'','');
+   slip('miss',.15,'miss chances to win material',['Vous manquez des gains de matériel','Ce joueur manque des gains de matériel'],' Look for captures and checks on every move.',' À chaque coup, cherchez les prises et les échecs.');
+   slip('missmate',.1,'miss forced mates',['Vous manquez des mats forcés','Ce joueur manque des mats forcés'],'','');
+   slip('mated',.1,'allow forced mates',['Vous permettez des mats forcés','Ce joueur permet des mats forcés'],'','');
+   const[[n1,x1],[n2,x2]]=V.reply,r=shares(x1,n1,x2,n2);
+   if(n1>=10&&n2>=10&&Math.abs(r.a-r.b)>=.08&&Math.abs(r.t)>=CLEAR){const more=r.a>r.b;
+    add(more?bad:good,10*Math.abs(r.t),say(
+     ()=>'After an opponent\'s mistake, '+s('you','they')+' answer with a mistake of '+s('your','their')+' own '+(more?'more':'less')+' often than '+s('your','their')+' opponents do: '+pct(100*r.a)+' of the time against '+pct(100*r.b)+'.',
+     ()=>'Après une erreur adverse, '+s('vous répondez','ce joueur répond')+' par une erreur '+(more?'plus':'moins')+' souvent que '+s('vos','ses')+' adversaires : '+pct(100*r.a)+' des cas contre '+pct(100*r.b)+'.'));
+   }
   }
-  const c=o.convert;
-  if(c.n>=5){const r=100*c.won/c.n;
-   if(r<70)add(bad,(80-r)/2,say(()=>s('You win','They win')+' only '+pct(r)+' of the games where '+s('you','they')+' were clearly winning.',()=>s('Vous ne gagnez','Ce joueur ne gagne')+' que '+pct(r)+' de '+s('vos','ses')+' positions clairement gagnantes.'));
-   else if(r>=85)add(good,r-75,say(()=>s('You','They')+' convert winning positions well: '+pct(r)+' of them.',()=>s('Vous concluez','Ce joueur conclut')+' bien les positions gagnantes : '+pct(r)+'.'))}
-  const sv=o.save;
-  if(sv.n>=8){const r=100*sv.saved/sv.n;if(r>=25)add(good,r/2,say(()=>s('You','They')+' fight back: '+pct(r)+' of '+s('your','their')+' lost positions still end in a draw or a win.',()=>s('Vous résistez','Ce joueur résiste')+' bien : '+pct(r)+' de '+s('vos','ses')+' positions perdues finissent quand même par une nulle ou une victoire.'))}
+  /* winning positions: the opponents' are the games the player was clearly lost in */
+  const c=o.convert,sv=o.save;
+  if(c.n>=5&&sv.n>=5){const r=shares(c.won,c.n,sv.n-sv.saved,sv.n);
+   if(Math.abs(r.a-r.b)>=.1&&Math.abs(r.t)>=CLEAR){const better=r.a>r.b,mine=pct(100*r.a),his=pct(100*r.b);
+    add(better?good:bad,10*Math.abs(r.t),say(
+     ()=>s('You make','They make')+(better?' better':' worse')+' use of winning positions than '+s('your','their')+' opponents: '+s('you','they')+' win '+mine+' of the games where '+s('you','they')+' were clearly winning, the opponents '+his+' of theirs.',
+     ()=>s('Vous concluez','Ce joueur conclut')+' '+(better?'mieux':'moins bien')+' les positions gagnantes que '+s('vos','ses')+' adversaires : '+mine+' des siennes, contre '+his+' pour les leurs.'));
+   }
+  }
   const W=o.byColor.w,B=o.byColor.b;
   if(W.n>=10&&B.n>=10&&Math.abs(W.score-B.score)>=10){const[hi,lo]=W.score>B.score?['w','b']:['b','w'];
    add(bad,Math.abs(W.score-B.score)/2,say(()=>s('You','They')+' score much less with '+col_[lo]+' ('+pct(o.byColor[lo].score)+') than with '+col_[hi]+' ('+pct(o.byColor[hi].score)+').',

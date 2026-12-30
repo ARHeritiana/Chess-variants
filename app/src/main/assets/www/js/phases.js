@@ -64,6 +64,17 @@ const Phases=(()=>{
     Returns {div, side: [White, Black]}; each side {ph: [3 phases], ev: [{j, ph, k, c}]}, a phase {n, acc, inacc, mist, blun}.
     A move's accuracy is Lichess's, from the win chance it gave away; a phase's is the mean of its moves'. */
  const accuracy=l=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));
+ /* Lichess's accuracy for a game (lila AccuracyPercent): each move weighted by how sharp the game was around it, that mean
+    averaged with the harmonic mean, so one bad move counts for much more than in a plain average. ev: White's win % per
+    position; loss: the win chance each move gave away. -> (move numbers) => %, or null for none */
+ function gameScore(ev,loss){
+  const n=ev.length,ws=Math.max(2,Math.min(8,Math.floor((n-1)/10))),win=[];
+  for(let i=2;i<Math.min(ws,n);i++)win.push(ev.slice(0,ws));
+  if(n<ws)win.push(ev);else for(let i=0;i+ws<=n;i++)win.push(ev.slice(i,i+ws));
+  const wt=win.map(a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.max(.5,Math.min(12,Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length)))});
+  const acc=j=>loss[j]<=0?100:Math.max(0,Math.min(100,103.1668100711649*Math.exp(-0.04354415386753951*loss[j])-3.166924740191411+1));
+  return js=>{let s=0,t=0,h=0;for(const j of js){const a=acc(j),w=wt[j]||.5;s+=a*w;t+=w;h+=1/Math.max(1,a)}return js.length?(s/t+js.length/h)/2:null};
+ }
  function report(g){
   const div=divide(g.states),n=g.states.length-1;
   const side=[0,1].map(()=>({ph:[0,1,2].map(()=>({n:0,sum:0,acc:null,inacc:0,mist:0,blun:0})),ev:[]}));
@@ -89,6 +100,6 @@ const Phases=(()=>{
   L.sort((a,b)=>b.p.acc-a.p.acc);
   return L[0].p.acc-L[L.length-1].p.acc<5?null:{best:L[0].i,worst:L[L.length-1].i};
  }
- return{NAMES,KINDS,divide,phaseOf,report,kindOf,accuracy,word,extremes,majorsAndMinors,backrankSparse,mixedness};
+ return{NAMES,KINDS,divide,phaseOf,report,kindOf,accuracy,gameScore,word,extremes,majorsAndMinors,backrankSparse,mixedness};
 })();
 if(typeof module!=='undefined')module.exports=Phases;

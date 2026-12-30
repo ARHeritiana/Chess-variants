@@ -4,7 +4,7 @@
    Requests are not kept when the app closes. Games that Lichess had already analysed need no engine and are taken as they
    come. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
 const AN=(()=>{
- const SET_KEY='cos_an',VER=1;
+ const SET_KEY='cos_an',VER=2;/* 2: accuracy is Lichess's game formula, not a plain average */
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
@@ -110,13 +110,14 @@ const AN=(()=>{
  }
 
  /* ───── the summary of a game ───── */
- function summarize(g,P,MV,d){
+ /* old: an earlier summary of the same analysis, whose list of what went wrong is kept rather than worked out again */
+ function summarize(g,P,MV,d,old){
   return flat(()=>{
-   const n=MV.length,cls=[],loss=[],tag=[],acc=[0,0],nm=[0,0];
+   const n=MV.length,cls=[],loss=[],tag=[];
    const E=i=>({ev:d.ev[i],best:d.best[i],ex:d.ex[i]});
    for(let j=0;j<n;j++){
     const forced=Marks.forced(P[j]),r=rvGrade(P[j],E(j),E(j+1),MV[j]),sd=P[j].t==='w'?0:1;
-    tag[j]=forced?'forced':null;cls[j]=forced?0:r.c;loss[j]=forced?0:r.l;acc[sd]+=Phases.accuracy(loss[j]);nm[sd]++;
+    tag[j]=forced?'forced':null;cls[j]=forced?0:r.c;loss[j]=forced?0:r.l;
    }
    const whyOf=j=>{try{
     const e0=E(j),e1=E(j+1);if(!e0.ex||!e1.ex)return[];
@@ -124,14 +125,15 @@ const AN=(()=>{
     I.bestLine=e0.ex.pv&&e0.ex.pv.length?rvUci(P[j],e0.ex.pv):[];I.replyLine=e1.ex.pv&&e1.ex.pv.length?rvUci(Q,e1.ex.pv):[];
     return Explain.why(I);
    }catch(e){console.warn(e);return[]}};
-   const R=Phases.report({states:P,cls,loss,tag,why:whyOf});
+   const score=Phases.gameScore(d.ev,loss),acc=[0,1].map(sd=>score(loss.map((l,j)=>j).filter(j=>(P[j].t==='w'?0:1)===sd)));
+   const R=Phases.report({states:P,cls,loss,tag,why:old?null:whyOf,score});
    const r1=v=>v==null?null:Math.round(v*10)/10;
    /* the best and worst White's chances ever were, and bad moves made with the clock nearly out */
    let hi=0,lo=100;for(const v of d.ev){hi=Math.max(hi,v);lo=Math.min(lo,v)}
    const tc=/^(\d+)/.exec(g.tc||''),base=tc?+tc[1]:0,low=[0,0];
    if(g.clk&&base>=60)for(let j=2;j<n;j++)if(cls[j]>=4&&g.clk[j-2]!=null&&g.clk[j-2]<Math.max(10,base*.1))low[P[j].t==='w'?0:1]++;
-   return{v:VER,acc:acc.map((v,i)=>nm[i]?r1(v/nm[i]):null),hi:r1(hi),lo:r1(lo),low,
-    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:R.side.map(s=>s.ev.map(e=>[e.j,e.k,e.c,e.ph]))};
+   return{v:VER,acc:acc.map(r1),hi:r1(hi),lo:r1(lo),low,
+    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:old?old.ev:R.side.map(s=>s.ev.map(e=>[e.j,e.k,e.c,e.ph]))};
   });
  }
 
@@ -171,10 +173,26 @@ const AN=(()=>{
   await GDB.save(g,true);/* quietly: tell() follows, and the list is not redrawn under the finger */
   return true;
  }
+ /* summaries made by an earlier version are worked out again from the stored analysis, without the engine; one whose
+    analysis is gone is dropped, so that two formulas are never mixed in the stats */
+ let upgraded=false;
+ async function upgrade(){
+  let n=0;
+  for(const g of GDB.all().filter(g=>g.st&&g.st.v!==VER)){
+   try{
+    const an=await GDB.getAn(g.id),R=an&&positions(g);
+    g.st=an&&an.pos.length===R.P.length?summarize(g,R.P,R.MV,toReview(an.pos),g.st):null;
+    await GDB.save(g,true);
+   }catch(e){console.warn('summary of game '+g.id+': '+(e&&e.message||e))}
+   if(++n%10===0){tell();await new Promise(r=>setTimeout(r,20))}
+  }
+  if(n)tell();
+ }
  async function run(){
   if(running)return;running=true;
   try{
    await GDB.ready();
+   if(!upgraded){upgraded=true;await upgrade()}
    for(;;){
     why=blocked();if(why)break;
     /* without an engine only the games Lichess analysed can go on */
@@ -213,5 +231,5 @@ const AN=(()=>{
   setInterval(()=>{if(!running&&next())kick()},5000);/* it waited: see whether the reason has gone */
   setTimeout(kick,1500);
  }
- return{start,kick,request,stop,list,queued,wants,estimate,settings,set,progress,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,extend,blocked,VER};
+ return{start,kick,request,stop,list,queued,wants,estimate,settings,set,progress,upgrade,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,extend,blocked,VER};
 })();

@@ -29,7 +29,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   on=id=>[...w.document.querySelectorAll('#'+id+' button.on')].map(b=>b.dataset.v).join(),ls=k=>w.localStorage.getItem(k);
 
  ok(on('rvs_def')==='mj','the engine picked before this version is the default now');
- ok(['win','lab','ac','wsrc','bd'].map(k=>on('rvs_'+k)).join()==='li,std,avg,sf,on','every method starts as it was, the theme breakdown on');
+ ok(['win','lab','ac','wsrc','bd'].map(k=>on('rvs_'+k)).join()==='li,std,li,sf,on','every method starts as it was, the theme breakdown on');
  press('rvs_def','bi');
  ok(on('rvs_def')==='bi'&&ls('cos_rveng')==='bi','the default engine is kept');
  press('rvs_q','0');ok(ls('cos_rvq')==='0','and the time per move');
@@ -76,7 +76,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok(ev('rvLichessScore([50,50,50,50,50],[0,0,0,0])([0,2])')===100,'a game without loss is 100%');
  const two=ev('(()=>{const f=rvLichessScore([50,50,20,20,20],[0,30,0,0]);return f([1,3])})()'),mean=(ev('Phases.accuracy(30)')+100)/2;
  ok(two<mean-10,'Lichess\'s accuracy weighs a bad move more than the average does',[two,mean]);
- await until('!!RV.data');const avg=ev('RV.data.acc.join()');
+ press('rvs_ac','avg');await until('!!RV.data&&!RV.data.score');const avg=ev('RV.data.acc.join()');
  press('rvs_ac','li');await until('!!RV.data&&!!RV.data.score');
  ok(ev('RV.data.acc.every(v=>v>0&&v<=100)')&&ev('RV.data.acc.join()')!==avg,'the summary changes with the accuracy method',[avg,ev('RV.data.acc.join()')]);
 
