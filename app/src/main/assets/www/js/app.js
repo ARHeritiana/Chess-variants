@@ -683,7 +683,7 @@ function edge(ax,ay,bx,by,col,n){
  }
 }
 function mir(m){return {...m,fx:7-m.fx,fy:7-m.fy,tx:7-m.tx,ty:7-m.ty}}
-function flipped(){if(BX&&BX.flip)return BX.flip()!==mf;if(typeof RV!=='undefined'&&RV.on&&RV.pr)return(RV.pr.side==='b')!==mf;/* practising from a review: your side at the bottom */if(typeof PZ!=='undefined'&&PZ.on)return pzFlipped();if(typeof lnFlip==='function'){const f=lnFlip();if(f!=null)return f}return (vsAI?!hw:(flipT&&s.t==='b'))!==mf}
+function flipped(){if(BX&&BX.flip)return BX.flip()!==mf;if(typeof RV!=='undefined'&&RV.on&&(RV.pr||RV.learn))return((RV.pr||RV.learn).side==='b')!==mf;/* practising from a review: your side at the bottom */if(typeof PZ!=='undefined'&&PZ.on)return pzFlipped();if(typeof lnFlip==='function'){const f=lnFlip();if(f!=null)return f}return (vsAI?!hw:(flipT&&s.t==='b'))!==mf}
 /* ───────── theme-aware, animated board renderer ───────── */
 let ANIM=null,FXL=[],mT0=0,raf=0;
 const now=()=>performance.now(),clamp01=v=>v<0?0:v>1?1:v,dc=(x,y)=>FLP?[7-x,7-y]:[x,y];

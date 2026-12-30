@@ -309,6 +309,8 @@ body.rvm .mv{margin-top:4px}
 .ml .pl.t-brilliant::after{content:'!!';color:#12a594;font-size:12px;margin-left:2px}
 .ml .pl.t-great::after{content:'!';color:#4f7fd1;font-size:12px;margin-left:2px}
 .ml .pl.t-forced::after{content:'\25A1';color:#7d868f;font-size:11px;margin-left:2px}
+.ml .pl.t-book::after{content:'\2261';color:#a98a63;font-size:12px;margin-left:2px}
+.ml .pl.t-miss::after{content:'\2715';color:#d6568f;font-size:11px;margin-left:2px}
 .ml .pl.cur::after{color:inherit}
 .hr button{padding:4px 8px}
 body.rvm .vbadge{display:none}
@@ -553,3 +555,19 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 .rvtools #rvPr>*{margin:0}
 .rvpr-row{flex-wrap:nowrap}
 .rvpr-row select{flex:1;min-width:0;min-height:42px;font:inherit}
+/* Game review: Learn from your mistakes, and the time spent on each move */
+.rvlearn{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.rvlearn:empty{display:none}
+.rvlearn button{min-height:44px;font-weight:600}
+.rl.ok{color:#2e9e5b;font-weight:600}
+.rvtm{margin:0 0 8px}
+.rvtm svg{width:100%;height:62px;display:block;background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--r);cursor:pointer}
+.rvtm .tmw{fill:var(--fg);opacity:.35}
+.rvtm .tmb{fill:var(--fg);opacity:.8}
+.rvtm .tml{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+/* My stats: what to study, and the tables of the deeper figures */
+.mgstudy{display:flex;flex-direction:column;gap:6px}
+.mgstudy button{min-height:42px;text-align:left;padding:6px 12px}
+.mgtab.mgt2{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
+.mgtab.mgt4{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
+.mgtab.mgt4 b:nth-child(5){font-size:11px;font-weight:600;color:var(--muted)}

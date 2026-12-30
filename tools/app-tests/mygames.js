@@ -96,6 +96,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok('and finds the blunder that allowed mate',z.st.ev[0].some(e=>e[0]===2&&e[1]==='mated'),z.st.ev);
  const carol=ev(`GDB.all().find(g=>g.w==='carol')`);
  ok('the knight given away is found (as White)',carol.st.ev[0].some(e=>e[0]===8&&e[1]==='hung'),carol.st.ev);
+ ok('with centipawn loss, tactics by type and the moves of each piece',carol.st.cpl[0][1]===5&&carol.st.cpl[0][0]>0&&Object.keys(carol.st.mot[0]).some(k=>k.startsWith('allow:'))&&carol.st.pc[0].n[0]===2,[carol.st.cpl,carol.st.mot,carol.st.pc]);
 
  /* the stats */
  const S=ev('GameStats.compute(GDB.all())');
@@ -112,6 +113,10 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const M=ev(`GameStats.compute(${JSON.stringify(many2)})`);
  const txt=[...M.insights.good,...M.insights.bad].join(' | ');
  ok('strengths and weaknesses are said, beside the opponents',/opening is better than your opponents': 93% accuracy against 85%/.test(txt)&&/endgame is weaker than your opponents': 61% accuracy against 73%/.test(txt)&&/Italian Game works/.test(txt)&&/pieces to be taken more often than your opponents: 1\.6 times a game against 0\.1 \(in 8 games out of 10\)/.test(txt)&&/on time/.test(txt),txt);
+ ok('what stands out points to where to study it',['lesson:tactics','puzzles','drill'].every(x=>M.insights.study.includes(x)),M.insights.study);
+ const clocked=many2.slice(0,4).map((g,i)=>({...g,tc:'180+2',clk:Array.from({length:60},(_,j)=>180-(j>>1)*3),uci:(i%2?'e2e4 e7e5 g1f3 g8f6 f1c4 f8c5 d2d3 e8g8':'e2e4 e7e5 g1f3 g8f6 f1c4 f8c5 e1g1')}));
+ const D=ev(`GameStats.compute(${JSON.stringify(clocked)}).more`);
+ ok('clock times, castling side and rating gap are counted',D.timed===4&&D.time[0][0].join()==='188,40'&&D.castle.short.n===4&&D.strength.level.n===4,[D.timed,D.time[0],D.castle,D.strength]);
  const E=ev(`GameStats.compute(${JSON.stringify(played(true))})`),even=[...E.insights.good,...E.insights.bad].join(' | ');
  ok('what the opponents do just as much is not held against the player',!/accuracy against|pieces to be taken|tactics|forced mates/.test(even),even);
  /* several slips in one game: the games it happens in, and the times a game, are two figures */

@@ -23,6 +23,7 @@ function rvPrDefault(K){
 RV.prSet={open:false,opp:'',side:''};
 function rvPrPanel(){
  const box=$r('rvPr');if(!box)return;
+ if(RV.learn&&RV.on&&RV.data)return;/* the exercise has its own buttons here */
  box.innerHTML='';box.classList.remove('open');
  if(!RV.on||!RV.data||RV.stage!=='walk'){RV.prSet.open=false;return}
  const mk=(host,tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;host.appendChild(e);return e};

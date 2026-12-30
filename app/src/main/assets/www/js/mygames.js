@@ -296,6 +296,59 @@ const MG=(()=>{
   const v=points.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),W=100,H=28,t0=points[0][0],dt=points[points.length-1][0]-t0||1;
   return'<svg class="mgsp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" points="'+points.map(p=>((p[0]-t0)/dt*W).toFixed(1)+','+(H-2-(hi>lo?(p[1]-lo)/(hi-lo):.5)*(H-4)).toFixed(1)).join(' ')+'"/></svg>';
  }
+ /* ───── what to study: the places in the app that work on what stands out ───── */
+ function studyHTML(L,s){
+  const item=x=>{
+   const i=x.indexOf(':'),kind=i<0?x:x.slice(0,i),id=i<0?'':x.slice(i+1);
+   if(kind==='lesson'){const l=typeof LEARN!=='undefined'&&LEARN.lessons.find(l=>l.id===id);return l?[tr('Lesson: {title}',{title:tr(l.title)}),x]:null}
+   if(kind==='drill')return[tr('Endgame drills'),x];
+   if(kind==='puzzles')return[s(tr('Puzzles from your own mistakes'),tr('Puzzles')),x];
+   return[tr('Opening page: {name}',{name:I18N.opening(id)}),x];
+  };
+  const rows=(L||[]).map(item).filter(Boolean);
+  return rows.length?card('What to study','<div class="mgstudy">'+rows.map(([t,x])=>'<button data-study="'+esc(x)+'">'+esc(t)+'</button>').join('')+'</div>'):'';
+ }
+ function study(x){
+  const i=x.indexOf(':'),kind=i<0?x:x.slice(0,i),id=i<0?'':x.slice(i+1);
+  hide();
+  if(kind==='lesson')lnOpen('lesson',LEARN.lessons.findIndex(l=>l.id===id));
+  else if(kind==='drill'){const n=LEARN.drills.findIndex(d=>!(LP.d[d.id]&&LP.d[d.id].stars));lnOpen('drill',Math.max(0,n))}
+  else if(kind==='puzzles')pzOpen(tab==='stats'?'mine':pzW());
+  else openOpeningPages(id);
+ }
+ /* ───── the deeper figures, you (or the player) beside the opponents ───── */
+ const MOTIF={fork:'Forks',pin:'Pins',skewer:'Skewers',discovered:'Discovered attacks',discheck:'Discovered checks',trap:'Trapped pieces',mate:'Mates',
+  material:'Material',pawn:'Pawns',promo:'Promotions',stalemate:'Stalemates',hang:'Pieces left to be taken',leave:'Pieces left to be taken',cheap:'Pieces left to be taken',
+  free:'Free pieces',recapture:'Free pieces',winning:'Winning captures'};
+ const PIECE={p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'};
+ const table=(head,rows)=>'<div class="mgtab mgt'+head.length+'"><span></span>'+head.map(t=>'<b>'+t+'</b>').join('')+rows.map(([n,...v])=>'<span>'+n+'</span>'+v.map(x=>'<b>'+x+'</b>').join('')).join('')+'</div>';
+ function detailHTML(M,s){
+  let h='';const you=s(tr('You'),tr('Them')),opp=tr('Opponents');
+  if(M.cpl[0][1]){
+   const per=([a,n])=>n?Math.round(a/n):'\u2013';
+   const rows=Object.keys(PIECE).filter(p=>M.pieces[0][p]).map(p=>{const a=M.pieces[0][p],b=M.pieces[1][p]||[0,0,0];return[tr(PIECE[p]),pct(a[1]/a[0]),b[0]?pct(b[1]/b[0]):'\u2013',Math.round(100*a[2]/a[0])]});
+   h+=more('pieces','By piece',table([you,opp,s(tr('Your mistakes per 100'),tr('Their mistakes per 100'))],rows),
+    tr('Average accuracy of the moves made with each piece. Average centipawn loss: {you} against {opp} for the opponents (lower is better).',{you:per(M.cpl[0]),opp:per(M.cpl[1])}));
+  }
+  /* each motif: the times it was fallen for and missed, on each side */
+  const T={};
+  for(const me of[0,1])for(const k in M.motifs[me]){const[side,kind]=k.split(':'),name=MOTIF[kind];if(!name)continue;const t=T[name]||(T[name]=[[0,0],[0,0]]);t[me][side==='allow'?0:1]+=M.motifs[me][k]}
+  const rows=Object.entries(T).sort((a,b)=>b[1][0][0]+b[1][0][1]-a[1][0][0]-a[1][0][1]).map(([name,[a,b]])=>[tr(name),a[0],b[0],a[1],b[1]]);
+  if(rows.length)h+=more('tactics','Tactics by type',table([s(tr('You fell for'),tr('They fell for')),opp,s(tr('You missed'),tr('They missed')),opp],rows),
+   tr('Counted on mistakes, blunders and inaccuracies; in the same games for both sides.'));
+  if(M.timed){
+   const sec=([a,n])=>n?(Math.round(a/n*10)/10)+' s':'\u2013';
+   h+=more('time','Time per move',table([you,opp],[0,1,2].filter(p=>M.time[p][0][1]).map(p=>[tr(Phases.NAMES[p]),sec(M.time[p][0]),sec(M.time[p][1])])),
+    I18N.tn(M.timed,'From {n} game with clock times.','From {n} games with clock times.'));
+  }
+  const tallies=(k,title,keys,names,from)=>{const L=keys.filter(x=>from[x]).map(x=>line(tr(names[x]),closed(from[x])));if(L.length)h+=more(k,title,L.join(''))};
+  tallies('castle','By castling side',['short','long','none'],{short:'Castled short',long:'Castled long',none:'Did not castle'},M.castle);
+  tallies('strength','By opponent’s rating',['much weaker','weaker','level','stronger','much stronger'],
+   {'much weaker':'Much weaker (200 or more below)',weaker:'Weaker (75 to 199 below)',level:'About your level',stronger:'Stronger (75 to 199 above)','much stronger':'Much stronger (200 or more above)'},M.strength);
+  return h;
+ }
+ const closed=t=>({...t,score:t.n?100*(t.w+t.d/2)/t.n:null,acc:t.na?t.acc/t.na:null});
+
  /* them: nothing for your own stats, else the stats are another player's */
  function statsHTML(them){
   const all=games(),s=(you,they)=>them?they:you;
@@ -311,6 +364,7 @@ const MG=(()=>{
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
    card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>',
     S.analysed<5?'':s(tr('Tactics, phases and winning positions are compared with your opponents in the same games, and only a clear difference is shown.'),tr('Tactics, phases and winning positions are compared with their opponents in the same games, and only a clear difference is shown.')));
+  h+=studyHTML(ins.study,s);
   if(S.analysed){
    h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
     I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve. The accuracy selector in Game review does not change these figures.'));
@@ -321,6 +375,7 @@ const MG=(()=>{
    const c=S.convert,v=S.save;
    if(c.n||v.n)h+=more('winning','Winning and losing positions',(c.n?'<p>'+(I18N.fr?'Position clairement gagnante dans <b>'+c.n+'</b> partie'+(c.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' gagné <b>'+pct(100*c.won/c.n)+'</b>.':'Clearly winning in <b>'+c.n+'</b> game'+(c.n===1?'':'s')+': '+s('you','they')+' won <b>'+pct(100*c.won/c.n)+'</b>.')+'</p>':'')+(v.n?'<p>'+(I18N.fr?'Position clairement perdante dans <b>'+v.n+'</b> partie'+(v.n<2?'':'s')+'\u00a0: '+s('vous en avez','ce joueur en a')+' sauvé <b>'+pct(100*v.saved/v.n)+'</b> (nulle ou victoire).':'Clearly lost in <b>'+v.n+'</b> game'+(v.n===1?'':'s')+': '+s('you','they')+' saved <b>'+pct(100*v.saved/v.n)+'</b> with a draw or a win.')+'</p>':''));
   }
+  h+=detailHTML(S.more,s);
   for(const col of['w','b']){
    const L=S.openings[col].slice(0,8);
    if(L.length)h+=more('open:'+col,I18N.fr?s('Vos','Ses')+' ouvertures avec les '+(col==='w'?'Blancs':'Noirs'):s('Your','Their')+' openings as '+(col==='w'?'White':'Black'),L.map(o=>line(I18N.opening(o.name),o,'data-op="'+esc(o.name)+'" data-c="'+col+'"')).join(''));
@@ -585,6 +640,7 @@ const MG=(()=>{
   const b=e.target.closest('button');if(!b)return;
   fresh();
   if(b.id==='mgX')return hide();
+  if(b.dataset.study)return study(b.dataset.study);
   if(b.dataset.t){if(cur)leave();pick=null;prm=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;el.scrollTop=0;return render()}
   if(b.dataset.pl!=null){
    if(prm){const n=b.dataset.pl;prm.has(n)?prm.delete(n):prm.add(n);return prmPaint()}
