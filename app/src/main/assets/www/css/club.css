@@ -159,7 +159,7 @@ html[data-theme=club] #botbox[hidden]~#ng.go.armed{font-size:15px;font-weight:50
 html[data-theme=club] #botbox[hidden]~#ng.go.armed::after{content:none}
 /* a tablet: the Play button is not pinned to the edge of a column that is no longer there (that put it in the middle of
    the options). It is a bar along the bottom of the page, under the options, which scroll behind it. */
-@media (min-width:600px){
+@media all{
  html[data-theme=club] #botbox[hidden]~#ng.go{position:sticky;right:auto;bottom:0;z-index:19;width:calc(100% + 32px);height:64px;margin:16px -16px 0;padding:0 24px;border-radius:0;justify-content:center;box-shadow:0 -1px 0 var(--line),0 -6px 16px rgba(0,0,0,.08)}
  html[data-theme=club] #p_new:has(#botbox[hidden]){padding-bottom:0}
 }
