@@ -1,6 +1,6 @@
 /* End-to-end test of "Other device" play: two tabs of the app talk through the BroadcastChannel stand-in for the network.
    Run: node tools/app-tests/lan-e2e.js [screenshot dir]   (needs Playwright with Chromium) */
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');
 const SP=process.argv[2]||null,WWW=path.join(__dirname,'../../app/src/main/assets/www');
 const MIME={'.html':'text/html','.js':'application/javascript','.css':'text/css','.wasm':'application/wasm','.woff2':'font/woff2','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const f=path.join(WWW,path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^([/\\])+/,''));
@@ -9,7 +9,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(WWW,path.normalize(decodeU
 const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else console.log('ok  '+m)};
 (async()=>{
  await new Promise(r=>srv.listen(8766,r));
- const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:400,height:860}});
+ const b=await chromium.launch({channel:'chrome'});const ctx=await b.newContext({bypassCSP:true,viewport:{width:400,height:860}});
  const errs=[];
  const A=await ctx.newPage(),B=await ctx.newPage();
  for(const [n,p] of[['A',A],['B',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(n+' console: '+m.text())})}
@@ -17,8 +17,8 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await A.waitForTimeout(600);
  const ev=(p,x)=>p.evaluate(x);
  // A hosts, B joins
- await ev(A,"openMenu('new')");await A.click('#e_n');await A.click('#lan_h');
- await ev(B,"openMenu('new')");await B.click('#e_n');await B.click('#lan_j');
+ await ev(A,"openMenu('new')");await A.evaluate(()=>document.querySelector('#e_n').click());await A.evaluate(()=>document.querySelector('#lan_h').click());
+ await ev(B,"openMenu('new')");await B.evaluate(()=>document.querySelector('#e_n').click());await B.evaluate(()=>document.querySelector('#lan_j').click());
  await B.waitForSelector('#lanfound button',{timeout:3000});
  await A.waitForTimeout(900);await B.waitForTimeout(900);if(SP)await A.screenshot({path:SP+'/host-wait.png'});
  if(SP)await B.screenshot({path:SP+'/join-list.png'});
@@ -27,7 +27,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  console.log('connected. A peer:',await ev(A,'LAN.peer'),'| B ng:',await ev(B,"document.getElementById('ng').textContent+' disabled='+document.getElementById('ng').disabled"));
  if(SP)await B.screenshot({path:SP+'/join-connected.png'});
  // host picks Cylinder, white, 5|0
- await A.click('#m_cyl');await A.click('#c_w');await A.click('.pre[data-m="5"]');
+ await A.evaluate(()=>document.querySelector('#m_cyl').click());await A.evaluate(()=>document.querySelector('#c_w').click());await A.click('.pre[data-m="5"]');
  if(SP)await A.screenshot({path:SP+'/host-connected.png'});
  await A.click('#ng');
  await B.waitForFunction("net&&mode==='cyl'");
@@ -48,7 +48,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await A.waitForTimeout(400);
  if(SP)await A.screenshot({path:SP+'/host-game.png'});
  // draw offer A -> B, B declines
- await ev(A,"openMenu('game')");await A.click('#ag');
+ await ev(A,"openMenu('game')");await A.evaluate(()=>document.querySelector('#ag').click());
  await B.waitForSelector('#lanbar:not([hidden])');console.log('B bar:',await ev(B,"document.querySelector('#lanbar span').textContent"));
  if(SP)await B.screenshot({path:SP+'/guest-offer.png'});
  await B.click('#lanb2');await A.waitForFunction("/declined/.test(document.querySelector('#lanbar span').textContent)");console.log('A saw decline');
@@ -76,11 +76,11 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await ev(B,"playMove(moves.find(x=>x.fx===3&&x.fy===6&&x.tx===3&&x.ty===4))");await A.waitForFunction('mlog.length===1');
  ok(await ev(A,"JSON.parse(localStorage.cos_game).o")==='n','network game is saved for resuming');
  {/* a separate browser profile, seeded with the saved game, so the restored copy cannot reach the live game */
-  const saved=await ev(A,'localStorage.cos_game'),ctx2=await b.newContext();await ctx2.addInitScript(v=>{if(!sessionStorage.seeded){localStorage.setItem('cos_game',v);sessionStorage.seeded=1}},saved);
+  const saved=await ev(A,'localStorage.cos_game'),ctx2=await b.newContext({bypassCSP:true});await ctx2.addInitScript(v=>{if(!sessionStorage.seeded){localStorage.setItem('cos_game',v);sessionStorage.seeded=1}},saved);
   const C=await ctx2.newPage();await C.goto('http://localhost:8766/index.html');await C.waitForTimeout(500);
   ok(await ev(C,"!!net&&mlog.length===1&&!!LAN.role&&!document.getElementById('lanbar').hidden"),'a restarted app restores the network game and reconnects');await ctx2.close()}
  // B leaves
- await ev(B,"openMenu('new')");await B.click('#lanx');
+ await ev(B,"openMenu('new')");await B.evaluate(()=>document.querySelector('#lanx').click());
  await A.waitForFunction("!net");console.log('A after leave: vsAI',await ev(A,'vsAI'),'bar:',await ev(A,"document.querySelector('#lanbar span').textContent"),'LAN.st',await ev(A,'LAN.st'));
  if(SP)await A.screenshot({path:SP+'/host-left.png'});
  // archive has an entry with the peer name

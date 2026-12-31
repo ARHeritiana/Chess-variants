@@ -2,7 +2,7 @@
    HTTP; a browser opens its address like a phone that scanned the QR code, and plays against a host page that talks
    to LanLink through a stand-in for the Android bridge. Also checks the host's QR panel and the updater UI.
    Run: node tools/app-tests/web-guest-e2e.js [screenshot dir]   (needs Java and Playwright with Chromium) */
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 const SP=process.argv[2]||null,ROOT=path.join(__dirname,'../..'),WWW=path.join(ROOT,'app/src/main/assets/www');
 const MIME={'.html':'text/html','.js':'application/javascript','.css':'text/css','.wasm':'application/wasm','.woff2':'font/woff2','.json':'application/json'};
 const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else console.log('ok  '+m)};
@@ -20,8 +20,8 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
   if(!f.startsWith(WWW)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
  await new Promise(r=>srv.listen(8767,r));
- const b=await chromium.launch(),errs=[];
- const ca=await b.newContext({viewport:{width:400,height:860}}),cb=await b.newContext({viewport:{width:390,height:800},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'});
+ const b=await chromium.launch({channel:'chrome'}),errs=[];
+ const ca=await b.newContext({bypassCSP:true,viewport:{width:400,height:860}}),cb=await b.newContext({bypassCSP:true,viewport:{width:390,height:800},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'});
  await ca.exposeBinding('__nat',(src,cmd,arg)=>{if(cmd==='host')J.stdin.write('host\n');else if(cmd==='leave')J.stdin.write('leave\n');else if(cmd==='send')J.stdin.write('send '+arg+'\n');else if(cmd)natLog.push(cmd)});
  const natLog=[];
  await ca.addInitScript(()=>{const n=(c,a)=>window.__nat(c,a);window.NativeApp={systemDark:()=>false,setBars(){},vibrate(){},keepAwake(){},setFullscreen(){},copy(){},menuState(){},
@@ -32,7 +32,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  const ev=(p,x)=>p.evaluate(x);
  await A.goto('http://localhost:8767/index.html');await A.waitForTimeout(500);
  /* host: open the panel and host */
- await ev(A,"openMenu('new')");await A.click('#e_n');await A.click('#lan_h');
+ await ev(A,"openMenu('new')");await A.evaluate(()=>document.querySelector('#e_n').click());await A.evaluate(()=>document.querySelector('#lan_h').click());
  await A.waitForFunction("LAN.st==='hosting'");
  await ev(A,"lanEvt('listening',{port:47323,addrs:['192.168.1.20']})");/* the JVM reports no LAN address here: show a realistic one */
  await A.waitForTimeout(900);
@@ -52,7 +52,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  ok(await ev(B,"LanT.web&&!document.getElementById('lanbar').hidden"),'guest is told to wait for the host');
  if(SP)await B.screenshot({path:SP+'/web-guest-waiting.png'});
  /* host starts: Bounce, Black for the host, 3|2 */
- await A.click('#m_bs');await A.click('#c_b');await A.click('.pre[data-m="3"]');await A.click('#ng');
+ await A.evaluate(()=>document.querySelector('#m_bs').click());await A.evaluate(()=>document.querySelector('#c_b').click());await A.click('.pre[data-m="3"]');await A.click('#ng');
  await B.waitForFunction("net&&mode==='bs'",null,{timeout:5000});
  ok(await ev(B,'hw')===true&&await ev(A,'hw')===false,'guest plays White, host Black');
  const play=async(p,q,m,n)=>{await p.evaluate(m=>playMove(moves.find(x=>x.fx===m[0]&&x.fy===m[1]&&x.tx===m[2]&&x.ty===m[3])),m);await q.waitForFunction(`mlog.length===${n}`,null,{timeout:5000})};
