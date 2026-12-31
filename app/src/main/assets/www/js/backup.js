@@ -21,8 +21,8 @@ const BackupData=(()=>{
   'cos_voice','cos_vrate','cos_vvol'];
  /* what you made or earned: merged with what is there (plus cos_sync_…, how far each online import got) */
  const DATA=['cos_hist','cos_game','cos_me','cos_players','cos_noguess','cos_learn','cos_pz','cos_pzmine','cos_rep','cos_botlog','cos_coords'];
- /* this phone's own notes, left out */
- const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored'];
+ /* this device's own notes (cos_hist2 is the IndexedDB copy of the saved games, cos_hist_over says it holds the full list), left out */
+ const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_hist_over','cos_hist2'];
  const SYNC=/^cos_sync_(cc|li)_[a-z0-9_-]{1,40}$/;
  const wanted=k=>SETTINGS.includes(k)||DATA.includes(k)||SYNC.test(k);
 

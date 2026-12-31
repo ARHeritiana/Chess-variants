@@ -287,7 +287,7 @@ final class LiveVoice {
         if (cur != null) { cur = null; }
         failNow();
         try { ctx.unbindService(conn); } catch (Exception ignored) { }
-        if (crashes >= 2) { st = "failed"; why = "The live voice stopped twice on this phone, so the recorded voice is used until the app restarts."; send(); }
+        if (crashes >= 2) { st = "failed"; why = "The live voice stopped twice on this device, so the recorded voice is used until the app restarts."; send(); }
     }
 
     private void unbind() {
