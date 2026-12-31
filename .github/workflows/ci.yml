@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Tests
+        # one command a line: in an && chain a failure before the last command does not stop the step
         run: |
           tools/update-tests/run.sh
           tools/lan-tests/run.sh
@@ -38,8 +39,21 @@ jobs:
           node tools/app-tests/openpages.js
           node tools/app-tests/bots.js
           node tools/puzzles/check.js
-          npm install --no-save --no-package-lock jsdom@26 && node tools/app-tests/import.js && node tools/app-tests/mygames-ui.js && node tools/app-tests/handsfree-ui.js && node tools/app-tests/hold-ui.js && node tools/app-tests/motion-ui.js && node tools/app-tests/openpages-ui.js && node tools/app-tests/nav-ui.js && node tools/app-tests/review-settings.js && node tools/app-tests/practice-ui.js && node tools/app-tests/puzzles-dom.js && node tools/app-tests/heavy.js && node tools/app-tests/language.js
-          npm install --no-save --no-package-lock playwright-core@1 && node tools/app-tests/picker-ui.js
+          npm install --no-save --no-package-lock jsdom@26
+          node tools/app-tests/import.js
+          node tools/app-tests/mygames-ui.js
+          node tools/app-tests/handsfree-ui.js
+          node tools/app-tests/hold-ui.js
+          node tools/app-tests/motion-ui.js
+          node tools/app-tests/openpages-ui.js
+          node tools/app-tests/nav-ui.js
+          node tools/app-tests/review-settings.js
+          node tools/app-tests/practice-ui.js
+          node tools/app-tests/puzzles-dom.js
+          node tools/app-tests/heavy.js
+          node tools/app-tests/language.js
+          npm install --no-save --no-package-lock playwright-core@1
+          node tools/app-tests/picker-ui.js
       - name: Build with a throwaway key
         env:
           NEW_KEY: 1
