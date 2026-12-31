@@ -24,7 +24,7 @@ const AN=(()=>{
  function blocked(){
   const s=settings();
   if(document.visibilityState==='hidden')return'away';
-  if(typeof busy!=='undefined'&&busy||typeof net!=='undefined'&&net||typeof RV!=='undefined'&&RV.on&&!RV.data)return'playing';
+  if(typeof busy!=='undefined'&&busy||typeof net!=='undefined'&&net||typeof RV!=='undefined'&&RV.on&&(!RV.data||RV.late===RV.tok))return'playing';
   const b=battery();
   if(b&&!b.charging&&s.charging)return'charger';
   if(b&&!b.charging&&b.level>=0&&b.level<20)return'battery';
@@ -108,6 +108,33 @@ const AN=(()=>{
   }
   return d;
  }
+ /* what a review takes from the database for a game of n positions -> {review key: data}, or null. The stored analysis
+    stands for a Stockfish review at quality q; a review made another way (Maia, the built-in engine, or again because the
+    stored one lacked what a method needs) is kept whole, under its own key, and goes before it. */
+ function reviews(an,n,q){
+  const out={},labels=x=>({
+   ...(Array.isArray(x.tg)&&x.tg.length===n-1&&{tg:x.tg.map(t=>t==='great'||t==='brilliant'?t:null),tgw:x.tgw}),
+   ...(Array.isArray(x.t3)&&x.t3.length===n-1&&{t3:x.t3.map(Boolean)})});
+  if(Array.isArray(an.pos)&&an.pos.length===n)out['sfq'+q]={...toReview(an.pos),src:'pos',...labels(an)};
+  for(const k in an.rv||{}){
+   const r=an.rv[k];
+   if(/^(sfq|biq|mj)\d+$/.test(k)&&r&&[r.ev,r.best,r.ex].every(a=>Array.isArray(a)&&a.length===n))out[k]={ev:r.ev.slice(),best:r.best,ex:r.ex,...labels(r)};
+  }
+  return Object.keys(out).length?out:null;
+ }
+ /* the great and brilliant labels, looked for along with the analysis and with its limits, so that a review has them at
+    once. -> {tg, tgw}; null when they could not be had (a review then looks for them); false when it had to stop, 'dropped'
+    when nobody wants the game any more */
+ async function label(g,P,MV,pos,first,q){
+  const d=rvEvs(toReview(pos)),tg=current.tg||(current.tg=[]);
+  for(let j=tg.length;j<MV.length;j++){
+   if(!queued(g.id))return'dropped';
+   if(blocked()){why=blocked();return false}
+   try{tg.push(await flat(()=>rvTagOne('sf',P[j],first+j,MV[j],rvE(j,d),rvE(j+1,d),j?MV[j-1]:null,{sf:eng,limits:QUALITY[q]})))}
+   catch(e){console.warn('labels of game '+g.id+': '+(e&&e.message||e));return null}
+  }
+  return{tg,tgw:rvTagKey()};
+ }
 
  /* ───── the summary of a game ───── */
  function summarize(g,P,MV,d){
@@ -161,7 +188,7 @@ const AN=(()=>{
  async function one(g){
   const{P,MV}=positions(g),q=settings().q;
   if(!current||current.id!==g.id||current.q!==q)current={id:g.id,q,pos:[]};
-  let pos=g.lev&&fromLichess(g,P);
+  let pos=g.lev&&fromLichess(g,P),tags=null;
   if(!pos){
    /* a Lichess analysis with gaps waits to be asked for like any other game */
    if(!queued(g.id)){if(g.lev){g.lev=null;await GDB.save(g,true)}return true}
@@ -174,10 +201,12 @@ const AN=(()=>{
     const t=terminal(P[i]);current.pos.push(t?[t]:await evaluate(P[i],first+i,q));
    }
    pos=current.pos;
+   tags=await label(g,P,MV,pos,first,q);
+   if(tags===false||tags==='dropped')return tags;
    if(pos.length-from>10)speed=speed?speed*.7+(Date.now()-t0)/(pos.length-from)*.3:(Date.now()-t0)/(pos.length-from);
   }
   if(!GDB.get(g.id))return true;/* deleted meanwhile */
-  await GDB.saveAn({id:g.id,q:g.lev&&!current.pos.length?'lichess':q,pos});
+  await GDB.saveAn({id:g.id,q:g.lev&&!current.pos.length?'lichess':q,pos,...tags});
   g.st=summarize(g,P,MV,toReview(pos));
   await GDB.save(g,true);/* quietly: tell() follows, and the list is not redrawn under the finger */
   return true;
@@ -220,20 +249,31 @@ const AN=(()=>{
   }finally{running=false;tell()}
  }
  const kick=()=>{if(!running)run().catch(e=>console.warn(e))};
- /* a game reviewed by hand with Stockfish: keep that analysis instead of doing it again */
- async function keep(id,d){
-  const g=GDB.get(id);if(!g||g.st)return;
+  /* what a review worked out is kept, so that the game is not analysed again: the analysis of a game that had none, the
+    labels of the stored one, or a whole review made another way (key: which; eg: its engine) */
+ async function keep(id,d,key,eg){
+  const g=GDB.get(id);if(!g)return;
   const{P,MV}=positions(g);if(d.ev.length!==P.length)return;
-  const uciM=m=>m?sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''):'';
-  const pos=d.ex.map((x,i)=>x.term?[x.term]:[x.cp==null?null:x.cp,x.mate==null?null:x.mate,uciM(d.best[i]),(x.pv||[]).join(' '),x.sw||null]);
-  await GDB.saveAn({id,q:'review',pos});g.st=summarize(g,P,MV,toReview(pos));await GDB.save(g,true);tell();
+  const labels={...(d.tg&&{tg:d.tg,tgw:d.tgw}),...(d.t3&&{t3:d.t3})};
+  if(eg==='sf'&&!g.st){
+   const uciM=m=>m?sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''):'';
+   const pos=d.ex.map((x,i)=>x.term?[x.term]:[x.cp==null?null:x.cp,x.mate==null?null:x.mate,uciM(d.best[i]),(x.pv||[]).join(' '),x.sw||null]);
+   d.src='pos';g.st=summarize(g,P,MV,toReview(pos));
+   await GDB.saveAn({id,q:'review',pos,...labels});await GDB.save(g,true);tell();return;
+  }
+  const own=d.src==='pos';
+  await GDB.patchAn(id,an=>{
+   if(own)Object.assign(an,labels);
+   else(an.rv||(an.rv={}))[key]={ev:d.ev,best:d.best,ex:d.ex,...labels};
+  });
  }
  /* odds a review worked out for a stored analysis that had none */
  async function extend(id,d){
-  const an=await GDB.getAn(id);if(!an||an.pos.length!==d.ex.length)return;
-  let n=0;
-  an.pos.forEach((x,i)=>{const e=d.ex[i];if(x.length<2||!e)return;if(!x[4]&&e.sw){x[4]=e.sw;n++}});
-  if(n)await GDB.saveAn({id,q:an.q,pos:an.pos});
+  if(d.src!=='pos')return;/* a review kept whole has them itself */
+  await GDB.patchAn(id,an=>{
+   if(!an.pos||an.pos.length!==d.ex.length)return;
+   an.pos.forEach((x,i)=>{const e=d.ex[i];if(x.length<2||!e)return;if(!x[4]&&e.sw)x[4]=e.sw});
+  });
  }
  function start(){
   GDB.onChange(()=>kick());
@@ -241,5 +281,5 @@ const AN=(()=>{
   setInterval(()=>{if(!running&&next())kick()},5000);/* it waited: see whether the reason has gone */
   setTimeout(kick,1500);
  }
- return{start,kick,request,stop,list,queued,wants,estimate,settings,set,progress,upgrade,onChange:f=>subs.push(f),toReview,summarize,positions,fromLichess,keep,extend,blocked,VER};
+ return{start,kick,request,stop,list,queued,wants,estimate,settings,set,progress,upgrade,onChange:f=>subs.push(f),toReview,reviews,summarize,positions,fromLichess,keep,extend,blocked,VER};
 })();
