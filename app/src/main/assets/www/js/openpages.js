@@ -4,11 +4,14 @@
    no opening theory on the other surfaces.
    Names and moves come from openings-data.js (lichess chess-openings, CC0), ideas from openings-notes.js, plans from
    openings-plans.js, typical setups from openings-setups.js (Lichess games, CC0), trap lessons from learn-data.js, and
-   positions from real games from openings-games.js (Lichess puzzles, CC0; both loaded on first use). Drills run in the repertoire trainer, positions in the puzzle screen.
+   positions from real games from openings-games.js (Lichess puzzles, CC0), and the game the arrows play through from
+   openings-lines.js (Lichess games, CC0); these three are loaded on first use. Drills run in the repertoire trainer, positions in the puzzle screen.
    Loaded after learn.js, explore.js, repertoire.js and puzzles.js; it borrows the board through BX (app.js). */
-const OPG={on:false,name:null,view:'moves',setup:null,lines:false,q:'',all:false,more:false,fold:{},P:[],M:[],S:[],k:0,saved:null,listY:0};
+/* P, M, S: the line on the move bar; its first own plies are the opening's own moves, the rest one real game (game), and at
+   is the ply at which that game stands on the typical setup, or -1 */
+const OPG={on:false,name:null,view:'moves',setup:null,own:0,at:-1,game:null,lines:false,q:'',all:false,more:false,fold:{},P:[],M:[],S:[],k:0,saved:null,listY:0};
 const $op=id=>document.getElementById(id);
-const OPG_VARS=10,OPG_DRILL=6,OPG_PLY=8;
+const OPG_VARS=10,OPG_DRILL=6,OPG_PLY=8,OPG_AT=24;
 
 /* ───────── the index: every named line of the book, once ───────── */
 let OPGX=null;
@@ -114,6 +117,24 @@ function opgLoad(file,get){
 }
 const opgGames=()=>opgLoad('openings-games.js',()=>typeof OPEN_GAMES!=='undefined'?OPEN_GAMES:null);
 const opgSetups=()=>opgLoad('openings-setups.js',()=>typeof OPEN_SETUPS!=='undefined'?OPEN_SETUPS:null);
+const opgLineData=()=>opgLoad('openings-lines.js',()=>typeof OPEN_LINES!=='undefined'?OPEN_LINES:null);
+/* the real game a page's arrows play through: its moves, replayed, start with the page's own. A game marked ~ reached the
+   position after them by another move order: the page's moves are played first, then the game's from there on. */
+function opgGameLine(D,name){
+ const tag=D&&D.p[name];if(!tag)return null;
+ const other=tag[0]==='~',id=other?tag.slice(1):tag,g=D.g[id];if(!g)return null;
+ let moves=g[1].split(' ');const own=opgEntry(name).line;
+ if(other)moves=own.concat(moves.slice(own.length));else if(!own.every((u,i)=>moves[i]===u))return null;
+ const r=repReplay('flat',moves);return r?{...r,id,other,result:g[0]}:null;
+}
+/* lengthens the move bar with the game, and finds where it stands on the typical setup */
+function opgFollow(g){
+ if(!g)return;
+ Object.assign(OPG,{P:g.P,M:g.M,S:g.S,game:{id:g.id,other:g.other,result:g.result}});
+ const x=OPG.setup;
+ if(x&&g.P.length>OPG_AT&&opgPlacement(g.P[OPG_AT])===opgPlacement(parseFEN(x.fen).s))OPG.at=OPG_AT;
+}
+const opgPlacement=s=>s.b.map(p=>p||'.').join('');
 /* the positions for a page: its own, else its family's */
 const opgGamesOf=(D,name)=>{const fam=opgFamily(name);return D[name]?{list:D[name],of:name}:D[fam]?{list:D[fam],of:fam}:null};
 
@@ -144,15 +165,27 @@ function opgSetupPanel(host){
  }
  opgEl(host,'div','opgSrc',tr('Counted in {n} Lichess games between players rated 2000 and above. Percentages: games with that piece there after move 12, or with that break in the first 30 moves.',{n:x.n.toLocaleString(I18N.locale)}));
 }
-/* which position the board shows */
+/* which position the board shows: a tab goes to its place on the move bar. A setup the game does not pass through is shown
+   on its own, off the bar. */
 function opgSee(view){
- OPG.view=view==='setup'&&OPG.setup?'setup':'moves';VANIM=null;
- document.body.classList.toggle('ops',OPG.view==='setup');
+ VANIM=null;OPG.view=view==='setup'&&OPG.setup?'setup':'moves';
+ if(OPG.view==='moves')OPG.k=OPG.own;else if(OPG.at>=0)OPG.k=OPG.at;
+ opgShown();
+}
+/* the tabs, the words under them and the board, after the view or the move has changed */
+function opgShown(){
  segSet('opSee',OPG.view);
- const c=$op('opCap');if(c)c.textContent=OPG.view==='setup'
-  ?tr('A typical position after move 12, from a real game.')+(OPG.setup.key.length?' '+tr('Marked: where the main pawn breaks and knights head ({squares}).',{squares:OPG.setup.key.join(', ')}):'')
-  :tr('The opening’s own moves. Step through them with the arrows.');
+ const c=$op('opCap');if(c)c.textContent=opgCaption();
  draw();renderList();
+}
+function opgCaption(){
+ const x=OPG.setup,marked=()=>x.key.length?' '+tr('Marked: where the main pawn breaks and knights head ({squares}).',{squares:x.key.join(', ')}):'';
+ if(OPG.view==='setup')return tr('A typical position after move 12, from a real game.')+marked()+(OPG.at>=0?' '+tr('The arrows go back to how it was reached, or on to how the game went.'):'');
+ if(!OPG.game)return OPG.loading?tr('Loading…'):OPG.failed?tr('The game could not be loaded.'):tr('The opening’s own moves. No game on record here goes further.');
+ let t=OPG.game.other?tr('The opening’s moves end at the bar. After it, one real game goes on from that position (lichess.org/{id}, which reached it by another move order).',{id:OPG.game.id})
+  :tr('The opening’s moves end at the bar. After it, one real game goes on (lichess.org/{id}); other games go other ways.',{id:OPG.game.id});
+ if(x&&OPG.at<0)t+=' '+tr('It does not pass through the typical setup.');
+ return t;
 }
 /* the squares to mark on the typical position */
 function opgMarks(){
@@ -233,7 +266,7 @@ function opgPage(){
  if(subs.length){
   opgEl(host,'div','lb',tr('Variations'));const list=opgEl(host,'div','list');
   subs.slice(0,OPG.more?subs.length:OPG_VARS).forEach(s=>opgRow(list,I18N.opening(s.name).split(/ : |, /).pop(),I18N.san(opgMoves(s.line)),s.eco,()=>opgShow(s.name)));
-  if(subs.length>OPG_VARS){const b=opgEl(host,'button','opgAll',OPG.more?tr('Show fewer'):tr('All {n} variations',{n:subs.length}));b.onclick=()=>{OPG.more=!OPG.more;opgPage();opgSee(OPG.view)}}
+  if(subs.length>OPG_VARS){const b=opgEl(host,'button','opgAll',OPG.more?tr('Show fewer'):tr('All {n} variations',{n:subs.length}));b.onclick=()=>{OPG.more=!OPG.more;opgPage();opgShown()}}
  }
 
  /* lines are there for those who want them, folded away */
@@ -258,20 +291,26 @@ function opgShow(name){
  const e=opgEntry(name);if(!e)return;
  const r=repReplay('flat',e.line);if(!r)return;
  if(!OPG.name)OPG.listY=window.scrollY||0;
- Object.assign(OPG,{name,more:false,view:'moves',setup:null,P:r.P,M:r.M,S:r.S,k:r.M.length});VANIM=null;
+ Object.assign(OPG,{name,more:false,view:'moves',setup:null,own:r.M.length,at:-1,game:null,loading:true,P:r.P,M:r.M,S:r.S,k:r.M.length});VANIM=null;
+ const shown=OPG.M;
  opgView();opgPage();opgSee('moves');
  try{window.scrollTo(0,0)}catch(e){}
- const got=D=>{
-  if(!OPG.on||OPG.name!==name||OPG.setup)return;
-  OPG.setup=D&&opgSetupOf(D,name);
-  if(!OPG.setup){const w=$op('opWait');if(w)w.textContent=D?tr('Too few games from strong players to show a typical setup.'):tr('The setup could not be loaded.');return}
-  opgPage();opgSee('setup');
+ /* the setup and the game arrive together; either may fail without the other */
+ const got=(D,L)=>{
+  if(!OPG.on||OPG.name!==name||OPG.M!==shown)return;
+  OPG.loading=false;OPG.failed=!L;OPG.setup=D&&opgSetupOf(D,name);
+  /* whoever has already stepped back keeps their place */
+  const moved=OPG.k!==OPG.own;
+  opgFollow(opgGameLine(L,name));
+  if(OPG.setup){opgPage();if(!moved){opgSee('setup');return}}
+  else{const w=$op('opWait');if(w)w.textContent=D?tr('Too few games from strong players to show a typical setup.'):tr('The setup could not be loaded.')}
+  opgShown();
  };
- if(typeof OPEN_SETUPS!=='undefined')got(OPEN_SETUPS);else opgSetups().then(got,()=>got(null));
+ Promise.all([opgSetups().catch(()=>null),opgLineData().catch(()=>null)]).then(([D,L])=>got(D,L));
 }
 function opgHome(){
- Object.assign(OPG,{name:null,view:'moves',setup:null,P:[parseFEN(START).s],M:[],S:[],k:0});VANIM=null;
- document.body.classList.remove('ops');opgView();opgList();draw();renderList();
+ Object.assign(OPG,{name:null,view:'moves',setup:null,own:0,at:-1,game:null,P:[parseFEN(START).s],M:[],S:[],k:0});VANIM=null;
+ opgView();opgList();draw();renderList();
  try{window.scrollTo(0,OPG.listY)}catch(e){}
 }
 /* one step back: a sub-variation to the opening above it, an opening to the list, the list closes */
@@ -296,30 +335,40 @@ function opgSave(side){
 }
 function opgExplore(){
  const P=OPG.P.slice(),M=OPG.M.slice(),S=OPG.S.slice();
+ const k=OPG.view==='setup'&&OPG.at<0?OPG.own:OPG.k;
  closeOpeningPages();openExplorer();if(!XP.on)return;
- xpReset('flat');Object.assign(XP,{P,M,S,k:M.length});xpAfter();
+ xpReset('flat');Object.assign(XP,{P,M,S,k});xpAfter();
 }
 
 /* ───────── the board ───────── */
-const opgPos=()=>OPG.view==='setup'&&OPG.setup?parseFEN(OPG.setup.fen).s:OPG.P[OPG.k];
+/* the typical setup when the game does not pass through it */
+const opgApart=()=>OPG.view==='setup'&&!!OPG.setup&&OPG.at<0;
+const opgPos=()=>opgApart()?parseFEN(OPG.setup.fen).s:OPG.P[OPG.k];
 function opgBoard(){
- if(OPG.view==='setup'&&OPG.setup)return{s:opgPos(),last:null,sel:null,moves:[],mate:false,anim:null,mode:'flat'};
+ if(opgApart())return{s:opgPos(),last:null,sel:null,moves:[],mate:false,anim:null,mode:'flat'};
  const k=OPG.k,m=k>0?OPG.M[k-1]:null;
  return{s:opgPos(),last:m?[m.fx,m.fy,m.tx,m.ty]:null,sel:null,moves:[],mate:false,anim:VANIM&&VANIM.op===k?VANIM:null,mode:'flat'};
 }
 function opgGo(k){
- k=Math.max(0,Math.min(OPG.M.length,k));if(k===OPG.k)return;
+ k=Math.max(0,Math.min(OPG.M.length,k));
+ const apart=opgApart(),view=k===OPG.at?'setup':'moves';
+ if(k===OPG.k&&view===OPG.view)return;
  VANIM=null;
- if(Math.abs(k-OPG.k)===1&&typeof mkAnim==='function'&&pieceAnim()){
+ if(!apart&&Math.abs(k-OPG.k)===1&&typeof mkAnim==='function'&&pieceAnim()){
   const back=k<OPG.k,j=back?k:OPG.k,m=OPG.M[j],P=OPG.P[j],p=P.b[m.fy*8+m.fx],cp=m.k==='e'?[m.tx,m.fy]:[m.tx,m.ty];
   if(p){VANIM=mkAnim(m,p,back?null:P.b[cp[1]*8+cp[0]],cp,{back});VANIM.op=k;kick()}
  }
- OPG.k=k;draw();renderList();
+ OPG.k=k;OPG.view=view;opgShown();
 }
+/* the opening's own moves, a bar, then the game's; the move that reaches the typical setup is underlined */
 function opgMoveList(){
- if(OPG.view==='setup')return'';
  let h='';
- for(let j=0;j<OPG.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===OPG.k?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(OPG.S[j])+'</span>'}
+ for(let j=0;j<OPG.S.length;j++){
+  if(j===OPG.own&&OPG.own)h+='<i class="opgEnd" role="separator" aria-label="'+tr('The opening’s moves end here')+'"></i>';
+  if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';
+  h+='<span class="pl'+(j>=OPG.own?' opgOn':'')+(j+1===OPG.at?' opgAt':'')+(j+1===OPG.k&&!opgApart()?' cur':'')+'" data-x="'+(j+1)+'">'+I18N.san(OPG.S[j])+'</span>';
+ }
+ if(OPG.game)h+='<b class="rz">'+(OPG.game.result==='1/2-1/2'?'\u00BD-\u00BD':OPG.game.result)+'</b>';
  return h||'<span class="mt">'+tr('The opening’s moves appear here.')+'</span>';
 }
 function opgStrip(){return{b:opgPos().b,caps:[]}}
@@ -333,10 +382,10 @@ function openOpeningPages(name){
  closeMenu();if(pend)cancelPromo();if(typeof lnClose==='function')lnClose();
  const st=$op('st');OPG.saved={txt:st.textContent,cls:st.className};
  OPG.on=true;sel=null;HINT=null;dragEnd();VANIM=null;
- Object.assign(OPG,{name:null,P:[parseFEN(START).s],M:[],S:[],k:0});
+ Object.assign(OPG,{name:null,view:'moves',setup:null,own:0,at:-1,game:null,P:[parseFEN(START).s],M:[],S:[],k:0});
  BX={board:opgBoard,sel:null,moves:()=>[],pos:opgPos,play:()=>{},list:opgMoveList,strip:opgStrip,
-  nav:()=>OPG.view==='setup'?[true,true,true,true]:[OPG.k<=0,OPG.k<=0,OPG.k>=OPG.M.length,OPG.k>=OPG.M.length],
-  go:d=>OPG.view!=='setup'&&opgGo(d==='f'?0:d==='p'?OPG.k-1:d==='n'?OPG.k+1:OPG.M.length),click:c=>{if(c.dataset.x!=null)opgGo(+c.dataset.x)},
+  nav:()=>[OPG.k<=0,OPG.k<=0,OPG.k>=OPG.M.length,OPG.k>=OPG.M.length],
+  go:d=>opgGo(d==='f'?0:d==='p'?OPG.k-1:d==='n'?OPG.k+1:OPG.M.length),click:c=>{if(c.dataset.x!=null)opgGo(+c.dataset.x)},
   close:closeOpeningPages,back:opgBack,draw:opgMarks};
  document.body.classList.add('exm','opm');$op('op').hidden=false;
  if(typeof xpSync==='function')xpSync();if(typeof rvSync==='function')rvSync();
@@ -345,7 +394,7 @@ function openOpeningPages(name){
 function closeOpeningPages(){
  if(!OPG.on)return;
  OPG.on=false;VANIM=null;BX=null;
- document.body.classList.remove('exm','opm','opl','ops');$op('op').hidden=true;
+ document.body.classList.remove('exm','opm','opl');$op('op').hidden=true;
  const st=$op('st');st.textContent=OPG.saved.txt;st.className=OPG.saved.cls;
  tk=Date.now();if(typeof xpSync==='function')xpSync();if(typeof rvSync==='function')rvSync();
  viewTo(sans.length);

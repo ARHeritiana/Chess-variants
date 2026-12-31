@@ -1,5 +1,5 @@
 /* Coordinates drill (coords.js) and opening pages (openpages.js). Built on the explorer's styles (.rv, .xp, body.exm). */
-body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw,body.ops .mv{display:none!important}
+body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw{display:none!important}
 #cdSq{text-align:center;font:var(--fdw) 56px/1.15 var(--fd);font-variant-numeric:tabular-nums}
 #cdSq.dim{color:var(--muted)}
 #cdTime{display:flex;align-items:center;gap:10px;font:600 14px var(--fm);font-variant-numeric:tabular-nums}
@@ -30,3 +30,8 @@ body.crm .strip,body.crm .mv,body.opm .strip,body.opl .mv,body.opl .bw,body.ops 
 .opgSet{margin:0;padding-left:1.2em;font-size:14.5px;line-height:1.5}
 .opgSet li{margin:0 0 3px}
 .opgSrc{margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+/* the move bar of an opening page: a bar where the opening's own moves end, the game's moves after it in the quieter
+   colour, the move that reaches the typical setup underlined */
+.ml .opgEnd{flex:none;align-self:stretch;width:3px;min-height:20px;margin:6px 5px;border-radius:2px;background:var(--accent)}
+.ml .pl.opgOn:not(.cur){color:var(--muted)}
+.ml .pl.opgAt{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:5px}
