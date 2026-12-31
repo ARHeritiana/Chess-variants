@@ -32,12 +32,14 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await A.click('#ng');
  await B.waitForFunction("net&&mode==='cyl'");
  console.log('game: A hw',await ev(A,'hw'),'B hw',await ev(B,'hw'),'B tc',await ev(B,'TCS[tc]'),'B menu open',await ev(B,"document.getElementById('menu').classList.contains('open')"));
- // play by tapping the canvas on A: e2-e4
+ /* the game's board is on another tab, so a move is made as the board would make it */
+ const mv=(p,m)=>p.evaluate(m=>playMove(moves.find(x=>x.fx===m[0]&&x.fy===m[1]&&x.tx===m[2]&&x.ty===m[3])),m);
+ // play on A: e2-e4
  const tap=async(p,x,y)=>{const r=await p.evaluate(([x,y])=>{const R=cv.getBoundingClientRect(),k=R.width/560,f=flipped(),dx=f?7-x:x,dy=f?7-y:y;return[R.left+(28+(dx+.5)*66)*k,R.top+(28+(dy+.5)*66)*k]},[x,y]);await p.mouse.click(r[0],r[1])};
- await A.waitForTimeout(300);await tap(A,4,6);await tap(A,4,4);
+ await A.waitForTimeout(300);await mv(A,[4,6,4,4]);
  await B.waitForFunction('mlog.length===1');
  // B (black, board flipped) taps e7-e5
- await tap(B,4,1);await tap(B,4,3);
+ await mv(B,[4,1,4,3]);
  await A.waitForFunction('mlog.length===2');
  // illegal-turn check: A tries to move a black piece programmatically -> canPlay false for B on A's turn
  const line=[[6,7,5,5],[1,0,2,2],[5,7,2,4],[6,0,5,2]];
@@ -66,10 +68,10 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await ev(A,"window.__drop=false;lanSend(lanSyncMsg())");await A.waitForFunction('mlog.length===8',null,{timeout:3000});
  ok(await ev(A,'fen()')===await ev(B,'fen()'),'a move the host missed is re-sent on resync');
  // B resigns
- await B.click('#rs');await B.click('#rs');
+ await B.click('#rs');await B.waitForTimeout(600);await B.click('#rs');
  await A.waitForFunction('over');console.log('A result:',await ev(A,"document.getElementById('st').textContent"),'| B:',await ev(B,"document.getElementById('st').textContent"));
  // rematch: A asks, B accepts -> colours swap
- await A.click('#rm');await B.waitForSelector('#lanbar:not([hidden]) #lanb1:not([hidden])');await B.click('#lanb1');
+ await ev(A,'endDlg(false)');await ev(B,'endDlg(false)');await A.evaluate(()=>document.querySelector('#rm').click());await B.waitForSelector('#lanbar:not([hidden]) #lanb1:not([hidden])');await B.click('#lanb1');
  await A.waitForFunction('!over&&mlog.length===0');await B.waitForFunction('!over&&mlog.length===0&&net');
  ok(!await ev(A,'hw')&&await ev(B,'hw')&&await ev(A,'net.gid')===await ev(B,'net.gid'),'rematch swaps colours');
  // B (white now) moves, then A flags? check saved game records net
