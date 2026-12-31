@@ -33,7 +33,7 @@ const MG=(()=>{
  let look='play';
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
- const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
+ const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Insufficient material',fifty:'Fifty-move rule',other:'Other'};
  let dayF=null;/* one formatter for every row: making one each time is slow on a long list */
  const when=d=>d?(dayF||(dayF=new Intl.DateTimeFormat(I18N.locale,{day:'numeric',month:'short',year:'numeric'}))).format(new Date(d)):'';
  const pct=v=>v==null?'\u2013':Math.round(v)+(I18N.fr?'\u00a0%':'%');
@@ -360,7 +360,7 @@ const MG=(()=>{
  }
  /* ───── the deeper figures, you (or the player) beside the opponents ───── */
  const MOTIF={fork:'Forks',pin:'Pins',skewer:'Skewers',discovered:'Discovered attacks',discheck:'Discovered checks',trap:'Trapped pieces',mate:'Mates',
-  material:'Material',pawn:'Pawns',promo:'Promotions',stalemate:'Stalemates',hang:'Pieces left to be taken',leave:'Pieces left to be taken',cheap:'Pieces left to be taken',
+  material:'Material',pawn:'Pawns',promo:'Promotions',stalemate:'Stalemates',hang:'Hanging pieces',leave:'Hanging pieces',cheap:'Hanging pieces',
   free:'Free pieces',recapture:'Free pieces',winning:'Winning captures'};
  const PIECE={p:'Pawn',n:'Knight',b:'Bishop',r:'Rook',q:'Queen',k:'King'};
  const table=(head,rows)=>'<div class="mgtab mgt'+head.length+'"><span></span>'+head.map(t=>'<b>'+t+'</b>').join('')+rows.map(([n,...v])=>'<span>'+n+'</span>'+v.map(x=>'<b>'+x+'</b>').join('')).join('')+'</div>';

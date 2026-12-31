@@ -5,8 +5,8 @@
    Loaded after app.js, games.js and review.js and shares their globals. */
 const PZ={on:false,set:'flat',cur:null,P:[],M:[],i:0,k:0,sel:null,anim:null,side:'w',flip:false,busy:false,hint:0,failed:false,done:false,
  rated:false,arrow:null,mark:null,bad:null,sets:false,list:null,tok:0,lm:null,msg:'',solving:false};
-const PZSETS=[['flat',tr('Classical')],['frc',tr('Fischer random')],['cyl',tr('Cylinder')],['bs',tr('Bounce · sides')],['ba',tr('Bounce · all')],['you',tr('For you')],['mine',tr('My mistakes')]];
-const PZTHEME={hangingPiece:tr('Loose pieces'),fork:tr('Forks'),pin:tr('Pins'),skewer:tr('Skewers'),discoveredAttack:tr('Discovered attacks'),deflection:tr('Deflection'),trappedPiece:tr('Trapped pieces'),backRankMate:tr('Back-rank mates'),mateIn1:tr('Mate in one'),mateIn2:tr('Mate in two'),defensiveMove:tr('Defence'),endgame:tr('Endgames'),promotion:tr('Promotion')};
+const PZSETS=[['flat',tr('Standard')],['frc',tr('Fischer random')],['cyl',tr('Cylinder')],['bs',tr('Bounce · sides')],['ba',tr('Bounce · all')],['you',tr('For you')],['mine',tr('My mistakes')]];
+const PZTHEME={hangingPiece:tr('Hanging pieces'),fork:tr('Forks'),pin:tr('Pins'),skewer:tr('Skewers'),discoveredAttack:tr('Discovered attacks'),deflection:tr('Deflection'),trappedPiece:tr('Trapped pieces'),backRankMate:tr('Back-rank mates'),mateIn1:tr('Mate in one'),mateIn2:tr('Mate in two'),defensiveMove:tr('Defensive moves'),endgame:tr('Endgames'),promotion:tr('Promotion')};
 const PZK='cos_pz',PZMK='cos_pzmine',PZMAX=200,DAY=864e5;
 const $p=id=>document.getElementById(id);
 let PZST={r:{},n:{},done:{},ok:{},set:'flat'};

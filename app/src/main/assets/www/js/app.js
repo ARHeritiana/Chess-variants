@@ -37,8 +37,8 @@ function fitCanvas(){
  DPR=d;sizeCanvas();if(typeof s!=='undefined'&&s)draw();
 }
 const MODES={
- flat:{name:'Classical',info:'The ordinary board: all four edges are walls.'},
- frc:{name:'Fischer random',info:'**Chess960:** the back-row pieces start shuffled. Both sides get the same order, with the bishops on opposite colours and the king between the rooks. Everything else is ordinary chess.'},
+ flat:{name:'Standard',info:'The ordinary board: all four edges are walls.'},
+ frc:{name:'Fischer random',info:'**Chess960:** the back-rank pieces start shuffled. Both sides get the same order, with the bishops on opposite colours and the king between the rooks. Everything else is ordinary chess.'},
  bs:{name:'Bounce · sides',info:'**Bishops and queens bounce** off the a- and h-file walls, like a billiard ball, and keep going. The top and bottom stay walls. A slide stops if it comes back to its start square.'},
  ba:{name:'Bounce · all walls',info:'**Bishops and queens bounce** off all four walls, like a billiard ball. A slide stops if it comes back to its start square. The other pieces move as usual.'},
  cyl:{name:'Cylinder',info:'**The a- and h-files are joined.** Pieces slide, jump and capture across that seam. The top and bottom stay walls.'}
@@ -724,7 +724,7 @@ function needLoop(){
  return !!(FXL.length||(mate&&bn&&now()-mT0<600));
 }
 function animDelay(){return ANIM?Math.max(0,ANIM.t0+ANIM.md-now()):0}/* until the piece lands (the settle runs on) */
-/* How pieces move is the player's choice (Settings > Piece movement), like lichess's None / Fast / Normal / Slow and
+/* How pieces move is the player's choice (Settings > Piece animation), like lichess's None / Fast / Normal / Slow and
    chess.com's animation styles: speed (off, fast, normal, slow) and style:
    straight  the piece glides to its square and stops (default);
    settle    it runs on a little past its square, sways and comes back to rest (SETTLE ms);
@@ -1045,7 +1045,7 @@ document.getElementById('resbg').onclick=()=>{if(!document.getElementById('res')
 document.querySelector('#res .rbt').addEventListener('click',()=>endDlg(false));
 const tm=document.getElementById('tm');
 for(const k in MODES){if(k==='flat')continue;const b=document.createElement('button');b.id='m_'+k;b.className='opt';b.innerHTML=ICO[k]+'<span>'+tr(MODES[k].name)+'</span>';b.onclick=()=>setWorld(k);tm.appendChild(b)}
-{const wd=document.getElementById('wd');for(const [id,ic,t,v] of[['w_c','flat',tr('Classical'),'flat'],['w_v','cyl',tr('Variants'),'']]){const b=document.createElement('button');b.id=id;b.className='opt';b.innerHTML=ICO[ic]+'<span>'+t+'</span>';b.onclick=()=>setWorld(v||LASTV);wd.appendChild(b)}}
+{const wd=document.getElementById('wd');for(const [id,ic,t,v] of[['w_c','flat',tr('Standard'),'flat'],['w_v','cyl',tr('Variants'),'']]){const b=document.createElement('button');b.id=id;b.className='opt';b.innerHTML=ICO[ic]+'<span>'+t+'</span>';b.onclick=()=>setWorld(v||LASTV);wd.appendChild(b)}}
 document.getElementById('ng').onclick=newGame;
 document.getElementById('cl').onclick=()=>{const r=claimReason();if(r&&!over){end('Draw by '+r+' (claimed)');closeMenu()}};
 document.getElementById('ag').onclick=e=>{if(over)return;if(net){lanDrawOffer();closeMenu();return}arm(e.currentTarget,tr('Both agree? Tap again to end in a draw'),()=>{end('Draw by agreement');closeMenu()})};

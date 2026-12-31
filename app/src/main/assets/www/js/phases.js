@@ -47,7 +47,7 @@ const Phases=(()=>{
  /* ── what went wrong with one move ── */
  /* kinds, in the order they are listed: [key, what it says] */
  const KINDS=[
-  ['mated','Allowed a forced mate'],['missmate','Missed a mate'],['hung','Left a piece to be taken'],['tactic','Walked into a tactic'],
+  ['mated','Allowed a forced mate'],['missmate','Missed a mate'],['hung','Left a piece hanging'],['tactic','Walked into a tactic'],
   ['misspiece','Missed free material'],['misstactic','Missed a tactic'],['chance','Let a mistake go unpunished'],['pawn','Gave away a pawn'],
   ['stalemate','Stalemated a won game'],['blunder','Other blunders'],['mistake','Other mistakes']
  ];

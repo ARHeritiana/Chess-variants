@@ -37,9 +37,9 @@ I18N.add({
 'A king that is attacked is **in check**. You must answer at once, in one of three ways:\n- **move** the king,\n- **block** the check,\n- or **capture** the piece that gives it.':
  'Un roi attaqué est **en échec**. Il faut répondre aussitôt, de l’une de ces trois façons :\n- **déplacer** le roi,\n- **parer** l’échec en s’interposant,\n- ou **prendre** la pièce qui donne échec.',
 'The rook checks your king. Block the check with the bishop.':
- 'La tour met votre roi en échec. Parez l’échec avec le fou.',
+ 'La tour met votre roi en échec. Parez l’échec en interposant le fou.',
 'That gets out of check too, but this time block it with the bishop.':
- 'Cela sort aussi de l’échec, mais cette fois parez-le avec le fou.',
+ 'Cela sort aussi de l’échec, mais cette fois parez-le en interposant le fou.',
 'Now the black queen gives check. Capture the piece that checks your king.':
  'Maintenant, la dame noire donne échec. Prenez la pièce qui attaque votre roi.',
 'That answers the check, but capture the queen instead.':
@@ -56,7 +56,7 @@ I18N.add({
  'Le roque',
 '**Castling** moves the king two squares toward a rook. The rook jumps to the square the king crossed. It tucks the king away and brings the rook into play.':
  'Le **roque** déplace le roi de deux cases vers une tour. La tour saute sur la case que le roi a traversée. Il met le roi à l’abri et fait entrer la tour en jeu.',
-'Castle on the **short (king’s) side**: move the king two squares to the right.':
+'Castle **short (kingside)**: move the king two squares to the right.':
  'Faites le **petit roque (côté roi)** : déplacez le roi de deux cases vers la droite.',
 'That is the long side. Castle on the short side, toward the h-file rook.':
  'C’est le grand roque. Faites le petit roque, du côté de la tour en h.',
@@ -108,7 +108,7 @@ I18N.add({
  '**Pat :** le camp au trait n’est pas en échec mais n’a aucun coup légal. La partie est aussitôt nulle. Ici les Noirs n’ont aucun coup.',
 'A win can turn into a stalemate by accident. Checkmate in one move, and **be careful not to stalemate**.':
  'Une partie gagnée peut finir en pat par accident. Faites mat en un coup, et **prenez garde au pat**.',
-'Other draws:\n- **Repetition:** the same position three times (you may claim it). Five times ends the game.\n- **Fifty moves** each with no capture and no pawn move (you may claim it). 75 ends the game.\n- **Too little material** to mate, such as king against king, or king and one bishop or knight against king.':
+'Other draws:\n- **Repetition:** the same position three times (you may claim it). Five times ends the game.\n- **Fifty moves** each with no capture and no pawn move (you may claim it). 75 ends the game.\n- **Insufficient material** to checkmate, such as king against king, or king and one bishop or knight against king.':
  'Autres nulles :\n- **Répétition :** la même position trois fois (vous pouvez la réclamer). Cinq fois met fin à la partie.\n- **Cinquante coups** chacun sans prise ni coup de pion (vous pouvez réclamer). 75 coups mettent fin à la partie.\n- **Matériel insuffisant** pour mater, par exemple roi contre roi, ou roi et un fou ou un cavalier contre roi.',
 'Scholar’s mate, and how to stop it':
  'Le coup du berger, et comment le parer',
@@ -140,7 +140,7 @@ I18N.add({
  'C’est la **défense des deux cavaliers**. Votre fou vise déjà f7. Attaquez cette case une seconde fois.',
 'Two pieces on f7. Black’s best answer is 4…d5.':
  'Deux pièces sur f7. La meilleure réponse des Noirs est 4…d5.',
-'Black took back with 5…Nxd5?, the move the **Fried Liver** punishes. Sacrifice the knight on f7.':
+'Black recaptured with 5…Nxd5?, the move the **Fried Liver** punishes. Sacrifice the knight on f7.':
  'Les Noirs ont repris par 5…Cxd5?, le coup que punit l’**attaque Fegatello**. Sacrifiez le cavalier en f7.',
 'The knight forks queen and rook, so the king has to take it.':
  'Le cavalier fait une fourchette sur la dame et la tour : le roi doit donc le prendre.',
@@ -152,7 +152,7 @@ I18N.add({
  'Le cavalier d5 est cloué par votre fou. Ajoutez une pièce de plus à l’attaque.',
 'You are a piece down, but the black king is stuck in the middle and the attack is very strong.':
  'Vous avez une pièce de moins, mais le roi noir est bloqué au centre et l’attaque est très forte.',
-'Now you are Black. Do **not** take back on d5. Hit the bishop instead.':
+'Now you are Black. Do **not** recapture on d5. Hit the bishop instead.':
  'Vous avez maintenant les Noirs. Ne reprenez **pas** en d5. Attaquez plutôt le fou.',
 '**5…Na5** is the usual answer. Black gives a pawn and gets quick development.':
  '**5…Ca5** est la réponse habituelle. Les Noirs donnent un pion et se développent rapidement.',
@@ -232,7 +232,7 @@ I18N.add({
  'Le fou ne peut pas bouger et votre dame est en sécurité.',
 'Trade on c3 to keep the attack.':
  'Échangez en c3 pour garder l’attaque.',
-'White takes back with the queen.':
+'White recaptures with the queen.':
  'Les Blancs reprennent avec la dame.',
 'Checkmate in one.':
  'Faites mat en un coup.',
@@ -246,7 +246,7 @@ I18N.add({
  'C’est le piège : les Noirs clouent par Fb4.',
 'The Noah’s Ark trap':
  'Le piège de l’arche de Noé',
-'A **Ruy Lopez**. You are Black, and White took back with the queen, 8.Qxd4??. Your pawns can trap the b3 bishop. Start by hitting the queen.':
+'A **Ruy Lopez**. You are Black, and White recaptured with the queen, 8.Qxd4??. Your pawns can trap the b3 bishop. Start by hitting the queen.':
  'Une **partie espagnole**. Vous avez les Noirs, et les Blancs ont repris avec la dame, 8.Dxd4??. Vos pions peuvent enfermer le fou b3. Commencez par attaquer la dame.',
 'The queen has to move.':
  'La dame doit bouger.',

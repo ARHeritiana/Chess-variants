@@ -4,7 +4,7 @@
 const PlayView=(()=>{
  const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const NAMES={acc0:'Accuracy in the opening',acc1:'Accuracy in the middlegame',acc2:'Accuracy in the endgame',blunders:'Blunders a game',
-  hung:'Pieces left to be taken',tactic:'Walked into a tactic',miss:'Missed material or a tactic',pawn:'Pawns given away',missmate:'Missed mates',mated:'Allowed forced mates',
+  hung:'Hanging pieces',tactic:'Walked into a tactic',miss:'Missed material or a tactic',pawn:'Pawns given away',missmate:'Missed mates',mated:'Allowed forced mates',
   back:'Answered a mistake with one',convert:'Winning positions won',hold:'Lost positions saved',quick:'Mistakes played in 5 seconds or less',low:'Games ending short of time',seconds:'Seconds a move',
   castled:'Games castled',long:'Castled long',castleMove:'Castled at move',earlyQueen:'Queen out by move 7',queenTrade:'Started the queen trade',
   captures:'Captures per 10 moves',checks:'Checks per 10 moves',storm:'Pawns pushed at the king, a game',forward:'Piece moves into the other half',developed:'Minor pieces out by move 10',pair:'Bishop pair kept to move 20',
@@ -52,7 +52,7 @@ const PlayView=(()=>{
  const rows=(title,L,ctx,none)=>L.length?card(title,L.map(x=>row(x,ctx)).join('')):none?card(title,'<p class="dim">'+none+'</p>'):'';
 
  /* results beside the forecast, one line for an opening, a kind of endgame, a colour or the opponents' strength */
- const ENDS={pawn:'Pawn endgames',rook:'Rook endgames',minor:'Bishop and knight endgames',rookminor:'Rook and minor piece endgames',queen:'Queen endgames'};
+ const ENDS={pawn:'Pawn endgames',rook:'Rook endgames',minor:'Minor piece endgames',rookminor:'Rook and minor piece endgames',queen:'Queen endgames'};
  const STRENGTH={weaker:'Against weaker opponents (100 or more below)',level:'Against your level',stronger:'Against stronger opponents (100 or more above)'};
  function result(k,label,t,ctx,extra){
   /* points of score above or below what the ratings forecast */

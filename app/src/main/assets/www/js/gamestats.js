@@ -157,7 +157,7 @@ const GameStats=(()=>{
      ()=>s('You','They')+' '+en+' '+(more?'more':'less')+' often than '+s('your','their')+' opponents: '+dec(r.a)+' times a game against '+dec(r.b)+inEn+'.'+(more?s(advice,''):''),
      ()=>s(french[0],french[1])+' '+(more?'plus':'moins')+' souvent que '+s('vos','ses')+' adversaires : '+dec(r.a)+' fois par partie contre '+dec(r.b)+inFr+'.'+(more?s(conseil,''):'')));
    };
-   slip('hung',.15,'leave pieces to be taken',['Vous laissez des pièces en prise','Ce joueur laisse des pièces en prise'],' Before moving, check what each of your pieces is attacked by.',' Avant de jouer, vérifiez ce qui attaque chacune de vos pièces.');
+   slip('hung',.15,'leave pieces hanging',['Vous laissez des pièces en prise','Ce joueur laisse des pièces en prise'],' Before moving, check what each of your pieces is attacked by.',' Avant de jouer, vérifiez ce qui attaque chacune de vos pièces.');
    slip('tactic',.15,'walk into forks, pins and other tactics',['Vous tombez dans des tactiques (fourchettes, clouages…)','Ce joueur tombe dans des tactiques (fourchettes, clouages…)'],'','');
    slip('miss',.15,'miss chances to win material',['Vous manquez des gains de matériel','Ce joueur manque des gains de matériel'],' Look for captures and checks on every move.',' À chaque coup, cherchez les prises et les échecs.');
    slip('missmate',.1,'miss forced mates',['Vous manquez des mats forcés','Ce joueur manque des mats forcés'],'','');

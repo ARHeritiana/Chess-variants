@@ -28,7 +28,7 @@ is('rook given for a bishop',T('flat','4k3/8/8/8/3b4/8/6P1/RK6 w - - 0 1','g2g3'
 is('free piece missed',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6'),'You missed a free bishop on c5: Rxc5.');
 is('free piece with no earlier move',T('flat','4k3/8/8/2b5/8/8/8/2R1K3 w - - 0 1','e1e2','c1c5 e8d7','c5b6',{prev:null}),'You missed a free bishop on c5: Rxc5.');
 ok('recapture named',ev(`(()=>{const Q=P0('4k3/8/1b6/8/8/8/8/2R1K3 b - - 0 1');Q.b[2+3*8]='N';const pm=uci(Q,'b6c5'),P=apply(Q,pm);
- const bl=line(P,'c1c5 e8d7');return Explain.why({P,m:uci(P,'e1e2'),prev:{P:Q,m:pm},best:bl[0],bestLine:bl,replyLine:line(apply(P,uci(P,'e1e2')),'c5b6'),drop:400}).map(f=>Explain.text(f)).join()})()`)==='You should have taken back on c5: Rxc5.');
+ const bl=line(P,'c1c5 e8d7');return Explain.why({P,m:uci(P,'e1e2'),prev:{P:Q,m:pm},best:bl[0],bestLine:bl,replyLine:line(apply(P,uci(P,'e1e2')),'c5b6'),drop:400}).map(f=>Explain.text(f)).join()})()`)==='You should have recaptured on c5: Rxc5.');
 /* ───── tactics along the line ───── */
 is('missed fork',T('flat','r3k3/8/8/3N4/8/8/8/4K3 w q - 0 1','e1e2','d5c7 e8d7 c7a8','e8d7'),'You missed a fork: Nc7+ hits the king and the rook.');
 is('allowed fork',T('flat','4k3/8/8/8/1n6/8/8/R3K2R w - - 0 1','h1h2','e1d2 e8d7','b4c2 e1d2 c2a1'),'That walks into a fork: Nc2+ hits the king and the rook.');
