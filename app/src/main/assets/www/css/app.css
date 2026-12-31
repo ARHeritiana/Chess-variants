@@ -572,51 +572,56 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 .mgtab.mgt4{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
 .mgtab.mgt4 b:nth-child(5){font-size:11px;font-weight:600;color:var(--muted)}
 
-/* ───────── game review: the board stays, the rest scrolls ─────────
-   While reviewing, the page itself does not scroll: the board sits at the very top and only the panel (.rv) scrolls, under
-   it on a tall screen and beside it on a wide one. The app bar is put away (the panel has its own Close). A screen too
-   short for both scrolls as a whole page, board first. :root raises these above the theme sheets. */
+/* ───────── game review: a page with margins ─────────
+   One column: the board with its evaluation bar, the players, the moves and the panel all share the same left and right
+   edges, --pm from the screen's (and --pm from the top). The page itself does not scroll: only the panel (#rv) does, under
+   the board on a tall screen and beside it on a wide one. The app bar is put away (the panel has its own Close). A screen
+   too short for both scrolls as a whole page. --rvk and --rvl (app.js) say how much of the canvas is seen, so that the
+   bar and the board land exactly on the margins. --col: the column, --bc: the board and its bar. :root raises these above
+   the theme sheets. */
+:root body.rvm{--pm:clamp(12px,4.4vw,16px);--col:min(calc(100vw - 2 * var(--pm)),620px);--bc:var(--col);
+  padding:calc(var(--pm) + env(safe-area-inset-top,0px)) 0 0}
 :root body.rvm .bar{display:none}
-:root body.rvm .bw{order:-5}
-:root body.rvm #bs2{order:-4}
-:root body.rvm #ts2{order:-3}
-:root body.rvm .mv{order:-2;margin:0}
-:root body.rvm .strip{min-height:30px;margin:1px 0;padding-top:1px;padding-bottom:1px}
+:root body.rvm .bw{justify-self:start;position:static;width:calc(var(--bc) * var(--rvk,1));margin:0 0 0 calc((var(--col) - var(--bc)) / 2 - var(--bc) * var(--rvl,0))}
+:root:not([data-theme=walnut]) body.rvm #cv{background:transparent;box-shadow:none;border-radius:0}
+:root body.rvm .mv{margin:8px 0 0}
+:root[data-theme=club] body.rvm .mv{border-radius:12px;overflow:hidden;padding:0 4px;background:var(--s2)}
+:root body.rvm .strip{min-height:30px;margin:10px 0 0;padding:1px 0;column-gap:6px}
 :root body.rvm .strip>.av{width:22px;height:22px}
-:root body.rvm .strip{column-gap:5px}
+:root body.rvm .strip>.sub:empty{display:none}
 :root body.rvm .strip>.nm{font-size:15px;padding-left:4px;padding-right:4px}
 :root body.rvm .strip>.clk{min-width:0;padding:4px 6px;font-size:15px}
 :root body.rvm .strip>.clk::before,:root body.rvm .strip>.clk::after{display:none}
-:root body.rvm #rv{margin-top:4px;padding-bottom:24px}
-:root body.rvm #rv.walk{margin-top:4px}
-:root body.rvm{padding-top:env(safe-area-inset-top,0px)}
-/* tall (and nearly square) screens: the board is as wide as the screen unless that leaves no room under it */
-/* the two players share one line under the board */
+/* the panel is a little wider than the column, so the cards' shadows are not cut; it fades out under the moves */
+:root body.rvm #rv,:root body.rvm #rv.walk{margin:2px 0 0;padding:10px 6px calc(var(--pm) + env(safe-area-inset-bottom,0px));
+  -webkit-mask-image:linear-gradient(transparent,#000 10px);mask-image:linear-gradient(transparent,#000 10px)}
+/* tall (and nearly square) screens: the two players share one line under the board; the board is as wide as the column
+   unless that leaves no room under it */
 @media not all and (min-aspect-ratio:5/4){
-  :root body.rvm{--bd:min(var(--w),max(240px,calc(100dvh - 300px)));display:grid;grid-template-columns:repeat(2,minmax(0,calc(var(--w) / 2)));
+  :root body.rvm{--bc:min(var(--col),max(220px,calc(100dvh - 312px)));display:grid;grid-template-columns:repeat(2,minmax(0,calc(var(--col) / 2)));
     grid-template-rows:repeat(3,min-content) minmax(0,1fr);justify-content:center;align-content:start;align-items:start}
-  :root body.rvm>:is(.bw,.mv,#rv,.lanbar){grid-column:1/-1;justify-self:center}
-  :root body.rvm #bs2{grid-column:1;grid-row:2;width:100%;justify-self:stretch}
-  :root body.rvm #ts2{grid-column:2;grid-row:2;width:100%;justify-self:stretch}
-  :root body.rvm .bw{grid-row:1}
+  :root body.rvm>:is(.mv,.lanbar){grid-column:1/-1;justify-self:stretch;width:100%}
+  :root body.rvm .bw{grid-column:1/-1;grid-row:1}
+  :root body.rvm #bs2{grid-column:1;grid-row:2;width:100%}
+  :root body.rvm #ts2{grid-column:2;grid-row:2;width:100%}
   :root body.rvm .mv{grid-row:3}
-  :root body.rvm #rv{grid-row:4}
+  :root body.rvm #rv{grid-column:1/-1;grid-row:4;justify-self:center;width:calc(var(--col) + 12px)}
 }
 @media (min-height:560px) and (max-aspect-ratio:5/4){
-  :root body.rvm{height:100dvh;min-height:0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+  :root body.rvm{height:100dvh;min-height:0;overflow:hidden}
   :root body.rvm #rv{align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
   :root body.rvm #rv>*{flex-shrink:0}
 }
 /* wide screens: board on the left, players, moves and the scrolling panel on the right */
 @media (min-aspect-ratio:5/4){
-  :root body.rvm{--bd:min(calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),calc(100vw - 300px),860px);
-    display:grid;height:100dvh;min-height:0;overflow:hidden;grid-template-columns:var(--bd) minmax(0,420px);grid-template-rows:repeat(3,min-content) minmax(0,1fr);
-    justify-content:center;align-content:stretch;align-items:start;column-gap:12px;row-gap:0;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + env(safe-area-inset-bottom,0px))}
-  :root body.rvm .bw{grid-column:1;grid-row:1/5;position:static;width:var(--bd)}
-  :root body.rvm #ts2{grid-column:2;grid-row:1}
-  :root body.rvm #bs2{grid-column:2;grid-row:2}
+  :root body.rvm{--bc:min(calc((100dvh - 2 * var(--pm) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * 1.04),calc(100vw - 3 * var(--pm) - 300px),860px);
+    display:grid;height:100dvh;min-height:0;overflow:hidden;grid-template-columns:var(--bc) minmax(0,440px);grid-template-rows:repeat(3,min-content) minmax(0,1fr);
+    justify-content:center;align-content:stretch;align-items:start;column-gap:calc(var(--pm) + 4px);row-gap:0;padding-left:var(--pm);padding-right:var(--pm)}
+  :root body.rvm .bw{grid-column:1;grid-row:1/5;margin-left:calc(-1 * var(--bc) * var(--rvl,0))}
+  :root body.rvm #ts2{grid-column:2;grid-row:1;margin-top:0}
+  :root body.rvm #bs2{grid-column:2;grid-row:2;margin-top:4px}
   :root body.rvm .mv{grid-column:2;grid-row:3}
-  :root body.rvm #rv{grid-column:2;grid-row:4;align-self:stretch;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  :root body.rvm #rv{grid-column:2;grid-row:4;align-self:stretch;justify-self:center;width:calc(100% + 12px);min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
   :root body.rvm #rv>*{flex-shrink:0}
-  :root body.rvm :is(.strip,.mv,#rv){width:100%;min-width:0}
+  :root body.rvm :is(.strip,.mv){width:100%;min-width:0}
 }
