@@ -87,7 +87,8 @@ const score=(o,fen)=>{
    position after move 12 (fen, its game lichess.org/<id>, and what Stockfish made of it, cp); shapes: the commonest pawn
    structures [name, %]; key: squares to mark; for each side c: % castled short, long, not yet; p: [piece, square, % of
    games with one there]; br: pawn breaks [square, % of games, usual move]; rt: knight routes [squares, %].
-   Built by tools/openings-setups.py and tools/openings-setups.js; do not edit by hand. */
+   Built by tools/openings-setups.py and tools/openings-setups.js; tools/openings-lines.js then moves a page to another such
+   position when its game reached this one by another move order. Do not edit by hand. */
 `;
  fs.writeFileSync(path.join(WWW,'openings-setups.js'),head+'const OPEN_SETUPS={\n'+Object.entries(out).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'\n};\n');
  console.log(Object.keys(out).length+' pages; too few games or no level position for '+none.length+': '+none.join('; '));

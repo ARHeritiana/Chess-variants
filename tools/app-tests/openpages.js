@@ -4,6 +4,7 @@
 const fs=require('fs'),path=require('path'),{load,W}=require('../learn-tests/rules.js');
 const R=load(['games.js','learn-data.js','learn.js','openings-data.js','openings-notes.js','explore.js','repertoire.js','coords.js','openings-plans.js','openpages.js']),c=R.c,ev=R.ev;
 ev(fs.readFileSync(path.join(W,'openings-games.js'),'utf8'));ev(fs.readFileSync(path.join(W,'openings-setups.js'),'utf8'));
+ev(fs.readFileSync(path.join(W,'openings-lines.js'),'utf8'));
 let fails=0,n=0;const ok=(x,msg,got)=>{n++;console.log((x?'ok   ':'FAIL ')+msg+(x||got===undefined?'':'  → '+JSON.stringify(got)));if(!x)fails++};
 const names=ev('new Set([...opgIndex().flatMap(e=>[e.fam,e.name,e.name.split(", ")[0]])])');
 
@@ -61,6 +62,29 @@ ok(!wrong.length,Object.keys(S).length+' setups, each with a playable position a
 const main=['Italian Game','Ruy Lopez','Sicilian Defense','Sicilian Defense: Najdorf Variation','French Defense','Caro-Kann Defense','Queen\'s Gambit Declined','Slav Defense','King\'s Indian Defense','Nimzo-Indian Defense','English Opening','London System'];
 ok(main.filter(n=>n!=='London System').every(n=>S[n]),'the main openings have one',main.filter(n=>!S[n]));
 ok(S['Italian Game'].w.br.some(x=>x[0]==='d4'),'White’s break in the Italian is d4',S['Italian Game'].w.br);
+
+/* ───── the games the arrows play through ───── */
+const L=ev('OPEN_LINES'),illegal=[],astray=[];
+for(const [id,[result,moves]] of Object.entries(L.g)){
+ if(!/^(1-0|0-1|1\/2-1\/2)$/.test(result)||!ev(`!!repReplay('flat',${JSON.stringify(moves.split(' '))})`))illegal.push(id);
+}
+ok(!illegal.length,Object.keys(L.g).length+' games, every move legal',illegal.slice(0,5));
+let round=0;
+for(const [name,tag] of Object.entries(L.p)){
+ const other=tag[0]==='~',own=ev(`(opgEntry(${JSON.stringify(name)})||{}).line`),g=L.g[other?tag.slice(1):tag];
+ const moves=g&&g[1].split(' ');
+ if(!own||!moves||moves.length<=own.length){astray.push(name);continue}
+ if(!other){if(!own.every((u,i)=>moves[i]===u))astray.push(name);continue}
+ /* by another order: the game stands on the very position of the page's moves, and both lines play on from it */
+ round++;
+ if(!ev(`(()=>{const own=${JSON.stringify(own)},m=${JSON.stringify(moves)},a=repReplay('flat',own),b=repReplay('flat',m.slice(0,own.length)),c=opgGameLine(OPEN_LINES,${JSON.stringify(name)});
+   return!!a&&!!b&&!!c&&opgPlacement(a.P[own.length])===opgPlacement(b.P[own.length])&&a.P[own.length].t===b.P[own.length].t&&c.M.length===m.length})()`))astray.push(name);
+}
+ok(!astray.length,Object.keys(L.p).length+' pages, each game plays the opening’s own moves and goes on ('+round+' from the same position by another order)',astray.slice(0,5));
+const at=Object.entries(S).filter(([n,x])=>!ev(`(()=>{const r=opgGameLine(OPEN_LINES,${JSON.stringify(n)});return!!r&&r.P.length>24&&opgPlacement(r.P[24])===opgPlacement(parseFEN(${JSON.stringify(x.fen)}).s)})()`)).map(x=>x[0]);
+/* the Pterodactyl is nearly always reached by another move order */
+ok(at.join()==='Pterodactyl Defense','every other typical setup is where its page’s game stands after move 12',at);
+ok(main.filter(n=>n!=='London System').every(n=>L.p[n]===S[n].id),'the main openings’ arrows run to their setup');
 
 /* ───── coordinates drill ───── */
 ok(ev('cdName(0)')==='a8'&&ev('cdName(63)')==='h1'&&ev('cdName(36)')==='e4','squares are named');

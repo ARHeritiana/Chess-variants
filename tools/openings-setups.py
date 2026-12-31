@@ -5,6 +5,7 @@
   curl -s -r 0-1199999999 https://database.lichess.org/standard/lichess_db_standard_rated_YYYY-MM.pgn.zst |
       python3 tools/openings-setups.py pages.json counts.json      (needs: pip install chess zstandard)
   node tools/openings-setups.js counts.json YYYY-MM                (writes www/js/openings-setups.js)
+  then tools/openings-lines.js, for the game each page's arrows play through
 
 Takes rated blitz, rapid and classical games where both players are 2000 or above. For every opening page it counts,
 at move 12: the pawn structure, where each piece stands and which way each side castled; over the first 30 moves: the

@@ -57,8 +57,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok(/Pawn structure/.test(text())&&/Pawn breaks/.test(text())&&/Plans/.test(text())&&/Traps/.test(text()),'with structure, breaks, plans and traps',text().slice(0,300));
  ok(text().indexOf('The setup')<text().indexOf('Practise the main lines')&&!$('#opPage details').open,'the lines come last, folded away');
  ok(ev('opgPos().b.filter(Boolean).length')>20,'the board shows that position');
- click('#opSee [data-v="moves"]');ok(ev('OPG.view')==='moves'&&ev('OPG.k')===ev('OPG.M.length')&&ev('OPG.k')>0,'or the opening’s own moves');
- ev('BX.go("p")');ok(ev('OPG.k')===ev('OPG.M.length')-1,'which step');
+ click('#opSee [data-v="moves"]');ok(ev('OPG.view')==='moves'&&ev('OPG.k===OPG.own&&OPG.own>0&&OPG.own<OPG.M.length'),'or the opening’s own moves',ev('[OPG.view,OPG.k,OPG.own,OPG.M.length]'));
+ ev('BX.go("p")');ok(ev('OPG.k===OPG.own-1'),'which step',ev('[OPG.k,OPG.own]'));
  click('#opSee [data-v="setup"]');
 
  row('#opTraps',/Fried Liver/).click();ok(ev('LN.on')&&!ev('OPG.on'),'a trap lesson opens from the page');
@@ -76,6 +76,24 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const saved=ev('localStorage.getItem("cos_rep")');
  ev('window.__back()');ok(!ev('RP.on')&&ev('OPG.on')&&ev('OPG.name')==='Italian Game','Back comes back to the page');
  ok(ev('localStorage.getItem("cos_rep")')===saved,'and the drill saved nothing');
+
+ /* ───── stepping through ───── */
+ ev('opgShow("Sicilian Defense")');await until('!!OPG.setup&&!!OPG.game');
+ const cur=()=>{const c=$('#ml .pl.cur');return c?+c.dataset.x:0},cap=()=>$('#opCap').textContent,tab=()=>$('#opSee button.on').dataset.v;
+ ok(tab()==='setup'&&cur()===24&&ev('OPG.M.length')>24,'the Sicilian opens on its setup, at move 12 of a game that goes on',[tab(),cur(),ev('OPG.M.length')]);
+ ok(!$('#vp').disabled&&!$('#vn').disabled&&!$('#vf').disabled,'with the arrows usable');
+ ok($('#ml .opgEnd').nextElementSibling.textContent==='2.'&&$('#ml .pl.opgAt').dataset.x==='24','a bar after 1.e4 c5 and a mark on the setup’s move');
+ click('#vp');ok(ev('OPG.k')===23&&tab()==='moves'&&/lichess\.org/.test(cap()),'a step back leaves the setup',[ev('OPG.k'),cap()]);
+ click('#vn');ok(ev('OPG.k')===24&&tab()==='setup'&&/typical position/.test(cap()),'and forward comes back to it');
+ click('#vf');click('#vn');ok(ev('OPG.k')===1&&cur()===1,'from the start, move by move');
+ click('#opSee [data-v="moves"]');ok(ev('OPG.k')===2,'Opening moves goes to the end of the opening’s own moves');
+ click('#vn');ok(ev('OPG.k')===3,'and the game goes on from there');
+ click('#vl');ok(ev('OPG.k===OPG.M.length')&&$('#vn').disabled&&!!$('#ml .rz'),'to the end of the game, with its result');
+ click('#opSee [data-v="setup"]');ok(ev('OPG.k')===24,'Typical setup goes back to move 12');
+ ev('opgShow("Pterodactyl Defense")');await until('!!OPG.setup');await wait(50);
+ ok(ev('OPG.at')===-1&&tab()==='setup'&&!$('#vn').hidden,'a setup off the game’s path is shown on its own');
+ click('#vp');ok(tab()==='moves','and an arrow goes back to the game');
+ ev('opgShow("Italian Game")');
 
  await until('!!OPG.setup');row('#opPage',/Open in the explorer/).click();
  ok(ev('XP.on')&&ev('XP.k')>0&&!ev('OPG.on'),'the explorer opens on the opening’s position');
