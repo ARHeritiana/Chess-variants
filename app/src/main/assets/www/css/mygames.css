@@ -131,3 +131,33 @@ html.mg{overflow:hidden}
 /* names offered while one is typed: rows like the lists of players, right under their box */
 #mg_ccs:not(:empty),#mg_lis:not(:empty),#mgJL:not(:empty){margin:-4px 0 8px}
 #mg_ccs>button.mgp:first-child,#mg_lis>button.mgp:first-child,#mgJL>button.mgp:first-child{border-top:0}
+
+/* My play (playview.js): a figure, how sure the gap is, the player's bar over the opponents' */
+.ppm summary{grid-template-columns:1fr auto;padding:10px 0}
+.ppm .ppt{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.ppc{justify-self:end;align-self:start;font-size:11px;font-weight:700;line-height:18px;padding:0 8px;border-radius:99px;white-space:nowrap;color:var(--muted);background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.ppc.on{color:var(--fg)}
+.ppc.good,.ppa.good{color:#2e9e5b}.ppc.bad,.ppa.bad{color:#d9392b}
+.ppc.good{background:color-mix(in srgb,#2e9e5b 14%,transparent)}.ppc.bad{background:color-mix(in srgb,#d9392b 14%,transparent)}
+.ppbs{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.ppb{display:grid;grid-template-columns:78px 1fr 52px;align-items:center;gap:8px}
+.ppm summary .ppb>small{margin:0;grid-column:auto;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppb>span{height:7px;border-radius:99px;background:color-mix(in srgb,var(--fg) 8%,transparent);overflow:hidden}
+.ppb i{display:block;height:100%;border-radius:99px}
+.ppb.me i{background:var(--accent)}.ppb.them i{background:color-mix(in srgb,var(--fg) 34%,transparent)}
+.ppb>b{text-align:right;font-size:13px}
+.ppm>p{margin:0 0 6px}
+.ppm>.mgstudy{padding-bottom:10px}
+.mgc .ppm:first-of-type{border-top:0}
+/* two periods side by side */
+.pph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.ppp{display:flex;flex-direction:column;gap:2px;text-align:center;padding:8px 4px;border:var(--bw) solid var(--line);border-radius:var(--rb);min-width:0}
+.ppp small{color:var(--muted);font-size:12px}
+.mgc.ppcmp .ppw{margin:6px 0;font-weight:600;color:#d9392b}
+#mg .ppcmp h3{margin:14px 0 2px}
+.ppr{display:grid;grid-template-columns:minmax(0,1fr) 62px 16px 62px;align-items:center;gap:6px;padding:7px 0;border-top:var(--bw) solid var(--line)}
+.ppr>b{text-align:right;display:flex;flex-direction:column}
+.ppr>b small{font-size:11px;font-weight:400;color:var(--muted)}
+.ppr>b small:empty{display:none}
+.ppa{font-style:normal;font-size:10px;text-align:center}
+.ppa.on{color:var(--muted)}

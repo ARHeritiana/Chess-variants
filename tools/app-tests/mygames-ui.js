@@ -51,6 +51,9 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  const st=ev('GDB.all()[0].st.acc'),far=$('#mg .mgrow .mga b').textContent,near=$('#mg .mgrow .mgvs i');
  ok(far===Math.round(st[1])+'%'&&!!near&&near.textContent===Math.round(st[0])+'%','your accuracy is at the far right, your opponent\u2019s beside their name',[st,far,near&&near.textContent]);
  click('#mgTabs [data-t="stats"]');
+ ok(/1 game against people, 1 analysed/.test(text())&&/Strengths and weaknesses need at least 15 analysed games/.test(text())&&/How you play/.test(text()),'My play opens first, and claims nothing from one game',text().slice(0,400));
+ ok(!!$('#mg .ppm .ppb.me')&&!!$('#mg .ppm .ppb.them'),'with the player beside the opponents');
+ click('#mg [data-look="figures"]');
  ok(/Results/.test(text())&&/Accuracy by phase/.test(text())&&/By speed/.test(text()),'stats are shown',text().slice(0,300));
  click('#mgTabs [data-t="imp"]');
  ok(!!$('#mg_cc')&&!!$('#mg_li')&&!!$('#mgFile')&&!!$('#mg_names'),'the import tab has all three sources');
@@ -98,6 +101,8 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  pickF('res','All results');
  await ev(`GDB.remove(GDB.all().filter(g=>g.b==='carl').map(g=>g.id))`);await wait(100);
  click('#mg [data-sub="stats"]');
+ ok(/Their play/.test(text()),'another player has the same page');
+ click('#mg [data-look="figures"]');
  ok(/Results/.test(text())&&/Their openings|How games end/.test(text())&&!/Your openings/.test(text()),'and their own stats',text().slice(0,400));
  click('#mg [data-sub="games"]');
  $('#mg .mgo').click();await until('RV.on&&!!RV.data',10000);

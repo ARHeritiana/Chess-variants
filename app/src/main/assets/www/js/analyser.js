@@ -4,7 +4,7 @@
    Requests are not kept when the app closes. Games that Lichess had already analysed need no engine and are taken as they
    come. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
 const AN=(()=>{
- const SET_KEY='cos_an',VER=4;/* 2: accuracy is Lichess's game formula, not a plain average; 3: centipawn loss, tactics by type, pieces; 4: Lichess's 10-pawn cap in accuracy */
+ const SET_KEY='cos_an',VER=5;/* 2: accuracy is Lichess's game formula, not a plain average; 3: centipawn loss, tactics by type, pieces; 4: Lichess's 10-pawn cap in accuracy; 5: the tactic of each slip, for its examples */
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
@@ -133,7 +133,7 @@ const AN=(()=>{
     if(a!=null&&b!=null){cpl[sd][0]+=Math.max(0,sd?b-a:a-b);cpl[sd][1]++}
     x[0]++;x[1]+=Phases.accuracy(loss[j]);if(cls[j]>=4)x[2]++;
    }
-   const counted=j=>{const F=whyOf(j),m=mot[P[j].t==='w'?0:1];for(const k of new Set(F.map(f=>f.side+':'+f.kind)))m[k]=(m[k]||0)+1;return F};
+   const at=[],counted=j=>{const F=whyOf(j),m=mot[P[j].t==='w'?0:1];at[j]=[...new Set(F.map(f=>f.side+':'+f.kind))];for(const k of at[j])m[k]=(m[k]||0)+1;return F};
    const R=Phases.report({states:P,cls,loss,tag,why:counted,score});
    for(const s of pc)for(const k in s)s[k][1]=Math.round(s[k][1]);
    const r1=v=>v==null?null:Math.round(v*10)/10;
@@ -142,7 +142,7 @@ const AN=(()=>{
    const tc=/^(\d+)/.exec(g.tc||''),base=tc?+tc[1]:0,low=[0,0];
    if(g.clk&&base>=60)for(let j=2;j<n;j++)if(cls[j]>=4&&g.clk[j-2]!=null&&g.clk[j-2]<Math.max(10,base*.1))low[P[j].t==='w'?0:1]++;
    return{v:VER,acc:acc.map(r1),hi:r1(hi),lo:r1(lo),low,cpl,mot,pc,
-    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:R.side.map(s=>s.ev.map(e=>[e.j,e.k,e.c,e.ph]))};
+    ph:R.side.map(s=>s.ph.map(p=>[p.n,r1(p.acc),p.inacc,p.mist,p.blun])),ev:R.side.map(s=>s.ev.map(e=>at[e.j]&&at[e.j].length?[e.j,e.k,e.c,e.ph,at[e.j]]:[e.j,e.k,e.c,e.ph]))};
   });
  }
 
