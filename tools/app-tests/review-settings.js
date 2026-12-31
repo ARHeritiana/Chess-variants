@@ -81,12 +81,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  method('rvs_ac','Lichess');await until('!!RV.data&&!!RV.data.score');
  ok(ev('RV.data.acc.every(v=>v>0&&v<=100)')&&ev('RV.data.acc.join()')!==avg,'the summary changes with the accuracy method',[avg,ev('RV.data.acc.join()')]);
 
- /* the formula is stated where accuracy is shown, and can be changed there */
+ /* the figures say only their method; the formula is behind the info button of the advanced settings */
  ev('rvStage("sum");viewTo(0)');
- ok(/weighted mean \+ harmonic mean/.test($('#rvAccF').textContent)&&/103\.1668100711649/.test($('#rvAccL').textContent)&&/Method: Lichess/.test($('#rva_ac').textContent),'the review states the formula in use',$('#rvAccF').textContent);
- ok(/Win chance:/.test($('#rvAccL').textContent)&&/103\.1668100711649/.test($('#rvc_ac').textContent),'with the win chance behind it, and at the selector in Settings');
+ const info=id=>{$('#'+id).click();const t=[...w.document.querySelectorAll('#hold .hx p')].map(p=>p.textContent).join(' ');ev('Hold.close()');return t};
+ ok(/Method: Lichess/.test($('#rva_ac').textContent)&&!$('#rvAccF')&&!/103\.17/.test($('#rvSumBox').textContent),'the review names the method and leaves the formula out',$('#rvSumBox').textContent.slice(0,200));
+ const ac=info('inf_ac');
+ ok(/weighted mean \+ harmonic mean/.test(ac)&&/103\.1668100711649/.test(ac)&&/Win chance:/.test(ac),'the info button states the formula and the win chance behind it',ac);
+ ok(!/103\./.test($('#rvc_ac').textContent),'and the selector itself only says what the method is',$('#rvc_ac').textContent);
+ ok(/Tactics and the rest/.test(info('inf_bd'))&&/network uses here/.test(info('inf_eng'))&&/a win counts 1/.test(info('inf_mg')),'the other figures have their info buttons too');
  method('rva_ac','Average');await until('!!RV.data');
- ok(ls('cos_rvacc')==='avg'&&$('#rvs_ac').textContent==='Average'&&/^Accuracy = the average/.test($('#rvAccF').textContent)&&ev('RV.data.acc.join()')===avg,'picking a formula under the figures changes them and the setting',[ev('RV.data.acc.join()'),avg]);
+ ok(ls('cos_rvacc')==='avg'&&$('#rvs_ac').textContent==='Average'&&/^Accuracy = the average/.test(info('inf_ac'))&&ev('RV.data.acc.join()')===avg,'picking a formula under the figures changes them and the setting',[ev('RV.data.acc.join()'),avg]);
 
  /* the other methods */
  $('#rva_ac').click();

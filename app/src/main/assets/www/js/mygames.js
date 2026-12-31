@@ -337,15 +337,14 @@ const MG=(()=>{
   if(M.cpl[0][1]){
    const per=([a,n])=>n?Math.round(a/n):'\u2013';
    const rows=Object.keys(PIECE).filter(p=>M.pieces[0][p]).map(p=>{const a=M.pieces[0][p],b=M.pieces[1][p]||[0,0,0];return[tr(PIECE[p]),pct(a[1]/a[0]),b[0]?pct(b[1]/b[0]):'\u2013',Math.round(100*a[2]/a[0])]});
-   h+=more('pieces','By piece',table([you,opp,s(tr('Your mistakes per 100'),tr('Their mistakes per 100'))],rows),
-    tr('Average accuracy of the moves made with each piece. Average centipawn loss: {you} against {opp} for the opponents (lower is better).',{you:per(M.cpl[0]),opp:per(M.cpl[1])}));
+   h+=more('pieces','Accuracy by piece',table([you,opp,s(tr('Your mistakes per 100'),tr('Their mistakes per 100'))],rows),
+    tr('Average centipawn loss: {you} against {opp} for the opponents (lower is better).',{you:per(M.cpl[0]),opp:per(M.cpl[1])}));
   }
   /* each motif: the times it was fallen for and missed, on each side */
   const T={};
   for(const me of[0,1])for(const k in M.motifs[me]){const[side,kind]=k.split(':'),name=MOTIF[kind];if(!name)continue;const t=T[name]||(T[name]=[[0,0],[0,0]]);t[me][side==='allow'?0:1]+=M.motifs[me][k]}
   const rows=Object.entries(T).sort((a,b)=>b[1][0][0]+b[1][0][1]-a[1][0][0]-a[1][0][1]).map(([name,[a,b]])=>[tr(name),a[0],b[0],a[1],b[1]]);
-  if(rows.length)h+=more('tactics','Tactics by type',table([s(tr('You fell for'),tr('They fell for')),opp,s(tr('You missed'),tr('They missed')),opp],rows),
-   tr('Counted on mistakes, blunders and inaccuracies; in the same games for both sides.'));
+  if(rows.length)h+=more('tactics','Tactics by type',table([s(tr('You fell for'),tr('They fell for')),opp,s(tr('You missed'),tr('They missed')),opp],rows));
   if(M.timed){
    const sec=([a,n])=>n?(Math.round(a/n*10)/10)+' s':'\u2013';
    h+=more('time','Time per move',table([you,opp],[0,1,2].filter(p=>M.time[p][0][1]).map(p=>[tr(Phases.NAMES[p]),sec(M.time[p][0]),sec(M.time[p][1])])),
@@ -369,15 +368,14 @@ const MG=(()=>{
   /* a player's page already offers the analysis above */
   let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+filterFold();
   if(!T.n)return h+'<div class="cap">'+s(tr('No finished game of yours matches these filters.'),tr('No finished game of theirs matches these filters.'))+'</div>';
-  h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b),'The percentage is your score: a win counts 1, a draw a half.');
+  h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b));
   const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
-   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>',
-    S.analysed<5?'':s(tr('Tactics, phases and winning positions are compared with your opponents in the same games, and only a clear difference is shown.'),tr('Tactics, phases and winning positions are compared with their opponents in the same games, and only a clear difference is shown.')));
+   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
   h+=studyHTML(ins.study,s);
   if(S.analysed){
    h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
-    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve, with scores kept within 10 pawns as there. The accuracy selector in Game review does not change these figures.'));
+    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.'));
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=more('wrong','What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+tr(label)+'</span><b>'+x.n+'</b><small>'+tr('in {p} of games',{p:pct(100*x.games/S.analysed)})+'</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+tr(', move {n}',{n:(e.j>>1)+1})+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+

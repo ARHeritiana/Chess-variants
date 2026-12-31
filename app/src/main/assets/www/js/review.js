@@ -782,7 +782,7 @@ function rvStackHTML(cur){
  const pl=cur>0?cur-1+startPly:-1;
  const head='<div class="adl"><span>'+tr('Move by move')+'</span><span>'+(cur<0?'':cur?((pl>>1)+1)+(pl%2?'\u2026 ':'. ')+I18N.san(sans[cur-1]):tr('Start position'))+'</span></div>';
  return head+'<div class="stw"><div class="sty"><span>+'+g.top+'</span><span>0</span><span>\u2212'+g.top+'</span></div>'+g.svg+'</div><div class="stk">'+key+'</div>'+
-  '<div class="rl dim">'+(scored?tr('Above the line helps White, below it helps Black, in pawns. “Tactics and the rest” is what the themes do not explain of the score.'):tr('Above the line helps White, below it helps Black, in pawns. This review’s engine gives no score in pawns, so there is no score line.'))+'</div>';
+  '<div class="rl dim">'+(scored?tr('Above the line helps White, below it helps Black, in pawns.'):tr('Above the line helps White, below it helps Black, in pawns. This review’s engine gives no score in pawns, so there is no score line.'))+'</div>';
 }
 /* the position: the radar with the score beside it, and its figures folded away. r = null: still being worked out */
 function rvRadarHTML(r,fen,e,P){
@@ -797,7 +797,7 @@ function rvRadarHTML(r,fen,e,P){
   '<div class="rdk"><span><i class="w"></i>'+tr('White')+'</span><span><i class="b"></i>'+tr('Black')+'</span></div>'+rvChip(e,P)+'</div>'+
   '<details class="adt" id="rvBdF"'+(RV.bdFig?' open':'')+'><summary>'+tr('Figures')+'</summary><table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('White')+'</th><th>'+tr('Black')+'</th></tr>'+
   names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+f(t.white[k])+'</td><td>'+f(t.black[k])+'</td></tr>').join('')+'</table>'+
-  '<p>'+tr('In pawns. The dashed ring is zero: further out is better for that side. For material the engine gives one balance, shared between the two; it counts where the pieces stand.')+'</p></details>';
+  '<p>'+tr('In pawns. The dashed ring is zero: further out is better for that side.')+'</p></details>';
 }
 /* a tap on the bars goes to that move */
 function rvStackTap(box){
@@ -845,7 +845,7 @@ function rvAdvHTML(r,P,ply){
   const a=top?rvAdvWdl(P,rvAdvE(),r):null,p=a?a.map(v=>v/10):null,n=k=>p?Math.round(p[k])+'%':'\u2013';
   /* the bar itself is above the board: here only the three figures */
   h+='<div class="alg"><span>'+tr('White')+' '+n(0)+'</span><span>'+tr('Draw')+' '+n(1)+'</span><span>'+tr('Black')+' '+n(2)+'</span></div>';
-  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+tr(': how games between players of that rating tend to end.')+'</div>';
+  if(rvWsrc()==='mj')h+='<div class="rl dim">Maia '+RV.ml+'</div>';
  }
  h+='<div class="adl"><span>'+tr('Best lines')+'</span><span>'+(top?tr('depth')+' '+top.depth:tr('analysing…'))+'</span></div>';
  for(let i=0;i<3;i++){const x=L[i];
@@ -859,7 +859,7 @@ function rvAdvHTML(r,P,ply){
   h+='<div class="ast"><span><small>'+tr('Depth')+'</small>'+top.depth+(top.sel?'/'+top.sel:'')+'</span><span><small>'+tr('Nodes')+'</small>'+rvN(top.nodes)+'</span><span><small>'+tr('Speed')+'</small>'+rvN(top.nps)+'/s</span><span><small>'+tr('Hash')+'</small>'+((top.hash||0)/10).toFixed(0)+'%</span></div>';
   if(u){
    h+='<table><tr><th>'+tr('Bucket')+'</th><th>'+tr('Material')+'</th><th>'+tr('Positional')+'</th><th>'+tr('Total')+'</th></tr>'+r.rows.map(x=>'<tr'+(x.b===r.used?' class="u"':'')+'><td>'+x.b+'</td><td>'+rvF(x.mat)+'</td><td>'+rvF(x.pos)+'</td><td>'+rvF(x.tot)+'</td></tr>').join('')+'</table>';
-   h+='<p>'+tr('The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.')+(r.fin!=null?tr(' Network ')+(r.nnue!=null?rvF(r.nnue):'\u2013')+tr(', final ')+rvF(r.fin)+'.':'')+tr(' Stockfish does not report king safety, mobility or pawn structure.')+'</p>';
+   h+='<p>'+tr('In pawns, from White’s view.')+(r.fin!=null?tr(' Network ')+(r.nnue!=null?rvF(r.nnue):'\u2013')+tr(', final ')+rvF(r.fin)+'.':'')+'</p>';
   }else h+='<p>'+tr('No material or positional figures here: the side to move is in check.')+'</p>';
  }
  return h+'</details>';
@@ -915,17 +915,25 @@ function rvWinSay(eg){
 /* only the two percentages of accuracy are made from the win chance a move gave away */
 const rvByWin=()=>RV.ac==='li'||RV.ac==='avg';
 /* under the two accuracy figures of a review */
-function rvAccSay(){
- $r('rva_ac').textContent=tr('Method: {name}',{name:RVACN[RV.ac][0]});
- $r('rvAccF').textContent=RVACC[RV.ac].short+(rvByWin()?tr(' L = win chance the move gave away.'):'');
- $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,...(rvByWin()?[RVACC.L,rvWinSay(rvEngine())]:[]),tr('By phase uses the same formula on that phase\u2019s moves.')].map(t=>'<li>'+t+'</li>').join('');
-}
+function rvAccSay(){$r('rva_ac').textContent=tr('Method: {name}',{name:RVACN[RV.ac][0]})}
+/* how the figures are computed, behind the info buttons of Settings > Game review > Advanced settings: nowhere else */
+const RVINFO={
+ ac:()=>({title:tr('How accuracy is computed'),text:[RVACC[RV.ac].short,...RVACC[RV.ac].full,...(rvByWin()?[RVACC.L,rvWinSay(RV.def)]:[]),tr('By phase uses the same formula on that phase\u2019s moves.')]}),
+ bd:()=>({title:tr('How the theme breakdown is computed'),text:[RVSAY.bd.on,tr('“Tactics and the rest” is what the themes do not explain of the score.'),tr('For material the engine gives one balance, shared between the two; it counts where the pieces stand.')]}),
+ eng:()=>({title:tr('Engine details'),text:[tr('The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.'),tr('Stockfish does not report king safety, mobility or pawn structure.')]}),
+ mg:()=>({title:tr('How My games statistics are computed'),text:[tr('They always use the standard methods, whatever is chosen for Game review.'),tr('The percentage is your score: a win counts 1, a draw a half.'),
+  tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve, with scores kept within 10 pawns as there.'),
+  tr('By piece: the average accuracy of the moves made with each piece.'),tr('Tactics by type: counted on mistakes, blunders and inaccuracies, in the same games for both sides.'),
+  tr('Strengths and weaknesses: tactics, phases and winning positions are compared with the opponents in the same games, and only a clear difference is shown.')]})};
+function rvInfo(k,from){Hold.open({...RVINFO[k](),items:[{label:tr('Close'),icon:'x',run:()=>{}}]},from)}
 /* the choice of method, as a sheet from the bottom like the review's menu */
 function rvAccMenu(from){
  Hold.open({title:tr('Accuracy method'),items:RVOPT.ac[1].map(k=>({label:RVACN[k][0],icon:{li:'chart',avg:'scale',cpl:'pawn',best:'target',top3:'sparkle'}[k],on:k===RV.ac,run:()=>{if(k!==RV.ac)rvSetOpt('ac',k)}}))},from);
 }
 /* the choices in Settings > Game review, with a line saying what the one in use does */
 const RVSAY={
+ ac:{li:tr('Lichess\u2019s game accuracy.'),avg:tr('The plain average of each move\u2019s accuracy.'),cpl:tr('The engine score given away per move: lower is better.'),
+  best:tr('The share of moves that were the engine\u2019s first choice.'),top3:tr('The share of moves among the engine\u2019s three best.')},
  def:{sf:tr('The strongest, and the only one with full best lines and advanced analysis.'),mj:tr('Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.'),bi:tr('The app\u2019s own engine. Weaker than Stockfish.')},
  win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
  lab:{std:tr('By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.'),li:tr('As above, but a blunder starts at 15%, as on Lichess.'),cp:tr('By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.')},
@@ -934,7 +942,6 @@ const RVSAY={
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvs_ac').textContent=RVACN[RV.ac][0];
- $r('rvc_ac').innerHTML=(rvByWin()?[...RVACC[RV.ac].full,RVACC.L]:[RVACC[RV.ac].short,...RVACC[RV.ac].full]).join('<br>');
  segSet('rvs_ml',String(RV.ml));segSet('rvs_q',String(RV.q));
 }
 /* a changed choice shows at once in a review that is open */
@@ -948,6 +955,7 @@ function rvSetOpt(k,v){
 }
 for(const k of[...Object.keys(RVOPT),'ml','q'])if(k!=='ac')segOn('rvs_'+k,v=>rvSetOpt(k,v));
 for(const id of['rvs_ac','rva_ac'])$r(id).onclick=()=>rvAccMenu($r(id));
+for(const k in RVINFO)$r('inf_'+k).onclick=()=>rvInfo(k,$r('inf_'+k));
 updRvSet();
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}

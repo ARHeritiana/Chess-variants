@@ -91,10 +91,11 @@
 <details class="dd"><summary>Advanced settings</summary><div class="sb">
 <div class="srow" id="rvr_win"><span id="rvs_winL">Win chance (eval bar, accuracy, labels)</span><div class="sg" id="rvs_win" role="group" aria-labelledby="rvs_winL"><button data-v="li">Lichess</button><button data-v="wdl">Stockfish</button><button data-v="pawn">Pawns</button></div><div class="cap scap" id="rvc_win"></div></div>
 <div class="srow" id="rvr_lab"><span id="rvs_labL">Move labels</span><div class="sg" id="rvs_lab" role="group" aria-labelledby="rvs_labL"><button data-v="std">Standard</button><button data-v="li">Lichess</button><button data-v="cp">Centipawns</button></div><div class="cap scap" id="rvc_lab"></div></div>
-<div class="srow" id="rvr_ac"><span id="rvs_acL">Accuracy</span><button id="rvs_ac" class="rvacm" aria-haspopup="dialog" aria-describedby="rvs_acL">Lichess</button><div class="cap scap" id="rvc_ac"></div></div>
+<div class="srow" id="rvr_ac"><div class="sh"><span id="rvs_acL">Accuracy</span><button class="ib" id="inf_ac" aria-label="How accuracy is computed" aria-haspopup="dialog"></button></div><button id="rvs_ac" class="rvacm" aria-haspopup="dialog" aria-describedby="rvs_acL">Lichess</button><div class="cap scap" id="rvc_ac"></div></div>
 <div class="srow" id="rvr_wsrc"><span id="rvs_wsrcL">Win / draw / loss bar (advanced analysis)</span><div class="sg" id="rvs_wsrc" role="group" aria-labelledby="rvs_wsrcL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button></div><div class="cap scap" id="rvc_wsrc"></div></div>
-<div class="srow" id="rvr_bd"><span id="rvs_bdL">Theme breakdown (mobility, king safety...)</span><div class="sg" id="rvs_bd" role="group" aria-labelledby="rvs_bdL"><button data-v="off">Off</button><button data-v="on">On</button></div><div class="cap scap" id="rvc_bd"></div></div>
-<div class="cap scap">My games statistics always use the standard methods.</div></div></details>
+<div class="srow" id="rvr_bd"><div class="sh"><span id="rvs_bdL">Theme breakdown (mobility, king safety...)</span><button class="ib" id="inf_bd" aria-label="How the theme breakdown is computed" aria-haspopup="dialog"></button></div><div class="sg" id="rvs_bd" role="group" aria-labelledby="rvs_bdL"><button data-v="off">Off</button><button data-v="on">On</button></div><div class="cap scap" id="rvc_bd"></div></div>
+<div class="sh"><span>Engine details (advanced analysis)</span><button class="ib" id="inf_eng" aria-label="About the engine details" aria-haspopup="dialog"></button></div>
+<div class="sh"><span>My games statistics</span><button class="ib" id="inf_mg" aria-label="How My games statistics are computed" aria-haspopup="dialog"></button></div></div></details>
 </div></details>
 <details class="dd sec" data-k="moves"><summary><span><b>Piece movement</b><small>Speed and style</small></span></summary><div class="sb">
 <div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
@@ -181,8 +182,7 @@
 <div id="rvSumBox">
 <div class="rl" id="rvOp" style="margin:0 0 6px" hidden></div>
 <div class="rvac" id="rvAcc"></div>
-<details class="dd more" id="rvAccHow"><summary>Accuracy formula</summary><div class="sb"><button id="rva_ac" class="rvacm" aria-haspopup="dialog">Method: Lichess</button>
-<div class="cap scap" id="rvAccF"></div><ul class="tips" id="rvAccL"></ul></div></details>
+<button id="rva_ac" class="rvacm" aria-haspopup="dialog">Method: Lichess</button>
 <canvas id="rvG" height="64" aria-label="Evaluation graph"></canvas>
 <button class="rvgo" id="rvGo">Start walkthrough &#9654;</button>
 <div class="rvlearn" id="rvLearnB"></div>
