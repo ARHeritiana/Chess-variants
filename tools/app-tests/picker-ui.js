@@ -59,17 +59,21 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
   await p.goto('http://localhost:8769/index.html');await p.waitForTimeout(600);
   await p.evaluate(()=>{NAV.show('new');sM=mode='flat';sO='xall1200';vsAI=true;stg()});await p.waitForTimeout(2000);
   const r=await p.evaluate(()=>{
-   const seen=new Map(),$=id=>document.getElementById(id);let hints=0,records=new Set();
+   const seen=new Map(),$=id=>document.getElementById(id);let hints=0,records=new Set(),narrow=0;
    for(const k of BotBrain.STYLES)for(const l of[600,1000,1100,1700,2000,2600]){
     sO='x'+k+l;stg();
     const top=$('botbox').getBoundingClientRect().top,at=e=>Math.round(e.getBoundingClientRect().top-top);
     const where=[at($('botR')),at(document.querySelector('#botbox .btl')),at($('botThink'))].join(' ');
     if(!seen.has(where))seen.set(where,k+' '+l);
     if($('botSug').textContent)hints++;records.add(document.querySelector('#botD>.on .rec').textContent);
+    /* the chosen character's lines use the whole column beside the portrait */
+    const col=$('botN').getBoundingClientRect().width;
+    for(const id of['botK','botD'])if(document.querySelector('#'+id+'>.on').getBoundingClientRect().width<col-1)narrow++;
    }
-   return{places:[...seen],hints,records:records.size};
+   return{places:[...seen],hints,records:records.size,narrow};
   });
   ok(r.places.length===1,tag+': the slider, faces and switches stay put for every bot and strength',r.places);
+  ok(!r.narrow,tag+': the description uses the whole width beside the portrait',r.narrow);
   ok(r.hints===72&&r.records>1,tag+': the suggestion and your record were showing',[r.hints,r.records]);
   await ctx.close();
  }

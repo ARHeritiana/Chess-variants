@@ -127,7 +127,7 @@ const Bots=(()=>{
  let box=null;
  /* one box holding every character's text, only the chosen one visible: it is as tall as the longest of them, in any
     language and at any width, so nothing under it moves when the bot changes */
- const pile=(tag,id,inside)=>'<'+tag+' id="'+id+'" class="stk">'+B.STYLES.map(k=>'<i data-k="'+k+'">'+(inside||'')+'</i>').join('')+'</'+tag+'>';
+ const pile=(tag,id,inside)=>'<'+tag+' id="'+id+'" class="bpile">'+B.STYLES.map(k=>'<i data-k="'+k+'">'+(inside||'')+'</i>').join('')+'</'+tag+'>';
  function choose(el,on,write){for(const i of el.querySelectorAll('i')){const me=i.dataset.k===on;i.classList.toggle('on',me);write(i,i.dataset.k,me)}}
  function build(){
   if(box)return box;
