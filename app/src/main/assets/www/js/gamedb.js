@@ -45,6 +45,14 @@ const GDB=(()=>{
  async function save(g,quiet){await ready();put0(g);await write('games',[g]);if(!quiet)changed()}
  async function saveAn(a){if(!db){mem.set(a.id,a);return}await write('an',[a])}
  async function getAn(id){await ready();if(!db)return mem.get(id)||null;return await req(db.transaction('an').objectStore('an').get(id))||null}
+ /* changes a stored analysis in one transaction, so that two writers never undo each other; nothing when there is none */
+ async function patchAn(id,fn){
+  await ready();
+  if(!db){const a=mem.get(id);if(a)fn(a);return}
+  const t=db.transaction('an','readwrite'),s=t.objectStore('an'),end=done(t),r=s.get(id);
+  r.onsuccess=()=>{if(r.result){fn(r.result);s.put(r.result)}};
+  await end;
+ }
  async function remove(ids){
   await ready();const S=new Set(ids);
   for(let i=L.length-1;i>=0;i--)if(S.has(L[i].id)){keys.delete(L[i].key);L.splice(i,1)}
@@ -156,6 +164,6 @@ const GDB=(()=>{
   }
   return out;
  }
- return{ready,add,save,saveAn,getAn,remove,get,all:()=>L,onChange:f=>subs.push(f),me,setMe,mine,sideOf,retag,guessName,
+ return{ready,add,save,saveAn,getAn,patchAn,remove,get,all:()=>L,onChange:f=>subs.push(f),me,setMe,mine,sideOf,retag,guessName,
   record,fromPGN,replay,fromUci,speedOf,endOf,keyOf};
 })();

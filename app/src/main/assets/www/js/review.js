@@ -46,6 +46,10 @@ const rvTagKey=()=>'2|'+RV.win+'|'+RV.lab,rvTagsStale=d=>!d.tg||d.tgw!==rvTagKey
 /* Maia has no search, so its value head misses tactics: add an exact mate-in-1 check */
 function mate1(P,L){for(const m of L){const Q=apply(P,m);if(!legal(Q).length&&check(Q,Q.t==='w'))return true}return false}
 
+/* what a kept analysis does not hold yet: the great and brilliant labels for the methods chosen now, and "top three" when
+   that accuracy method is chosen */
+const rvTopWanted=(d,eg)=>RV.ac==='top3'&&eg==='sf'&&!d.t3;
+
 /* can a review be started right now? (any game with moves, as long as the computer is not mid-move) */
 function rvAllowed(){return !RV.on&&!BX&&!(typeof PZ!=='undefined'&&PZ.on)&&sans.length>0&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
 function rvSync(){
@@ -106,21 +110,48 @@ async function rvStart(){
   if(!d||tok!==RV.tok)return;
   fresh=true;RV.cache[key]=d;
  }
+ /* labels made by other methods or older rules are not shown: they are looked for again */
+ if(d.tg&&rvTagsStale(d))delete d.tg;
  d=rvFinish(d,eg);/* by the methods chosen now */
- if(rvTagsStale(d)){
-  rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
-  let tg=null;try{tg=await rvTagPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without them the review still stands */
-  if(tok!==RV.tok)return;
-  if(tg){d.tg=tg;d.tgw=rvTagKey();fresh=true}
- }
- if(RV.ac==='top3'&&eg==='sf'&&!d.t3){
+ /* a new analysis is finished behind its own progress bar; a kept one is shown at once, with nothing to wait for */
+ if(fresh&&rvTopWanted(d,eg)){
   rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
   let t3=null;try{t3=await rvTopPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without it the figure stays blank */
   if(tok!==RV.tok)return;
-  if(t3){d.t3=t3;fresh=true}
+  if(t3)d.t3=t3;
  }
+ const more=rvTagsStale(d)||rvTopWanted(d,eg);
+ RV.late=more?tok:0;
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
- if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
+ if(more)rvLater(d,eg,key,tok);
+}
+/* what the kept analysis lacked is worked out behind the review, which is already on screen, and kept with it: the next
+   time this game opens no engine is needed. Closing the review or changing a method ends it (RV.tok). */
+async function rvLater(d,eg,key,tok){
+ const stale=()=>tok!==RV.tok||!RV.on||RV.data!==d;
+ let found=false;
+ try{
+  if(rvTagsStale(d)){
+   const tg=await rvTagPass(d,eg,tok);if(stale())return;
+   if(tg){d.tg=tg;d.tgw=rvTagKey();found=true}
+  }
+  if(rvTopWanted(d,eg)){
+   const t3=await rvTopPass(d,eg,tok);if(stale())return;
+   if(t3){d.t3=t3;found=true}
+  }
+ }catch(e){if(!stale())console.warn(e)}/* the review stands without them */
+ if(stale())return;
+ RV.late=0;
+ const shown=curView()-1,was=d.tag[shown];
+ if(found){rvFinish(d,eg);rvSave(key,d)}
+ rvRelabel(!RV.x&&d.tag[shown]!==was);
+}
+/* the figures and marks that labels change, drawn again where they stand: the stage and the position stay as they are */
+function rvRelabel(card){
+ rvSum();rvPhases();rvGraph();
+ if(RV.x)return;
+ renderList();
+ if(card&&RV.stage==='walk'&&!RV.learn&&!RV.pr)rvRepaint();
 }
 /* Great and brilliant moves for an analysis that does not have them yet (kept from before). It reads like the analysis itself: the same words and bar. A new analysis looks for them as it goes (rvAnalyse). */
 async function rvTagPass(d,eg,tok){
@@ -135,7 +166,9 @@ async function rvTagPass(d,eg,tok){
 /* 'great', 'brilliant' or null for a move from P (e0 / e1: the evaluations before and after it; prev: the opponent's move
    before it). Stockfish and the built-in
    engine must have chosen the move themselves and graded it Best. Maia does not search, so Stockfish judges its reviews. */
-async function rvTagOne(eg,P,ply,mv,e0,e1,prev){
+/* by: {sf, limits} when another Stockfish than the review's looks (the background analysis); it is already started, so the
+   board is read before the first wait, inside the caller's flat() */
+async function rvTagOne(eg,P,ply,mv,e0,e1,prev,by){
  if(Marks.forced(P))return null;
  const w=P.t==='w',Q=QUAL[eg==='mj'?Math.max(1,RV.q):RV.q],uci=m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr||''),
   others=best=>Marks.choices(P).filter(m=>!sameMv(m,best));
@@ -153,25 +186,26 @@ async function rvTagOne(eg,P,ply,mv,e0,e1,prev){
    return true;
   });
  }
- await SF.init();
- const fen=SF.toFen(P,ply),opt={depth:Q[2],movetime:Q[1],wdl:true};
+ const sf=by?by.sf:SF;if(!by)await SF.init();
+ const fen=SF.toFen(P,ply),opt=by?{...by.limits,wdl:true}:{depth:Q[2],movetime:Q[1],wdl:true};
  let top=w?e0.ev:100-e0.ev;
  if(eg==='mj'){
-  const r=await SF.search(fen,opt);
+  const r=await sf.search(fen,opt);
   if(!r.best||r.best==='(none)'||!sameMv(SF.fromUci(r.best),mv))return null;
   top=rvWin(r);
  }
  return Marks.of(P,mv,eg==='mj'?top:w?e1.ev:100-e1.ev,prev,async most=>{
-  const r=await SF.search(fen,{...opt,searchmoves:others(mv).map(uci)});
+  const r=await sf.search(fen,{...opt,searchmoves:others(mv).map(uci)});
   return(r.cp!=null||r.mate!=null)&&rvWin(r)<=Math.min(top-Marks.GAP,most);
  });
 }
-/* analysed games are kept with their saved game, so reopening a review is instant */
+/* analysed games are kept with their saved game, or beside the analysis in My games, so reopening a review is instant */
 function rvSaved(key,eg){
  try{const raw=typeof histRvGet==='function'&&histRvGet(key);return raw&&raw.ev&&raw.ev.length===RV.POS.length?rvFinish(raw,eg):null}catch(e){return null}
 }
 function rvSave(key,d){
  try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg,tgw:d.tgw,t3:d.t3})}catch(e){}
+ if(typeof AN!=='undefined'&&typeof curDb!=='undefined'&&curDb)AN.keep(curDb,d,key,rvEngine()).catch(e=>console.error(e));
 }
 function rvProg(i,n,eg){$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')}
 async function rvAnalyse(eg,tok){
@@ -283,10 +317,11 @@ function rvMissed(j,c,prevC,ev){
  const mine=i=>RV.POS[j].t==='w'?ev[i]:100-ev[i];
  return mine(j+1)>=mine(j-1)-5;
 }
+function rvEvs(d){for(let i=0;i<d.ev.length;i++){const x=d.ex&&d.ex[i];if(x&&!x.term&&(x.cp!=null||x.mate!=null))d.ev[i]=rvWin({cp:x.cp,mate:x.mate,wdl:x.sw})}return d}
 function rvFinish(d,eg){
  const n=RV.POS.length;d.loss=[];const book=rvBook();
  /* engines that score in centipawns: the win chance follows the method chosen (Maia gives its own odds) */
- for(let i=0;i<n;i++){const x=d.ex&&d.ex[i];if(x&&!x.term&&(x.cp!=null||x.mate!=null))d.ev[i]=rvWin({cp:x.cp,mate:x.mate,wdl:x.sw})}d.cls=[];d.tag=[];d.acc=[0,0];d.nm=[0,0];d.cnt=[[0,0,0,0,0,0],[0,0,0,0,0,0]];d.tcnt=[{book:0,miss:0,forced:0,great:0,brilliant:0},{book:0,miss:0,forced:0,great:0,brilliant:0}];
+ rvEvs(d);d.cls=[];d.tag=[];d.acc=[0,0];d.nm=[0,0];d.cnt=[[0,0,0,0,0,0],[0,0,0,0,0,0]];d.tcnt=[{book:0,miss:0,forced:0,great:0,brilliant:0},{book:0,miss:0,forced:0,great:0,brilliant:0}];
  for(let j=0;j<n-1;j++){
   const w=RV.POS[j].t==='w',g=rvGrade(RV.POS[j],rvE(j,d),rvE(j+1,d),RV.MV[j],RV.lab),
    t=Marks.forced(RV.POS[j])?'forced':d.tg&&d.tg[j]||null,l=t?0:g.l,c=t?0:g.c;/* a labelled move gave nothing away */
@@ -336,8 +371,9 @@ function rvCplRow(d){
  for(let j=0;j<d.cls.length;j++){const a=rvCp(rvE(j,d)),b=rvCp(rvE(j+1,d));if(a==null||b==null)continue;const sd=RV.POS[j].t==='w'?0:1;sum[sd]+=Math.max(0,sd?b-a:a-b);n[sd]++}
  return n[0]&&n[1]?'<span>'+tr('Average centipawn loss')+'</span><b>'+Math.round(sum[0]/n[0])+'</b><b>'+Math.round(sum[1]/n[1])+'</b>':'';
 }
-function rvShow(){
- const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
+/* the accuracy cards, the table of counts and the key moments */
+function rvSum(){
+ const d=RV.data;
  const f=v=>v==null?'\u2013':Math.round(v),row=(l,a,b,c)=>'<span style="color:'+c+'"><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+a+'</b><b>'+b+'</b>';
  const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?tr('Opening')+tr(': ')+'<b>'+op.eco+'</b> '+I18N.opening(op.name):'';
  const card=(who,a)=>'<div class="ac'+(a==null||RV.ac==='cpl'?' raw':'')+'"><span>'+who+'</span><b>'+f(a)+'</b><small>'+RVACN[RV.ac][1]+'</small></div>';
@@ -345,13 +381,19 @@ function rvShow(){
  rvAccSay();
  const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
  const some=t=>d.tcnt[0][t]+d.tcnt[1][t]?trow(t):'';
- $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+(d.tg?trow('brilliant')+trow('great'):'')+some('book')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
+ const wait=t=>row(Marks.KIND[t][2],'\u2026','\u2026',Marks.KIND[t][1]);
+ $r('rvS').innerHTML='<span></span><b>'+tr('White')+'</b><b>'+tr('Black')+'</b>'+/* their rows are there from the start while they are being looked for, so nothing moves when they arrive */
+  (d.tg?trow('brilliant')+trow('great'):RV.late?wait('brilliant')+wait('great'):'')+some('book')+CLS.map((c,k)=>row(c[2],d.cnt[0][k],d.cnt[1][k],c[1])).join('')+
   some('miss')+some('forced')+rvCplRow(d);
  const bad=d.cls.some(c=>c>=4),km=rvKeys();
  /* with the phases shown, the key moments stand in their phase (rvPhases); without them, in one list */
  $r('rvK').innerHTML=stdBoard(mode)?'':km.length?'<div class="lb">'+tr('Key moments')+'</div>'+km.slice(0,16).map(rvKm).join('')+(km.length>16?'<span class="dim"> +'+(km.length-16)+'</span>':''):'<div class="rl dim">'+tr('No mistakes or blunders. Clean game.')+'</div>';
  const nm=!bad;for(const id of['rvM','rvPM']){const b=$r(id);b.disabled=nm;b.title=nm?tr('No mistakes or blunders in this game'):b.getAttribute('aria-label')}
  $r('rvK').onclick=e=>{const b=e.target.closest('.km');if(b){rvStage('walk');viewTo(+b.dataset.p)}};
+}
+function rvShow(){
+ const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
+ rvSum();
  const W=RV.want;RV.want=null;
  if(W&&W.i>0&&W.i<RV.POS.length){rvStage(W.stage==='walk'?'walk':'sum');viewTo(W.i)}else{rvStage('sum');viewTo(0)}
  rvPhases();rvLearnButtons();rvTimeGraph();

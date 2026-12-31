@@ -11,7 +11,7 @@ const Motion=(()=>{
   const page=$('page'),mg=$('mg'),h=mg&&!mg.hidden&&mg.querySelector('h2'),
    pane=!page.hidden&&document.querySelector('#pgb>.pane:not([hidden])');
   return[pane?pane.id:'',pane&&$('p_set').classList.contains('one')?$('pgT').textContent:'',h?h.textContent:mg&&!mg.hidden,
-   typeof PZ!=='undefined'&&PZ.on,typeof LN!=='undefined'&&LN.on,typeof RV!=='undefined'&&RV.on,typeof BX!=='undefined'&&!!BX].join('|');
+   typeof PZ!=='undefined'&&PZ.on,typeof LN!=='undefined'&&LN.on,typeof RV!=='undefined'&&RV.on,typeof BX!=='undefined'&&!!BX,typeof BE!=='undefined'&&BE.on&&BE.view].join('|');
  }
  /* stay: the move is within a tab, so the bar of tabs holds still; otherwise it slides with its screen */
  function run(dir,change,stay){
@@ -31,9 +31,9 @@ const Motion=(()=>{
   vt.finished.then(end,end);
   if(vt.ready)vt.ready.catch(()=>{});/* a skipped transition is not an error */
  }
- const BACK='#pgBk,#bk,#mgX,#rvX,.rvclose,#pzX,#lnX,#xpX,#rpX,#cdX,#opX';
+ const BACK='#pgBk,#bk,#mgX,#rvX,.rvclose,#pzX,#lnX,#xpX,#rpX,#cdX,#opX,#anEdit';
  const FORWARD='#p_set:not(.one) details.sec>summary,[data-mg],#mgOpen,#mg .mgp,#mg .mgo,#cont,#ng,#rvg,#hl .hm,#hl [data-a="o"],'+
-  '#p_pz .list button,#p_learn .list button,#p_lib .list button,#opOpen,#xpOpen,#rpOpen,#cdOpen';
+  '#p_pz .list button,#p_learn .list button,#p_lib .list button,#opOpen,#xpOpen,#rpOpen,#cdOpen,#beHere,#beAn';
  document.addEventListener('click',e=>{
   if(replay||e.defaultPrevented||!e.target.closest)return;
   let el=e.target.closest(BACK),dir='back';

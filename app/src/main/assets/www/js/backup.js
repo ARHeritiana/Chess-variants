@@ -5,7 +5,7 @@
      {"ls":"cos_theme","v":"…"}              a localStorage entry
      {"current":{…}}                        the unfinished game on the board, in the form of a saved game
      {"game":{…}}                           a game of My games
-     {"an":id,"q":"…","pos":[…]}            its analysis
+     {"an":id,"q":"…","pos":[…],…}          its analysis, with what reviews added: tg, tgw, t3 (move labels) and rv
      {"end":true,"games":n,"an":n,"ls":n}
    Restoring only adds: nothing on the phone is removed, a game in both places is kept once, and progress keeps the better
    of the two. Settings are replaced only when you ask for that. The app holds no password and no token, and only the keys
@@ -265,7 +265,10 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
    if(!ok)break;
    ok=await put(JSON.stringify({game:g}));games++;
    const a=ok&&await GDB.getAn(g.id);
-   if(a&&Array.isArray(a.pos)){ok=await put('{"an":'+JSON.stringify(g.id)+',"q":'+JSON.stringify(a.q||'')+',"pos":'+JSON.stringify(a.pos)+'}');an++}
+   if(a&&Array.isArray(a.pos)){
+    const{id,q,pos,...more}=a;/* more: the move labels and the reviews made another way */
+    ok=await put('{"an":'+JSON.stringify(g.id)+','+JSON.stringify({q:q||'',pos,...more}).slice(1));an++;
+   }
    if(games%200===0){say(tr('Saving… {n}%',{n:Math.round(100*games/all.length)}))}
   }
   return ok&&await put(JSON.stringify({end:true,games,an,ls}))&&await flush();
@@ -335,7 +338,10 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
    let has=!!await GDB.getAn(g.id);
    if(!has&&line){
     const a=B.json(line,null);
-    if(a&&Array.isArray(a.pos)){await GDB.saveAn({id:g.id,q:String(a.q||''),pos:B.scrub(a.pos)});has=true}
+    if(a&&Array.isArray(a.pos)){
+     const{an,q,pos,...more}=a;
+     await GDB.saveAn({...B.scrub(more),id:g.id,q:String(q||''),pos:B.scrub(pos)});has=true;
+    }
    }
    /* the figures for the stats come with the analysis */
    if(!g.st&&w.st&&has){g.st=w.st;await GDB.save(g,true)}

@@ -951,6 +951,7 @@ function playMove(m){
 function dragEnd(){drag.on=false;drag.p=null;drag.dn=null}
 cv.addEventListener('pointerdown',e=>{
  if(typeof rvFFStop==='function'&&rvFFStop(true)){e.preventDefault();return} // a tap on the board finishes a quick replay
+ if(BX&&BX.down){BX.down(e);return}/* a screen that moves pieces by its own rules (the board editor) */
  if(BX&&BX.tap){const t=sqAt(e);if(t&&!(e.button>0))BX.tap(t.x,t.y);return}/* a screen that asks for a square, not a move */
  const R=!!BX||rvIn()||pzIn()||lnI();
  if(!R&&typeof LN!=='undefined'&&LN.on){if(LN.sel){LN.sel=null;draw()}return}
