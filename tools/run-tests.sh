@@ -48,8 +48,10 @@ node tools/app-tests/practice-ui.js
 node tools/app-tests/puzzles-dom.js
 node tools/app-tests/heavy.js
 node tools/app-tests/language.js
+node tools/app-tests/editor.js
 npm install --no-save --no-package-lock playwright-core@1
 node tools/app-tests/picker-ui.js
+node tools/app-tests/editor-ui.js
 node tools/app-tests/tablet-ui.js
 node tools/app-tests/puzzles-e2e.js
 node tools/app-tests/lan-e2e.js

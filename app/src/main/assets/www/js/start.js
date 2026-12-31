@@ -124,7 +124,9 @@ const NAV=(()=>{
   if(prevBack&&prevBack()){if(was)setTimeout(ret,0);return true}
   const f=from||cur;from=null;show(f);return true;
  };
- return{show,hide,left,ret,get on(){return on()},get tab(){return cur}};
+ /* a game was started from a screen that a tab opened: stay on the board instead of going back to that tab */
+ function stay(){from=null}
+ return{show,hide,left,ret,stay,get on(){return on()},get tab(){return cur}};
 })();
 worldSync();
 /* a phone that joined from its browser goes straight to the host's board */
