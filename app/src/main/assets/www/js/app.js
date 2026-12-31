@@ -488,8 +488,11 @@ function pieceUI(){
 /* the status line keeps its English wording beside what it shows: results are read back from it */
 function stSet(e,t){e.dataset.en=t;e.textContent=I18N.label(t)}
 function stEn(e){const t=e.dataset.en;return t!==undefined&&I18N.label(t)===e.textContent?t:e.textContent}
+/* status() is also called when nothing moved (a network ends, a game is reopened): the same position is counted once only */
+let recS=null,recH=null;
 function status(){
- rec();const w=s.t==='w',c=check(s,w);let t=(w?'White':'Black')+' to move';mate=!moves.length&&c;if(mate)bn=true;
+ if(recS!==s||recH!==hist){recS=s;recH=hist;rec()}
+ const w=s.t==='w',c=check(s,w);let t=(w?'White':'Black')+' to move';mate=!moves.length&&c;if(mate)bn=true;
  if(!moves.length){over=true;t=c?'Checkmate — '+(w?'Black':'White')+' wins':'Stalemate — draw'}
  else if(drawReason()){over=true;t='Draw — '+drawReason()}
  else if(c)t+=' (check)';
@@ -638,7 +641,7 @@ function engMove(){
  const play=r=>{
   busy=false;if(s!==s0||over||!aiT())return;
   let m=r&&moves.find(x=>x.fx===r.move.fx&&x.fy===r.move.fy&&x.tx===r.move.tx&&x.ty===r.move.ty);
-  if(!m)m=moves[Math.random()*moves.length|0];
+  if(!m){m=moves[Math.random()*moves.length|0];if(!r&&typeof toast==='function')toast(tr('The engine could not think this time, so a move was chosen at random.'))}
   else if(r.move.pr)m={...m,pr:r.move.pr};
   if(r&&typeof Voice!=='undefined')Voice.botEval(r,true);
   doMove(m);

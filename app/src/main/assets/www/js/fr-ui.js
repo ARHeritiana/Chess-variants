@@ -513,6 +513,7 @@ I18N.add({
 'Scan with its camera to join the Wi-Fi':'Scannez avec son appareil photo pour rejoindre le Wi-Fi',
 'password':'mot de passe',
 'Then scan this, or open <b>{url}</b> in its browser':'Puis scannez ceci, ou ouvrez <b>{url}</b> dans son navigateur',
+'The engine could not think this time, so a move was chosen at random.':'Le moteur n’a pas pu réfléchir cette fois : un coup a été choisi au hasard.',
 'Waiting for this device\'s address on the new network…':'En attente de l’adresse de cet appareil sur le nouveau réseau…',
 'On the same Wi-Fi: scan with its camera, or open <b>{url}</b> in its browser.':'Sur le même Wi-Fi : scannez avec son appareil photo, ou ouvrez <b>{url}</b> dans son navigateur.',
 'Connect this device to Wi-Fi, or create a network for the other phone:':'Connectez cet appareil au Wi-Fi, ou créez un réseau pour l’autre téléphone :',
