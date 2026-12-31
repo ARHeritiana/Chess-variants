@@ -15,24 +15,24 @@ for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
 
 /* ───── the portraits: a character for every style and level ───── */
-const BF=require(W+'bot-faces.js'),ROSTER=require(W+'bot-roster.js');
+const BF=require(W+'bot-faces.js'),ROSTER=require(W+'bot-roster.js'),ART=require(W+'bot-art.js');
 const all=B.STYLES.flatMap(k=>B.LEVELS.map(l=>({k,l,who:BF.who(k,l),svg:BF.face(k,l)})));
 ok('a character for every style at every level',all.length===210&&B.STYLES.every(k=>ROSTER[k].length===B.LEVELS.length),all.length);
 ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
 ok('every one has its own name',new Set(all.map(c=>c.who.name)).size===all.length);
-ok('no two faces are the same, shirts aside',new Set(all.map(c=>c.svg.split(BF.STYLE[c.k]).join('').replace(/bs\d+/g,''))).size===all.length);
+ok('no two faces are the same, shirts aside',new Set(all.map(c=>c.svg.split(BF.STYLE[c.k]).join(''))).size===all.length);
 ok('the ten shown together all have different hair',B.LEVELS.every(l=>new Set(all.filter(c=>c.l===l).map(c=>c.who.hair)).size===B.STYLES.length));
 /* every character reads plainly as a man or a woman, with natural hair, and no two look alike */
 const men=all.filter(c=>c.who.sex==='m').map(c=>c.who),women=all.filter(c=>c.who.sex==='f').map(c=>c.who);
-const HERS=['full','part','pixie','bob','fringebob','straight','band','ponytail','bun','highbun','braids','sidebraid','puffs','curlylong','sunhat'];
-const HIS=['fonze','sidepart','slick','wavy','fringe','fade','crop','flattop','spikes','curls','locs','cap','beanie','hat','bald'];
 ok('each is a man or a woman',men.length+women.length===all.length);
-ok('men have no women\'s hair, earrings, lashes or necklaces',men.every(c=>!HERS.includes(c.hair)&&!c.ear&&!/lash/.test(c.brow)&&!['necklace','scarf'].includes(c.shirt)));
-ok('women have no facial hair or men\'s cuts',women.every(c=>!c.beard&&!!c.ear&&/lash/.test(c.brow)&&!HIS.includes(c.hair)));
-ok('hair colours are natural, grey only for a few',all.every(c=>+c.who.hc<=6&&(+c.who.skin<3||+c.who.hc<3||+c.who.hc===6))&&all.filter(c=>+c.who.hc===6).length<=10);
-const differ=(a,b)=>[Math.abs(a.skin-b.skin)>1,a.hc!==b.hc&&a.hair!=='bald',a.sex==='m'?a.beard!==b.beard:a.eyes!==b.eyes,a.glasses!==b.glasses].filter(Boolean).length;
+const worn=new Set(men.map(c=>c.hair));
+ok('men and women have their own hair',women.every(c=>!worn.has(c.hair))&&all.every(c=>!['hijab','turban','mohawk','mohawk2','bear'].includes(c.who.hair)));
+ok('only men have facial hair',women.every(c=>!c.beard));
+ok('hair colours are natural, grey only for a few',all.every(c=>['','4a312c','724133','e8e1e1'].includes(c.who.hc)||+c.who.skin<3&&['a55728','b58143','d6b370'].includes(c.who.hc))&&all.filter(c=>c.who.hc==='e8e1e1').length<=10);
+const differ=(a,b)=>['skin','hc','beard','face','glasses'].filter(k=>a[k]!==b[k]).length;
 const twins=[men,women].flatMap(g=>g.flatMap((a,i)=>g.slice(i+1).filter(b=>a.hair===b.hair&&differ(a,b)<2).map(b=>a.name+'/'+b.name)));
-ok('two with the same hair differ in at least two clear ways',!twins.length,twins.slice(0,5));
+ok('two with the same hair differ in at least two ways',!twins.length,twins.slice(0,5));
+ok('every part a bot wears is drawn',all.every(c=>!/\{(s|c|h|head|face|facialHair|accessories)\}/.test(c.svg))&&all.every(c=>ART.head[c.who.hair]&&ART.face[c.who.face]&&(!c.who.beard||ART.facialHair[c.who.beard])&&(!c.who.glasses||ART.accessories[c.who.glasses])));
 ok('a style keeps one shirt colour',B.STYLES.every(k=>all.filter(c=>c.k===k).every(c=>c.svg.includes(BF.STYLE[k])))&&new Set(Object.values(BF.STYLE)).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
@@ -132,7 +132,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,
   setTimeout:(f,ms)=>setTimeout(f,0),clearTimeout,requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},dispatchEvent(){},CustomEvent:function(t){this.type=t},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-roster.js','bot-faces.js','bots.js','players.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-roster.js','bot-art.js','bot-faces.js','bots.js','players.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  const ev=x=>vm.runInContext(x,c);
  ev(`var ASKED=[];Maia.humanLoad=async()=>true;Maia.human=async(e,h,L)=>L.map((m,i)=>[m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),1/L.length]);
   SF.init=async()=>{};SF.search=async(fen,o)=>{ASKED.push(o);return{lines:o.searchmoves.map((u,i)=>({u,cp:i?-300:20,mate:null}))}};SF.reset=()=>{}`);
