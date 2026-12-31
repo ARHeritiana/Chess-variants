@@ -1533,3 +1533,23 @@ I18N.add({
 'Review':'Analyser','Tap again to delete':'Touchez encore pour supprimer','Games and stats':'Parties et statistiques','Select players':'Sélectionner des joueurs',
 'Continue':'Continuer','Open on the board':'Ouvrir sur l’échiquier','Drill this line':'Travailler cette ligne','Show this position':'Voir cette position','Delete':'Supprimer'
 });
+/* Settings > Sauvegarde (js/backup.js) */
+I18N.add({
+'Backup':'Sauvegarde','Save and restore your data':'Sauvegarder et restaurer vos données',
+'Back up':'Sauvegarder','Restore':'Restaurer',
+'Last backup: {date}':'Dernière sauvegarde : {date}','No backup yet':'Aucune sauvegarde pour le moment',
+'Adds to what is on this phone':'S’ajoute à ce qui est sur ce téléphone',
+'Choose a backup file':'Choisir un fichier de sauvegarde',
+'Saving…':'Sauvegarde…','Saving… {n}%':'Sauvegarde… {n} %','Backup saved.':'Sauvegarde enregistrée.',
+'The backup could not be written. Check the free space and try again.':'La sauvegarde n’a pas pu être écrite. Vérifiez l’espace libre et réessayez.',
+'Reading…':'Lecture…','Restoring…':'Restauration…','Restoring… {n}%':'Restauration… {n} %','Restored.':'Restauration terminée.',
+'A newer version of the app made this backup. Update the app, then restore it.':'Cette sauvegarde vient d’une version plus récente de l’application. Mettez l’application à jour, puis restaurez-la.',
+'This is not a backup made by this app.':'Ce fichier n’est pas une sauvegarde de cette application.',
+'Restore this backup?':'Restaurer cette sauvegarde ?','This backup is damaged':'Cette sauvegarde est endommagée',
+'Nothing on this phone is removed.':'Rien n’est supprimé de ce téléphone.',
+'Only this part can be read. Nothing on this phone is removed.':'Seule cette partie peut être lue. Rien n’est supprimé de ce téléphone.',
+'Restore data and settings':'Restaurer les données et les réglages','Restore data only':'Restaurer les données seulement',
+'{n} saved game':'{n} partie enregistrée','{n} saved games':'{n} parties enregistrées',
+'{n} saved game added.':'{n} partie enregistrée ajoutée.','{n} saved games added.':'{n} parties enregistrées ajoutées.',
+'Not everything could be restored: the phone may be out of space. Nothing was removed.':'Tout n’a pas pu être restauré : le téléphone manque peut-être d’espace. Rien n’a été supprimé.'
+});

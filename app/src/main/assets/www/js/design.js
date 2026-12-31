@@ -79,7 +79,7 @@ function ico(n,cls){const p=ICO_P[n];if(!p)return'';return'<svg class="ico'+(cls
 /* button id -> icon */
 const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  hint:'dots',crd:'hash',aq:'zap',vw:'eye',flip:'updown',fp:'rotate',mst:'layout',anm:'sparkle',snd:'volume',hap:'vibrate',
- voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',
+ voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',bkSave:'download',bkLoad:'upload',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'pawn',
  mgOpen:'book',coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',

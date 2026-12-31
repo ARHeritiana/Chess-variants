@@ -204,5 +204,19 @@ const Online=(()=>{
    try{localStorage.setItem(syncKey(kind,u),JSON.stringify({at,max}))}catch(e){}
   });
  }
- return{site,covered,run,pickFile,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
+/* a file the user picks, for a reader of its own (the backup, backup.js): each piece of its text goes to onText.
+    start(id) opens Android's picker. -> {cancelled, error} */
+ function pickText(start,onText){
+  return new Promise((res,rej)=>{
+   const id=++seq;let work=Promise.resolve();
+   const fail=e=>{calls.delete(id);try{NA.netStop(id)}catch(x){}rej(e)};
+   calls.set(id,{fail,on(type,d){
+    if(type==='data')work=work.then(()=>onText(d.text)).then(()=>{try{NA.netNext(id)}catch(e){}});
+    else if(type==='end')work=work.then(()=>{calls.delete(id);res({cancelled:!!d.cancelled,error:d.error||''})});
+    work.catch(fail);
+   }});
+   start(id);
+  });
+ }
+ return{site,covered,run,pickFile,pickText,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
 })();

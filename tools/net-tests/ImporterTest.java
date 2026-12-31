@@ -39,6 +39,52 @@ public class ImporterTest {
         return b.toString();
     }
 
+    /** A file the disk refuses part of the way, as a full one does. */
+    static final class Full extends java.io.OutputStream {
+        int room;
+        Full(int room) { this.room = room; }
+        @Override public void write(int b) throws java.io.IOException { if (room-- <= 0) throw new java.io.IOException("full"); }
+    }
+
+    /** All the pieces that arrive, then how it ended. */
+    static String[] drain(Importer im, int id, byte[] data) throws Exception {
+        im.read(id, new ByteArrayInputStream(data));
+        StringBuilder all = new StringBuilder();
+        for (;;) {
+            String[] e = EVENTS.poll(10, TimeUnit.SECONDS);
+            if (e == null) return new String[] { all.toString(), "no answer" };
+            if (!"data".equals(e[0])) return new String[] { all.toString(), e[1] };
+            all.append(unquote(e[1].substring(e[1].indexOf("\"text\":") + 7, e[1].length() - 1)));
+            im.next(id);
+        }
+    }
+
+    /** Backups: written gzipped by BackupWriter, read back by the importer. */
+    static void backups(Importer im) throws Exception {
+        StringBuilder text = new StringBuilder();
+        java.util.Random r = new java.util.Random(1);
+        for (int i = 0; i < 9000; i++) text.append("{\"game\":\"Rabé ♞ 𝔸 ").append(r.nextLong()).append("\"}\n");
+        String all = text.toString();
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        BackupWriter w = new BackupWriter(file);
+        boolean wrote = true;
+        for (int at = 0, to; at < all.length(); at = to) {
+            to = all.indexOf('\n', Math.min(at + 60000, all.length() - 1)) + 1;
+            wrote &= w.add(all.substring(at, to));
+        }
+        ok("a backup is written", wrote && w.close());
+        byte[] bytes = file.toByteArray();
+        ok("and is gzip, smaller than its text", bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == (byte) 0x8b && bytes.length < all.length());
+        ok("it reads back as written", all.equals(read(im, 11, bytes)));
+        String[] cut = drain(im, 12, java.util.Arrays.copyOf(bytes, bytes.length * 2 / 3));
+        ok("a file cut short gives what it holds and says so", cut[0].length() > all.length() / 3 && all.startsWith(cut[0]) && cut[1].contains("\"error\""));
+        ok("nothing can be added after the end", !w.add("x") && !w.close());
+        BackupWriter full = new BackupWriter(new Full(100));
+        boolean took = true;
+        for (int i = 0; i < 50; i++) took &= full.add(all.substring(0, 20000));
+        ok("a full disk is never called a whole file", !(took & full.close()));
+    }
+
     public static void main(String[] args) throws Exception {
         ok("chess.com archives", Importer.allowed("https://api.chess.com/pub/player/erik/games/archives"));
         ok("chess.com month", Importer.allowed("https://api.chess.com/pub/player/erik/games/2026/12"));
@@ -74,6 +120,7 @@ public class ImporterTest {
         im.get(4, "https://example.com/", "application/json");
         String[] e = EVENTS.poll(10, TimeUnit.SECONDS);
         ok("a refused address ends with an error", e != null && "end".equals(e[0]) && e[1].contains("not allowed"));
+        backups(im);
         if (bad > 0) System.exit(1);
     }
 }

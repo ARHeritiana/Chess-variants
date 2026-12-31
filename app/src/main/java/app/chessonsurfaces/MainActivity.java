@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
         if (lan != null) lan.shutdown();
         if (live != null) live.destroy();
         if (voiceInput != null) voiceInput.destroy();
+        closeBackup(false);
         wv.destroy(); super.onDestroy();
     }
 
@@ -188,7 +189,7 @@ public class MainActivity extends Activity {
     }
 
     /* ───────── game imports (Importer, www/js/online.js) and the battery, which the background analysis watches ───────── */
-    private static final int REQ_PGN = 8;
+    private static final int REQ_PGN = 8, REQ_BACKUP = 10;
     private Importer importer;
     private int pickId;
     private synchronized Importer importer() {
@@ -198,16 +199,74 @@ public class MainActivity extends Activity {
         return importer;
     }
 
-    private void pickPgn(int id) {
+    private void pickPgn(int id) { pickFile(id, "Choose a PGN file"); }
+
+    /** A file the user picks (a PGN, or a backup to restore): Importer reads it and hands the page its text. */
+    private void pickFile(int id, String title) {
         pickId = id;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
         i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         i.setType("*/*"); // .pgn files have no settled type: any file can be chosen
-        try { startActivityForResult(android.content.Intent.createChooser(i, "Choose a PGN file"), REQ_PGN); }
+        try { startActivityForResult(android.content.Intent.createChooser(i, title), REQ_PGN); }
         catch (Exception e) { importer().failed(id, "No app on this phone can pick a file."); }
     }
 
+    /* ───────── backups (BackupWriter, www/js/backup.js): the user says where the file goes, the page writes it ───────── */
+    private int backupId;
+    private BackupWriter backup;
+    private android.net.Uri backupUri;
+
+    private void createBackup(int id, String name) {
+        closeBackup(false);
+        backupId = id;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("application/octet-stream");
+        i.putExtra(android.content.Intent.EXTRA_TITLE, name);
+        try { startActivityForResult(i, REQ_BACKUP); }
+        catch (Exception e) { backupSays("error", id); }
+    }
+
+    private void backupSays(String type, int id) { call("__bak", type, "{\"id\":" + id + "}"); }
+
+    private synchronized void openBackup(android.net.Uri uri) {
+        backupUri = uri;
+        try {
+            java.io.OutputStream out;
+            /* "wt" empties a file that is written over; a few file providers only know "w" */
+            try { out = getContentResolver().openOutputStream(uri, "wt"); }
+            catch (Exception e) { out = getContentResolver().openOutputStream(uri); }
+            backup = new BackupWriter(out);
+            backupSays("open", backupId);
+        } catch (Exception e) {
+            backup = null;
+            deleteBackup();
+            backupSays("error", backupId);
+        }
+    }
+
+    private synchronized boolean writeBackup(String text) { return backup != null && backup.add(text); }
+
+    /** Finishes the file, or throws it away: a half-written backup is never left looking like a whole one. */
+    private synchronized boolean closeBackup(boolean keep) {
+        if (backup == null) return false;
+        boolean whole = backup.close();
+        backup = null;
+        if (!keep || !whole) deleteBackup();
+        return keep && whole;
+    }
+
+    private void deleteBackup() {
+        try { android.provider.DocumentsContract.deleteDocument(getContentResolver(), backupUri); }
+        catch (Exception ignored) {} // a provider may not allow it: the page has already said that the backup failed
+    }
+
     @Override protected void onActivityResult(int code, int result, android.content.Intent data) {
+        if (code == REQ_BACKUP) {
+            if (result != RESULT_OK || data == null || data.getData() == null) backupSays("cancel", backupId);
+            else openBackup(data.getData());
+            return;
+        }
         if (code != REQ_PGN) return;
         if (result != RESULT_OK || data == null || data.getData() == null) { importer().cancelled(pickId); return; }
         try { importer().read(pickId, getContentResolver().openInputStream(data.getData())); }
@@ -528,6 +587,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void netGet(int id, String url, String accept) { importer().get(id, url, accept); }
         @JavascriptInterface public void netNext(int id) { importer().next(id); }
         @JavascriptInterface public void netStop(int id) { importer().stop(id); }
+        @JavascriptInterface public void pickBackup(final int id, final String title) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.pickFile(id, title); } });
+        }
+        @JavascriptInterface public void backupCreate(final int id, final String name) {
+            runOnUiThread(new Runnable() { public void run() { createBackup(id, name); } });
+        }
+        @JavascriptInterface public boolean backupWrite(String text) { return writeBackup(text); }
+        @JavascriptInterface public boolean backupClose(boolean keep) { return closeBackup(keep); }
         @JavascriptInterface public void pickPgn(final int id) {
             runOnUiThread(new Runnable() { public void run() { MainActivity.this.pickPgn(id); } });
         }
