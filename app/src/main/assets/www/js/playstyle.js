@@ -109,11 +109,15 @@ const PlayStyle=(()=>{
  function shares(x,n,y,m){const p=(x+y)/(n+m),se=Math.sqrt(p*(1-p)*(1/n+1/m));return tOf(x/n-y/m,se)}
  const welch=(a,b)=>{const x=mean(a),y=mean(b);return tOf(x-y,Math.sqrt(variance(a,x)/a.length+variance(b,y)/b.length))};
  /* 'few' games to tell; the 'same' (a gap too small to matter); a 'clear' or 'likely' gap; or 'unsure': a gap that would
-    matter but could still be chance, which is not the same thing as no gap. Of two rates (a, b) a gap is small only if it
-    is also small beside them: 8% against 4% is twice as often. */
+    matter but could still be chance, which is not the same thing as no gap. Of two rates (a, b) a gap under the least is
+    small only if it is also small beside them (8% against 4% is twice as often) or tiny, a fifth of the least (1.4%
+    against 1% reads the same on screen). */
  const verdict=(enough,d,t,least,a,b)=>!enough?'few':
-  d===0||Math.abs(d)<least&&(a===undefined||Math.abs(d)<.25*Math.max(Math.abs(a),Math.abs(b)))?'same':
+  d===0||Math.abs(d)<least&&(a===undefined||Math.abs(d)<least/5||Math.abs(d)<.25*Math.max(Math.abs(a),Math.abs(b)))?'same':
   Math.abs(t)>=CLEAR?'clear':Math.abs(t)>=LIKELY?'likely':'unsure';
+
+ /* half a second a move matters in blitz, not in a game where moves take half a minute */
+ const floor=(key,least,a,b)=>key==='seconds'?Math.max(least,.05*Math.max(a||0,b||0)):least;
 
  const points=g=>g.res==='1/2-1/2'?.5:(g.res==='1-0')===(g.you==='w')?1:0;
  /* the score the two ratings foretell (Elo's formula), or null without both */
@@ -230,7 +234,7 @@ const PlayStyle=(()=>{
    if(unit==='%'&&grp!=='acc'){a*=100;b*=100;if(key==='forward'){a/=100;b/=100}}
   }
   const d=a-b;
-  return{key,group:grp,unit,better,n,a,b,d,t,v:verdict(enough,d,t,least,a,b),ex:M.ex.slice().reverse()};
+  return{key,group:grp,unit,better,n,a,b,d,t,v:verdict(enough,d,t,floor(key,least,a,b),a,b),ex:M.ex.slice().reverse()};
  }
 
  /* a set of results beside the ratings' forecast: {n, w, d, l, gap (points of score above the forecast, or null), v} */
@@ -270,7 +274,7 @@ const PlayStyle=(()=>{
   const add=(key,group,unit,better,least,x,y)=>{
    if(!x.length&&!y.length)return;
    const k=unit==='%'&&group!=='acc'&&key!=='forward'?100:1,a=x.length?mean(x)*k:null,b=y.length?mean(y)*k:null,d=a!=null&&b!=null?a-b:null;
-   rows.push({key,group,unit,better,a,b,d,na:x.length,nb:y.length,v:d==null?'few':verdict(x.length>=ENOUGH&&y.length>=ENOUGH,d,welch(x,y),least,...(key==='score'||key==='above'?[]:[a,b]))});
+   rows.push({key,group,unit,better,a,b,d,na:x.length,nb:y.length,v:d==null?'few':verdict(x.length>=ENOUGH&&y.length>=ENOUGH,d,welch(x,y),floor(key,least,a,b),...(key==='score'||key==='above'?[]:[a,b]))});
   };
   add('score','result','%',1,5,A.points,B.points);
   add('above','result','n',1,5,A.residual.map(v=>100*v),B.residual.map(v=>100*v));

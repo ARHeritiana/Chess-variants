@@ -59,6 +59,9 @@ I18N.opening=x=>x;
 const html=PlayView.page(PlayStyle.compute(castled),{you:'You',open:()=>false,fold,game:()=>'',study:()=>''});
 ok('every section of the page folds',!/<div class="mgc"><h3>/.test(html)&&['pp:strong','pp:weak','pp:style'].every(k=>seen.some(x=>x[0]===k)),seen);
 ok('only strengths and weaknesses start open',seen.filter(x=>x[1]).map(x=>x[0]).join()==='pp:strong,pp:weak',seen);
+/* one side of a period too small, enough mistakes to count: still no mark */
+const tiny=PlayView.compare({rows:[{key:'back',group:'slip',unit:'%',better:-1,a:80,b:20,d:60,na:14,nb:14,v:'clear'}],small:['a','b'],a:{games:10,analysed:10},b:{games:10,analysed:10}},['a','b'],null,fold);
+ok('a period too small marks nothing, whatever the counts',!/[\u25b2\u25bc?=]<\/i>/.test(tiny)&&/<i class="ppa [^"]*"><\/i>/.test(tiny),tiny);
 seen.length=0;PlayView.compare(PlayStyle.compare(some(30),some(30)),['a','b'],null,fold);
 ok('so does every group of a comparison, the results open',seen.length>1&&seen.every(x=>x[0].startsWith('pp:cmp:')&&x[1]===(x[0]==='pp:cmp:result')),seen);
 

@@ -57,11 +57,12 @@ const PlayView=(()=>{
  const STRENGTH={weaker:'Against weaker opponents (100 or more below)',level:'Against your level',stronger:'Against stronger opponents (100 or more above)'};
  function result(k,label,t,ctx,extra){
   /* points of score above or below what the ratings forecast */
-  const g=t.gap==null?null:Math.round(t.gap),c=g==null?'':'<b class="ppc '+(said(t.v)?g>0?'good':'bad':'')+'">'+(g?tr(g>0?'{n} above':'{n} below',{n:Math.abs(g)}):tr('As forecast'))+'</b>';
+  /* a gap too small to matter is "as forecast", and too few games never show a level score as a verdict */
+  const g=t.gap==null?null:t.v==='same'?0:Math.round(t.gap),c=g==null||!g&&t.v==='few'?'':'<b class="ppc '+(said(t.v)?g>0?'good':'bad':'')+'">'+(g?tr(g>0?'{n} above':'{n} below',{n:Math.abs(g)}):tr('As forecast'))+'</b>';
   const sub=[I18N.tn(t.n,'{n} game','{n} games'),tr('score {p}',{p:fig(t.score,'%')}),t.expected==null?'':tr('forecast {p}',{p:fig(t.expected,'%')}),
    t.accN>=5?tr('{a} accuracy, opponents {b}',{a:fig(t.acc,'%'),b:fig(t.opp,'%')}):'',
    /* a grey figure says why it is not coloured */
-   t.v==='unsure'?tr('not sure yet'):t.v==='few'?tr('too few games to judge'):''].filter(Boolean).join(' \u00b7 ');
+   t.v==='unsure'?tr('not sure yet'):t.v!=='few'?'':tr(t.rated<t.n?'too few rated games to judge':'too few games to judge')].filter(Boolean).join(' \u00b7 ');
   return'<details class="mgk ppm" data-k="'+esc(k)+'"'+(ctx.open(k)?' open':'')+'><summary><span class="ppt">'+esc(label)+'</span>'+c+'<small>'+sub+'</small></summary>'+examples(t.ex,ctx)+(extra||'')+'</details>';
  }
 
@@ -100,13 +101,13 @@ const PlayView=(()=>{
   else if(C.small.length)h+='<p class="ppw">'+C.small.map(k=>tr(k==='a'?'Only {n} games in the first period: too few to compare.':'Only {n} games in the second period: too few to compare.',{n:C[k].games})).join(' ')+'</p>';
   const show=C.rows.filter(x=>(x.a!=null||x.b!=null)&&(x.group!=='tactic'||x.a||x.b));
   /* with a period too small, the warning above says it all: no row gets a mark */
-  if(!C.small.length)h+='<p class="ppkey">'+tr('\u25b2\u25bc a real change \u00b7 ? not sure yet \u00b7 = about the same')+'</p>';
+  if(!C.small.length)h+='<p class="ppkey">'+tr('\u25b2\u25bc likely a real change \u00b7 ? not sure yet \u00b7 = about the same')+'</p>';
   h+='</div>';
   for(const[g,title]of GROUPS){
    if(groups&&!groups.includes(g))continue;
    const L=show.filter(x=>x.group===g);if(!L.length)continue;
    h+=fold('pp:cmp:'+g,tr(title),L.map(x=>{
-    const sure=said(x.v),cls=!sure?'':!x.better?'on':Math.sign(x.d)===x.better?'good':'bad';
+    const sure=!C.small.length&&said(x.v),cls=!sure?'':!x.better?'on':Math.sign(x.d)===x.better?'good':'bad';
     /* an arrow only when the change is unlikely to be chance (its colour says whether it is for the better); "?" when it
        could be chance or the games are too few; "=" when it is too small to matter */
     const sign=sure?x.d>0?['\u25b2',x.better?Math.sign(x.d)===x.better?'Better':'Worse':'More']:['\u25bc',x.better?Math.sign(x.d)===x.better?'Better':'Worse':'Less']:x.d==null||C.small.length?['','']:x.v==='same'?['=','About the same']:['?','Not sure yet'];

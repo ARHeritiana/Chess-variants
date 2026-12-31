@@ -1,9 +1,9 @@
 /* French wording of the app's own screens, keyed by the English wording (js/i18n.js). */
 I18N.add({
 /* My play and the comparison of two periods (playview.js) */
-'Not sure yet':'Pas encore sûr','not sure yet':'pas encore sûr','too few games to judge':'trop peu de parties pour juger',
-'With this many, a gap of this size can still be chance.':'Avec si peu, un écart de cette taille peut encore être dû au hasard.',
-'▲▼ a real change · ? not sure yet · = about the same':'▲▼ un vrai changement · ? pas encore sûr · = à peu près pareil',
+'Not sure yet':'Pas encore sûr','not sure yet':'pas encore sûr','too few games to judge':'trop peu de parties pour juger','too few rated games to judge':'trop peu de parties classées pour juger',
+'With this many, a gap of this size can still be chance.':'Avec ce nombre, un écart de cette taille peut encore être dû au hasard.',
+'▲▼ likely a real change · ? not sure yet · = about the same':'▲▼ sans doute un vrai changement · ? pas encore sûr · = à peu près pareil',
 'Better':'Mieux','Worse':'Moins bien',
 'A gap that would matter but could still be chance reads “Not sure yet”. “About the same” is only for gaps too small to matter.':'Un écart qui compterait mais peut encore être dû au hasard est marqué « Pas encore sûr ». « À peu près pareil » est réservé aux écarts trop petits pour compter.',
 'My play sets your figures beside your opponents’ in the same games. Games against the computer are left out, since its play is no yardstick.':'Mon jeu place vos chiffres à côté de ceux de vos adversaires dans les mêmes parties. Les parties contre l’ordinateur sont laissées de côté : son jeu n’est pas un repère.',
@@ -80,7 +80,7 @@ I18N.add({
 '{p} with opposite castling':'{p} avec roques opposés',
 'How you play':'Votre façon de jouer',
 'Colour and opponents':'Couleur et adversaires',
-'No clear difference':'Pas d’écart net',
+
 'Too few games to tell:':'Trop peu de parties pour juger :',
 'Mistakes, a game':'Erreurs, par partie',
 'Tactics, a game':'Tactiques, par partie',
