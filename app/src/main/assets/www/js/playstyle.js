@@ -7,7 +7,7 @@ const PlayStyle=(()=>{
  /* the computer opponents, as this app names them */
  const BOT=/^(computer|built-in engine.*|stockfish.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy|toky|ravo|kanto) \d{3,4})$/i;
  const human=g=>!BOT.test(String((g.you==='w'?g.b:g.w)||'').trim());
- const usable=g=>g.you&&g.res!=='*'&&g.n>7&&!!g.uci;
+ const usable=g=>g.you&&g.res!=='*'&&g.n>1&&!!g.uci;/* the games the Figures view counts (gamestats.js) */
 
  /* ───── one pass through a game's moves (no rules are checked: the moves were checked when the game came in) ───── */
  const sq=s=>(8-s[1])*8+s.charCodeAt(0)-97;
