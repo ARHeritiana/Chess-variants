@@ -69,7 +69,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ev("window.__ng=1");tab('lib');ev(`importGame('[White "a"]\\n[Black "b"]\\n\\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')`);await wait(300);
  ev('NAV.show("lib")');
  const row=$('#hl .hr');
- ok(!!row&&row.querySelector('.hm').dataset.a==='r'&&!shown('#hl .hr .hx'),'a saved game is one button, with the rest folded');
+ ok(!!row&&row.querySelector('.hm').dataset.a==='r'&&!row.querySelector('.hx'),'a saved game is one button, with the rest in its menu');
  row.querySelector('.hmore').click();const acts=()=>[...w.document.querySelectorAll('#hold button[data-n]')].map(b=>b.textContent).join(' · ');ok(/Open on the board.*Copy PGN.*Delete/.test(acts()),'⋯ opens the game’s menu: Open, Copy and Delete',acts());ev('Hold.close()');
  row.querySelector('.hm').click();await until('RV.on',20000);
  ok(at()==='board','its review takes the board');

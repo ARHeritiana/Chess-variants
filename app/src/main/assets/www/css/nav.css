@@ -88,6 +88,7 @@ html.nav #toast{bottom:calc(var(--navh) + 16px)}
 #p_set .sgrp{margin-top:16px}
 #p_set .sgrp>.lb{margin-bottom:8px}
 #p_set .sgrp>.list{margin-bottom:0}
+#p_set .sgrp>.list+.list,#p_set .sgrp>.list+.cap{margin-top:12px}
 
 /* ── touch targets ── */
 .mx{width:44px;height:44px;top:8px;right:8px}

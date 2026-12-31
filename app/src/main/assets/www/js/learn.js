@@ -62,9 +62,12 @@ function lnList(){
  group(L,L.childElementCount,L.childElementCount);
  group(T,'',traps||w!=='frc');
  group(D,D.childElementCount+coords,D.childElementCount+coords);
- if(T&&T.previousElementSibling)T.previousElementSibling.hidden=!traps;
+ for(const H of[T,D]){const lb=H&&H.previousElementSibling;if(lb&&lb.classList.contains('lb'))lb.hidden=!H.childElementCount}
+ /* a board without lessons must not leave the tab as closed headings only: open the first group there is */
+ const shown=[L,T,D].map(H=>H&&H.closest('details')).filter(d=>d&&!d.hidden);
+ if(shown.length&&!shown.some(d=>d.open))shown[0].open=true;
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
- $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Standard board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
+ $l('lnMsg').textContent=none?tr('Lessons and endgame drills are only on the Standard board for now.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
  if(typeof Bots!=='undefined')Bots.learnShown();
 }
 const lnGoalTxt=x=>x.goal==='mate'?tr('Checkmate in {n} moves or fewer for three stars',{n:x.par}):x.goal==='promote'?tr('Make a queen'):tr('Hold the draw');

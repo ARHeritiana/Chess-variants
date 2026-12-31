@@ -229,7 +229,7 @@ I18N.add({
 'Your move · {n} of {limit} moves played':'À vous · {n} coups joués sur {limit}',
 'Classical':'Classique',
 'Done ✓':'Terminé ✓',
-'There are no lessons or drills for this board yet. The Standard board has them.':'Il n’y a pas encore de leçons ni d’exercices pour cet échiquier. L’échiquier standard en a.',
+'Lessons and endgame drills are only on the Standard board for now.':'Les leçons et les exercices de finales ne sont pour l’instant que sur l’échiquier standard.',
 'Learn opens after the game on two devices ends.':'Apprendre s’ouvre une fois terminée la partie sur deux appareils.',
 'Learn opens once the computer has made its move.':'Apprendre s’ouvre dès que l’ordinateur a joué.',
 'Make a queen':'Faites une dame',
