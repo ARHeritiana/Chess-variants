@@ -607,8 +607,6 @@ I18N.add({
 'Other device':'Autre appareil',
 'Two players':'Deux joueurs',
 'Not enough room to save this game: delete some saved games.':'Pas assez de place pour enregistrer cette partie : supprimez des parties enregistrées.',
-'<button data-a="o">Open on the board</button>':'<button data-a="o">Ouvrir sur l’échiquier</button>',
-'<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>':'<button data-a="c">Copier le PGN</button><button data-a="d">Supprimer</button></div>',
 'A comment opens with { and is never closed.':'Un commentaire s’ouvre avec « { » et n’est jamais refermé.',
 'There are too many pieces on the board.':'Il y a trop de pièces sur l’échiquier.',
 'The side that is not to move is in check.':'Le camp qui n’a pas le trait est en échec.',
@@ -1335,7 +1333,7 @@ I18N.add({
 'up to date':'à jour',
 'as of {d}':'au {d}',
 'A newer {name} is out. It reaches the app with a later update.':'Une version plus récente de {name} est sortie. Elle arrivera avec une prochaine mise à jour de l’application.',
-'Newer versions of {n} engines or data sets are out. See Settings > Updates.':'Des versions plus récentes de {n} moteurs ou jeux de données sont sorties. Voir Réglages > Mises à jour.',
+'Newer versions of {n} engines or data sets are out. See Settings > App.':'Des versions plus récentes de {n} moteurs ou jeux de données sont sorties. Voir Réglages > Application.',
 'More for this game':'Autres actions pour cette partie',
 'Hash':'Hash',
 'Bucket':'Groupe',
@@ -1528,6 +1526,9 @@ I18N.add({
 'Theme, language':'Thème, langue','Hints, coordinates, view':'Indications, coordonnées, vue','Engine and move labels':'Moteur et annotations',
 'Speed and style':'Vitesse et style','Sounds and vibration':'Sons et vibration','Spoken commentary':'Commentaire parlé',
 'Fullscreen, stay awake':'Plein écran, écran allumé','New versions of the app':'Nouvelles versions de l’application',
+/* grouped menus: Settings, Games and Learn */
+'Theme, language, animation, screen':'Thème, langue, animation, écran','Sound & voice':'Sons et voix','Sounds, vibration, commentary':'Sons, vibration, commentaire',
+'App':'Application','Backup, updates, credits':'Sauvegarde, mises à jour, crédits','Games, players, stats, import':'Parties, joueurs, statistiques, import','Drills':'Exercices',
 'Rated to your level':'À votre niveau','From your game reviews':'Tirés de vos analyses',
 /* press and hold */
 'Review':'Analyser','Tap again to delete':'Touchez encore pour supprimer','Games and stats':'Parties et statistiques','Select players':'Sélectionner des joueurs',

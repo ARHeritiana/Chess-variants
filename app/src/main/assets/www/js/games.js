@@ -66,7 +66,7 @@ const HSHOW=5,HPAGE=100;
 let histOld=false,histMore=HPAGE;
 function histRender(){
  const all=histRead(),el=$g('hl');if(!el)return;
- const mgb=$g('mgBox');if(mgb)mgb.hidden=typeof sM!=='undefined'&&sM!=='flat';
+ const mgb=$g('mgOpen');if(mgb)mgb.hidden=typeof sM!=='undefined'&&sM!=='flat';
  /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
@@ -76,23 +76,21 @@ function histRender(){
   /* an unfinished game against the computer is continued, not reviewed: the computer may be to move */
   const review=!(open&&r.g&&r.g.o!=='h');
   const row=document.createElement('div');row.className='hr';
-  /* a tap on the game opens its review (or goes on with it); the rest is behind ⋯ */
+  /* a tap on the game opens its review (or goes on with it); ⋯ and press and hold (js/hold.js) open the same menu */
   row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+wl+'</b><span>'+I18N.label(String(r.opp||'')).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+tr(MODES[of(r)].name):'')+'</span><small>'+Math.ceil(r.n/2)+' '+tr('moves')+' · '+d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'})+'</small></button>'+
-   '<button class="hmore" aria-label="'+tr('More for this game')+'" aria-expanded="false">\u22ef</button>'+
-   '<div class="hx" hidden>'+(review?tr('<button data-a="o">Open on the board</button>'):'')+tr('<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>');
+   '<button class="hmore" aria-label="'+tr('More for this game')+'" aria-haspopup="dialog">\u22ef</button>';
+  const main=row.querySelector('.hm');
   row.onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.classList.contains('hmore')){const x=row.querySelector('.hx');x.hidden=!x.hidden;b.setAttribute('aria-expanded',!x.hidden);return}
-   if(b.dataset.a==='o')guardGo(b,()=>openSaved(r.id));
+   if(b.classList.contains('hmore'))Hold.open(row.held(),b);
+   else if(b.dataset.a==='o')guardGo(b,()=>openSaved(r.id));
    else if(b.dataset.a==='r')guardGo(b,()=>{if(openSaved(r.id))openReview()});
-   else if(b.dataset.a==='c'){b.dataset.l=tr('Copy PGN');cpt(r.pgn,b)}
-   else if(b.dataset.a==='d')arm(b,tr('Delete?'),()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)});/* a saved game is gone for good: ask */
   };
-  /* press and hold (js/hold.js) offers the same, and the review */
   row.held=()=>({title:row.querySelector('.hm span').textContent,sub:wl,items:[
-   {label:review?tr('Review'):tr('Continue'),icon:review?'chart':'play',run:()=>row.querySelector('.hm').click()},
-   ...(review?[{label:tr('Open on the board'),icon:'play',run:()=>row.querySelector('[data-a="o"]').click()}]:[]),
+   {label:review?tr('Review'):tr('Continue'),icon:review?'chart':'play',run:()=>main.click()},
+   ...(review?[{label:tr('Open on the board'),icon:'play',confirm:net&&!over&&sans.length?tr('Leave network game?'):undefined,run:()=>openSaved(r.id)}]:[]),
    {label:tr('Copy PGN'),icon:'copy',run:()=>{try{if(NA)NA.copy(r.pgn);else navigator.clipboard.writeText(r.pgn)}catch(e){}toast(tr('Copied ✓'))}},
+   /* a saved game is gone for good: ask */
    {label:tr('Delete'),icon:'trash',danger:true,confirm:tr('Tap again to delete'),run:()=>{histWrite(histRead().filter(x=>x.id!==r.id));histRender();if(typeof MG!=='undefined')MG.deleted(r)}}]});
   box.appendChild(row);
  };

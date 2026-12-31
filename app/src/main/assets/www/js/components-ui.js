@@ -23,7 +23,7 @@
   function banner(){
    const n=newer(),sig=n.map(c=>c.id+':'+result(c).found).join(),el=document.getElementById('updbar');
    if(!n.length||sig===S.seen||!el||!el.hidden)return;/* an app update's banner comes first */
-   updBar(n.length===1?tr('A newer {name} is out. It reaches the app with a later update.',{name:n[0].name}):tr('Newer versions of {n} engines or data sets are out. See Settings > Updates.',{n:n.length}),
+   updBar(n.length===1?tr('A newer {name} is out. It reaches the app with a later update.',{name:n[0].name}):tr('Newer versions of {n} engines or data sets are out. See Settings > App.',{n:n.length}),
     ['OK',()=>{S.seen=sig;save();updBar(null)}]);
   }
   window.__comp=(id,body,err)=>{

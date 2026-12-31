@@ -86,9 +86,8 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  ub:'undo',ht:'bulb',fm:'updown',rs:'flag',nw:'plus',vf:'first',vp:'prev',vn:'next',vl:'last',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',pzYouGo:'target',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={inf_ac:'info',inf_bd:'info',inf_eng:'info',inf_mg:'info',pgBk:'back',mn:'more',mx:'x',bk:'back',mgX:'back',vdX:'x'};
-const ICO_MG={players:'users',stats:'chart',imp:'download'};
 const ICO_TAB={new:'pawn',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};
-const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download',cred:'sparkle'};
+const ICO_SEC={look:'palette',board:'grid',analysis:'chart',sound:'volume',app:'phone'};
 function icoPut(el,n){
  if(!el||!n||!ICO_P[n])return;
  const f=el.firstElementChild;
@@ -99,7 +98,6 @@ function icoAll(){
  icoQ=0;
  for(const id in ICO_ID)icoPut(document.getElementById(id),ICO_ID[id]);
  for(const id in ICO_ONLY){const b=document.getElementById(id);if(b&&!b.querySelector('.ico'))b.innerHTML=ico(ICO_ONLY[id])}
- document.querySelectorAll('#mgBox [data-mg]').forEach(b=>icoPut(b,ICO_MG[b.dataset.mg]));
  document.querySelectorAll('#tabs>button[data-t]').forEach(b=>icoPut(b,ICO_TAB[b.dataset.t]));
  document.querySelectorAll('details.sec[data-k]>summary').forEach(s=>icoPut(s,ICO_SEC[s.parentNode.dataset.k]));
  document.querySelectorAll('#lnL>button').forEach(b=>icoPut(b,'book'));
