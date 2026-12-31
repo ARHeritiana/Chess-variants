@@ -188,7 +188,10 @@ const Online=(()=>{
  const covered=(kind,user,max)=>{const u=cleanUser(user);return!!u&&covers(lastSync(kind,u),max)};
  function site(kind,user,max,say,mine){
   const u=cleanUser(user);
-  if(!u)return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:tr('Type a {site} username.',{site:kind==='cc'?'chess.com':'Lichess'})});
+  if(!u){
+   const name=kind==='cc'?'chess.com':'Lichess',t=String(user||'').trim();
+   return Promise.resolve({added:0,dup:0,bad:0,skip:0,error:t?tr('“{u}” is not a {site} username: usernames have no spaces or accents. Type the one on the profile page, or paste the profile link.',{u:t.slice(0,60),site:name}):tr('Type a {site} username.',{site:name})});
+  }
   return run(async tally=>{
    if(mine){
     const me=GDB.me();if(me[kind]&&Players.norm(me[kind])!==Players.norm(u))me.names.push(me[kind]);/* a second account of yours keeps the first */

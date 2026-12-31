@@ -8,6 +8,28 @@
 const Players=(()=>{
  const KEY='cos_players';
  const norm=n=>String(n||'').trim().toLowerCase();
+ /* ───── finding a name by typing it ───── */
+ /* capitals, accents and the marks between words do not count, nor the order of the words: "magnus carlsen" finds
+    "Carlsen, Magnus" and "Magnus_Carlsen" */
+ const folded=new Map();
+ function fold(t){
+  let f=folded.get(t);
+  if(f===undefined){
+   f=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s,._\-]+/g,' ').trim();
+   if(folded.size>50000)folded.clear();folded.set(t,f);
+  }
+  return f;
+ }
+ /* what was typed -> a test of a text */
+ function finder(q){
+  const words=fold(q).split(' ').filter(Boolean),whole=words.join('');
+  return text=>{if(!words.length)return true;const t=fold(text);return words.every(w=>t.includes(w))||t.replace(/ /g,'').includes(whole)};
+ }
+ /* how close the closest of these names is to what was typed: 0 the name itself, 1 it starts so, 2 it holds it */
+ function closeness(q,names){
+  const f=fold(q).replace(/ /g,'');
+  return Math.min(...names.map(n=>{const t=fold(n).replace(/ /g,'');return t===f?0:t.startsWith(f)?1:2}));
+ }
  /* not a person: unknown names and the computer opponents, as this app and others write them */
  const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
  function read(){
@@ -71,16 +93,22 @@ const Players=(()=>{
   return out.sort((a,b)=>b.me-a.me||!!b.accounts.length-!!a.accounts.length||b.n-a.n||a.name.localeCompare(b.name));
  }
  const find=(L,name)=>{const n=norm(name);return L.find(p=>p.keys.has(n))||null};
+ /* the players of list() one of whose names fits what was typed, the closest first */
+ function search(L,q){
+  const fits=finder(q),all=p=>p.me?p.names.concat('you'):p.names;
+  return L.filter(p=>all(p).some(fits)).map(p=>[closeness(q,all(p)),p]).sort((a,b)=>a[0]-b[0]||b[1].n-a[1].n||a[1].name.localeCompare(b[1].name)).map(x=>x[1]);
+ }
 
- /* a player's opponents, the most played first: {name, n, w, d, l (the player's results against them), ids of the games} */
+ /* a player's opponents, the most played first: {name, names (as the games write them), n, w, d, l (the player's results
+    against them), ids of the games} */
  function opponents(p,L){
   const by=new Map();for(const q of L)for(const k of q.keys)by.set(k,q.name);
   const M=new Map();
   for(const g of p.games){
    if(!g.you)continue;
    const raw=g.you==='w'?g.b:g.w,n=norm(raw);if(NOBODY.test(n))continue;
-   const name=by.get(n)||raw;let o=M.get(name);if(!o)M.set(name,o={name,n:0,w:0,d:0,l:0,ids:[]});
-   o.n++;o.ids.push(g.id);
+   const name=by.get(n)||raw;let o=M.get(name);if(!o)M.set(name,o={name,names:[name],n:0,w:0,d:0,l:0,ids:[]});
+   o.n++;o.ids.push(g.id);if(!o.names.includes(raw))o.names.push(raw);
    if(GameStats.counted(g))o[GameStats.resultOf(g)]++;
   }
   return[...M.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
@@ -181,5 +209,5 @@ const Players=(()=>{
   if(p.me)return unclaim([name]);
   const n=norm(name),s=read();s.groups=s.groups.map(g=>g.filter(x=>x!==n));write(s);
  }
- return{list,find,opponents,claim,unclaim,join,split,follow,unfollow,removal,forget,whose,took,pending,answer,upgrade,offered,setOffered,addAccount,accounts,isMine,known,norm};
+ return{list,find,search,finder,closeness,opponents,claim,unclaim,join,split,follow,unfollow,removal,forget,whose,took,pending,answer,upgrade,offered,setOffered,addAccount,accounts,isMine,known,norm};
 })();
