@@ -22,6 +22,12 @@ ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined
 ok('every one has its own name',new Set(all.map(c=>c.who.name)).size===all.length);
 ok('no two faces are the same',new Set(all.map(c=>c.svg)).size===all.length);
 ok('the ten shown together all have different hair',B.LEVELS.every(l=>new Set(all.filter(c=>c.l===l).map(c=>c.who.hair)).size===B.STYLES.length));
+/* every character reads plainly as a man or a woman, with natural hair */
+const men=all.filter(c=>c.who.sex==='m').map(c=>c.who),women=all.filter(c=>c.who.sex==='f').map(c=>c.who);
+ok('each is a man or a woman',men.length+women.length===all.length);
+ok('men have no women\'s hair, earrings, lashes or necklaces',men.every(c=>!['full','pixie','bun','braids','ponytail','puffs','part','band','bob','sunhat'].includes(c.hair)&&!c.ear&&!/lash/.test(c.brow)&&!['necklace','scarf','open'].includes(c.shirt)));
+ok('women have no facial hair or men\'s cuts',women.every(c=>!c.beard&&!!c.ear&&/lash/.test(c.brow)&&!['fonze','flattop','crop','locs','cap','beanie','bald','hat','spikes','curls'].includes(c.hair)));
+ok('hair colours are natural, grey only for a few',all.every(c=>+c.who.hc<=6&&(+c.who.skin<3||+c.who.hc<3||+c.who.hc===6))&&all.filter(c=>+c.who.hc===6).length<=12);
 ok('a style keeps one shirt colour',B.STYLES.every(k=>all.filter(c=>c.k===k).every(c=>c.svg.includes(BF.STYLE[k])))&&new Set(Object.values(BF.STYLE)).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 

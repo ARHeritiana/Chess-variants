@@ -1,31 +1,34 @@
 /* Writes www/js/bot-roster.js: one character for every style and level (10 x 21). Run: node tools/bot-faces/roster.js
-   The rules that keep them apart: the ten shown together at a level all have different hair; no style uses the same
-   hair twice for men or for women; the shirt's colour belongs to the style. */
+   Every character reads plainly as a man or a woman: each has its own list of names, hair, clothes and extras, and
+   nothing from the other list can be drawn for it. Hair colours are natural, grey only for a few. The ten shown
+   together at a level all have different hair, no style uses the same hair twice for men or for women, and the
+   shirt's colour belongs to the style. */
 const fs=require('fs'),path=require('path');
 const STYLES=['all','tac','pos','sol','att','def','gam','tat','ctr','gen'],LEVELS=[];for(let r=600;r<=2600;r+=100)LEVELS.push(r);
 
-/* Malagasy given names, many of them used for anyone; the list each is in only decides which drawing it gets */
-const MEN=`Andry Rija Haja Toky Fetra Feno Tahina Sitraka Herizo Njaka Solofo Lanto Dera Ravo Tsiory Miary Faniry Zaka Rado Tovo
-Bema Solo Naivo Raivo Nary Mahery Manda Ndry Ando Hasina Hobiana Fanilo Harena Ivo Jao Lalaina Mahefa Mampionona
-Mandresy Miaro Nomena Ntsoa Rary Santatra Sedera Tahiry Tiavina Tolotra Tsanta Tsilavina Zafy Zoely Harifidy Hary Heriniaina
-Kaloina Kiady Liva Maharavo Mahatoky Manoa Nambinina Nasolo Ndimby Njato Rotsy Safidy Sombiniaina Tafita Tefy Toavina
-Tsilavo Tsiresy Tsoa Vonjy Zoto Hoby Kolo Tanjona Aintsoa Avotra Hajaina Harinaivo Dimby Itokiana Laza Mahandry
-Mandimby Mijoro Nantenaina Tovoniaina Mihary Ranto Njara Tendry Fandresena Tsinjo Herivelo Tovohery
-Tojoniaina Lantoniaina Jaona Mbinina Rado2`.split(/\s+/).filter(n=>n!=='Rado2');
-const WOMEN=`Miora Voahangy Hanta Noro Nirina Mialy Aina Dina Anja Antsa Fitia Finaritra Fiderana Haingo Hanitra Holy Kanto
-Malala Mbolatiana Mbola Miangaly Mirana Mirindra Narindra Nivo Onja Oly Ranja Ravaka Riana Rindra Rova Sanda Sarobidy
-Seheno Sahondra Tantely Tsiky Valisoa Vero Voahirana Volana Vola Zina Fanja Felana Domoina Baholy Bakoly Hasimbola
-Henintsoa Ialy Iangaly Irina Jerisoa Manitra Mitia Miravo Rotsiniaina Soary Tiana Todisoa Vahatra Zara Harilala Ketaka
-Landy Lisy Mendrika Anjara Fitahiana Fitiavana Hafaliana Onisoa Rojo Elanto Lovasoa Mihaja Rantsa Rinah Tatamo Voary
-Lova Andraina Maminirina Nandrianina Radoniaina Tsioritiana Ony Sendra Volatiana Mamitiana Arisoa Ravaka2 Holiarisoa
-Lantosoa Niry Tsarafara Ndriana Harisoa Volasoa Fenosoa Miarantsoa Lovatiana Miantsa Fanomezana Hasintsoa
-Herintsoa Aritiana Sarindra Herimalala`.split(/\s+/).filter(n=>n!=='Ravaka2');
+/* Malagasy given names, one list for men and one for women */
+const MEN=`Andry Rija Haja Toky Fetra Sitraka Herizo Njaka Solofo Dera Ravo Zaka Rado Tovo Bema Solo Naivo Raivo Nary Mahery
+Ndry Hobiana Fanilo Mahefa Mandimby Mandresy Sedera Tolotra Tsilavina Zafy Zoely Harifidy Hary Heriniaina Liva Maharavo
+Mahatoky Manoa Nambinina Nasolo Ndimby Njato Tafita Tefy Toavina Tsilavo Tsiresy Tsoa Vonjy Zoto Dimby Itokiana Laza
+Mahandry Mijoro Tovoniaina Jao Jaona Herivelo Tovohery Tojoniaina Lantoniaina Mbinina Ndriana Radoniaina Fidy Fidisoa
+Herinjaka Herimanana Rivonirina Njakatiana Andrianaivo Naivosoa Tojosoa Tovonirina Rijaniaina Tokiniaina Fetraniaina
+Herilala Solofoniaina Faneva Mahenina Rajo Heriarivo Andrianiaina Rivoniaina Hajaniaina Harinaivo Miaro Feno Harinjaka
+Andriniaina Tsitohaina Rakotobe Fenohery Njararivo Rivosoa Zakaniaina Mamonjy Tahirisoa Andrianjaka Herizaka Toavinjanahary
+Lovahery Manase Tsimba`.split(/\s+/);
+const WOMEN=`Miora Voahangy Hanta Noro Mialy Dina Antsa Fitia Finaritra Fiderana Haingo Hanitra Holy Kanto Malala Mbolatiana
+Miangaly Mirana Mirindra Narindra Nivo Onja Oly Ravaka Riana Rindra Sanda Seheno Sahondra Tantely Tsiky Valisoa Vero
+Voahirana Volana Vola Zina Fanja Felana Domoina Baholy Bakoly Hasimbola Ialy Iangaly Irina Jerisoa Manitra Soary Tatamo
+Voary Harisoa Volasoa Fenosoa Lantosoa Onisoa Volatiana Herimalala Vololona Volahanta Harivola Raivosoa Hanitriniaina
+Holiniaina Mialisoa Vonintsoa Voahangisoa Noroniaina Norosoa Haingotiana Felantsoa Rasoa Bako Saholy Lalaosoa Mbolasoa
+Mioratiana Lantoharisoa Hantaniaina Fanjaniaina Voahary Tantelisoa Soavola Vololoniaina Lisy Ketaka Landy Sendra Arisoa
+Holiarisoa Miarantsoa Miantsa Hasintsoa Sarindra Hafaliana Lovasoa Rantsa Fitahiana Henintsoa Hanta-Niaina Tsinjoniaina
+Miravaka Sitrakiniavo Vonimbola Nirisoa Felambolatiana Onintsoa Tsiferana`.split(/\s+/).filter(n=>!/[-]/.test(n)&&!['Tsinjoniaina','Sitrakiniavo'].includes(n));
 /* the first ten keep their names, at the level a new player starts with (1200) */
-const FIRST={all:['Tojo','m','curls'],tac:['Rivo','m','fonze'],pos:['Fara','f','bun'],sol:['Soa','f','braids'],att:['Hery','m','crest'],
- def:['Naina','f','bob'],gam:['Koto','m','cap'],tat:['Zo','f','ponytail'],ctr:['Lalao','f','turban'],gen:['Mamy','m','hat']};
+const FIRST={all:['Tojo','m','curls'],tac:['Rivo','m','fonze'],pos:['Fara','f','bun'],sol:['Soa','f','braids'],att:['Hery','m','flattop'],
+ def:['Naina','f','bob'],gam:['Koto','m','cap'],tat:['Zo','m','spikes'],ctr:['Lalao','f','full'],gen:['Mamy','m','hat']};
 
-const HAIR={m:['fonze','crest','crop','curls','afro','locs','cap','beanie','bald','hat','part','spikes','bun','ponytail'],
- f:['full','pixie','bun','braids','ponytail','puffs','turban','band','afro','curls','bob','locs','crop','hat']};
+const HAIR={m:['fonze','flattop','crop','curls','afro','locs','cap','beanie','bald','hat','spikes'],
+ f:['full','pixie','bun','braids','ponytail','puffs','part','band','afro','bob','sunhat']};
 /* hair colours and skins are indexes into the tables in bot-faces.js */
 let seed=20261231;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)};
 const pick=(a)=>a[rnd(a.length)];
@@ -45,22 +48,23 @@ function lay(){
 }
 let roster=null;for(let n=0;n<10000&&!roster;n++)roster=lay();
 if(!roster)throw new Error('could not lay out the hair');
-const men=MEN.slice(),women=WOMEN.slice(),used=new Set(Object.values(FIRST).map(f=>f[0]));
+const men=MEN.filter(n=>n.length<=12&&n!=='Rakotobe'),women=WOMEN.filter(n=>n.length<=12),used=new Set(Object.values(FIRST).map(f=>f[0]));
 const nameFor=sex=>{const list=sex==='m'?men:women;while(list.length){const n=list.splice(rnd(list.length),1)[0];if(!used.has(n)){used.add(n);return n}}
  const rest=sex==='m'?women:men;const n=rest.splice(0,1)[0];if(!n)throw new Error('out of names');used.add(n);return n};
-const COVERS=['turban','cap','beanie','hat','band'];
-const seen=new Set();
+const seen=new Set();let grey=0;
 LEVELS.forEach((level,i)=>STYLES.forEach((style,s)=>{
  const c=roster[style][i],m=c.sex==='m';
  if(!c.name)c.name=nameFor(c.sex);
  let key;
  do{
-  c.hc=(s*3+i*2+rnd(3))%8;                       /* 0-5 natural, 6 grey, 7 dyed */
-  if(c.hc===6&&rnd(3))c.hc=rnd(5);
   c.skin=(s+i*5+rnd(2))%7;
-  c.beard=!m?'':pick(['','','','beard','goatee','moustache','stubble']);
+  if(['locs','afro','puffs'].includes(c.hair)&&c.skin<2)c.skin+=3;
+  /* natural for the skin: blond and ginger with the lighter ones only */
+  c.hc=(s*3+i*2+rnd(4))%(c.skin<3?6:3);
+  if(rnd(14)===0&&grey<12&&c.hair!=='bald')c.hc=6;
+  c.beard=m?pick(['','','','beard','goatee','moustache','stubble']):'';
   c.glasses=rnd(4)?'':pick(['round','square']);
-  c.ear=m?(rnd(8)?'':'stud'):pick(['','hoop','stud','']);
+  c.ear=m?'':['afro','puffs','bun'].includes(c.hair)?'hoop':pick(['hoop','stud']);
   c.eyes=pick(['open','open','open','soft','smile','wink']);
   c.brow=m?pick(['up','up','down','flat']):pick(['lashUp','lashDown','lashUp']);
   c.mouth=pick({att:['grin','smirk','set'],tac:['smirk','grin','smile'],gam:['grin','smirk','grin'],tat:['grin','set','smirk'],
@@ -68,10 +72,11 @@ LEVELS.forEach((level,i)=>STYLES.forEach((style,s)=>{
    gen:['smile','grin','smirk'],all:['smile','smile','grin']}[style]);
   if(c.mouth==='grin'&&c.eyes==='wink'&&rnd(2))c.eyes='open';
   c.nose=pick(['round','round','curve','point']);
-  c.shirt=pick(m?['crew','collar','open','hood','zip','stripes','tie','scarf']:['crew','collar','open','hood','zip','stripes','necklace','scarf']);
-  c.head=pick(['long','oval','oval','round']);
+  c.shirt=pick(m?['crew','collar','hood','zip','stripes','tie']:['crew','collar','open','stripes','necklace','scarf','necklace']);
+  c.head=m?pick(['long','long','oval']):pick(['oval','round','round']);
   key=[c.hair,c.hc,c.skin,c.beard,c.glasses,c.shirt].join();
  }while(seen.has(key));
+ if(c.hc===6)grey++;
  seen.add(key);
 }));
 
