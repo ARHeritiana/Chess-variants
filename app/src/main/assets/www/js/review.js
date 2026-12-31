@@ -237,8 +237,9 @@ function rvGrade(P,e0,e1,mv,rule){
 }
 /* ev = White's win % per position; a move's loss is how much the mover's win % fell */
 const rvE=(i,d)=>{d=d||RV.data;return{ev:d.ev[i],best:d.best[i],ex:d.ex[i]}};
-/* Lichess's accuracy for a game (phases.js, shared with the stats): (ev, loss) -> (move numbers) => % */
-const rvLichessScore=(ev,loss)=>Phases.gameScore(ev,loss);
+/* Lichess's accuracy for a game (phases.js, shared with the stats): (ev, loss) -> (move numbers) => %. Its 10-pawn cap goes
+   with its curve: not with Maia's odds, the pawn formula or Stockfish's own odds. */
+const rvLichessScore=(ev,loss)=>{const eg=rvEngine();return Phases.gameScore(ev,loss,eg!=='mj'&&(RV.win==='li'||RV.win==='wdl'&&eg!=='sf'))};
 /* the figure of the method chosen, for some of a game's moves: (move numbers) => number, or null where the engine that
    reviewed cannot give it (Maia has no centipawns, the built-in engine names only its best move). null for the average. */
 function rvScore(d){
@@ -902,7 +903,8 @@ const RVACC={
   full:[tr('Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.'),
    tr('A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.'),
    tr('Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).'),
-   tr('A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.')]}};
+   tr('A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.'),
+   tr('With Lichess\u2019s curve, scores are first kept within 10 pawns either way, a forced mate counting as 10 pawns, as on Lichess.')]}};
 /* how the win chance behind L is worked out, for an engine */
 function rvWinSay(eg){
  if(eg==='mj')return tr('Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).');
