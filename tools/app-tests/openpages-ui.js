@@ -57,8 +57,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok(/Pawn structure/.test(text())&&/Pawn breaks/.test(text())&&/Plans/.test(text())&&/Traps/.test(text()),'with structure, breaks, plans and traps',text().slice(0,300));
  ok(text().indexOf('The setup')<text().indexOf('Practise the main lines')&&!$('#opPage details').open,'the lines come last, folded away');
  ok(ev('opgPos().b.filter(Boolean).length')>20,'the board shows that position');
- click('#opSee [data-v="moves"]');ok(ev('OPG.view')==='moves'&&ev('OPG.k')===ev('OPG.M.length')&&ev('OPG.k')>0,'or the opening’s own moves');
- ev('BX.go("p")');ok(ev('OPG.k')===ev('OPG.M.length')-1,'which step');
+ click('#opSee [data-v="moves"]');ok(ev('OPG.view')==='moves'&&ev('OPG.k===OPG.own&&OPG.own>0&&OPG.own<OPG.M.length'),'or the opening’s own moves',ev('[OPG.view,OPG.k,OPG.own,OPG.M.length]'));
+ ev('BX.go("p")');ok(ev('OPG.k===OPG.own-1'),'which step',ev('[OPG.k,OPG.own]'));
  click('#opSee [data-v="setup"]');
 
  row('#opTraps',/Fried Liver/).click();ok(ev('LN.on')&&!ev('OPG.on'),'a trap lesson opens from the page');
