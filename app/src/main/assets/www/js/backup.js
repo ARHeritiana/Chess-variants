@@ -258,7 +258,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   const flush=async()=>{if(!buf)return true;const t=buf;buf='';const ok=sink(t);await pause();return ok};
   const put=async l=>{buf+=l+'\n';return buf.length<60000||flush()};
   let ok=await put(JSON.stringify({app:B.APP,kind:'backup',v:B.V,made:Date.now()}));
-  for(let i=0;ok&&i<localStorage.length;i++){const k=localStorage.key(i);if(B.wanted(k)){ok=await put(JSON.stringify({ls:k,v:get(k)}));ls++}}
+  for(let i=0;ok&&i<localStorage.length;i++){const k=localStorage.key(i);if(B.wanted(k)){ok=await put(JSON.stringify({ls:k,v:k==='cos_hist'&&typeof histRaw==='function'?histRaw():get(k)}));ls++}}
   const c=current();if(ok&&c)ok=await put(JSON.stringify({current:c}));
   const all=GDB.all().slice();
   for(const g of all){

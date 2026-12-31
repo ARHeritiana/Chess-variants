@@ -6,15 +6,51 @@ const HKEY='cos_hist',HBYTES=3e6,MAXIMP=200;
 const $g=id=>document.getElementById(id);
 
 /* ───────── saved games ───────── */
-function histRead(){try{const a=JSON.parse(localStorage.getItem(HKEY)||'[]');return Array.isArray(a)?a.filter(r=>r&&r.id&&typeof r.pgn==='string'):[]}catch(e){return[]}}
+/* The list is kept as one string in memory. localStorage holds it while it fits (about 5 MB); when it does not, the whole list
+   is kept in IndexedDB instead and localStorage keeps only the newest games that fit, so a full quota never loses a game. */
+const HOVER='cos_hist_over',HIDB={db:null,pend:false};
+let HSTR=null,HOV=false;
+function histRead(){try{if(HSTR===null)HSTR=localStorage.getItem(HKEY)||'[]';const a=JSON.parse(HSTR);return Array.isArray(a)?a.filter(r=>r&&r.id&&typeof r.pgn==='string'):[]}catch(e){return[]}}
+/* the whole list as text, for a backup */
+function histRaw(){histRead();return HSTR||'[]'}
+function histIdb(fn){
+ return new Promise(ok=>{try{
+  const q=indexedDB.open('cos_hist2',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+  q.onerror=q.onblocked=()=>ok(false);
+  q.onsuccess=()=>{try{const d=q.result,t=d.transaction('kv','readwrite');fn(t.objectStore('kv'));t.oncomplete=()=>{d.close();ok(true)};t.onerror=t.onabort=()=>{d.close();ok(false)}}catch(e){ok(false)}};
+ }catch(e){ok(false)}});
+}
+const histIdbOk=()=>{try{return typeof indexedDB!=='undefined'&&!!indexedDB}catch(e){return false}};
+/* at start: if the list did not fit in localStorage, the full one is in IndexedDB */
+function histLoad(){
+ let over=false;try{over=localStorage.getItem(HOVER)==='1'}catch(e){}
+ if(!over||!histIdbOk())return Promise.resolve(false);
+ HIDB.pend=true;
+ return new Promise(res=>{let got=null;
+  histIdb(st=>{const r=st.get('list');r.onsuccess=()=>{got=r.result}}).then(ok=>{
+   HIDB.pend=false;
+   if(ok&&typeof got==='string'){try{if(Array.isArray(JSON.parse(got))){HSTR=got;HOV=true;if(typeof histRender==='function')histRender();res(true);return}}catch(e){}}
+   res(false)});
+ });
+}
 /* There is no limit on the number of games. When the list grows large, the analyses kept with the oldest games go first
-   (a review can make them again). false: the phone's storage is full and nothing was written. */
+   (a review can make them again). false: the device's storage is full and nothing was written. */
 function histWrite(a){
+ if(HIDB.pend)return false;/* the full list is still being read back: writing now would cut it short */
  let t=JSON.stringify(a);
  if(t.length>HBYTES){let n=t.length;for(let i=a.length-1;i>=0&&n>HBYTES;i--)if(a[i].rv){n-=JSON.stringify(a[i].rv).length;delete a[i].rv}t=JSON.stringify(a)}
- try{localStorage.setItem(HKEY,t);return true}catch(e){
-  try{for(const r of a)delete r.rv;localStorage.setItem(HKEY,JSON.stringify(a));return true}catch(e2){return false}
- }
+ const mirror=()=>{histIdb(st=>st.put(t,'list'))};
+ try{localStorage.setItem(HKEY,t);HSTR=t;if(HOV){HOV=false;try{localStorage.removeItem(HOVER)}catch(e){}mirror()}return true}catch(e){}
+ for(const r of a)delete r.rv;
+ t=JSON.stringify(a);
+ try{localStorage.setItem(HKEY,t);HSTR=t;if(HOV){HOV=false;try{localStorage.removeItem(HOVER)}catch(e){}mirror()}return true}catch(e2){}
+ if(!histIdbOk())return false;
+ /* it does not fit: the full list goes to IndexedDB, the newest games that fit stay in localStorage */
+ let lo=0,hi=a.length;
+ while(lo<hi){const m=lo+hi+1>>1;try{localStorage.setItem(HKEY,JSON.stringify(a.slice(0,m)));lo=m}catch(e3){hi=m-1}}
+ try{localStorage.setItem(HKEY,JSON.stringify(a.slice(0,lo)));localStorage.setItem(HOVER,'1')}catch(e4){return false}
+ HSTR=t;HOV=true;mirror();return true;
 }
 const newId=a=>a.reduce((m,r)=>Math.max(m,r.id+1),Date.now());
 const mvKey=m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)+(m.pr&&m.pr!=='q'?m.pr:''),movesSig=list=>list.map(mvKey).join(' ');
@@ -366,3 +402,4 @@ $g('impPaste').onclick=async()=>{
  impTxt.value=t;setMsg(tr('Pasted. Tap Load.'));
 };
 histRender();
+histLoad();
