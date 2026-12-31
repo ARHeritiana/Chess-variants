@@ -77,7 +77,7 @@ function histRender(){
   const review=!(open&&r.g&&r.g.o!=='h');
   const row=document.createElement('div');row.className='hr';
   /* a tap on the game opens its review (or goes on with it); the rest is behind ⋯ */
-  row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+wl+'</b><span>'+I18N.label(String(r.opp||'')).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+MODES[of(r)].name:'')+'</span><small>'+Math.ceil(r.n/2)+' '+tr('moves')+' · '+d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'})+'</small></button>'+
+  row.innerHTML='<button class="hm" data-a="'+(review?'r':'o')+'"><b class="r'+(w==='Won'?' win':w==='Lost'?' loss':'')+'">'+wl+'</b><span>'+I18N.label(String(r.opp||'')).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';')+(of(r)!=='flat'?' · '+tr(MODES[of(r)].name):'')+'</span><small>'+Math.ceil(r.n/2)+' '+tr('moves')+' · '+d.toLocaleDateString(I18N.locale,{day:'numeric',month:'short'})+'</small></button>'+
    '<button class="hmore" aria-label="'+tr('More for this game')+'" aria-expanded="false">\u22ef</button>'+
    '<div class="hx" hidden>'+(review?tr('<button data-a="o">Open on the board</button>'):'')+tr('<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>');
   row.onclick=e=>{

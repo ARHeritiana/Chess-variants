@@ -50,8 +50,8 @@ const EXPLAIN_FR={
   allow:{one:['Cela permet {p} : {mv}.','Cela ouvre la voie à {p} : {mv}.'],
    more:['Cela permet {p} en {n}, en commençant par {mv}.','Il y a maintenant {p} en {n} : {mv} le lance.']}
  },
- NAMED:{scholar:'le coup du berger',fool:'le mat du lion',smothered:'un mat à l’étouffée',arabian:'un mat arabe',hook:'un mat du crochet',
-  anastasia:'le mat d’Anastasie',epaulette:'un mat des épaulettes',swallow:'un mat en queue d’hirondelle',dovetail:'le mat de Cozio',
+ NAMED:{scholar:'le coup du berger',fool:'le mat du lion',smothered:'un mat à l’étouffée',arabian:'un mat des Arabes',hook:'un mat du hameçon',
+  anastasia:'le mat d’Anastasie',epaulette:'un mat des épaulettes',swallow:'un mat du guéridon',dovetail:'le mat de Cozio',
   boden:'le mat de Boden',bishops:'un mat des deux fous',ladder:'un mat de l’escalier',back:'un mat du couloir',double:'un mat par échec double'},
  SAC:{greek:'le sacrifice du cadeau grec',f7:'un sacrifice du fou en f7',liver:'l’attaque Fegatello',queen:'un sacrifice de dame',exchange:'un sacrifice de qualité'},
  NAMES:{is:'C’est {s}.',fails:'C’est {s}, mais ici cela ne marche pas.',was:'{mv}, c’était {s}.',allows:'Cela permet {s} : {mv}.'},

@@ -180,7 +180,7 @@ const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist
  a.$('impPaste').click();await wait(30);a.$('impGo').click();ok(a.list().length===1,'copy, paste, load: still one');
  a.ev("openMenu('lib');closeMenu();openMenu('lib')");ok(a.rows().length===1,'close and reopen the sheet');
  a.btn(0,'d').click();ok(a.list().length===1&&a.btn(0,'d').classList.contains('armed'),'Delete asks first');
- await wait(500);a.btn(0,'d').click();ok(a.list().length===0&&/No saved Classical games/.test(a.$('hl').textContent),'second tap deletes');
+ await wait(500);a.btn(0,'d').click();ok(a.list().length===0&&/No saved Standard games/.test(a.$('hl').textContent),'second tap deletes');
  a.ev("openMenu('lib')");a.load(lichess);ok(a.list().length===1,'the deleted game can be imported again');
  {const e=new a.w.KeyboardEvent('keydown',{key:'f',bubbles:true});const f=a.val('mf');a.$('imp').dispatchEvent(e);ok(a.val('mf')===f,'typing f in the box does not flip the board')}
 

@@ -15,7 +15,7 @@ const lnA=u=>{const a=lnXY(u),b=lnXY(u.slice(2));return[a[0],a[1],b[0],b[1]]};
 function withM(md,fn){const m0=mode;mode=md;try{return fn()}finally{mode=m0}}
 const lnLegal=P=>withM(LN.m,()=>legal(P)),lnCheck=P=>withM(LN.m,()=>check(P,P.t==='w'));
 const lnSAN=(P,m)=>{const L=lnLegal(P),Q=apply(P,m),ck=lnCheck(Q);return san(P,m,L)+(ck?(lnLegal(Q).length?'+':'#'):'')};
-const NM={flat:tr('Classical')},mName=k=>NM[k]||(MODES[k]&&tr(MODES[k].name))||k;
+const NM={flat:tr('Standard')},mName=k=>NM[k]||(MODES[k]&&tr(MODES[k].name))||k;
 const STAR=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ───────── hooks used by app.js ───────── */
@@ -58,7 +58,7 @@ function lnList(){
  /* each kind folds away under its title, which says how many it holds; an empty one is left out altogether */
  for(const H of[L,T,D].filter(Boolean)){const d=H.closest('details');if(!d)continue;d.hidden=!H.childElementCount;d.querySelector('summary small').textContent=H.childElementCount||''}
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
- $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Classical board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
+ $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Standard board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
  if(typeof Bots!=='undefined')Bots.learnShown();
 }
 const lnGoalTxt=x=>x.goal==='mate'?tr('Checkmate in {n} moves or fewer for three stars',{n:x.par}):x.goal==='promote'?tr('Make a queen'):tr('Hold the draw');
@@ -212,11 +212,11 @@ async function lnReply(delay){
 function lnJudge(){
  const it=LN.it,Q=LN.s,lw=LN.side==='w',mine=Q.t===LN.side,L=lnLegal(Q),ck=lnCheck(Q),n=lnMoved(),hold=it.goal==='hold';
  const rep=LN.past.filter(P=>lnKey(P)===lnKey(Q)).length+1,ins=withM(LN.m,()=>insuffB(Q.b));
- let drawWhy=!L.length&&!ck?tr('stalemate'):ins?tr('too little material to mate'):rep>=3?tr('repetition'):Q.hm>=100?tr('the fifty-move rule'):'';
+ let drawWhy=!L.length&&!ck?tr('stalemate'):ins?tr('insufficient material'):rep>=3?tr('repetition'):Q.hm>=100?tr('the fifty-move rule'):'';
  if(!L.length&&ck)return mine?lnEnd(false,tr('You were checkmated.')):lnEnd(true,hold?tr('Checkmate! You even won it.'):I18N.tn(n,'Checkmate in {n} move.','Checkmate in {n} moves.'));
  if(drawWhy)return lnEnd(hold,hold?tr('Draw by {why}. You held it.',{why:drawWhy}):tr('Draw by {why}, so the win slipped away.',{why:drawWhy}));
  if(it.goal==='promote'){
-  if(mine&&lnDiff(Q,lw)>LN.d0)return lnEnd(true,I18N.tn(n,'You made a new piece and kept it, in {n} move.','You made a new piece and kept it, in {n} moves.'));
+  if(mine&&lnDiff(Q,lw)>LN.d0)return lnEnd(true,I18N.tn(n,'You promoted and kept the new piece, in {n} move.','You promoted and kept the new piece, in {n} moves.'));
   if(!lnPawns(Q,lw)&&lnDiff(Q,lw)<=LN.d0)return lnEnd(false,tr('Your pawn is gone, so there is nothing left to promote.'));
  }
  if(hold&&!mine&&lnDiff(Q,!lw)>-LN.d0){const op=lw?'b':'w',nq=Q.b.filter(p=>p===(lw?'q':'Q')).length>LN.oq0;

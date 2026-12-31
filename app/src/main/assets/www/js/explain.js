@@ -428,7 +428,7 @@ const Explain=(()=>{
   exchange:['That loses the exchange: the {a} on {sq} goes for a {b}.','That gives up the exchange on {sq}, a {a} for a {b}.'],
   pawn:['That just drops the pawn on {sq}.','That gives away the pawn on {sq} for nothing.','The pawn on {sq} is now free to take.'],
   free:['{who} missed a free {a} on {sq}: {mv}.','That was a free {a} on {sq}: {mv}.','The {a} on {sq} was there for the taking: {mv}.','There was a free {a} to pick up: {mv}.'],
-  recapture:['{who} should have taken back on {sq}: {mv}.','That misses the recapture on {sq}: {mv}.','The piece on {sq} had to be taken back: {mv}.'],
+  recapture:['{who} should have recaptured on {sq}: {mv}.','That misses the recapture on {sq}: {mv}.','The piece on {sq} had to be recaptured: {mv}.'],
   winning:['{who} missed a chance to win material: {mv} takes the {a}.','There was material to win: {mv} takes the {a}.','{mv} would have won material by taking the {a}.'],
   allow:{
    mate:['That walks into checkmate: {mv}.','That allows mate in one: {mv}.','Now it is mate next move: {mv}.'],
