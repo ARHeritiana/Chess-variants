@@ -392,7 +392,7 @@ const MG=(()=>{
 
  /* how somebody plays: the page playview.js draws */
  function playHTML(list,byId,them){
-  const ctx={you:them?tr('Them'):tr('You'),open:k=>isOpen(k),fold:(k,title,inner,n)=>fold(k,title,inner,n),
+  const ctx={you:them?tr('Them'):tr('You'),open:k=>isOpen(k),fold,
    game:(id,ply)=>{const g=byId.get(id);return g?who(g)+(ply?tr(', move {n}',{n:(ply+1)>>1}):''):''},
    study:L=>studyRows(L,(you,theirs)=>them?theirs:you)};
   return PlayView.page(PlayStyle.compute(list),ctx);
@@ -403,7 +403,7 @@ const MG=(()=>{
   const other=F.cmp==='before'?DateRange.before(F):{days:'range',from:F.cfrom,to:F.cto};if(!other)return null;
   const same={...F,res:''},pick=p=>GameStats.filter(all,{...same,...p});
   const names=[periodName(F.days,F.from,F.to),F.cmp==='before'?tr('The period just before'):DateRange.words(F.cfrom,F.cto)];
-  return PlayView.compare(PlayStyle.compare(pick({}),pick(other)),names,look==='play'?null:['result','acc','slip','clock']);
+  return PlayView.compare(PlayStyle.compare(pick({}),pick(other)),names,look==='play'?null:['result','acc','slip','clock'],fold);
  }
  /* them: nothing for your own stats, else the stats are another player's */
  function statsHTML(them){

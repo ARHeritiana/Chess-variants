@@ -37,6 +37,34 @@ ok('the newest example first',hung.ex[0].id===1,hung.ex.map(e=>e.id));
 ok('results are set beside the ratings\u2019 forecast',R.openings.length===2&&R.openings.every(o=>Math.abs(o.expected-50)<1e-9&&Math.abs(o.gap-(o.score-50))<1e-9),R.openings.map(o=>[o.name,o.score,o.gap]));
 ok('a small score gap is not called anything',R.colours.every(c=>c.v==='same'),R.colours.map(c=>[c.gap,c.v]));
 
+/* a large gap that could still be chance is "not sure yet", never "about the same" (the player castles in 24 of 28 games,
+   the opponents in 18: what a player saw labelled "About the same") */
+const castle={w:'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 d7d6 d2d3 g8f6',both:'e2e4 e7e5 g1f3 g8f6 f1c4 f8c5 e1g1 e8g8 d2d3 d7d6',
+ b:'d2d3 e7e5 g1f3 g8f6 b1c3 f8c5 c1d2 e8g8 d1c1 d7d6',none:'e2e4 e7e5 g1f3 g8f6 b1c3 b8c6 d2d3 d7d6 c1d2 c8d7'};
+const castled=[...Array(16).fill('both'),...Array(8).fill('w'),...Array(2).fill('b'),...Array(2).fill('none')].map((k,i)=>({...mk(i),you:'w',w:'me',b:'opp'+i,st:null,uci:castle[k],n:10}));
+let U=PlayStyle.compute(castled).style.find(x=>x.key==='castled');
+ok('86% against 64% over 28 games is not sure yet, not the same',Math.round(U.a)===86&&Math.round(U.b)===64&&U.v==='unsure',[U.a,U.b,U.v,U.t]);
+global.I18N={fr:false,tn:(n,a,b)=>n===1?a:b};global.tr=(x,v)=>x.replace(/\{(\w+)\}/g,(m,k)=>v[k]);global.PlayStyle=PlayStyle;
+const PlayView=require('../../app/src/main/assets/www/js/playview.js');
+ok('and the row says so',/Not sure yet/.test(PlayView.chip(U))&&!/About the same/.test(PlayView.chip(U)),PlayView.chip(U));
+ok('7% against none is not the same, however few the points',PlayStyle.compute(castled).style.find(x=>x.key==='earlyQueen').v==='unsure');
+const lone=PlayStyle.compare(some(30).map(g=>({...g,date:NOW})),some(30));
+ok('two identical periods read the same everywhere',lone.rows.every(x=>x.v==='same'||x.v==='few'),lone.rows.filter(x=>x.v!=='same'&&x.v!=='few').map(x=>[x.key,x.a,x.b,x.v]));
+ok('"About the same" is kept for gaps too small to matter',/About the same/.test(PlayView.chip({...U,v:'same',d:2})));
+ok('a figure under 1 keeps two decimals',PlayView.fig(.64,'n')==='0.64'&&PlayView.fig(8.44,'move')==='8.4',[PlayView.fig(.64,'n'),PlayView.fig(8.44,'move')]);
+
+/* every section of the page folds: strengths and weaknesses start open, the rest closed */
+const seen=[],fold=(k,title,inner,n,open)=>{seen.push([k,!!open]);return'<details>'+inner+'</details>'};
+I18N.opening=x=>x;
+const html=PlayView.page(PlayStyle.compute(castled),{you:'You',open:()=>false,fold,game:()=>'',study:()=>''});
+ok('every section of the page folds',!/<div class="mgc"><h3>/.test(html)&&['pp:strong','pp:weak','pp:style'].every(k=>seen.some(x=>x[0]===k)),seen);
+ok('only strengths and weaknesses start open',seen.filter(x=>x[1]).map(x=>x[0]).join()==='pp:strong,pp:weak',seen);
+/* one side of a period too small, enough mistakes to count: still no mark */
+const tiny=PlayView.compare({rows:[{key:'back',group:'slip',unit:'%',better:-1,a:80,b:20,d:60,na:14,nb:14,v:'clear'}],small:['a','b'],a:{games:10,analysed:10},b:{games:10,analysed:10}},['a','b'],null,fold);
+ok('a period too small marks nothing, whatever the counts',!/[\u25b2\u25bc?=]<\/i>/.test(tiny)&&/<i class="ppa [^"]*"><\/i>/.test(tiny),tiny);
+seen.length=0;PlayView.compare(PlayStyle.compare(some(30),some(30)),['a','b'],null,fold);
+ok('so does every group of a comparison, the results open',seen.length>1&&seen.every(x=>x[0].startsWith('pp:cmp:')&&x[1]===(x[0]==='pp:cmp:result')),seen);
+
 const vs=some(20).concat(Array.from({length:5},(_,i)=>({...mk(100+i),src:'app',w:'me',b:'Tojo 1200',you:'w'})));
 R=PlayStyle.compute(vs);
 ok('games against the computer are left out, and counted',R.games===20&&R.computer===5,[R.games,R.computer]);
