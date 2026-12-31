@@ -20,14 +20,19 @@ const all=B.STYLES.flatMap(k=>B.LEVELS.map(l=>({k,l,who:BF.who(k,l),svg:BF.face(
 ok('a character for every style at every level',all.length===210&&B.STYLES.every(k=>ROSTER[k].length===B.LEVELS.length),all.length);
 ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
 ok('every one has its own name',new Set(all.map(c=>c.who.name)).size===all.length);
-ok('no two faces are the same',new Set(all.map(c=>c.svg)).size===all.length);
+ok('no two faces are the same, shirts aside',new Set(all.map(c=>c.svg.split(BF.STYLE[c.k]).join('').replace(/bs\d+/g,''))).size===all.length);
 ok('the ten shown together all have different hair',B.LEVELS.every(l=>new Set(all.filter(c=>c.l===l).map(c=>c.who.hair)).size===B.STYLES.length));
-/* every character reads plainly as a man or a woman, with natural hair */
+/* every character reads plainly as a man or a woman, with natural hair, and no two look alike */
 const men=all.filter(c=>c.who.sex==='m').map(c=>c.who),women=all.filter(c=>c.who.sex==='f').map(c=>c.who);
+const HERS=['full','part','pixie','bob','fringebob','straight','band','ponytail','bun','highbun','braids','sidebraid','puffs','curlylong','sunhat'];
+const HIS=['fonze','sidepart','slick','wavy','fringe','fade','crop','flattop','spikes','curls','locs','cap','beanie','hat','bald'];
 ok('each is a man or a woman',men.length+women.length===all.length);
-ok('men have no women\'s hair, earrings, lashes or necklaces',men.every(c=>!['full','pixie','bun','braids','ponytail','puffs','part','band','bob','sunhat'].includes(c.hair)&&!c.ear&&!/lash/.test(c.brow)&&!['necklace','scarf','open'].includes(c.shirt)));
-ok('women have no facial hair or men\'s cuts',women.every(c=>!c.beard&&!!c.ear&&/lash/.test(c.brow)&&!['fonze','flattop','crop','locs','cap','beanie','bald','hat','spikes','curls'].includes(c.hair)));
-ok('hair colours are natural, grey only for a few',all.every(c=>+c.who.hc<=6&&(+c.who.skin<3||+c.who.hc<3||+c.who.hc===6))&&all.filter(c=>+c.who.hc===6).length<=12);
+ok('men have no women\'s hair, earrings, lashes or necklaces',men.every(c=>!HERS.includes(c.hair)&&!c.ear&&!/lash/.test(c.brow)&&!['necklace','scarf'].includes(c.shirt)));
+ok('women have no facial hair or men\'s cuts',women.every(c=>!c.beard&&!!c.ear&&/lash/.test(c.brow)&&!HIS.includes(c.hair)));
+ok('hair colours are natural, grey only for a few',all.every(c=>+c.who.hc<=6&&(+c.who.skin<3||+c.who.hc<3||+c.who.hc===6))&&all.filter(c=>+c.who.hc===6).length<=10);
+const differ=(a,b)=>[Math.abs(a.skin-b.skin)>1,a.hc!==b.hc&&a.hair!=='bald',a.sex==='m'?a.beard!==b.beard:a.eyes!==b.eyes,a.glasses!==b.glasses].filter(Boolean).length;
+const twins=[men,women].flatMap(g=>g.flatMap((a,i)=>g.slice(i+1).filter(b=>a.hair===b.hair&&differ(a,b)<2).map(b=>a.name+'/'+b.name)));
+ok('two with the same hair differ in at least two clear ways',!twins.length,twins.slice(0,5));
 ok('a style keeps one shirt colour',B.STYLES.every(k=>all.filter(c=>c.k===k).every(c=>c.svg.includes(BF.STYLE[k])))&&new Set(Object.values(BF.STYLE)).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
