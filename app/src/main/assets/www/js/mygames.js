@@ -4,7 +4,7 @@
    and each request has a Stop button at the top. Opening a game puts it on the board in Game review with its analysis.
    Lists of thousands of games stay quick: only a stretch of them is in the page at a time, which follows the scrolling; a
    month can be jumped to, and a handle at the side drags through the whole list. Long pages fold into sections.
-   Loaded after gamedb.js, players.js, online.js, analyser.js and gamestats.js. */
+   Loaded after gamedb.js, players.js, online.js, analyser.js, gamestats.js, playstyle.js and playview.js. */
 const MG=(()=>{
  const R=document.documentElement,el=document.createElement('div');
  el.id='mg';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','mgT');el.hidden=true;
@@ -28,7 +28,9 @@ const MG=(()=>{
  /* cur: a name of the player whose page is open; sub: their games, stats or opponents; pq: the search among players;
     from: the player whose opponent this page is; pick: the games ticked for analysis, null when not choosing */
  let cur='',sub='games',pq='',pshown=60,oshown=30,jq='',from='',pick=null;
- const blank=()=>({q:'',color:'',speed:'',src:'',days:'',from:'',to:'',res:'',order:'new',opening:''});
+ const blank=()=>({q:'',color:'',speed:'',src:'',days:'',from:'',to:'',res:'',order:'new',opening:'',cmp:'',cfrom:'',cto:''});
+ /* the stats: how somebody plays, or the figures */
+ let look='play';
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -83,34 +85,43 @@ const MG=(()=>{
   return'<button class="mgpf" data-f="'+id+'" aria-haspopup="dialog"><span>'+esc(tr(c[1]))+'</span></button>';
  }
  const PERIODS=[['','All time'],['w1','1 week'],['m1','1 month'],['m3','3 months'],['y1','1 year'],['range','Between two dates…']];
+ const periodName=(days,from,to)=>days==='range'?DateRange.words(from,to):tr((PERIODS.find(p=>p[0]===days)||PERIODS[0])[1]);
  function periodButton(){
   choices.days={label:'Period',opts:PERIODS};
-  const text=F.days==='range'?DateRange.words(F.from,F.to):tr((PERIODS.find(p=>p[0]===F.days)||PERIODS[0])[1]);
-  return'<button class="mgpf'+(F.days==='range'?' wide':'')+'" data-f="days" aria-haspopup="dialog"><span>'+esc(text)+'</span></button>';
+  return'<button class="mgpf'+(F.days==='range'?' wide':'')+'" data-f="days" aria-haspopup="dialog"><span>'+esc(periodName(F.days,F.from,F.to))+'</span></button>';
+ }
+ /* "the period just before" needs a period with a start */
+ const comparisons=()=>[['','No comparison'],...(DateRange.before(F)?[['before','The period just before']]:[]),['range','Two other dates\u2026']];
+ function compareButton(){
+  if(F.cmp==='before'&&!DateRange.before(F))F.cmp='';
+  choices.cmp={label:'Compare with',opts:comparisons()};
+  const text=F.cmp==='range'?tr('Compared with {p}',{p:DateRange.words(F.cfrom,F.cto)}):F.cmp==='before'?tr('Compared with the period just before'):tr('Compare with another period');
+  return'<button class="mgpf wide" data-f="cmp" aria-haspopup="dialog"><span>'+esc(text)+'</span></button>';
  }
  function setFilter(k,v){F[k]=v;rewind();render()}
  const redrawn=k=>{const b=body.querySelector('.mgpf[data-f="'+k+'"]');if(b)b.focus({preventScroll:true})};
  function choose(k,button){
   const C=choices[k];if(!C)return;
   Hold.open({title:tr(C.label),items:C.opts.map(([v,t])=>({label:tr(t),icon:'',on:String(F[k])===String(v),
-   run:()=>{if(k==='days'&&v==='range')return twoDates(button);setFilter(k,v);redrawn(k)}}))},button);
+   run:()=>{if((k==='days'||k==='cmp')&&v==='range')return twoDates(k,button);setFilter(k,v);redrawn(k)}}))},button);
  }
- function twoDates(button){
-  const days=new Set(games().filter(g=>g.date).map(g=>DateRange.key(new Date(g.date))));
-  DateRange.open({title:tr('Between two dates'),from:F.days==='range'?F.from:'',to:F.days==='range'?F.to:'',days,
-   apply:(from,to)=>{F.from=from;F.to=to;setFilter('days',from||to?'range':'');redrawn('days')}},button);
+ /* k: 'days' for the period itself, 'cmp' for the one set beside it */
+ function twoDates(k,button){
+  const days=new Set(games().filter(g=>g.date).map(g=>DateRange.key(new Date(g.date)))),[a,b]=k==='days'?['from','to']:['cfrom','cto'];
+  DateRange.open({title:tr(k==='days'?'Between two dates':'Compare with'),from:F[k]==='range'?F[a]:'',to:F[k]==='range'?F[b]:'',days,
+   apply:(from,to)=>{F[a]=from;F[b]=to;setFilter(k,from||to?'range':'');redrawn(k)}},button);
  }
  /* list: the filters of a list of games, which can also be sorted and filtered by result */
  const filters=list=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
   periodButton()+
-  (list?chooser('res',F.res,[['','All results'],['w',I18N.fr?'Gagnées':'Won'],['d',I18N.fr?'Nulles':'Drawn'],['l',I18N.fr?'Perdues':'Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):'')+'</div>';
+  (list?chooser('res',F.res,[['','All results'],['w',I18N.fr?'Gagnées':'Won'],['d',I18N.fr?'Nulles':'Drawn'],['l',I18N.fr?'Perdues':'Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):compareButton())+'</div>';
  /* a section that opens on a tap; how it was left is kept while the app runs. n: what to say beside the title */
  const isOpen=(k,def)=>opened.has(k)?opened.get(k):!!def;
  const fold=(k,title,inner,n,def)=>'<details class="mgc mgfold" data-k="'+esc(k)+'"'+(isOpen(k,def)?' open':'')+'><summary><span>'+title+'</span>'+(n?'<small>'+n+'</small>':'')+'</summary><div class="mgfb">'+inner+'</div></details>';
  /* the filters, folded away; the title says how many are in use */
  function filterFold(list){
-  const on=[F.color,F.speed,F.src,F.days,list&&F.res,list&&F.order==='old'].filter(Boolean).length;
+  const on=[F.color,F.speed,F.src,F.days,list&&F.res,list&&F.order==='old',!list&&F.cmp].filter(Boolean).length;
   return fold('filters','Filters',filters(list),on?tr('{n} in use',{n:on}):'');
  }
  /* ───── analysis: asked for, watched and stopped ───── */
@@ -327,7 +338,7 @@ const MG=(()=>{
   return'<svg class="mgsp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" points="'+points.map(p=>((p[0]-t0)/dt*W).toFixed(1)+','+(H-2-(hi>lo?(p[1]-lo)/(hi-lo):.5)*(H-4)).toFixed(1)).join(' ')+'"/></svg>';
  }
  /* ───── what to study: the places in the app that work on what stands out ───── */
- function studyHTML(L,s){
+ function studyRows(L,s){
   const item=x=>{
    const i=x.indexOf(':'),kind=i<0?x:x.slice(0,i),id=i<0?'':x.slice(i+1);
    if(kind==='lesson'){const l=typeof LEARN!=='undefined'&&LEARN.lessons.find(l=>l.id===id);return l?[tr('Lesson: {title}',{title:tr(l.title)}),x]:null}
@@ -336,7 +347,7 @@ const MG=(()=>{
    return[tr('Opening page: {name}',{name:I18N.opening(id)}),x];
   };
   const rows=(L||[]).map(item).filter(Boolean);
-  return rows.length?card('What to study','<div class="mgstudy">'+rows.map(([t,x])=>'<button data-study="'+esc(x)+'">'+esc(t)+'</button>').join('')+'</div>'):'';
+  return rows.length?'<div class="mgstudy">'+rows.map(([t,x])=>'<button data-study="'+esc(x)+'">'+esc(t)+'</button>').join('')+'</div>':'';
  }
  function study(x){
   const i=x.indexOf(':'),kind=i<0?x:x.slice(0,i),id=i<0?'':x.slice(i+1);
@@ -378,21 +389,36 @@ const MG=(()=>{
  }
  const closed=t=>({...t,score:t.n?100*(t.w+t.d/2)/t.n:null,acc:t.na?t.acc/t.na:null});
 
+ /* how somebody plays: the page playview.js draws */
+ function playHTML(list,byId,them){
+  const ctx={you:them?tr('Them'):tr('You'),open:k=>isOpen(k),fold:(k,title,inner,n)=>fold(k,title,inner,n),
+   game:(id,ply)=>{const g=byId.get(id);return g?who(g)+(ply?tr(', move {n}',{n:(ply+1)>>1}):''):''},
+   study:L=>studyRows(L,(you,theirs)=>them?theirs:you)};
+  return PlayView.page(PlayStyle.compute(list),ctx);
+ }
+ /* two periods side by side; null when nothing is compared */
+ function compareHTML(all){
+  if(!F.cmp)return null;
+  const other=F.cmp==='before'?DateRange.before(F):{days:'range',from:F.cfrom,to:F.cto};if(!other)return null;
+  const same={...F,res:''},pick=p=>GameStats.filter(all,{...same,...p});
+  const names=[periodName(F.days,F.from,F.to),F.cmp==='before'?tr('The period just before'):DateRange.words(F.cfrom,F.cto)];
+  return PlayView.compare(PlayStyle.compare(pick({}),pick(other)),names,look==='play'?null:['result','acc','slip','clock']);
+ }
  /* them: nothing for your own stats, else the stats are another player's */
  function statsHTML(them){
   const all=games(),s=(you,they)=>them?they:you;
   if(!them&&!all.some(g=>g.you))return'<div class="mge"><p>No games of yours yet.</p><p>Import your games, or finish one here against the computer. For PGN files, tell the app your name under Import. Other players\u2019 stats are under Players.</p><button class="go" data-a="imp">Import games</button></div>';
   /* the result chosen on the list of games would make nonsense of the stats */
-  const S=GameStats.compute(GameStats.filter(all,{...F,res:''}),!!them),T=S.total;
-  const byId=new Map(all.map(g=>[g.id,g]));
+  const list=GameStats.filter(all,{...F,res:''}),byId=new Map(all.map(g=>[g.id,g]));
   /* a player's page already offers the analysis above */
-  let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+filterFold();
+  let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+
+   '<div class="sg mgsub" role="tablist">'+[['play',them?'Their play':'My play'],['figures','Figures']].map(([k,v])=>'<button data-look="'+k+'" class="'+(look===k?'on':'')+'" aria-selected="'+(look===k)+'">'+v+'</button>').join('')+'</div>'+
+   filterFold();
+  const cmp=compareHTML(all);if(cmp!=null)return h+cmp;
+  if(look==='play')return h+playHTML(list,byId,them);
+  const S=GameStats.compute(list,!!them),T=S.total;
   if(!T.n)return h+'<div class="cap">'+s(tr('No finished game of yours matches these filters.'),tr('No finished game of theirs matches these filters.'))+'</div>';
   h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b));
-  const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
-  h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
-   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
-  h+=studyHTML(ins.study,s);
   if(S.analysed){
    h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
     I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.'));
@@ -712,6 +738,7 @@ const MG=(()=>{
   if(b.id==='mgX')return hide();
   if(b.dataset.study)return study(b.dataset.study);
   if(b.dataset.f)return choose(b.dataset.f,b);
+  if(b.dataset.look){look=b.dataset.look;return render()}
   if(b.dataset.t){if(cur)leave();pick=null;prm=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;oshown=30;el.scrollTop=0;return render()}
   if(b.dataset.pl!=null){
    if(prm){const n=b.dataset.pl;prm.has(n)?prm.delete(n):prm.add(n);return prmPaint()}

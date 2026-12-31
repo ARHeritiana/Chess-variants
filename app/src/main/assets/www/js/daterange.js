@@ -16,12 +16,18 @@ const DateRange=(()=>{
  function span(f,now){
   if(!f||!f.days)return null;
   now=now||Date.now();
+  if(f.days==='span')return[f.since,f.until];
   if(f.days==='w1')return[now-7*864e5,Infinity];
   if(MONTHS[f.days])return[monthsBefore(now,MONTHS[f.days]),Infinity];
   if(f.days!=='range')return null;
   const a=date(f.from),b=date(f.to);if(!a&&!b)return null;
   if(b)b.setDate(b.getDate()+1);
   return[a?a.getTime():-Infinity,b?b.getTime():Infinity];
+ }
+ /* the period of the same length that ends where this one starts, or null when this one has no start */
+ function before(f,now){
+  now=now||Date.now();const s=span(f,now);if(!s||!isFinite(s[0]))return null;
+  const end=isFinite(s[1])?s[1]:now;return end>s[0]?{days:'span',since:s[0]-(end-s[0]),until:s[0]}:null;
  }
  const locale=()=>typeof I18N!=='undefined'?I18N.locale:'en-GB';
  const show=s=>{const d=date(s);return d?d.toLocaleDateString(locale(),{day:'numeric',month:'short',year:'numeric'}):''};
@@ -64,6 +70,6 @@ const DateRange=(()=>{
   paint();
   Hold.open({title:o.title,body,items:[{label:tr('Show this period'),icon:'check',run:()=>o.apply(from,to)}]},button);
  }
- return{open,span,words,show,key,date};
+ return{open,span,before,words,show,key,date};
 })();
 if(typeof module!=='undefined')module.exports=DateRange;
