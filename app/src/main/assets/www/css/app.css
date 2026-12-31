@@ -321,7 +321,10 @@ body.rvm .vbadge{display:none}
 .rvac{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ac{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:7px;padding:5px 6px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
 .ac span{font-weight:600}.ac b{font:var(--fdw) 24px/1.2 var(--fd)}.ac small{color:var(--muted)}
-.ac b::after{content:'%';font-size:16px;margin-left:1px}
+.ac b::after{content:'%';font-size:16px;margin-left:1px}.ac.raw b::after{content:none}
+/* a choice made from a sheet: the button says what is chosen */
+.rvacm{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.rvacm::after{content:'\25BE';color:var(--muted)}
 #rvK{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#rvK .lb{width:100%;margin:6px 0 0}
 .km{padding:4px 10px;min-height:34px;font-size:13px}
 .rvgo{width:100%;min-height:46px;margin-top:6px;font-weight:700}

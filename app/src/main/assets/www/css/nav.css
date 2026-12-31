@@ -144,6 +144,7 @@ details.dd.hold{margin-top:6px}
 #hold .hs>button{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;margin:0;padding:8px 24px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font:inherit;font-size:16px;font-weight:400;text-align:left}
 #hold .hs>button .ico{width:24px;height:24px;color:var(--muted)}
 #hold .hs>button.bad,#hold .hs>button.bad .ico{color:var(--red,#c0392b)}
+#hold .hs>button.sel{font-weight:700}#hold .hs>button.sel::after{content:'\2713';margin-left:auto}
 /* a held item must not select its words or call up the system's own menu */
 .mgo,.mgp,.hr,.rprow,#ml .pl{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html[data-theme=scoresheet] #hold .hs{border-radius:0;border-top:4px double var(--muted)}
