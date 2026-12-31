@@ -7,33 +7,22 @@ const R=require('../puzzles/rules.js');
 let n=0,bad=0;const ok=(name,v,got)=>{n++;if(!v){bad++;console.error('FAIL '+name+(got===undefined?'':'  → '+JSON.stringify(got)))}};
 
 /* ───── the roster ───── */
-ok('21 ratings from 600 to 2600, one bot a style',B.LEVELS.length===21&&B.LEVELS[0]===600&&B.LEVELS[20]===2600&&B.IDS.length===21*B.STYLES.length&&['all','tac','pos','sol'].every(k=>B.STYLES.includes(k)));
+ok('twelve characters, each from 600 to 2600',B.LEVELS.length===21&&B.LEVELS[0]===600&&B.LEVELS[20]===2600&&B.STYLES.length===12&&B.IDS.length===21*B.STYLES.length&&['all','tac','pos','sol','pat','stc'].every(k=>B.STYLES.includes(k)));
 ok('every id reads back',B.IDS.every(i=>{const p=B.parse(i);return p&&B.id(p.style,p.level)===i}));
 ok('other opponents are not bots',['m1500','s2000','b3','h','xtac650','xfoo900'].every(i=>!B.parse(i)));
 for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s.length===21&&s.every(v=>v>=0&&v<=5),s);const l=FIT.loss[k];ok('each step loses less than the one below: '+k,l.every((v,i)=>!i||v<l[i-1]),l);
  ok('within a tenth of the players of that rating: '+k,l.every((v,i)=>Math.abs(v-FIT.loss.target[i])<=.1*FIT.loss.target[i]),l)}
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
 
-/* ───── the portraits: a character for every style and level ───── */
+/* ───── the portraits: one character for each style ───── */
 const BF=require(W+'bot-faces.js'),ROSTER=require(W+'bot-roster.js'),ART=require(W+'bot-art.js');
-const all=B.STYLES.flatMap(k=>B.LEVELS.map(l=>({k,l,who:BF.who(k,l),svg:BF.face(k,l)})));
-ok('a character for every style at every level',all.length===210&&B.STYLES.every(k=>ROSTER[k].length===B.LEVELS.length),all.length);
+const all=B.STYLES.map(k=>({k,who:BF.who(k),svg:BF.face(k)}));
+ok('a character for every style',all.length===12&&Object.keys(ROSTER).join()===B.STYLES.join());
 ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
-ok('every one has its own name',new Set(all.map(c=>c.who.name)).size===all.length);
-ok('no two faces are the same, shirts aside',new Set(all.map(c=>c.svg.split(BF.STYLE[c.k]).join(''))).size===all.length);
-ok('the ten shown together all have different hair',B.LEVELS.every(l=>new Set(all.filter(c=>c.l===l).map(c=>c.who.hair)).size===B.STYLES.length));
-/* every character reads plainly as a man or a woman, with natural hair, and no two look alike */
-const men=all.filter(c=>c.who.sex==='m').map(c=>c.who),women=all.filter(c=>c.who.sex==='f').map(c=>c.who);
-ok('each is a man or a woman',men.length+women.length===all.length);
-const worn=new Set(men.map(c=>c.hair));
-ok('men and women have their own hair',women.every(c=>!worn.has(c.hair))&&all.every(c=>!['hijab','turban','mohawk','mohawk2','bear'].includes(c.who.hair)));
-ok('only men have facial hair',women.every(c=>!c.beard));
-ok('hair colours are natural, grey only for a few',all.every(c=>['','4a312c','724133','e8e1e1'].includes(c.who.hc)||+c.who.skin<3&&['a55728','b58143','d6b370'].includes(c.who.hc))&&all.filter(c=>c.who.hc==='e8e1e1').length<=10);
-const differ=(a,b)=>['skin','hc','beard','face','glasses'].filter(k=>a[k]!==b[k]).length;
-const twins=[men,women].flatMap(g=>g.flatMap((a,i)=>g.slice(i+1).filter(b=>a.hair===b.hair&&differ(a,b)<2).map(b=>a.name+'/'+b.name)));
-ok('two with the same hair differ in at least two ways',!twins.length,twins.slice(0,5));
+ok('every one has its own name, hair and clothes colour',['name','hair'].every(f=>new Set(all.map(c=>c.who[f])).size===12)&&new Set(Object.values(BF.STYLE)).size===12&&all.every(c=>c.svg.includes(BF.STYLE[c.k])));
+ok('the ten first names stay',['Tojo','Rivo','Fara','Soa','Hery','Naina','Koto','Zo','Lalao','Mamy'].every((n,i)=>all[i].who.name===n));
+ok('six men and six women, facial hair on men only',all.filter(c=>c.who.sex==='m').length===6&&all.every(c=>c.who.sex==='m'||c.who.sex==='f'&&!c.who.beard));
 ok('every part a bot wears is drawn',all.every(c=>!/\{(s|c|h|head|face|facialHair|accessories)\}/.test(c.svg))&&all.every(c=>ART.head[c.who.hair]&&ART.face[c.who.face]&&(!c.who.beard||ART.facialHair[c.who.beard])&&(!c.who.glasses||ART.accessories[c.who.glasses])));
-ok('a style keeps one shirt colour',B.STYLES.every(k=>all.filter(c=>c.k===k).every(c=>c.svg.includes(BF.STYLE[k])))&&new Set(Object.values(BF.STYLE)).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
 /* ───── Maia castles (the net writes it as the king taking its rook) ───── */
@@ -140,11 +129,11 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  ok('the bot is the opponent',ev('bot')==='xtac1800'&&ev('oid()')==='xtac1800'&&ev('mlv')===0&&ev('slv')===0);
  for(let i=0;i<100&&!ev('mlog.length');i++)await new Promise(r=>setTimeout(r,20));
  ok('the bot moves first as White',ev('mlog.length')===1&&ev('s.t')==='b',ev('mlog.length'));
- ok('its name goes in the PGN',ev('pgn()').includes('[White "'+BF.who('tac',1800).name+' 1800"]'),ev('pgn()'));
+ ok('its name goes in the PGN',ev('pgn()').includes('[White "'+BF.who('tac').name+' 1800"]'),ev('pgn()'));
  ok('an engine check asks about several moves at the fitted depth',ev('ASKED').every(o=>o.depth===10&&o.multipv===o.searchmoves.length&&o.multipv>1));
  ok('the game is saved with its bot',ev("saveGame(),JSON.parse(localStorage.getItem('cos_game')).o")==='xtac1800');
- ok('the character is shown beside the board',ev("Bots.face(bot)")===BF.face('tac',1800));
- ok('every character is known to the players list',/BOT_ROSTER/.test(fs.readFileSync(W+'players.js','utf8')));
+ ok('the character is shown beside the board',ev("Bots.face(bot)")===BF.face('tac'));
+ ok('every character is known to the players list',all.every(c=>fs.readFileSync(W+'players.js','utf8').includes(c.who.name.toLowerCase())));
  ok('a variant has no bot',ev("oppBanned('cyl','xall900')&&oppBanned('frc','xall900')&&!oppBanned('flat','xall900')"));
 
  console.log(bad?bad+' of '+n+' checks FAILED':n+' checks passed');process.exit(bad?1:0);

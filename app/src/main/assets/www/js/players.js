@@ -31,13 +31,7 @@ const Players=(()=>{
   return Math.min(...names.map(n=>{const t=fold(n).replace(/ /g,'');return t===f?0:t.startsWith(f)?1:2}));
  }
  /* not a person: unknown names and the computer opponents, as this app and others write them */
- const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
- /* and the bots' characters, each as its name and its level (the ten above also cover games saved before there were more) */
- let cast=null;
- function nobody(n){
-  if(!cast){cast=new Set();if(typeof BOT_ROSTER!=='undefined')for(const k in BOT_ROSTER)BOT_ROSTER[k].forEach((c,i)=>cast.add(c.split(',')[0].toLowerCase()+' '+(600+100*i)))}
-  return NOBODY.test(n)||cast.has(n);
- }
+ const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy|claire|elena) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
  function read(){
   let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   const names=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[];
@@ -65,7 +59,7 @@ const Players=(()=>{
   const id=new Map();
   s.groups.forEach((g,i)=>g.forEach(n=>id.set(n,'g'+i)));
   for(const n of GDB.mine())id.set(n,'me');
-  return name=>{const n=norm(name);return id.get(n)||(nobody(n)?'':'n:'+n)};
+  return name=>{const n=norm(name);return id.get(n)||(NOBODY.test(n)?'':'n:'+n)};
  }
  /* games -> the players in them: {me, listed, name, names, keys, games (their side in .you), n, w, d, l, acc, accounts}.
     You first, then the usernames you imported, then by number of games. */
@@ -112,7 +106,7 @@ const Players=(()=>{
   const M=new Map();
   for(const g of p.games){
    if(!g.you)continue;
-   const raw=g.you==='w'?g.b:g.w,n=norm(raw);if(nobody(n))continue;
+   const raw=g.you==='w'?g.b:g.w,n=norm(raw);if(NOBODY.test(n))continue;
    const name=by.get(n)||raw;let o=M.get(name);if(!o)M.set(name,o={name,names:[name],n:0,w:0,d:0,l:0,ids:[]});
    o.n++;o.ids.push(g.id);if(!o.names.includes(raw))o.names.push(raw);
    if(GameStats.counted(g))o[GameStats.resultOf(g)]++;
@@ -145,7 +139,7 @@ const Players=(()=>{
  /* list these players, or stop listing them */
  function follow(names){
   const s=read(),have=new Set(s.own.map(norm));
-  for(const n of names)if(!nobody(norm(n))&&!have.has(norm(n))){have.add(norm(n));s.own.push(n)}
+  for(const n of names)if(!NOBODY.test(norm(n))&&!have.has(norm(n))){have.add(norm(n));s.own.push(n)}
   write(s);
  }
  function unfollow(keys){const s=read(),S=new Set([...keys].map(norm));s.own=s.own.filter(n=>!S.has(norm(n)));write(s)}

@@ -9,7 +9,7 @@
 const BotBrain=(()=>{
  const LEVELS=[];for(let r=600;r<=2600;r+=100)LEVELS.push(r);/* Maia-3 was trained on 600 to 2600 */
  /* the single styles, then the combined ones */
- const STYLES=['all','tac','pos','sol','att','def','gam','tat','ctr','gen'];
+ const STYLES=['all','tac','pos','sol','att','def','gam','tat','ctr','gen','pat','stc'];
  const DEPTH=10,CARELESS=3,SOLID_END=.7;/* the depth of the check: the one the strengths were fitted with */
  const ENDERS={sol:1,gen:1};/* these play endgames above their rating */
  const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*clamp(t,0,1);
@@ -114,6 +114,8 @@ const BotBrain=(()=>{
  WEIGHTS.tat=mix(WEIGHTS.tac,WEIGHTS.att);
  WEIGHTS.ctr=mix(WEIGHTS.def,WEIGHTS.tac);/* holds firm, then strikes */
  WEIGHTS.gen=mix(WEIGHTS.gam,{trade:1.1,queens:1.2,king:1.1,passer:.9,castle:.6});
+ WEIGHTS.pat=mix(WEIGHTS.pos,WEIGHTS.att);/* builds up, then attacks */
+ WEIGHTS.stc=mix(WEIGHTS.sol,WEIGHTS.tac);/* safe king, takes every tactic */
  /* each style's taste in the first moves, as coordinate moves from the usual start */
  const LINES={
   all:[],
@@ -127,6 +129,8 @@ const BotBrain=(()=>{
  LINES.tat=[...new Set(LINES.tac.concat(LINES.att))];
  LINES.ctr=['e2e4 c7c5','e2e4 e7e5 g1f3 g8f6','e2e4 d7d5','d2d4 g8f6 c2c4 g7g6 b1c3 d7d5','d2d4 g8f6 c2c4 c7c5 d4d5 b7b5','d2d4 g8f6 c2c4 e7e5','g1f3 d7d5 g2g3'];
  LINES.gen=LINES.gam;
+ LINES.pat=['d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5','e2e4 e7e5 g1f3 b8c6 f1b5','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 g7g6 c1e3','d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 f2f3','d2d4 d7d5 g1f3 g8f6 c2c4','e2e4 e7e6 d2d4 d7d5 b1c3'];
+ LINES.stc=[...new Set(LINES.sol.concat(LINES.tac.slice(0,3)))];
  const uci=m=>'abcdefgh'[m.fx]+(8-m.fy)+'abcdefgh'[m.tx]+(8-m.ty)+(m.pr||'');
  /* line: the game's moves so far (coordinate strings), from the usual start; null otherwise */
  function preferred(style,line){
@@ -181,7 +185,7 @@ const BotBrain=(()=>{
  }
  /* a bot as an opponent: 'x' + style + rating, such as xtac1300 */
  const id=(style,level)=>'x'+style+level;
- const parse=o=>{const m=/^x(all|tac|pos|sol|att|def|gam|tat|ctr|gen)(\d{3,4})$/.exec(o||'');return m&&LEVELS.includes(+m[2])?{style:m[1],level:+m[2]}:null};
+ const parse=o=>{const m=/^x(all|tac|pos|sol|att|def|gam|tat|ctr|gen|pat|stc)(\d{3,4})$/.exec(o||'');return m&&LEVELS.includes(+m[2])?{style:m[1],level:+m[2]}:null};
  const IDS=[];for(const k of STYLES)for(const l of LEVELS)IDS.push(id(k,l));
  return{id,parse,IDS,LEVELS,STYLES,DEPTH,params,features,isEndgame,material,prior,candidates,checked,sample,choose,uci,preferred,WEIGHTS,LINES};
 })();
