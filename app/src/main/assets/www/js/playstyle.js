@@ -268,8 +268,9 @@ const PlayStyle=(()=>{
   };
   add('score','result','%',1,7,A.points,B.points);
   add('above','result','n',1,7,A.residual.map(v=>100*v),B.residual.map(v=>100*v));
-  for(const key of Object.keys(MEASURES)){
-   const[group,unit,better,least]=MEASURES[key],M=A.m[key],N=B.m[key];
+  const tactics=MOTIFS.flatMap(m=>['allow:'+m,'miss:'+m]).filter(k=>[A,B].some(C=>C.m[k]&&C.m[k].a.some(v=>v)));
+  for(const key of[...Object.keys(MEASURES),...tactics]){
+   const[group,unit,better,least]=measure(key),M=A.m[key],N=B.m[key];
    if(key==='back'||key==='convert'||key==='hold'||key==='quick'){
     const m=M||{x:0,n:0},n=N||{x:0,n:0};if(!m.n&&!n.n)continue;
     const a=m.n?100*m.x/m.n:null,b=n.n?100*n.x/n.n:null,d=a!=null&&b!=null?a-b:null;

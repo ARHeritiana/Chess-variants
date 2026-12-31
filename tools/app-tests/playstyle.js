@@ -45,6 +45,7 @@ ok('the computer by its names',!PlayStyle.human({you:'w',b:'Stockfish (3)'})&&!P
 const before=Array.from({length:20},(_,i)=>mk(i,{end:45,date:NOW-100*day-i*day})),after=Array.from({length:20},(_,i)=>mk(i,{end:75}));
 let X=PlayStyle.compare(after,before);
 const acc2=X.rows.find(x=>x.key==='acc2'),acc0=X.rows.find(x=>x.key==='acc0');
+ok('tactics by their kind are compared too',X.rows.some(x=>x.key==='allow:fork'&&x.a===1&&x.b===1&&x.v==='same')&&!X.rows.some(x=>x.key==='miss:pin'),X.rows.filter(x=>x.group==='tactic'));
 ok('two periods: a clear change is marked, an unchanged figure is not',acc2.v==='clear'&&acc2.d>25&&acc0.v==='same'&&!X.small.length,[acc2,acc0,X.small]);
 X=PlayStyle.compare(after,before.slice(0,4));
 ok('a period too small to compare is said, and marks nothing',X.small.join()==='b'&&X.rows.every(x=>x.v==='few'),[X.small,X.rows.filter(x=>x.v!=='few').map(x=>x.key)]);
