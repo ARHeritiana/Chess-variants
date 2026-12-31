@@ -264,7 +264,7 @@ function lanUI(){
  for(const id of['lb_m','wd','vbox','tm','sinfo','sc','lb_t','tpre','tcs','tcsF'])if($(id)){const e=$(id);if(guest)e.style.display='none';else if(e.style.display==='none'&&id!=='sc')e.style.display=''}
  if(!guest&&on&&$('sc'))$('sc').style.display='block';
  if(guest)$('pend').hidden=true;
- if(!on){$('ng').disabled=false;return}
+ if(!on){$('ng').disabled=false;$('ng').style.display='';return}
  if(!LanT){$('lanst').textContent=tr('Playing on two devices needs the Android app.');$('ng').disabled=true;return}
  $('lan_h').classList.toggle('on',R==='host');$('lan_j').classList.toggle('on',R==='join');
  const pr=LAN.peer?lanEsc(LAN.peer):tr('the other device'),addr=LAN.addrs.length?LAN.addrs.join(' '+tr('or')+' ')+(LAN.port&&LAN.port!==47323?':'+LAN.port:''):'';
@@ -279,8 +279,9 @@ function lanUI(){
  const fl=$('lanfound'),showJ=R==='join'&&!cn;fl.innerHTML='';fl.hidden=!showJ||!LAN.found.size;
  if(showJ)for(const [,g] of LAN.found){const b=document.createElement('button');b.innerHTML='<span>'+lanEsc(g.name)+'</span><b class="sw on">'+tr('Join')+'</b>';b.disabled=LAN.joinBusy;b.onclick=()=>lanJoin(g.host,g.port);fl.appendChild(b)}
  $('lanman').hidden=!showJ||!LanT.native;$('lango').disabled=LAN.joinBusy;
- $('lanx').hidden=!R;$('lanx').textContent=net&&!over?tr('Leave this game'):tr('Disconnect');
+ $('lanx').hidden=!R;$('lanx').textContent=net&&!over?tr('Leave this game'):cn?tr('Disconnect'):R==='host'?tr('Stop hosting'):tr('Stop looking');/* what it would do now */
  const ng=$('ng');
+ ng.style.display=R==='host'?'':'none';/* only the host starts the game */
  ng.disabled=!(R==='host'&&cn);
  ng.textContent=R==='host'?(cn?(net&&!over?tr('Start a new game on both devices'):tr('Start game on both devices')):tr('Waiting for the other device')):R==='join'?(cn?tr('The host starts the game'):tr('Join a game first')):tr('Host or join first');
  ng.classList.remove('attn');

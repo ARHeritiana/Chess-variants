@@ -234,3 +234,8 @@ html[data-theme=club] .km{border-radius:8px}
 
 /* the tab's title already says Puzzles */
 #p_pz #pzSec>.lb{display:none}
+/* the result card once its dialog is closed: it shares the space under the board with the toolbar, so Rematch and Review
+   sit side by side, and New game is the toolbar's New */
+html[data-theme=club] .res:not(.dlg) .rbt{flex-direction:row;flex-wrap:wrap}
+html[data-theme=club] .res:not(.dlg) .rbt button{flex:1 1 40%;width:auto}
+html[data-theme=club] .res:not(.dlg) #rn{display:none}

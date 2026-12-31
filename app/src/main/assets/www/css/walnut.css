@@ -114,3 +114,11 @@ html[data-theme=walnut] #mg .mgo.on{background:var(--felt2)}
 html[data-theme=walnut] #mg .mgd{background:transparent;box-shadow:none;border:0;color:var(--muted)}
 html[data-theme=walnut] .mgr.w{color:#9fd6a8}
 html[data-theme=walnut] .mgr.l{color:#f0998a}
+/* chosen tiles: dark ink on brass, small print and theme names included */
+html[data-theme=walnut] :is(#page,#menu) :is(.ib,.pre,.opt).on :is(small,.ms){opacity:1}
+html[data-theme=walnut] :is(#page,#menu) .opt.th.on :is(.tn,.tn b,.tn small){color:var(--ink)}
+/* the pinned Start button leaves no gap under it for the list to show through */
+html[data-theme=walnut] #p_new .go{bottom:4px}
+html[data-theme=walnut] .res #rn{display:none}
+/* a red that can be read on the dark wood */
+html[data-theme=walnut] #mg button.mgred:not(:disabled){color:#ff9d8f}

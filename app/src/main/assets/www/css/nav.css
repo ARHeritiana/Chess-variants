@@ -167,6 +167,7 @@ details.dd.sec::details-content{transition:none}
 /* the board's sheet moves as one piece from its button's side: its rows do not rise inside it */
 #menu .pane.in>*{animation:none}
 /* a fold inside the saved games' card lines up with the games above it */
+#hl>.cap{margin:0;padding:16px}
 #hl details.dd.hold{margin:0}
 #hl details.dd.hold>summary{padding:8px}
 #hl details.dd.hold>.sb{padding:0}
