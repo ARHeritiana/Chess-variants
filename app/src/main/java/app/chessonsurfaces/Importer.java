@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -69,6 +70,9 @@ final class Importer {
             try {
                 BufferedInputStream in = new BufferedInputStream(file);
                 in.mark(4);
+                boolean gzip = in.read() == 0x1f && in.read() == 0x8b; // a backup (BackupWriter), or a packed PGN
+                in.reset();
+                in.mark(4);
                 boolean zip = in.read() == 'P' && in.read() == 'K' && in.read() == 3 && in.read() == 4;
                 in.reset();
                 if (zip) {
@@ -81,7 +85,7 @@ final class Importer {
                     }
                     end(id, any ? "\"status\":200" : "\"error\":\"There is no PGN file in that archive.\"");
                 } else {
-                    pump(id, new InputStreamReader(in, "UTF-8"), next);
+                    pump(id, new InputStreamReader(gzip ? new GZIPInputStream(in) : in, "UTF-8"), next);
                     end(id, "\"status\":200");
                 }
             } catch (Exception e) {
@@ -111,7 +115,12 @@ final class Importer {
         char[] buf = new char[PIECE];
         int n = 0;
         for (;;) {
-            int got = r.read(buf, n, buf.length - n);
+            int got;
+            try { got = r.read(buf, n, buf.length - n); }
+            catch (java.io.IOException e) { // a file cut short: what was read before the cut is still passed on
+                if (n > 0) send(id, new String(buf, 0, n), next);
+                throw e;
+            }
             if (got > 0) n += got;
             /* a full piece, or all that has arrived so far (a slow stream is passed on as it comes) */
             if (got < 0 || n >= buf.length - 1 || (n > 0 && !r.ready())) {

@@ -641,3 +641,5 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
   :root body.rvm #rv>*{flex-shrink:0}
   :root body.rvm :is(.strip,.mv){width:100%;min-width:0}
 }
+/* Settings > Backup: the line that reports keeps its height, so nothing moves when it speaks */
+.cap.bkmsg{min-height:3em;margin:8px 4px 0}.cap.bkmsg.bad{color:#c0392b}

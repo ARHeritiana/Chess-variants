@@ -38,8 +38,10 @@ jobs:
           node tools/app-tests/repertoire.js
           node tools/app-tests/openpages.js
           node tools/app-tests/bots.js
+          node tools/app-tests/backup.js
           node tools/puzzles/check.js
           npm install --no-save --no-package-lock jsdom@26
+          node tools/app-tests/backup-ui.js
           node tools/app-tests/import.js
           node tools/app-tests/mygames-ui.js
           node tools/app-tests/handsfree-ui.js
