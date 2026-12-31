@@ -203,5 +203,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ok('an account marked as yours is yours',ev('GDB.me().li')==='second'&&ev(`GDB.all().find(g=>g.w==='second').you`)==='w'&&ev('Players.list(GDB.all())[0].keys.has("second")'),[tl,ev('GDB.me()')]);
 
  const n0=ev('GDB.all().length');await ev(`GDB.remove([GDB.all()[0].id])`);ok('a game can be deleted',ev('GDB.all().length')===n0-1);
+ /* a player is found by typing their name, opponents as well */
+ ev(`var G=[{id:1,w:'alice',b:'Carlsen, Magnus',res:'1-0',n:9,you:'w',src:'app'},{id:2,w:'Hikaru_Nak',b:'alice',res:'1-0',n:9,you:'b',src:'app'},{id:3,w:'alice',b:'Rénée Dupont',res:'0-1',n:9,you:'w',src:'app'},{id:4,w:'alice',b:'magnus',res:'0-1',n:9,you:'w',src:'app'}]`);
+ const found=q=>ev(`Players.search(Players.list(G),${JSON.stringify(q)}).map(p=>p.name).join('|')`);
+ ok('words in any order, capitals and commas aside',found('magnus carlsen')==='Carlsen, Magnus',found('magnus carlsen'));
+ ok('an underscore is typed as a space, or not at all',found('hikaru nak')==='Hikaru_Nak'&&found('hikarunak')==='Hikaru_Nak',[found('hikaru nak'),found('hikarunak')]);
+ ok('accents need not be typed',found('renee')==='Rénée Dupont',found('renee'));
+ ok('the name itself comes before a longer one',found('MAGNUS').startsWith('magnus|'),found('MAGNUS'));
+ ok('nobody by that name',found('zzz')==='');
+ /* a text that is not a username says why, and nothing is asked of the site */
+ const no=await ev(`Online.site('cc','Magnus Carlsen',10,()=>{},false)`);
+ ok('a full name is not taken for a username',/Magnus Carlsen.*not a chess\.com username/.test(no.error),no.error);
  process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

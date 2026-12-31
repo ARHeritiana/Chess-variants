@@ -97,7 +97,8 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ok(!ev('flipped()'),'their game opens with the board on their side');
  click('#rvX');
  ok(ev('MG.on')&&$('#mg .mgpn').textContent==='Zed','closing the review comes back to the player');
- const join=$('#mgJoin');join.value='bob';join.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(100);
+ const type=(q,v)=>{const x=$(q);x.value=v;x.dispatchEvent(new w.Event('input',{bubbles:true}))};
+ type('#mgJoin','bo');click('#mg [data-join="bob"]');await wait(100);
  ok(w.document.querySelectorAll('#mg .mgrow').length===2&&/Also: bob/.test(text()),'another username can be joined to them',text().slice(0,300));
  click('#mg [data-split="bob"]');await wait(100);
  ok(w.document.querySelectorAll('#mg .mgrow').length===1,'and separated');
@@ -110,6 +111,30 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ok(!mine.checked,'a username that is not yours is not marked as yours');
  box.value='Alice';box.dispatchEvent(new w.Event('input',{bubbles:true}));
  ok(mine.checked,'yours is');
+ /* what was typed stays through an import: the tab is drawn again, and must not put your own name back */
+ type('#mg_cc','someoneelse');
+ ev('var realSite=Online.site;Online.site=(k,u)=>{window.askedFor=u;return Promise.resolve({added:0,dup:0,bad:0,skip:0})}');
+ click('#mg [data-a="cc"]');await wait(50);
+ ok(w.askedFor==='someoneelse'&&$('#mg_cc').value==='someoneelse'&&!$('#mg_ccme').checked,'the username typed is the one asked for, and it stays in its box',[w.askedFor,$('#mg_cc').value]);
+ click('#mgTabs [data-t="list"]');click('#mgTabs [data-t="imp"]');
+ ok($('#mg_cc').value==='someoneelse','also after a look at another tab',$('#mg_cc').value);
+ ev('Online.site=realSite');
+ /* a Lichess opponent already met is offered as their name is typed */
+ type('#mg_li','ze');
+ ok(!!$('#mg [data-sug="li"][data-u="Zed"]'),'a username met in your games is offered',$('#mg_lis').textContent);
+ click('#mg [data-sug="li"]');
+ ok($('#mg_li').value==='Zed'&&!$('#mg_lime').checked,'and a tap fills the box');
+ /* anyone, opponents too, is found under Players by typing their name */
+ click('#mgTabs [data-t="players"]');
+ type('#mgPQ','ze');
+ ok(rows().join()==='Zed'&&/Opponents/.test($('#mgPL').textContent)&&/against you|against alice/.test($('#mgPL').textContent),'an opponent is found by typing their name',$('#mgPL').textContent);
+ click('#mg [data-pl="Zed"]');
+ ok($('#mg .mgpn').textContent==='Zed'&&!!$('#mg [data-a="follow"]'),'and their page opens',$('#mg .mgpn').textContent);
+ ev('window.__back()');type('#mgPQ','');
+ click('#mg [data-pl="alice"]');click('#mg [data-sub="opp"]');
+ type('#mgOQ','BO');
+ ok(opps().join()==='bob','one opponent is found by name, however few there are',opps());
+ ev('window.__back()');click('#mgTabs [data-t="list"]');
  click('#mgX');
 
  /* a file through the Android bridge: the name in every game is its owner, and only they are listed */
