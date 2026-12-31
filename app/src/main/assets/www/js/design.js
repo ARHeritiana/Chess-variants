@@ -129,7 +129,7 @@ function rulesHTML(m,n){
    (m==='frc'?(n>=0?tr('- **Start position** number {n}.',{n})+'\n':'')+
     tr('- **Castling:** tap the king, then your own rook (or the square the king will land on). The king ends on the g or c file and the rook on the f or d file, wherever they started. The squares between must be empty, and the king may not cross or land on an attacked square.')+'\n'
     :tr('- **Castling** uses the usual squares.')+'\n')+
-  tr('- **Draw at once:** stalemate, too little material to mate, the same position five times, or 75 moves each with no capture and no pawn move.')+'\n'+
+  tr('- **Draw at once:** stalemate, insufficient material, the same position five times, or 75 moves each with no capture and no pawn move.')+'\n'+
   tr('- **Draw you can claim:** the same position three times, or 50 moves each with no capture and no pawn move.')+
-  (m==='flat'||m==='frc'?'':'\n'+tr('- On this surface only **bare kings** count as too little material.')));
+  (m==='flat'||m==='frc'?'':'\n'+tr('- On this surface only **bare kings** count as insufficient material.')));
 }

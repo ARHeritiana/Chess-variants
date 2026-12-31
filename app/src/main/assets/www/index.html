@@ -87,7 +87,7 @@
 <div class="srow" id="rvr_q"><span id="rvs_qL">Time per move (Stockfish, Built-in)</span><div class="sg" id="rvs_q" role="group" aria-labelledby="rvs_qL"><button data-v="0">Fast</button><button data-v="1">Standard</button><button data-v="2">Deep</button></div></div>
 <div class="cap scap">The Cylinder and Bounce boards are always reviewed by the built-in engine.</div>
 <div class="list"><button id="arrb"></button><button id="advb"></button><button id="wdlb"></button></div>
-<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Classical and Fischer random games.</div>
+<div class="cap scap">Advanced analysis adds evaluation bars and best lines to Stockfish reviews of Standard and Fischer random games.</div>
 <details class="dd"><summary>Advanced settings</summary><div class="sb">
 <div class="srow" id="rvr_win"><span id="rvs_winL">Win chance (eval bar, accuracy, labels)</span><div class="sg" id="rvs_win" role="group" aria-labelledby="rvs_winL"><button data-v="li">Lichess</button><button data-v="wdl">Stockfish</button><button data-v="pawn">Pawns</button></div><div class="cap scap" id="rvc_win"></div></div>
 <div class="srow" id="rvr_lab"><span id="rvs_labL">Move labels</span><div class="sg" id="rvs_lab" role="group" aria-labelledby="rvs_labL"><button data-v="std">Standard</button><button data-v="li">Lichess</button><button data-v="cp">Centipawns</button></div><div class="cap scap" id="rvc_lab"></div></div>
@@ -97,7 +97,7 @@
 <div class="sh"><span>Engine details (advanced analysis)</span><button class="ib" id="inf_eng" aria-label="About the engine details" aria-haspopup="dialog"></button></div>
 <div class="sh"><span>My games statistics</span><button class="ib" id="inf_mg" aria-label="How My games statistics are computed" aria-haspopup="dialog"></button></div></div></details>
 </div></details>
-<details class="dd sec" data-k="moves"><summary><span><b>Piece movement</b><small>Speed and style</small></span></summary><div class="sb">
+<details class="dd sec" data-k="moves"><summary><span><b>Piece animation</b><small>Speed and style</small></span></summary><div class="sb">
 <div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
 <div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>
 <div class="cap scap" id="mvc"></div></div></details>
@@ -138,7 +138,7 @@
 <div class="mv"><button id="vf" aria-label="First move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg></button><button id="vp" aria-label="Previous move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="ml" id="ml"></div><button id="vn" aria-label="Next move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button id="vl" aria-label="Latest move"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5v14M6 6l8 6-8 6z"/></svg></button></div>
 <div class="rv xp" id="xp" hidden>
 <div class="rvh"><b>Opening explorer</b><div class="rvhb"><button id="xpF" aria-label="Flip board">Flip board</button><button id="xpX" aria-label="Close the opening explorer">Close</button></div></div>
-<div class="sg wrap" id="xpM" hidden role="group" aria-label="Surface"><button data-v="flat">Classical</button><button data-v="cyl">Cylinder</button><button data-v="bs">Bounce &middot; sides</button><button data-v="ba">Bounce &middot; all</button></div>
+<div class="sg wrap" id="xpM" hidden role="group" aria-label="Surface"><button data-v="flat">Standard</button><button data-v="cyl">Cylinder</button><button data-v="bs">Bounce &middot; sides</button><button data-v="ba">Bounce &middot; all</button></div>
 <div class="xpc" id="xpN" aria-live="polite"></div>
 <div class="lb" id="xpL">Book moves</div>
 <div class="xpl" id="xpList"></div>

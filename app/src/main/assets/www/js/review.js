@@ -938,10 +938,10 @@ const RVSAY={
  ac:{li:tr('Lichess\u2019s game accuracy.'),avg:tr('The plain average of each move\u2019s accuracy.'),cpl:tr('The engine score given away per move: lower is better.'),
   best:tr('The share of moves that were the engine\u2019s first choice.'),top3:tr('The share of moves among the engine\u2019s three best.')},
  def:{sf:tr('The strongest, and the only one with full best lines and advanced analysis.'),mj:tr('Judges moves as players of a rating would. It does not calculate ahead, so it misses tactics.'),bi:tr('The app\u2019s own engine. Weaker than Stockfish.')},
- win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw odds (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
+ win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw probabilities (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
  lab:{std:tr('By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.'),li:tr('As above, but a blunder starts at 15%, as on Lichess.'),cp:tr('By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.')},
- wsrc:{sf:tr('The odds Stockfish reports.'),mj:tr('Maia\u2019s odds at the rating chosen for it: how human games tend to end.')},
- bd:{off:tr('Classical and Fischer random games only.'),on:tr('A radar of each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
+ wsrc:{sf:tr('The probabilities Stockfish reports.'),mj:tr('Maia\u2019s probabilities at the rating chosen for it: how human games tend to end.')},
+ bd:{off:tr('Standard and Fischer random games only.'),on:tr('A radar of each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvs_ac').textContent=RVACN[RV.ac][0];
