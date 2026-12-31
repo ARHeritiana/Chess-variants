@@ -51,7 +51,7 @@ async function restore(P,file,which){
 
 (async()=>{
  /* ───── the first phone ───── */
- const A=await phone({cos_theme:'walnut',cos_look3:'1',cos_me:JSON.stringify({names:['alice'],cc:'',li:''}),
+ const A=await phone({cos_dbm:'1',cos_theme:'walnut',cos_look3:'1',cos_me:JSON.stringify({names:['alice'],cc:'',li:''}),
   cos_learn:JSON.stringify({l:{rules:{done:true,i:0}},d:{}}),cos_updlast:'123',
   cos_hist:JSON.stringify([{id:1000,opp:'Zed',mode:'flat',you:'w',pgn:PGN,res:'0-1',txt:'Black wins',n:4,ms:'f2f3 e7e5 g2g4 d8h4'}])});
  await A.ev(`(async()=>{const r=GDB.fromPGN(${JSON.stringify(PGN)});await GDB.add(r.recs);const g=GDB.all()[0];await GDB.saveAn({id:g.id,q:'quick',pos:[[20,null,'e2e4','e2e4'],['0\u20131']]})})()`);
@@ -82,7 +82,7 @@ async function restore(P,file,which){
 
  /* ───── a phone with its own data, and settings kept ───── */
  const other='[White "alice"]\n[Black "Amy"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n';
- const C=await phone({cos_theme:'scoresheet',cos_look3:'1',cos_learn:JSON.stringify({l:{mates:{done:true,i:0}},d:{}}),
+ const C=await phone({cos_dbm:'1',cos_theme:'scoresheet',cos_look3:'1',cos_learn:JSON.stringify({l:{mates:{done:true,i:0}},d:{}}),
   cos_hist:JSON.stringify([{id:2000,opp:'Amy',mode:'flat',you:'w',pgn:other,res:'1-0',txt:'White wins',n:7,ms:'e2e4'}])});
  await C.ev(`GDB.add(GDB.fromPGN(${JSON.stringify(other)}).recs)`);
  C.ev("newGame();vsAI=false;replayMoves([{fx:3,fy:6,tx:3,ty:4}]);saveGame()");

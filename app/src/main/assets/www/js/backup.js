@@ -378,6 +378,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   const told=t.games||t.saved?tr('Restored.')+' '+I18N.tn(t.games,'{n} new game added.','{n} new games added.')+' '+I18N.tn(t.saved,'{n} saved game added.','{n} saved games added.'):tr('Restored.');
   /* everything reads its data when it starts: start again, on this screen */
   try{set('cos_restored',told);set('cos_back','set');set('cos_fold','backup')}catch(e){}
+  busy=false;ui();
   if(typeof N.reload==='function'){try{N.lanLeave()}catch(e){}N.reload()}else location.reload();
  }
 
