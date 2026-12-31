@@ -677,9 +677,11 @@ function renderList(){
  const xs=BX?BX.strip():typeof rvStrip==='function'?rvStrip():null,vs=viewI>=0&&viewI<snaps.length?snaps[viewI]:null,
   cb=xs?xs.b:vs?vs.s.b:s.b,cc=xs?xs.caps:vs?caps.slice(0,vs.c):caps;
  let bal=0;for(const p of cb)if(p&&p.toLowerCase()!=='k')bal+=(p<'a'?1:-1)*V[p.toLowerCase()];
+ /* a bot's side shows its character, with the piece it plays in the corner */
+ const face=vsAI&&!BX&&!net&&bot&&mode==='flat'&&typeof Bots!=='undefined'?Bots.face(bot):'';
  const strip=(id,white,name)=>{
   const g=cc.filter(q=>white?q>='a':q<'a').sort((a,b)=>V[b.toLowerCase()]-V[a.toLowerCase()]),adv=white?bal:-bal;
-  const el=document.getElementById(id),h='<img class="av" alt="" draggable="false" src="'+Pieces.url(white?'K':'k')+'"><span class="nm">'+name+'</span><span class="sub"><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+'</span>'+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
+  const el=document.getElementById(id),king=Pieces.url(white?'K':'k'),av=face&&white!==hw?'<span class="av bav">'+face+'<img alt="" draggable="false" src="'+king+'"></span>':'<img class="av" alt="" draggable="false" src="'+king+'">',h=av+'<span class="nm">'+name+'</span><span class="sub"><span class="cps">'+g.map((q,i)=>'<img class="cp'+(i&&g[i-1]===q?' dup':'')+'" alt="" draggable="false" src="'+Pieces.url(q)+'">').join('')+'</span>'+(adv>0?'<i>+'+adv+'</i>':'')+'</span>'+(TCS[tc][0]?'<span class="clk" id="clk_'+(white?'w':'b')+'"></span>':'');
   if(el._h!==h){el._h=h;el.innerHTML=h}/* rebuilding it for every move made the piece pictures be decoded again */
  };
  const hb=flipped(),op=net?(net.peer||tr('Opponent')):bot&&mode==='flat'&&typeof Bots!=='undefined'?Bots.title(bot):tr('Computer');

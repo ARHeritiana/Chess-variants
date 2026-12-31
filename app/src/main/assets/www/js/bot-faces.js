@@ -1,251 +1,171 @@
-/* The bots' portraits, drawn here (original artwork, part of this project). Each bot is one character who grows up
-   with its level: about six years old at 600, in the mid-thirties at 2600. The age is in the drawing only: a child has
-   a round head, large low eyes, full cheeks and narrow shoulders; an adult a longer face, smaller higher eyes, a jaw and
-   a broader frame. Pure: face(style, level) returns an SVG string, so it can be drawn and checked outside the app. */
+/* The bots' portraits: one character for every style and level, flat colour with a dark line, drawn as SVG.
+   The shapes are adapted from "Avatar Illustration System" by Micah Lanier
+   (https://www.figma.com/community/file/829741575478342595), licensed CC BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/). Changes made here: the colours, the head shapes, the wider neck, the
+   characters, and the hair, hats, facial hair and clothes not in that set, which are this app's own.
+   Who wears what is in bot-roster.js. face(style, level) returns the SVG. */
 const BotFaces=(()=>{
- const clamp=(v,a,b)=>v<a?a:v>b?b:v,f=v=>+v.toFixed(2);
- /* 0 for the youngest look, 1 for the oldest; the upper levels change faster, so that each still looks a step older */
- const grown=level=>{const t=clamp((level-600)/2000,0,1);return t*(.65+.35*t)};
+ const ROSTER=typeof BOT_ROSTER!=='undefined'?BOT_ROSTER:require('./bot-roster.js');
+ const f=v=>+v.toFixed(2);
  const hex=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
  const mix=(a,b,t)=>{const x=hex(a),y=hex(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+ const FIELDS=['name','sex','hair','hc','skin','beard','glasses','ear','eyes','brow','mouth','nose','shirt','head'];
+ const who=(style,level)=>{const row=ROSTER[style]||ROSTER.all,s=row[Math.max(0,Math.min(row.length-1,Math.round((level-600)/100)))];
+  const v=s.split(',');return Object.fromEntries(FIELDS.map((k,i)=>[k,v[i]]))};
 
- /* one character a bot: colouring, hair, clothes, expression and the thing it is never without */
- const WHO={
-  all:{bg:'#cfdccd',skin:'#b87a52',hair:'#2b1c17',iris:'#4a2c1c',cloth:'#48705f',trim:'#eef0e6',hairdo:'curls',top:'collar',mouth:'smile',brow:'easy'},
-  tac:{bg:'#ecd3c2',skin:'#a86842',hair:'#1f1718',iris:'#3a2318',cloth:'#a8423a',trim:'#2d2430',hairdo:'quiff',top:'zip',mouth:'smirk',brow:'raised',beard:'goatee'},
-  pos:{bg:'#cdd6e6',skin:'#c8906a',hair:'#34221b',iris:'#3d3a2a',cloth:'#35518a',trim:'#e8c46a',hairdo:'bun',top:'round',mouth:'soft',brow:'calm',glasses:'round'},
-  sol:{bg:'#efdcb2',skin:'#96593a',hair:'#1c1412',iris:'#33200f',cloth:'#b9822a',trim:'#5a3a22',hairdo:'braids',top:'vee',mouth:'level',brow:'easy'},
-  att:{bg:'#e8c4bd',skin:'#8b5236',hair:'#17110f',iris:'#2e1a0e',cloth:'#2f333d',trim:'#d0483a',hairdo:'crop',top:'hood',mouth:'grin',brow:'fierce',beard:'stubble'},
-  def:{bg:'#c9d9da',skin:'#b07650',hair:'#2a1a14',iris:'#40302a',cloth:'#4a7f84',trim:'#e6ddcc',hairdo:'bob',top:'scarf',mouth:'soft',brow:'gentle'},
-  gam:{bg:'#dccfe4',skin:'#c4875c',hair:'#4a2a18',iris:'#3b2a12',cloth:'#6c4a86',trim:'#f1c13f',hairdo:'cap',top:'round',mouth:'grin',brow:'raised',wink:1},
-  tat:{bg:'#f0cfae',skin:'#9c6040',hair:'#1a1312',iris:'#2e1a0e',cloth:'#c25a2a',trim:'#f3ead8',hairdo:'ponytail',top:'zip',mouth:'grin',brow:'fierce'},
-  ctr:{bg:'#d9d3c4',skin:'#8e5a40',hair:'#231612',iris:'#35230f',cloth:'#67715a',trim:'#c4574a',hairdo:'wrap',top:'vee',mouth:'soft',brow:'calm',rings:1},
-  gen:{bg:'#c8dcc0',skin:'#b27348',hair:'#241813',iris:'#3a2614',cloth:'#2f6a66',trim:'#b5432f',hairdo:'hat',top:'collar',mouth:'smile',brow:'easy',beard:'short'}
- };
+ const ART={"hair_fonze":"<path d=\"M210.18 49.4c-1.27 6.05-4.6 11.32-9.43 15.9 9.4 34.06 9.6 53.87 4.38 57.65l-14.8-49.99C158.4 91.7 98.65 94.9 83.69 94.9c-1.55.17-3.02.4-4.43.67-14.65 9-2.6 52.12 11.75 70.43l-11 2c-5.14-24.97-17.41-22.92-26.61-21.38l-.32.05c2.2 13.63 6.72 27.74 10.45 39.32.95 2.99 1.86 5.8 2.66 8.4-.79.1-1.48.3-2.12.47-5.5 1.53-7.41 2.06-33.38-61.97-6.47-15.95-6.03-30.16-.97-42.62-4.78-4.8-14.37-7.14-19.71-7.78 10.44-6.12 20.58-4.87 25.54-3.1.5-.75 1.02-1.49 1.56-2.22-.97-4.41-7.96-9.46-12.11-11.82 8.55-4.3 18.6-2.03 22.98-.2C67.63 47.13 97.03 35.05 122 29 170.81 17.17 189.5.5 189.5.5c20.68 8.5 25.62 25.22 20.68 48.9Z\" fill=\"{c}\" stroke=\"#000\" stroke-width=\"4\"/>","hair_mrT":"<g fill=\"{c}\"><path opacity=\".1\" d=\"M187.99 77.18c-8-6.4-21.84-7-27.5-6.5l-8-26.5c13.6 3.2 32 24 35.5 33Z\"/><path d=\"M85.8 11.76S91.52 7.8 115.74 1.7c24.21-6.1 33.04-3.72 33.04-3.72l11.8 72.84s-8.05-.18-28.04 4.19c-20 4.38-29.56 9.67-29.56 9.67l-17.2-72.9Z\"/><path d=\"M48.99 86.68c-6.8-41.6 23.33-68.17 37-75.5l16.98 73.5c-19.2-39.6-45.33-15.17-54 2Z\"/><path opacity=\".1\" d=\"M67.49 130.68c-7.2-27.2 22-41.84 35.5-46-7-16.34-23-31-42.5-13-18 30.5-11 54-5.5 72l12.5-13Z\"/></g>","hair_dannyPhantom":"<path d=\"M123.79 17.49H123.94a96.78 96.78 0 0 1 62.07 24.36c14.06 12.4 22.45 26.87 25.19 36.73-4.06 2.32-11.01 4.31-19.88 5.95-9.68 1.78-21.3 3.08-33.15 4.01-23.7 1.86-48.2 2.2-59.63 1.96l-6.07-.13 4.8 3.71c2.5 1.93 5.83 3.28 9.34 4.22 3.55.95 7.42 1.54 11.14 1.87 3.82.34 7.55.42 10.64.34-10.59 8.16-24.06 14.44-37.35 19.09a225.88 225.88 0 0 1-39.83 9.92l-2.15.32.5 2.11c3.34 14.43 9.5 39.65 13.62 56.57 1.83 7.5 3.26 13.38 3.87 15.94 1.09 4.56 4.5 11.05 8.4 17.03 3.6 5.52 7.78 10.89 11.32 14.2l-7.84 31.81H49.37c8.34-12.71 10.1-27.4 8.4-42.98-1.84-16.87-7.76-35-14-53.17l-1.85-5.36c-5.69-16.46-11.36-32.88-14.43-48.6-3.4-17.44-3.56-33.75 2.83-48.09 10.34-23.21 28.66-36.7 47-44.12 18.37-7.45 36.61-8.76 46.46-7.71Z\" fill=\"{c}\" stroke=\"#000\" stroke-width=\"4\"/>","hair_turban":"<g stroke=\"#000\" stroke-width=\"4\"><path d=\"M222.73 100.8c0-66.1-36.46-110.8-80.87-110.8C84.96-10 27 11.34 27 112.25c0 24.97 10.66 43.58 25.56 57.29a42.88 42.88 0 0 1-3.5-4.92c-2.88-26.98 29.17-47.7 60.54-67.96 16.65-10.75 33.11-21.39 44.05-32.76 9.6 5.43 37.79 28.2 43.16 37.42 2.88 4.94 7.51 21.87 10.67 41.63 10.34-12.42 15.25-24.84 15.25-42.16Z\" fill=\"{c}\"/><path d=\"M154.26 63.25c13.18-11.95 32.89-39.21 31.62-56.92\"/></g>","hair_full":"<path d=\"m-13.4 312.86-.62-1.64c-.56-1.55-1.35-3.84-2.23-6.74a163.21 163.21 0 0 1-5.28-23.98c-2.81-19.77-2.8-45.8 8.4-71.12 1.8-4.09 4.07-8.3 6.52-12.85 9.47-17.6 21.77-40.46 21.77-82.45 0-30.59 14.84-56.35 36.7-74.51 21.88-18.18 50.7-28.66 78.38-28.66 15.13 0 27.3 1.73 37.07 7.64 9.72 5.87 17.37 16.05 23.05 33.58a3.47 3.47 0 0 0 4.36 2.27c11.31-3.67 28.47.04 42.95 9.5 14.42 9.4 25.62 24.15 25.62 41.91 0 15.43-2.64 25.85-5.22 36-3.12 12.3-6.13 24.16-4 43.5.7 6.45 2.15 11.03 4.16 14.82 1.98 3.73 4.48 6.62 7.12 9.66l.05.07c6.28 7.25 9.13 13.22 10.06 18.47.92 5.23-.05 9.98-1.84 14.9-.9 2.48-2 4.97-3.15 7.59l-.1.22c-1.12 2.53-2.3 5.19-3.35 7.98-2.18 5.77-3.89 12.2-3.72 19.83.15 6.48 1.3 10.91 3.01 14.27 1.7 3.32 3.89 5.44 5.8 7.3l.05.05c1.74 1.68 3.2 3.1 4.27 5.1.96 1.78 1.67 4.13 1.79 7.66a172.14 172.14 0 0 1-87.4 23.9 110.86 110.86 0 0 1-7.28-.28c-6.15-9.4-11.75-24.88-16.1-40.8-4.21-15.46-7.18-31.08-8.3-41.4 37.08-10.72 60.32-48.98 54.73-88.46l-.01-.12a5.97 5.97 0 0 0-.08-.47 76.68 76.68 0 0 0-.43-2.25 486.97 486.97 0 0 0-6.53-28.2 276.64 276.64 0 0 0-7.45-24.2c-2.76-7.5-5.83-14.15-9.1-18.24l-.3-.37-.44-.2c-1.93-.83-3.94-1.77-6.03-2.74-9.93-4.62-21.84-10.17-37.26-10.78-18.78-.74-42.56 5.78-74.7 29.09l-2.02 1.46 1.95 1.57c15.92 12.83 19.37 29.86 18.63 44.3a89.2 89.2 0 0 1-5.24 25.1c-1.16-1.69-1.9-3.82-2.45-6.33a85.19 85.19 0 0 1-.96-5.45l-.05-.3c-.3-2-.63-4.08-1.1-6.09-.96-4.01-2.57-8.02-6.14-10.86-3.58-2.84-8.8-4.25-16.4-3.83l-2.22.13.46 2.18 11.36 53.31.02.08.03.09a79.8 79.8 0 0 0 19.91 32.81 65.49 65.49 0 0 1 1.54 2.68c1.01 1.82 2.37 4.38 3.76 7.33 2.82 5.94 5.66 13.24 6.2 19.2.57 6.05-.96 13.86-2.7 20.31a129.63 129.63 0 0 1-2.84 9.14c-5.03-2.4-9.53-2.23-13.38.01-4.16 2.43-7.21 7.06-9.48 12.22-4.15 9.42-6.14 21.64-7.06 29.22A601.65 601.65 0 0 1 6.2 320.1 353.85 353.85 0 0 1-9 314.64a190.8 190.8 0 0 1-4.4-1.77Z\" fill=\"{c}\" stroke=\"#000\" stroke-width=\"3.82\"/>","hair_pixie":"<g stroke=\"#000\"><path d=\"m105.84 88.82 1.88.3v.08l-.04.16-.12.52c-.12.45-.3 1.09-.6 1.9a41.7 41.7 0 0 1-3.4 6.92c-3.17 5.32-8.7 12.66-18.31 21.6 29.97.74 55-8.92 72.82-19.04a156.35 156.35 0 0 0 21.71-14.87 118.43 118.43 0 0 0 7.5-6.7l.1-.1.01-.01 2.29-2.38.93 3.16-1.84.54 1.84-.54v.05l.05.13.15.52a817.06 817.06 0 0 1 2.69 9.28c1.75 6.14 4.14 14.58 6.66 23.77 5.03 18.35 10.6 39.81 12.7 51.97 3.49 20.32-1.91 35.74-5.1 44.87-.63 1.77-1.17 3.3-1.54 4.6.06.04.12.1.22.16.6.42 1.65.91 3.18 1.4 3.02.96 7.32 1.74 11.92 2.19 4.6.44 9.38.53 13.34.14 1.98-.2 3.7-.5 5.08-.92a6.85 6.85 0 0 0 2.58-1.27c.02-.08.03-.29-.02-.68-.1-.78-.4-1.87-.93-3.32-.8-2.15-1.97-4.8-3.35-7.88l-1.46-3.3c-3.93-8.94-8.65-20.56-9.68-32.4-1.15-13.16 1.45-24.42 3.79-34.54l.11-.48c2.39-10.34 4.38-19.32 2.34-28.42-3.1-13.8-7.32-25.3-13.8-33.57-6.42-8.17-15.13-13.27-27.5-14.21l-1.28-.1-.4-1.22c-5.7-17.57-13.38-29.05-23.18-36.17-9.8-7.12-21.96-10.05-36.94-10.05-27.7 0-57.5 10.52-79.88 28.72-22.35 18.18-37.14 43.9-35.2 74.33 2.13 33.6-.3 59.06-5.8 77.72-5 17-12.59 28.46-21.68 35.14 1.19.61 2.78 1.39 4.77 2.27 5.02 2.24 12.59 5.2 22.67 8.03 19.34 5.43 47.95 10.38 85.71 8.89-8.32-7.15-16.72-15.83-23.37-25-7.63-10.53-13.14-21.94-13.3-32.58-.19-12.62.67-45.67.93-52.5.62-15.9 10.82-28.15 20.54-36.3a96.6 96.6 0 0 1 18.96-12.34l.2-.1.13-.06.1-.05h.02v-.01l.8 1.74Zm0 0 1.88.3.56-3.5-3.23 1.46.79 1.74Zm100.23 126.57.03.04-.03-.04Z\" fill=\"{c}\" stroke-width=\"3.82\"/><path d=\"M191 58c.5 4.5-.3 13.5-1.5 19.5\" stroke-width=\"4\"/></g>","shirt_open":"<path d=\"M260.37 90.86H-12.54l.1-.2C-7.89 81.38.5 64.31 11.4 49.03c6.2-8.67 13.13-16.65 20.54-22.27 7.41-5.61 15.12-8.73 22.95-8.04 15.06 1.31 28.46 9.56 41.93 17.83l3.83 2.35c14.48 8.82 29.35 17.02 45.72 13.43 5.53-1.2 9.26-3.8 11.6-7.16 2.32-3.3 3.15-7.15 3.3-10.66.14-3.52-.4-6.85-.96-9.26a39.89 39.89 0 0 0-.75-2.78c3.63-3.64 7.47-5.77 11.43-6.73 4.3-1.03 8.89-.73 13.72.7 9.73 2.87 20.14 10.25 30.3 19.73 18.61 17.37 35.69 41.14 45.36 54.68Z\" fill=\"{c}\" stroke=\"#000\" stroke-width=\"4.27\"/>","shirt_crew":"<g stroke=\"#000\" stroke-width=\"4\"><path d=\"M260.7 91H-12.64C3.67 61.66 26.86 42.98 64.44 34.4c16.02-3.65 34.67-5.47 56.56-5.47 9.46 0 16.81 1.44 23.8 3.35 2.58.7 5.18 1.5 7.84 2.3 4.4 1.34 8.97 2.72 13.91 3.86l.14.03.15.01c46.12 3.8 73.78 24.3 93.85 52.5Z\" fill=\"{c}\"/><path d=\"m52.93 36.58 9.15-19.6a1 1 0 0 1 1.25-.51c37.93 13.42 72.43 12.48 104.4 3.57a1 1 0 0 1 1.09.38l13.93 19.05a.98.98 0 0 1-.42 1.5c-33.6 13.2-96.67 10.95-128.91-3.07a.98.98 0 0 1-.49-1.32Z\" fill=\"{c}\"/><path opacity=\".75\" d=\"m52.93 36.58 9.15-19.6a1 1 0 0 1 1.25-.51c37.93 13.42 72.43 12.48 104.4 3.57a1 1 0 0 1 1.09.38l13.93 19.05a.98.98 0 0 1-.42 1.5c-33.6 13.2-96.67 10.95-128.91-3.07a.98.98 0 0 1-.49-1.32Z\" fill=\"#fff\"/></g>","shirt_collared":"<g stroke=\"#000\" stroke-width=\"4\"><path d=\"M126.77 67.58 128 66l-1.23 1.58 1.72 1.34 1.19-1.83v-.02l.05-.06.04-.05a28.57 28.57 0 0 1 .8-1.18 112.35 112.35 0 0 1 11.5-14.05c3.67-3.78 7.83-7.4 12.13-9.93 4.31-2.53 8.58-3.84 12.53-3.3C209.17 44.2 240.4 63 260.67 91h-273.3c16.3-29.34 39.49-48.02 77.07-56.59 1.6-.36 3.78-.25 6.5.38 2.7.63 5.77 1.73 9.09 3.19 6.62 2.9 14.02 7.16 20.97 11.56a355.78 355.78 0 0 1 25.24 17.63l.4.3.1.08.02.02h.01Z\" fill=\"{c}\"/><path d=\"m52.61 37.08 5.17-19.23c.2-.78 1.22-1 1.76-.4C74.4 33.7 93.16 33.08 99.4 32.33c.84-.1 1.5.82 1.1 1.58L87.34 58.86c-.2.38-.62.6-1.04.5-3.95-.82-23.62-5.63-33.57-21.5a1 1 0 0 1-.12-.78ZM183.2 36.98 171.61 17.5c-.4-.66-1.37-.65-1.79 0-5.73 8.83-15.63 12.9-19.09 14.1-.62.22-.9.96-.57 1.53l13.5 22.81c.2.34.59.53.97.42 2.13-.61 9.46-3.67 18.54-18.34a1 1 0 0 0 .01-1.04Z\" fill=\"{c}\"/><path d=\"m52.61 37.08 5.17-19.23c.2-.78 1.22-1 1.76-.4C74.4 33.7 93.16 33.08 99.4 32.33c.84-.1 1.5.82 1.1 1.58L87.34 58.86c-.2.38-.62.6-1.04.5-3.95-.82-23.62-5.63-33.57-21.5a1 1 0 0 1-.12-.78ZM183.2 36.98 171.61 17.5c-.4-.66-1.37-.65-1.79 0-5.73 8.83-15.63 12.9-19.09 14.1-.62.22-.9.96-.57 1.53l13.5 22.81c.2.34.59.53.97.42 2.13-.61 9.46-3.67 18.54-18.34a1 1 0 0 0 .01-1.04Z\" fill=\"#fff\" fill-opacity=\".75\"/><path d=\"m109.5 54.5-9-21.5-7 15 16 6.5ZM141 53.5l9-21.5 7 15-16 6.5ZM70.5 14l-12 3 10 6.5 2-9.5ZM160 14l11 3-7 6.5-4-9.5Z\" fill=\"#000\" stroke-linejoin=\"round\"/></g>","nose_curve":"<path d=\"M16.5 7c-.33 3.83 0 12.2 4 15 5 3.5-.5 12-10.5 10\" stroke=\"#000\" stroke-width=\"4\"/>","nose_pointed":"<path d=\"M16.5 3c0 14 7 25 7 25S20 34 10 32\" stroke=\"#000\" stroke-width=\"4\"/>","nose_tound":"<path d=\"M12.3 12.34c5.45-1.24 14.38.62 12.42 10.54-1.74 8.82-11.1 9.3-13.72 6.82\" stroke=\"#000\" stroke-width=\"4\"/>","mouth_smile":"<path d=\"M-.5 17.5c2.5 17 31 25 57 5.5\" stroke=\"{c}\" stroke-width=\"4\"/>","mouth_smirk":"<path d=\"M10 24.16c4.94 6.45 12.43 13.6 23.98 11.96 11.55-1.62 16.68-9.6 15.17-16.04\" stroke=\"{c}\" stroke-width=\"4\"/>","mouth_laughing":"<path d=\"M64.73 25.7a36 36 0 0 0 1.18-12.54 4.98 4.98 0 0 0-6.8-4.2c-4.26 1.67-18.03 6.88-27.62 8.2-10.52 1.44-26.66-.32-31.44-.91a4.98 4.98 0 0 0-5.53 5.74 36 36 0 0 0 70.21 3.7Z\" fill=\"{c}\"/><path d=\"M51.83 39.55a32 32 0 0 1-37.2 4.62 21.5 21.5 0 0 1 37.2-4.62Z\" fill=\"#FC909F\"/>","brow_up":"<path d=\"M99 10.21c5.67-2.66 19-5.1 27 6.5M23.58 35.52c2.07-5.9 9.68-17.12 23.56-14.7\" stroke=\"{c}\" stroke-width=\"4\" stroke-linecap=\"round\"/>","brow_down":"<path d=\"M27 26.5c6.17 2.5 21.1 3 31.5-15M94 4c5.17 5.33 18.1 12.8 28.5 0\" stroke=\"{c}\" stroke-width=\"4\" stroke-linecap=\"round\"/>","brow_eyelashesUp":"<path d=\"M99 10.21c5.67-2.66 19-5.1 27 6.5M23.58 35.52c2.07-5.9 9.68-17.12 23.56-14.7M26.07 29.46l-6.14-5.43M122.96 11.16l6.15-5.43M32.52 23.81l-4.04-7.13M115.51 7.51l4.05-7.13M40.6 20.2l-2.2-7.9M106.44 6.9l2.2-7.9\" stroke=\"{c}\" stroke-width=\"4\" stroke-linecap=\"round\"/>","brow_eyelashesDown":"<path d=\"M27 26.5c6.17 2.5 21.1 3 31.5-15M94 4c5.17 5.33 18.1 12.8 28.5 0M37.15 26.46 31 21.03M116.22 9.44l1.78-8M45.6 22.81l-4.05-7.13M108.14 9.02l.94-8.15M52.67 17.2l-2.2-7.9M100 8.03l-.78-8.16\" stroke=\"{c}\" stroke-width=\"4\" stroke-linecap=\"round\"/>","glasses_round":"<g stroke=\"{c}\" stroke-width=\"4\"><circle cx=\"122.5\" cy=\"28\" r=\"26\"/><circle cx=\"55.5\" cy=\"37\" r=\"26\"/><path d=\"M97.5 35a8 8 0 0 0-16 0M30 39 0 44.5\"/></g>","glasses_square":"<g stroke=\"{c}\" stroke-width=\"4\"><path d=\"M34.5 42.5 0 49.12\" stroke-linecap=\"round\"/><path d=\"M35.47 18.53 74.2 13.1a6 6 0 0 1 6.77 5.1l5.57 39.62a6 6 0 0 1-5.1 6.78l-34.48 4.84a6 6 0 0 1-6.65-4.48l-9.81-39.01a6 6 0 0 1 4.98-7.4ZM145.92 3.22 107.2 8.66a6 6 0 0 0-5.1 6.78l5.56 39.6a6 6 0 0 0 6.78 5.11l34.47-4.84a6 6 0 0 0 5.16-6.14l-1.32-40.2a6 6 0 0 0-6.83-5.75ZM83.5 37.12l22-3.5\"/></g>","beard":"<path d=\"M146.13 49.15A73.74 73.74 0 0 1 27.69 123.4C10.5 107.5 6.5 56 2.7 31.65c14 31.5 49.62 33.94 83.5 28 28.5-5 51.3-6 51.3-45 1.88 2.62 6.97 27.59 8.63 34.5Z\" fill=\"{c}\"/>","ear":"<path d=\"M37 8.25V7.13l-.95-.59A24.91 24.91 0 0 0 23.08 3C17.44 3 12.16 4.75 8.4 8.3c-3.8 3.58-5.86 8.83-5.31 15.37.52 6.37 2.66 11.06 6.2 14.17-.29 1-.37 2.08-.24 3.21a8.98 8.98 0 0 0 4.6 7.08C16.09 49.5 19.2 50 22.52 50c5.48 0 10.29-2.95 13.95-6.89l.53-.57V8.25Z\" stroke=\"#000\" stroke-width=\"4\"/><path d=\"M42.97 23.98c.07-.65.1-1.3.1-1.98 0-10.22-9.5-17-20-17C12.6 5 4.09 11.5 5.09 23.5c.56 6.68 2.95 11.07 6.65 13.72a5.7 5.7 0 0 0-.68 3.6C11.68 46.1 16.19 48 22.52 48c11.1 0 19.9-14.05 20.45-24.02Z\" fill=\"{c}\"/><path d=\"M27.5 13.5c-4-1.83-12.8-2.8-16 8\" stroke=\"#000\" stroke-width=\"4\"/><path d=\"M17 14c2.17 1.83 6.3 7.5 5.5 15.5\" stroke=\"#000\" stroke-width=\"4\"/>","hoop":"<path d=\"M24 0A24 24 0 1 1 0 24c0-6.4 3.5-11.5 6.57-16.5L7.5 6\" stroke=\"{c}\" stroke-width=\"4\"/>"};
+ const art=(name,c)=>ART[name].split('{c}').join(c||'');
+ const INK='#17110f';
+ /* brown-black to blond, grey, and one dyed; never pure black, so the line round it still shows */
+ const HAIRC=['#2b1d1c','#40241a','#5c3322','#8a4b2a','#c07a35','#e3b861','#b9b4ae','#c4506a'];
+ const SKINC=['#f2c9a9','#e4ad86','#cd9066','#b97a54','#a36644','#8d5538','#734330'];
+ /* the shirt's colour says which style: it is the same for all twenty-one of them */
+ const STYLE={all:'#4c9a5f',tac:'#d24c40',pos:'#4a6fc4',sol:'#e3a236',att:'#4a5268',def:'#55adc4',gam:'#8a60bd',tat:'#e8762f',ctr:'#8f8a4c',gen:'#c65b88'};
 
- /* the measures of a face at a given age (t 0..1), in a 100 x 100 frame */
- function frame(t){
-  const L=(a,b)=>a+(b-a)*t,
-   top=L(21,12.5),chin=L(68.5,69.5),H=chin-top,W=L(24,18.5),
-   ey=top+H*L(.595,.485),gap=L(10.4,8.6),
-   er=L(3.9,2.9),eh=L(3.9,2.1),
-   ny=ey+L(6,11),my=ny+L(5.2,6.8);
-  return{t,top,chin,H,W,ey,gap,er,eh,ny,my,nk:L(6.2,10.2),sh:L(24,43.5),sy:chin+L(7.5,7.5),mw:L(5.4,7.8),jaw:L(0,1.3),cx:50};
- }
-
- const P=(d,fill,extra)=>'<path d="'+d+'" fill="'+fill+'"'+(extra||'')+'/>';
+ const P=(d,fill,w,extra)=>'<path d="'+d+'" fill="'+fill+'"'+(w?' stroke="'+INK+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"':'')+(extra||'')+'/>';
  const S=(d,c,w,extra)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f(w)+'" stroke-linecap="round" stroke-linejoin="round"'+(extra||'')+'/>';
  const E=(x,y,rx,ry,fill,extra)=>'<ellipse cx="'+f(x)+'" cy="'+f(y)+'" rx="'+f(rx)+'" ry="'+f(ry)+'" fill="'+fill+'"'+(extra||'')+'/>';
- /* a path written with numbers: d`M ${x} ${y}` rounded */
- const d=(s,...v)=>s.reduce((o,x,i)=>o+x+(i<v.length?f(v[i]):''),'');
+ const G=(tr,body)=>'<g transform="'+tr+'">'+body+'</g>';
+ const line=(w)=>' stroke="'+INK+'" stroke-width="'+w+'"';
+ const about=(x,y,sx,sy,body)=>G('translate('+f(x)+' '+f(y)+') scale('+f(sx)+' '+f(sy)+') translate('+f(-x)+' '+f(-y)+')',body);
+ /* circles joined into one shape with one line round the lot */
+ const blob=(list,fill)=>list.map(c=>'<circle cx="'+f(c[0])+'" cy="'+f(c[1])+'" r="'+f(c[2])+'" fill="'+INK+'"'+line(8)+'/>').join('')
+   +list.map(c=>'<circle cx="'+f(c[0])+'" cy="'+f(c[1])+'" r="'+f(c[2])+'" fill="'+fill+'"/>').join('');
 
- /* the outline of the head: round cheeks when young, a jaw and chin later */
- function head(g){
-  const{cx,top,chin,W,ey,jaw}=g,
-   chk=ey+10-jaw*.5,cw=W*(1-.07*jaw),jx=W*(.66+.07*jaw),jy=chin-(5.2+2.6*jaw),chw=6+1*jaw;
-  /* one side from the temple to the chin: s is 1 on the right, -1 on the left (drawn upwards) */
-  const P1=s=>[cx+s*W,ey+5+jaw*1.5],P2=s=>[cx+s*cw*.98,chk+1+jaw*1.5],J=s=>[cx+s*jx*1.04,jy],C1=s=>[cx+s*jx*.8,chin-2.4+jaw*1.2],C2=s=>[cx+s*chw,chin];
-  const c=(a,b,e)=>d`C ${a[0]} ${a[1]} ${b[0]} ${b[1]} ${e[0]} ${e[1]} `;
-  return d`M ${cx} ${top} `+c([cx+W*.62,top],[cx+W,top+(ey-top)*.42],[cx+W,ey-1])+c(P1(1),P2(1),J(1))+c(C1(1),C2(1),[cx,chin])
-   +c(C2(-1),C1(-1),J(-1))+c(P2(-1),P1(-1),[cx-W,ey-1])+c([cx-W,top+(ey-top)*.42],[cx-W*.62,top],[cx,top])+'Z';
- }
-
- function body(k,g){
-  const{cx,chin,nk,sh,sy}=g,c=k.cloth,dark=mix(c,'#140c10',.25),lite=mix(c,'#ffffff',.14),skin=k.skin,shade=mix(skin,'#4a1c28',.26);
-  let o='';
-  /* neck, with the chin's shadow on it */
-  o+=P(d`M ${cx-nk} ${chin-10} L ${cx-nk*1.08} ${sy+4} Q ${cx} ${sy+11} ${cx+nk*1.08} ${sy+4} L ${cx+nk} ${chin-10} Z`,skin);
-  o+=P(d`M ${cx-nk} ${chin-10} L ${cx-nk*1.02} ${chin+.5} Q ${cx+1} ${chin+6.5} ${cx+nk*1.02} ${chin-1.5} L ${cx+nk} ${chin-10} Z`,shade);
-  o+=P(d`M ${cx-sh} 101 C ${cx-sh} ${sy+9} ${cx-sh*.72} ${sy+2} ${cx-nk-1.5} ${sy-1} Q ${cx} ${sy+8} ${cx+nk+1.5} ${sy-1} C ${cx+sh*.72} ${sy+2} ${cx+sh} ${sy+9} ${cx+sh} 101 Z`,c);
-  o+=P(d`M ${cx+sh*.42} ${sy+5} C ${cx+sh*.8} ${sy+8} ${cx+sh} ${sy+13} ${cx+sh} 101 L ${cx+sh*.6} 101 C ${cx+sh*.6} ${sy+14} ${cx+sh*.55} ${sy+9} ${cx+sh*.42} ${sy+5} Z`,dark);
-  if(k.top==='collar'){
-   o+=P(d`M ${cx-nk-2.5} ${sy-2} L ${cx-1} ${sy+6} L ${cx-nk-1} ${sy+11} L ${cx-nk-6} ${sy+3} Z`,k.trim)
-    +P(d`M ${cx+nk+2.5} ${sy-2} L ${cx+1} ${sy+6} L ${cx+nk+1} ${sy+11} L ${cx+nk+6} ${sy+3} Z`,k.trim)
-    +S(d`M ${cx} ${sy+7} L ${cx} 101`,dark,1)+E(cx,sy+14,1,1,k.trim);
-  }else if(k.top==='zip'){
-   o+=P(d`M ${cx-nk-2} ${sy-4} Q ${cx-nk-3} ${sy+4} ${cx-1.6} ${sy+10} L ${cx-nk*.6} ${sy} Z`,lite)
-    +P(d`M ${cx+nk+2} ${sy-4} Q ${cx+nk+3} ${sy+4} ${cx+1.6} ${sy+10} L ${cx+nk*.6} ${sy} Z`,lite)
-    +S(d`M ${cx} ${sy+9} L ${cx} 101`,k.trim,1.6)+S(d`M ${cx} ${sy+10} L ${cx} ${sy+15}`,'#d9d4cf',2.4)
-    +S(d`M ${cx-sh*.86} ${sy+14} Q ${cx-sh*.6} ${sy+7} ${cx-sh*.36} ${sy+4}`,k.trim,2.2);
-  }else if(k.top==='round'){
-   o+=S(d`M ${cx-nk-1.5} ${sy-.5} Q ${cx} ${sy+9} ${cx+nk+1.5} ${sy-.5}`,k.trim,2.6);
-  }else if(k.top==='vee'){
-   o+=P(d`M ${cx-nk-1.5} ${sy-1} L ${cx} ${sy+13} L ${cx+nk+1.5} ${sy-1} Q ${cx} ${sy+8} ${cx-nk-1.5} ${sy-1} Z`,skin)
-    +S(d`M ${cx-nk-2} ${sy-1} L ${cx} ${sy+13.5} L ${cx+nk+2} ${sy-1}`,k.trim,2);
-  }else if(k.top==='hood'){
-   o+=P(d`M ${cx-nk-9} ${sy+4} C ${cx-nk-8} ${sy-7} ${cx-nk+1} ${sy-6} ${cx-nk} ${sy} Q ${cx} ${sy+10} ${cx+nk} ${sy} C ${cx+nk-1} ${sy-6} ${cx+nk+8} ${sy-7} ${cx+nk+9} ${sy+4} Q ${cx} ${sy+18} ${cx-nk-9} ${sy+4} Z`,lite)
-    +S(d`M ${cx-3.5} ${sy+10} L ${cx-4.5} ${sy+21}`,k.trim,1.5)+S(d`M ${cx+3.5} ${sy+10} L ${cx+4.5} ${sy+21}`,k.trim,1.5);
-  }else{/* a scarf, wound once */
-   o+=P(d`M ${cx-nk-3} ${chin+1} Q ${cx} ${chin+10} ${cx+nk+3} ${chin+1} Q ${cx+nk+8} ${sy+6} ${cx+2} ${sy+10} Q ${cx-nk-9} ${sy+7} ${cx-nk-3} ${chin+1} Z`,k.trim)
-    +P(d`M ${cx+nk-2} ${sy+7} L ${cx+nk+5} ${sy+22} L ${cx+nk-3} ${sy+24} L ${cx+1} ${sy+10} Z`,mix(k.trim,'#5a4632',.18))
-    +S(d`M ${cx-nk-3} ${sy} Q ${cx} ${sy+7} ${cx+nk+3} ${sy-1}`,mix(k.trim,'#5a4632',.25),.9);
-  }
-  return o;
+ /* ───── the head, in its own frame: two half circles; further apart is a longer face ───── */
+ const R=75.72,TOPC=[91.6,99.3],N=[.9725,-.2327],HEADS={long:1.07,oval:.96,round:.8};
+ function headShape(k){
+  const b=[TOPC[0]+16.8*k,TOPC[1]+70.2*k],pt=(c,s)=>f(c[0]+N[0]*R*s)+' '+f(c[1]+N[1]*R*s);
+  return'M'+pt(b,1)+'A'+R+' '+R+' 0 0 1 '+pt(b,-1)+'L'+pt(TOPC,-1)+'A'+R+' '+R+' 0 0 1 '+pt(TOPC,1)+'Z';
  }
 
- function eyes(k,g,uid){
-  const{cx,ey,gap,er,eh,t}=g,lash=mix(k.hair,'#000000',.2),lid=mix(k.skin,'#4a1c28',.45);
-  let o='';
-  for(const s of[-1,1]){
-   const x=cx+s*gap;
-   if(k.wink&&s>0){o+=S(d`M ${x-er} ${ey+.6} Q ${x} ${ey-eh*.95} ${x+er} ${ey+.6}`,lash,1.8-.3*t);continue}
-   const white=d`M ${x-er} ${ey+.4} C ${x-er*.6} ${ey-eh*1.05} ${x+er*.6} ${ey-eh*1.05} ${x+er} ${ey+.2} C ${x+er*.6} ${ey+eh*.95} ${x-er*.6} ${ey+eh*.95} ${x-er} ${ey+.4} Z`;
-   const ir=Math.min(er*.74,eh*1.02),id=uid+(s>0?'r':'l');
-   o+=P(white,'#fbf7f2')+'<clipPath id="'+id+'"><path d="'+white+'"/></clipPath><g clip-path="url(#'+id+')">'
-    +E(x-s*.15,ey+.15,ir,ir,k.iris)+E(x-s*.15,ey+.15,ir*.52,ir*.52,'#120b09')+E(x+ir*.34,ey-ir*.36,ir*.27,ir*.27,'#ffffff')+'</g>';
-   /* the upper lid carries the look */
-   o+=S(d`M ${x-er-.3} ${ey+.5} C ${x-er*.6} ${ey-eh*1.12} ${x+er*.6} ${ey-eh*1.12} ${x+er+.3} ${ey+.2}`,lash,1.55-.35*t);
-   if(t>.45)o+=S(d`M ${x-er*.8} ${ey-eh-1.3} Q ${x} ${ey-eh-2.6} ${x+er*.8} ${ey-eh-1.4}`,lid,.55,' opacity=".7"');
+ /* ───── hair drawn for this app; the coordinates are the head's ───── */
+ const CAP='M19 132C2 62 40 18 98 20C146 21 172 52 171 100C160 86 150 76 136 68C118 78 84 84 60 78C54 92 50 108 48 130C40 124 27 123 19 132Z';
+ const CROP='M20 124C6 64 40 20 96 19C142 19 168 48 170 90C158 74 146 68 134 64C110 58 82 66 60 62C58 86 46 92 46 130C40 122 26 118 20 124Z';
+ const SIDES='M20 122C14 108 16 96 24 90L56 90C50 100 48 112 48 130C40 124 28 118 20 122Z';
+ function ownHair(name,c,cloth){
+  const hi=mix(c,'#ffffff',.22),lo=mix(c,'#000000',.34),trim=mix(cloth,'#ffffff',.55),dark=mix(cloth,'#000000',.3);
+  const curl=(list)=>list.map(p=>S('M'+(p[0]-7)+' '+p[1]+'a7 7 0 1 1 9 6',hi,3.2)).join('');
+  const arc=(n,cx,cy,rx,ry,a0,a1,r)=>Array.from({length:n},(x,i)=>{const a=(a0+(a1-a0)*i/(n-1))*Math.PI/180;return[cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,r]});
+  const braid=(x,y,dx,n,r)=>{let o='';for(let i=0;i<n;i++){const px=x+dx*i,py=y+i*19;o+='<ellipse cx="'+f(px)+'" cy="'+f(py)+'" rx="'+f(r-i*.35)+'" ry="13" transform="rotate('+(i%2?-24:24)+' '+f(px)+' '+f(py)+')" fill="'+c+'"'+line(4)+'/>'}
+    const ex=x+dx*n,ey=y+n*19-6;return o+P('M'+(ex-9)+' '+ey+'q9 22 3 30q14-8 14-30Z',c,4)+P('M'+(ex-10)+' '+(ey-6)+'h20v10h-20Z',cloth,3.5)};
+  let behind='',front='';
+  switch(name){
+   case'curls':
+    front=blob(arc(9,92,101,72,68,172,340,18).concat([[34,74,15],[58,58,17],[86,52,18],[115,50,18],[142,58,16],[160,76,12],[24,108,12],[78,34,18],[112,32,17]]),c)
+      +curl([[40,66],[72,42],[104,56],[132,40],[56,30],[150,66]]);
+    break;
+   case'afro':
+    behind=blob(arc(14,90,82,88,76,120,420,34).concat([[90,80,78]]),c);
+    front=blob([[30,82,22],[52,58,24],[84,48,25],[118,50,25],[148,64,22],[164,86,14],[20,112,18]],c)+curl([[34,52],[70,26],[112,22],[148,44],[52,74],[104,50]]);
+    break;
+   case'puffs':
+    behind=blob([[22,36,36],[2,50,20],[44,14,22]],c)+blob([[170,34,32],[190,52,18],[148,14,20]],c)+curl([[14,28],[40,20],[168,26],[180,46]]);
+    front=P(CAP,c,4)+S('M97 22C92 40 94 58 100 72',lo,3.5);
+    break;
+   case'locs':{
+    const loc=(x0,y0,x1,y1)=>S('M'+x0+' '+y0+'Q'+f((x0+x1)/2-14)+' '+f((y0+y1)/2-10)+' '+x1+' '+y1,INK,19)+S('M'+x0+' '+y0+'Q'+f((x0+x1)/2-14)+' '+f((y0+y1)/2-10)+' '+x1+' '+y1,c,12);
+    behind=loc(50,40,4,150)+loc(44,60,14,190)+loc(64,36,-10,110)+loc(130,36,190,120)+loc(140,60,178,168);
+    front=P(CAP,c,4)+loc(96,26,28,98)+loc(100,28,58,74)+loc(104,28,150,70)+loc(110,30,176,108);
+    break}
+   case'bun':
+    behind=blob([[40,42,28]],c)+S('M24 32a20 20 0 0 1 30 2',hi,3.5);
+    front=P(CAP,c,4)+S('M136 68C112 46 78 40 46 56',hi,3.5);
+    break;
+   case'braids':
+    behind=braid(28,118,-2.5,7,17)+braid(170,116,3.5,7,15);
+    front=P(CAP,c,4)+S('M96 22C90 40 92 62 96 78M96 24C70 34 50 56 48 84M98 24C128 32 150 52 158 78',lo,3);
+    break;
+   case'ponytail':
+    behind=P('M52 38C8 26-22 70-16 122C-12 158-22 184-40 204C6 206 38 176 34 132C32 100 40 72 70 56Z',c,4)+S('M16 76C-4 104 6 146-10 180',hi,3.5);
+    front=P(CAP,c,4)+P('M34 40l20-16 14 22-20 14Z',cloth,3.5)+S('M70 40C96 40 120 50 136 68',hi,3.5);
+    break;
+   case'bob':
+    behind=P('M30 60C-6 92 4 160-6 200C16 214 62 210 76 188L150 168C164 186 190 188 206 176C186 150 192 92 160 54Z',c,4);
+    front=P('M18 134C-2 56 42 16 100 18C152 20 178 58 176 112C168 108 162 100 160 92C130 96 108 80 96 62C84 86 66 98 48 100C48 112 48 124 50 140C40 132 28 130 18 134Z',c,4)+S('M96 62C90 46 78 34 60 30',hi,3.5);
+    break;
+   case'band':
+    behind=P('M26 72C-6 112 14 150-4 188C20 200 56 196 66 170L150 160C160 180 182 184 200 170C178 140 190 90 158 56Z',c,4);
+    front=P(CAP,c,4)+P('M26 80C50 34 120 22 164 66L158 84C120 48 62 56 32 100Z',cloth,4)+S('M38 78C64 48 116 42 150 68',trim,4);
+    break;
+   case'crop':
+    front=P(CROP,c,4)+S('M70 36h.1M96 32h.1M122 38h.1M52 52h.1M84 50h.1M112 52h.1M142 56h.1M38 74h.1',hi,5);
+    break;
+   case'spikes':
+    front=P('M20 126C10 96 8 70 20 52L2 40L36 36L28 6L62 24L76-8L94 22L124-4L128 26L166 14L154 46L184 58L164 70L170 94C152 70 130 60 110 66L98 54L88 70L70 58L64 76L50 70C50 92 46 106 46 130C38 122 28 120 20 126Z',c,4)+S('M46 44L58 32M92 36L100 24M134 42L146 34',hi,4);
+    break;
+   case'bald':
+    front=E(60,48,20,9,'#ffffff',' opacity=".35" transform="rotate(-32 60 48)"')+P('M20 120C16 106 20 96 28 92L44 100L46 128C38 122 28 118 20 120Z',c,4,' opacity=".9"');
+    break;
+   case'cap':
+    behind=P('M24 96C10 100-6 112-12 122C6 130 30 122 40 108Z',cloth,4);
+    front=P(SIDES,c,4)+P('M17 100C8 40 50 12 97 15C142 17 171 46 170 82C128 68 66 72 17 100Z',cloth,4)
+      +P('M112 73C116 56 134 52 150 58C142 62 140 70 140 76C132 72 122 72 112 73Z',c,4)+S('M97 16C78 30 68 52 68 78',dark,3.5)+E(96,16,8,5,dark,line(3));
+    break;
+   case'beanie':
+    front=P(SIDES,c,4)+P('M20 92C6 30 54-12 108 4C148 14 176 46 172 84C126 62 70 66 20 92Z',cloth,4)
+      +P('M18 70C66 44 126 40 174 66L172 90C124 68 68 72 20 98Z',dark,4)+S('M44 66l3 18M72 56l1 18M102 52v18M132 56l-2 18M156 64l-4 16',mix(dark,'#ffffff',.2),3.5);
+    break;
+   case'hat':{
+    const straw='#e6c277';
+    front=P(SIDES,c,4)+P('M30 62C28 12 62-4 100-2C136 0 158 26 154 74Z',straw,4)+P('M30 46C70 34 120 40 156 58L154 76C116 58 68 54 30 62Z',dark,4)
+      +P('M-14 58C2 40 50 44 100 54C150 64 196 82 198 96C196 112 150 102 96 90C40 78-20 80-14 58Z',straw,4)+S('M54 16C74 6 104 6 128 18',mix(straw,'#000000',.2),3);
+    break}
   }
-  return o;
+  return[behind,front];
  }
- function brows(k,g){
-  const{cx,ey,gap,er,eh,t}=g,c=mix(k.hair,k.skin,.12),w=1.35+t*.75,y=ey-eh-3.4+t*.3;
-  let o='';
-  for(const s of[-1,1]){
-   const x=cx+s*gap,inx=x-s*(er+.6),outx=x+s*(er+1.6);
-   let a=0,b=0,arch=1.9;/* inner height, outer height */
-   if(k.brow==='fierce'){a=1.5;b=-.9;arch=.9}
-   else if(k.brow==='raised'){if(s>0){a=-2.1;b=-1.6;arch=2.6}else{a=.3}}
-   else if(k.brow==='calm')arch=1.2;
-   else if(k.brow==='gentle'){a=-.9;b=.7;arch=1.4}
-   o+=S(d`M ${inx} ${y+a} Q ${x} ${y-arch+(a+b)/2} ${outx} ${y+b}`,c,w);
-  }
-  return o;
- }
- function noseMouth(k,g){
-  const{cx,ey,ny,my,mw:w,t,W}=g,shade=mix(k.skin,'#4a1c28',.34),lip=mix(k.skin,'#8a2832',.5),dark='#4a1620';
-  let o='';
-  if(t>.3)o+=S(d`M ${cx+1} ${ey+2} Q ${cx+1.6+t} ${ny-4} ${cx+2+t} ${ny-2}`,shade,.8,' opacity=".55"');
-  o+=S(d`M ${cx-1.6-t*1.2} ${ny} Q ${cx+.4} ${ny+1.9+t*.4} ${cx+2.1+t*1.3} ${ny-.5}`,shade,1.15+t*.25);
-  if(k.mouth==='grin'){
-   o+=P(d`M ${cx-w} ${my-.9} Q ${cx} ${my+.7} ${cx+w} ${my-.9} Q ${cx+w*.56} ${my+4.8} ${cx} ${my+4.9} Q ${cx-w*.56} ${my+4.8} ${cx-w} ${my-.9} Z`,dark)
-    +P(d`M ${cx-w*.8} ${my-.35} Q ${cx} ${my+.95} ${cx+w*.8} ${my-.35} Q ${cx+w*.6} ${my+1.9} ${cx} ${my+2} Q ${cx-w*.6} ${my+1.9} ${cx-w*.8} ${my-.35} Z`,'#fdf9f4')
-    +E(cx,my+3.9,w*.34,.9,'#b4525a');
-  }else if(k.mouth==='smirk'){
-   o+=S(d`M ${cx-w*.86} ${my+1.1} Q ${cx+w*.1} ${my+3} ${cx+w} ${my-1.5}`,dark,1.35)
-    +S(d`M ${cx+w-.3} ${my-2.6} Q ${cx+w+1.1} ${my-1.6} ${cx+w+.5} ${my-.2}`,shade,.75);
-  }else{
-   const up=k.mouth==='smile'?3.3:k.mouth==='soft'?2.1:1;
-   o+=S(d`M ${cx-w*.9} ${my} Q ${cx} ${my+up*1.55} ${cx+w*.9} ${my}`,dark,1.3)
-    +S(d`M ${cx-w*.38} ${my+up*.78+2.1} Q ${cx} ${my+up*.78+2.9} ${cx+w*.38} ${my+up*.78+2.1}`,lip,1+t*.3,' opacity=".75"');
-  }
-  /* cheeks: rosy when small, a fold beside the mouth when grown */
-  if(t<.55)for(const s of[-1,1])o+=E(cx+s*W*.6,ny+1,4.3,2.6,'#d5555a',' opacity="'+f(.34*(1-t/.55))+'"');
-  if(t>.66)for(const s of[-1,1])o+=S(d`M ${cx+s*5.6} ${ny-.5} Q ${cx+s*(w+2.2)} ${my-2.6} ${cx+s*(w+1.4)} ${my+.6}`,shade,.75,' opacity="'+f(Math.min(.62,(t-.66)*2.2))+'"');
-  /* a line under each eye, late */
-  if(t>.8)for(const s of[-1,1])o+=S(d`M ${cx+s*(g.gap-g.er*.8)} ${ey+g.eh+1.7} Q ${cx+s*g.gap} ${ey+g.eh+2.8} ${cx+s*(g.gap+g.er*.8)} ${ey+g.eh+1.5}`,shade,.55,' opacity="'+f(Math.min(.42,(t-.8)*2.4))+'"');
-  return o;
- }
- /* beards arrive with adulthood, and only for some */
- function beard(k,g,outline,uid){
-  const{cx,my,chin,W,mw,t,ny}=g;if(!k.beard||t<.6)return'';
-  const c=k.hair,a=clamp((t-.6)/.35,0,1);
-  if(k.beard==='goatee'){if(t<.68)return'';const r=2.6+clamp((t-.68)/.32,0,1)*3.4;/* it grows fuller */
-   return'<g>'+P(d`M ${cx-r} ${chin-r*.8} Q ${cx} ${chin-r*1.25} ${cx+r} ${chin-r*.8} Q ${cx+r*.75} ${chin+r*.3} ${cx} ${chin+r*.36} Q ${cx-r*.75} ${chin+r*.3} ${cx-r} ${chin-r*.8} Z`,c)+'</g>'}
-  return'<g clip-path="url(#'+uid+')" opacity="'+f((k.beard==='short'?.85:.28)*a)+'">'
-   +P(d`M ${cx-W-2} ${ny-6} C ${cx-W*.66} ${ny+1} ${cx-mw} ${my-4} ${cx} ${my-3} C ${cx+mw} ${my-4} ${cx+W*.66} ${ny+1} ${cx+W+2} ${ny-6} L ${cx+W+2} ${chin+4} L ${cx-W-2} ${chin+4} Z`,c)
-   +E(cx,my+1.4,mw+1,3.4,k.skin)+'</g>';
+ const FROM_ART={fonze:'fonze',crest:'mrT',part:'dannyPhantom',full:'full',pixie:'pixie',turban:'turban'};
+ function hair(k,cloth){
+  const c=HAIRC[k.hc],a=FROM_ART[k.hair];
+  if(!a)return ownHair(k.hair,c,cloth);
+  return['',G('translate(-31 -12)',art('hair_'+a,k.hair==='turban'?mix(cloth,'#ffffff',.3):c))];
  }
 
- /* hair: [behind the head, in front of it] */
- function hair(k,g){
-  const{cx,top,W,ey,chin,t,H}=g,c=k.hair,hi=mix(c,'#e8b890',.22),L=cx-W,R=cx+W,hl=top+H*(.21-.01*t*t);
-  let back='',front='';
-  /* the plain cap of hair most styles start from: down to the temples, with a hairline at line */
-  const cap=(rise,side,line)=>P(d`M ${L-side} ${ey-2} C ${L-side-1.5} ${top-rise*.4} ${cx-W*.62} ${top-rise} ${cx} ${top-rise} C ${cx+W*.62} ${top-rise} ${R+side+1.5} ${top-rise*.4} ${R+side} ${ey-2} L ${R-1.6} ${ey-4} C ${R-3} ${line+1} ${cx+W*.4} ${line-1.5} ${cx} ${line} C ${cx-W*.4} ${line+1.5} ${L+3} ${line+1} ${L+1.6} ${ey-4} Z`,c);
-  switch(k.hairdo){
-   case'curls':{
-    const ring=(n,r,rx,ry)=>{let o='';for(let i=0;i<n;i++){const a=Math.PI*(1.0+i/(n-1));o+=E(cx+Math.cos(a)*rx,ey-6+Math.sin(a)*ry,r,r,c)}return o};
-    back=ring(11,5.6-t*1.4,W+1.5,ey-top-4.5);front=cap(3.5,.5,hl+1)+ring(9,4.2-t*.9,W-1.5,ey-top-5);
-    for(const[x,y]of[[-.5,-1],[-.02,-3],[.42,-1.5],[-.74,4],[.66,3.5]])front+=S(d`M ${cx+x*W-2} ${top+y+2} q 2 -2.4 4 0`,hi,1.1);
-    break}
-   case'quiff':{
-    const h=9-t*2;
-    front=cap(2,.3,hl)+P(d`M ${L+2} ${hl+1} C ${L+1} ${top-4} ${cx-6} ${top-h} ${cx+4} ${top-h-1} C ${cx+1} ${top-h+3} ${cx+13} ${top-h+1} ${cx+15} ${top-h+4} C ${cx+11} ${top-h+4} ${R+2} ${top-1} ${R-1} ${hl+2} C ${cx+W*.45} ${hl-4} ${cx-2} ${hl-2} ${L+2} ${hl+1} Z`,c)
-     +S(d`M ${cx-W*.5} ${top-1} C ${cx-4} ${top-h+2} ${cx+4} ${top-h+1} ${cx+9} ${top-h+3}`,hi,1.3);
-    break}
-   case'bun':{
-    back=(t<.3?E(L+1,top+5,7.5,7.5,c)+E(R-1,top+5,7.5,7.5,c):E(cx,top-3.6,10.5-t*.5,8.3,c))+E(cx,ey-5,W+2.6,ey-top-1,c);
-    front=cap(2.4,1.2,hl-1)+P(d`M ${cx+3} ${hl-1} C ${cx-6} ${hl+1} ${L+3} ${hl+3} ${L+1.6} ${ey-3} C ${L} ${top+6} ${cx-8} ${top+1} ${cx+3} ${hl-1} Z`,c)
-     +S(d`M ${cx-W*.6} ${top+3} Q ${cx} ${top-2} ${cx+W*.55} ${top+2}`,hi,1.2)+(t<.3?E(L+3,top+8,2.2,2.2,k.trim)+E(R-3,top+8,2.2,2.2,k.trim):E(cx,top-.5,6,1.8,k.trim));
-    break}
-   case'braids':{
-    const n=Math.round(3+Math.sin(Math.PI*Math.min(1,t*1.2))*2+t);
-    let br='';for(const s of[-1,1]){const x=cx+s*(W+1.8);for(let i=0;i<=n;i++)br+=E(x+s*i*.55,ey+i*5,4.3-t*.3,3.6,c)+S(d`M ${x+s*i*.55-2.6} ${ey+i*5-1} q 2.6 2.6 5.2 0`,hi,.8);
-     br+=E(x+s*(n+1)*.55,ey+(n+1)*5-.5,2.6,2,k.trim)+E(x+s*(n+1.6)*.55,ey+(n+1)*5+3,2.2,2.6,c)}
-    back=E(cx,ey-4,W+3,ey-top+1,c)+br;
-    front=cap(3,1,hl)+S(d`M ${cx} ${top-3} L ${cx} ${hl}`,hi,.9)+S(d`M ${L+1} ${ey-9} C ${cx-W*.6} ${top+1} ${cx+W*.6} ${top+1} ${R-1} ${ey-9}`,k.trim,3.4);
-    break}
-   case'crop':{
-    front=P(d`M ${L-.3} ${ey-3} C ${L-1.4} ${top+3} ${cx-W*.66} ${top-2.4} ${cx} ${top-2.4} C ${cx+W*.66} ${top-2.4} ${R+1.4} ${top+3} ${R+.3} ${ey-3} L ${R-2.2} ${ey-5} Q ${R-W*.22} ${hl+3} ${R-W*.3} ${hl} L ${L+W*.3} ${hl} Q ${L+W*.22} ${hl+3} ${L+2.2} ${ey-5} Z`,c);
-    for(let i=0;i<6;i++)front+=S(d`M ${cx-W*.6+i*W*.23} ${top+1.5+Math.abs(i-2.5)*.7} l 2 -1.6`,hi,1);
-    front+=S(d`M ${cx+W*.36} ${hl-.4} L ${cx+W*.47} ${top+3}`,k.skin,.9);/* a shaved line */
-    break}
-   case'bob':{
-    const low=chin-4+t*5;
-    back=P(d`M ${L-4} ${low} C ${L-8} ${top+4} ${cx-W*.8} ${top-4} ${cx} ${top-4} C ${cx+W*.8} ${top-4} ${R+8} ${top+4} ${R+4} ${low} Q ${R-2} ${low+4} ${R-6} ${low} L ${L+6} ${low} Q ${L+2} ${low+4} ${L-4} ${low} Z`,c);
-    front=P(d`M ${L-1.5} ${ey+6} C ${L-4} ${top} ${cx-W*.5} ${top-3.4} ${cx+2} ${top-3} C ${R} ${top-2} ${R+3.5} ${ey-12} ${R+1.5} ${ey+6} C ${R-2} ${ey-6} ${R-4} ${hl+5} ${cx+W*.5} ${hl+1} C ${cx+2} ${hl+6} ${cx-W*.5} ${hl+6} ${L+3} ${hl+4} C ${L+1} ${ey-6} ${L+1} ${ey} ${L-1.5} ${ey+6} Z`,c)
-     +S(d`M ${cx-W*.55} ${top+4} Q ${cx-2} ${top-1} ${cx+W*.5} ${top+2}`,hi,1.3);
-    break}
-   case'cap':{
-    const cc=k.cloth,dk=mix(cc,'#140c10',.28);
-    back=E(cx,ey-6,W+1.6,ey-top-2,c)+E(L+1,ey-1,3.2,5,c)+E(R-1,ey-1,3.2,5,c);
-    front=P(d`M ${L+2} ${hl+1} q 4 6 9 1.4 q 2 3 6 -1.4 Z`,c)
-     +P(d`M ${L-1} ${hl+1} C ${L-1} ${top-7} ${R+1} ${top-7} ${R+1} ${hl+1} Q ${cx} ${hl-4} ${L-1} ${hl+1} Z`,cc)
-     +P(d`M ${cx-2} ${hl-2.6} C ${cx+W*.7} ${hl-5} ${R+9} ${hl-2} ${R+10} ${hl+2.6} C ${R+2} ${hl+.6} ${cx+6} ${hl} ${cx-2} ${hl-2.6} Z`,dk)
-     +E(cx,top-2.6,2.2,1.6,k.trim)+S(d`M ${cx} ${top-2} Q ${cx+1} ${top+6} ${cx-1} ${hl-3}`,dk,.9);
-    break}
-   case'ponytail':{
-    const sw=10+t*2;
-    back=P(d`M ${cx+W*.3} ${top-2} C ${R+sw} ${top-10} ${R+sw+7} ${ey+4} ${R+sw-1} ${chin+6-t*2} C ${R+sw-2} ${ey+2} ${R+2} ${ey-6} ${cx+W*.5} ${top+3} Z`,c)+E(cx,ey-5,W+1.6,ey-top-1.5,c);
-    front=cap(2.5,.6,hl-.5)+P(d`M ${cx-4} ${hl-.5} C ${cx+4} ${hl+2} ${R-3} ${hl+2} ${R-1.6} ${ey-4} C ${R+1} ${top+4} ${cx+6} ${top-1} ${cx-4} ${hl-.5} Z`,c)
-     +S(d`M ${cx-W*.62} ${top+4} Q ${cx-3} ${top-2} ${cx+W*.55} ${top+1}`,hi,1.2)+E(cx+W*.82,top+3.4,2.6,3.4,'#2f6a66',' transform="rotate(-38 '+f(cx+W*.82)+' '+f(top+3.4)+')"');
-    break}
-   case'wrap':{
-    const h=9+t*2,cc=k.trim,dk=mix(cc,'#2a0e10',.22);
-    back=E(cx,ey-6,W+1.4,ey-top-2,cc);
-    front=P(d`M ${L-1.6} ${ey-6} C ${L-6} ${top-h*.7} ${cx-9} ${top-h} ${cx+2} ${top-h} C ${R+2} ${top-h} ${R+6} ${top-h*.45} ${R+1.6} ${ey-6} C ${R-4} ${hl} ${cx+W*.4} ${hl-2.6} ${cx} ${hl-2.6} C ${cx-W*.4} ${hl-2.6} ${L+4} ${hl} ${L-1.6} ${ey-6} Z`,cc)
-     +S(d`M ${L+1} ${ey-9} C ${cx-8} ${top-2} ${cx+4} ${top-h*.6} ${R-2} ${top-h*.55}`,dk,2.4)+S(d`M ${L-.5} ${ey-12} C ${cx-10} ${top-h*.55} ${cx-2} ${top-h*.95} ${cx+10} ${top-h*.9}`,dk,1.6)
-     +E(cx-W*.35,top-h+2.4,4.6,3,dk,' transform="rotate(-24 '+f(cx-W*.35)+' '+f(top-h+2.4)+')"');
-    break}
-   default:{/* a straw hat (satroka) over short hair */
-    const straw='#d9b56b',dk='#a98440',y=hl-1.5;
-    back=E(cx,ey-6,W+1.2,ey-top-2,c);
-    front=cap(1,.2,hl+1)
-     +P(d`M ${cx-W*.86} ${y} C ${cx-W*.82} ${top-9} ${cx+W*.82} ${top-9} ${cx+W*.86} ${y} Z`,straw)
-     +P(d`M ${cx-W*.86} ${y-4.6} Q ${cx} ${y-7.4} ${cx+W*.86} ${y-4.6} L ${cx+W*.87} ${y} Q ${cx} ${y-3} ${cx-W*.87} ${y} Z`,k.trim)
-     +P(d`M ${L-8} ${y+2.6} Q ${cx} ${y-7} ${R+8} ${y+2.6} Q ${cx} ${y+2.2} ${L-8} ${y+2.6} Z`,straw)
-     +S(d`M ${L-7.4} ${y+2.4} Q ${cx} ${y+2} ${R+7.4} ${y+2.4}`,dk,1)
-     +S(d`M ${cx-W*.5} ${top-4} l 2 5 M ${cx} ${top-6} l 0 5 M ${cx+W*.5} ${top-4} l -2 5`,dk,.6,' opacity=".7"');
-   }
-  }
-  return[back,front];
+ /* ───── shoulders: the artist's three shirts and what this app adds to them ───── */
+ function shirt(k,c){
+  const dk=mix(c,'#000000',.28),lt=mix(c,'#ffffff',.6),kind=k.shirt;
+  const base=art('shirt_'+(kind==='collar'||kind==='tie'?'collared':kind==='open'?'open':'crew'),c);
+  if(kind==='tie')return base+P('M119 68h18l8 23h-34Z',dk,4)+P('M118 58h20l-4 13h-12Z',dk,4);
+  if(kind==='zip')return base+S('M126 52L120 91',INK,4)+'<rect x="121" y="52" width="10" height="17" rx="3" fill="#ece7dd"'+line(3)+'/>';
+  if(kind==='hood')return base+S('M58 24C78 56 118 66 138 60C160 54 180 42 184 22',dk,14)+S('M102 62L96 90M144 60L152 90',INK,3.5)+E(96,90,4,7,'#ece7dd',line(2.5))+E(152,90,4,7,'#ece7dd',line(2.5));
+  if(kind==='necklace')return base+S('M62 30C90 66 150 66 178 28',INK,8)+S('M62 30C90 66 150 66 178 28','#f2c14e',4)+E(122,57,7,9,'#f2c14e',line(3));
+  if(kind==='scarf'){const y=mix(c,'#ffe08a',.75);return base+P('M46-2C70 30 130 40 176 6C190 14 192 30 182 40C140 66 82 58 42 28C36 18 38 6 46-2Z',y,4)+P('M150 36C168 52 170 74 164 91L132 91C140 74 138 56 126 48Z',y,4)+S('M56 14C90 40 134 42 172 20',mix(y,'#000000',.22),3.5)}
+  if(kind==='stripes')return base+S('M8 62H234M-4 82H250',lt,8);
+  return base;
  }
 
- let drawn=0;
  function face(style,level){
-  const key=WHO[style]?style:'all',k=WHO[key],g=frame(grown(level)),{cx,ey,W,t}=g;
-  const shade=mix(k.skin,'#4a1c28',.2),[behind,front]=hair(k,g),outline=head(g),uid='bf'+(++drawn);
-  let o='<rect width="100" height="100" fill="'+k.bg+'"/>'+E(cx,46,37,37,mix(k.bg,'#ffffff',.35));
-  o+=behind+body(k,g);
-  /* ears */
-  for(const s of[-1,1])o+=E(cx+s*(W+.6),ey+3,3.4+t*.3,4.6+t*.5,k.skin)+S(d`M ${cx+s*(W+.3)} ${ey+1} q ${s*1.9} 1.8 ${s*.2} 4`,shade,.9);
-  if(k.rings)for(const s of[-1,1])o+='<circle cx="'+f(cx+s*(W+1.2))+'" cy="'+f(ey+10+t)+'" r="'+f(1.6+t*1.2)+'" fill="none" stroke="#e0b34a" stroke-width="1.1"/>';
-  o+=P(outline,k.skin);
-  /* one soft shadow down the far side of the face, and light on the near cheek */
-  o+='<clipPath id="'+uid+'"><path d="'+outline+'"/></clipPath><g clip-path="url(#'+uid+')">'
-   +P(d`M ${cx+W*.55} ${g.top} C ${cx+W*.98} ${ey-6} ${cx+W*.82} ${g.ny+4} ${cx+W*.18} ${g.chin+2} L ${cx+W+6} ${g.chin+4} L ${cx+W+6} ${g.top} Z`,shade,' opacity=".55"')
-   +E(cx-W*.55,g.ny,4.2,3,'#ffffff',' opacity=".08"')+'</g>';
-  o+=beard(k,g,outline,uid)+eyes(k,g,uid)+brows(k,g)+noseMouth(k,g);
-  o+=front;
-  if(k.glasses){
-   const r=g.er+2.4-t*.3,c=mix(k.cloth,'#101018',.45);
-   for(const s of[-1,1])o+='<circle cx="'+f(cx+s*g.gap)+'" cy="'+f(ey+.4)+'" r="'+f(r)+'" fill="#ffffff" fill-opacity=".12" stroke="'+c+'" stroke-width="1.25"/>'+S(d`M ${cx+s*(g.gap+r)} ${ey} L ${cx+s*(W+.4)} ${ey+1}`,c,1);
-   o+=S(d`M ${cx-g.gap+r} ${ey-.6} Q ${cx} ${ey-2.6} ${cx+g.gap-r} ${ey-.6}`,c,1.1);
-  }
-  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+o+'</svg>';
+  const k=who(style,level),cloth=STYLE[style]||STYLE.all,skin=SKINC[k.skin],hc=HAIRC[k.hc],shade=mix(skin,'#3a1420',.45);
+  const hk=HEADS[k.head]||1,lift=70.2*(1-hk);
+  const [behind,front]=hair(k,cloth);
+  const neck=G('translate(80 23)',about(92,319,1.34,1,P('M154 319.5C139.6 299.5 128.33 260.83 127 241.5L58.5 212L30 319.5Z',skin,4)
+    +'<path d="M130.37 263.69c-2.1.2-4.22.31-6.37.31-30.78 0-56.05-21.57-58.76-49.1L127 241.5c.38 5.48 1.55 13.32 3.37 22.19Z" fill="'+shade+'" opacity=".75"/>'));
+  const oval=(x,y,rx,ry)=>E(x,y,rx,ry,INK,' transform="rotate(-6.5 '+x+' '+y+')"')+E(x+2.6,y-4,2.6,2.6,'#fff');
+  const arch=(x,y)=>S('M'+(x-10)+' '+(y+3)+'Q'+x+' '+(y-9)+' '+(x+10)+' '+(y+1),INK,5);
+  const lid=(x,y)=>P('M'+(x-11)+' '+(y-1)+'q11-4 22-3c1 9-3 16-10 16s-12-5-12-13Z',INK)+E(x+3,y+2,2.4,2.4,'#fff');
+  const L=[158.5,148.4],Rt=[222.5,138.4];
+  const eyes=k.eyes==='smile'?arch(...L)+arch(...Rt):k.eyes==='soft'?lid(...L)+lid(...Rt):k.eyes==='wink'?oval(L[0],L[1],8.8,11.6)+arch(...Rt):oval(L[0],L[1],8.8,11.6)+oval(Rt[0],Rt[1],8.8,11.6);
+  const bc=mix(k.hc==='7'?HAIRC[1]:hc,INK,.45);
+  const brows=G('translate(110 102)',k.brow==='flat'?S('M24 30Q38 22 54 24M94 8Q110 4 126 10',bc,6):art('brow_'+(k.brow==='down'?'down':k.brow==='lashUp'?'eyelashesUp':k.brow==='lashDown'?'eyelashesDown':'up'),bc));
+  const nose=G('translate('+f(-lift*.05)+' '+f(-lift*.2)+')',G('rotate(-8 1149.44 -1186.92)',art('nose_'+(k.nose==='curve'?'curve':k.nose==='point'?'pointed':'tound'))));
+  const mouth=G('translate('+f(174-lift*.2)+' '+f(183-lift*.55)+')',
+    k.mouth==='grin'?about(33,20,.8,.8,art('mouth_laughing','#4a1820')):k.mouth==='set'?S('M4 24Q22 30 46 16',INK,4.5):art('mouth_'+(k.mouth==='smirk'?'smirk':'smile'),INK));
+  /* facial hair follows the chin */
+  let beard='';
+  const fc=mix(k.hc==='7'?HAIRC[1]:hc,INK,.2),up=b=>G('translate('+f(-lift*.23)+' '+f(-lift*.75)+')',b);
+  if(k.beard==='beard')beard=up(G('translate(114 125.3)',art('beard',fc)));
+  else if(k.beard==='stubble')beard=up('<g transform="translate(114 125.3)" opacity=".22">'+art('beard',INK)+'</g>');
+  else if(k.beard==='goatee')beard=up(P('M189 238C200 232 218 229 229 233C229 250 220 263 207 265C196 263 189 252 189 238Z',fc))+G('translate(0 '+f(-lift*.45)+')',S('M186 196Q203 193 226 188',fc,4));
+  else if(k.beard==='moustache')beard=G('translate('+f(-lift*.2)+' '+f(-lift*.5)+')',P('M180 200C186 188 200 185 207 190C214 183 228 182 234 192C226 196 214 197 207 196C198 200 188 202 180 200Z',fc,2));
+  const head=G('translate(80 23)',P(headShape(hk),skin,4));
+  const ear=G('translate(84 154)',art('ear',skin)+(k.ear==='hoop'?G('translate(3 42)',about(24,24,.62,.62,art('hoop','#f2c14e'))):k.ear==='stud'?E(27,44,4.5,4.5,'#f2c14e',line(2)):''));
+  const specs=k.glasses?G('translate(102 111)',art('glasses_'+k.glasses,mix(cloth,INK,.6))):'';
+  const over=k.beard==='moustache'?mouth+beard:beard+mouth;
+  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" fill="none" aria-hidden="true" focusable="false">'
+    +'<rect width="360" height="360" fill="'+cloth+'" opacity=".17"/>'
+    +G('translate(-8 0)',(behind?G('translate(80 23)',behind):'')+neck+G('translate(53 272)',shirt(k,cloth))
+    +head+over+brows+eyes+nose+G('translate(80 23)',front)+ear+specs)+'</svg>';
  }
- return{face,grown,WHO};
+ return{face,who,STYLE};
 })();
 if(typeof module!=='undefined')module.exports=BotFaces;

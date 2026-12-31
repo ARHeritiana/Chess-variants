@@ -14,12 +14,15 @@ for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s
  ok('within a tenth of the players of that rating: '+k,l.every((v,i)=>Math.abs(v-FIT.loss.target[i])<=.1*FIT.loss.target[i]),l)}
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
 
-/* ───── the portraits ───── */
-const BF=require(W+'bot-faces.js');
-/* child to adult: the head gets longer and narrower, the eyes smaller and higher */
-ok('a stronger bot looks older',B.LEVELS.every((l,i)=>!i||BF.grown(l)>BF.grown(B.LEVELS[i-1]))&&BF.grown(600)===0&&BF.grown(2600)===1);
-ok('every bot has a face at every level',B.STYLES.every(k=>B.LEVELS.every(l=>{const f=BF.face(k,l);return f.startsWith('<svg')&&!/NaN|undefined/.test(f)})));
-ok('the faces all differ',new Set(B.STYLES.map(k=>BF.face(k,1500).replace(/bf\d+/g,''))).size===B.STYLES.length);
+/* ───── the portraits: a character for every style and level ───── */
+const BF=require(W+'bot-faces.js'),ROSTER=require(W+'bot-roster.js');
+const all=B.STYLES.flatMap(k=>B.LEVELS.map(l=>({k,l,who:BF.who(k,l),svg:BF.face(k,l)})));
+ok('a character for every style at every level',all.length===210&&B.STYLES.every(k=>ROSTER[k].length===B.LEVELS.length),all.length);
+ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
+ok('every one has its own name',new Set(all.map(c=>c.who.name)).size===all.length);
+ok('no two faces are the same',new Set(all.map(c=>c.svg)).size===all.length);
+ok('the ten shown together all have different hair',B.LEVELS.every(l=>new Set(all.filter(c=>c.l===l).map(c=>c.who.hair)).size===B.STYLES.length));
+ok('a style keeps one shirt colour',B.STYLES.every(k=>all.filter(c=>c.k===k).every(c=>c.svg.includes(BF.STYLE[k])))&&new Set(Object.values(BF.STYLE)).size===B.STYLES.length);
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
 /* ───── Maia castles (the net writes it as the king taking its rook) ───── */
@@ -118,7 +121,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,
   setTimeout:(f,ms)=>setTimeout(f,0),clearTimeout,requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},dispatchEvent(){},CustomEvent:function(t){this.type=t},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-faces.js','bots.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-roster.js','bot-faces.js','bots.js','players.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  const ev=x=>vm.runInContext(x,c);
  ev(`var ASKED=[];Maia.humanLoad=async()=>true;Maia.human=async(e,h,L)=>L.map((m,i)=>[m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),1/L.length]);
   SF.init=async()=>{};SF.search=async(fen,o)=>{ASKED.push(o);return{lines:o.searchmoves.map((u,i)=>({u,cp:i?-300:20,mate:null}))}};SF.reset=()=>{}`);
@@ -126,10 +129,11 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  ok('the bot is the opponent',ev('bot')==='xtac1800'&&ev('oid()')==='xtac1800'&&ev('mlv')===0&&ev('slv')===0);
  for(let i=0;i<100&&!ev('mlog.length');i++)await new Promise(r=>setTimeout(r,20));
  ok('the bot moves first as White',ev('mlog.length')===1&&ev('s.t')==='b',ev('mlog.length'));
- ok('its name goes in the PGN',ev('pgn()').includes('[White "Rivo 1800"]'),ev('pgn()'));
+ ok('its name goes in the PGN',ev('pgn()').includes('[White "'+BF.who('tac',1800).name+' 1800"]'),ev('pgn()'));
  ok('an engine check asks about several moves at the fitted depth',ev('ASKED').every(o=>o.depth===10&&o.multipv===o.searchmoves.length&&o.multipv>1));
  ok('the game is saved with its bot',ev("saveGame(),JSON.parse(localStorage.getItem('cos_game')).o")==='xtac1800');
- ok('a bot is not listed as a person',/\(tojo\|rivo\|fara\|soa\|hery\|naina\|koto\|zo\|lalao\|mamy\)/.test(fs.readFileSync(W+'players.js','utf8')));
+ ok('the character is shown beside the board',ev("Bots.face(bot)")===BF.face('tac',1800));
+ ok('every character is known to the players list',/BOT_ROSTER/.test(fs.readFileSync(W+'players.js','utf8')));
  ok('a variant has no bot',ev("oppBanned('cyl','xall900')&&oppBanned('frc','xall900')&&!oppBanned('flat','xall900')"));
 
  console.log(bad?bad+' of '+n+' checks FAILED':n+' checks passed');process.exit(bad?1:0);

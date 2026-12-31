@@ -1113,6 +1113,9 @@ I18N.add({
 'Voice volume':'Volume de la voix',
 'Screen':'Écran',
 'Updates':'Mises à jour',
+'Credits':'Crédits','Artwork':'Illustrations',
+'Bot portraits adapted from “Avatar Illustration System” by Micah Lanier, licensed CC BY 4.0: creativecommons.org/licenses/by/4.0':
+ 'Portraits des robots adaptés d’« Avatar Illustration System » de Micah Lanier, sous licence CC BY 4.0 : creativecommons.org/licenses/by/4.0',
 'Engines and data':'Moteurs et données',
 'A newer one reaches the app with a later app update.':'Une version plus récente arrivera avec une prochaine mise à jour de l’application.',
 'Choose a game':'Choisir une partie',

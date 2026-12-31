@@ -6,14 +6,14 @@ const RVPR_KEY='cos_rvprac';
 function rvPrKinds(){
  const out=[];
  if(mode==='flat'&&typeof Bots!=='undefined'&&typeof BotBrain!=='undefined')
-  for(const k of BotBrain.STYLES){const L=BotBrain.LEVELS.map(l=>[BotBrain.id(k,l),String(l)]);out.push(['x'+k,Bots.NAMES[k],L])}
+  for(const k of BotBrain.STYLES){const L=BotBrain.LEVELS.map(l=>[BotBrain.id(k,l),Bots.title(BotBrain.id(k,l))]);out.push(['x'+k,Bots.kind(k),L])}
  if(stdBoard(mode))out.push(['s','Stockfish',SFIDS.map(o=>[o,o==='s3190'?tr('Max'):o.slice(1)])]);
  if(mode==='flat')out.push(['m','Maia',MAIAS.map(o=>[o,o.slice(1)])]);
  out.push(['b',tr('Built-in'),BIDS.map(o=>[o,tr('{n} s a move',{n:o.slice(1)})])]);
  return out;
 }
 const rvPrKind=(K,id)=>K.find(k=>k[2].some(l=>l[0]===id));
-const rvPrName=id=>{const k=rvPrKind(rvPrKinds(),id),l=k&&k[2].find(l=>l[0]===id);return k?k[1]+' '+l[1]:''};
+const rvPrName=id=>{const k=rvPrKind(rvPrKinds(),id),l=k&&k[2].find(l=>l[0]===id);return k?(id[0]==='x'?l[1]:k[1]+' '+l[1]):''};
 /* the last one chosen, else the bot of the game on screen, else a sensible one for the board */
 function rvPrDefault(K){
  let v='';try{v=localStorage[RVPR_KEY]||''}catch(e){}
@@ -41,8 +41,9 @@ function rvPrPanel(){
  const select=(label,list,value,fn)=>{const e=mk(row,'select');e.setAttribute('aria-label',label);for(const[v,t]of list){const o=mk(e,'option',t);o.value=v}e.value=value;e.onchange=()=>fn(e.value)};
  select(tr('Opponent'),K.map(k=>[k[0],k[1]]),kind[0],v=>{
   /* another opponent at about the same strength */
-  const to=K.find(k=>k[0]===v),was=kind[2].find(l=>l[0]===S.opp)[1];
-  S.opp=(to[2].find(l=>l[1]===was)||to[2][Math.min(to[2].length-1,v[0]==='x'?6:1)])[0];rvPrPanel()});
+  const to=K.find(k=>k[0]===v),at=kind[2].findIndex(l=>l[0]===S.opp),was=kind[2][at][1];
+  const same=v[0]==='x'&&kind[0][0]==='x'?to[2][at]:to[2].find(l=>l[1]===was);
+  S.opp=(same||to[2][Math.min(to[2].length-1,v[0]==='x'?6:1)])[0];rvPrPanel()});
  select(tr('Level'),kind[2],S.opp,v=>{S.opp=v;rvPrPanel()});
  const sides=mk(box,'div',null,'sg');
  for(const[v,t]of[['w',tr('You play White')],['b',tr('You play Black')]])button(sides,t,S.side===v,()=>{S.side=v;rvPrPanel()});

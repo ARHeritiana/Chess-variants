@@ -3,8 +3,8 @@
    Loaded after app.js and games.js. */
 const Bots=(()=>{
  const B=BotBrain,$=id=>document.getElementById(id);
- /* one bot for each style, under its own name; its level is a setting, and the stronger it is set the older it looks */
- const NAMES={all:'Tojo',tac:'Rivo',pos:'Fara',sol:'Soa',att:'Hery',def:'Naina',gam:'Koto',tat:'Zo',ctr:'Lalao',gen:'Mamy'};
+ /* a character of its own for every style and level (bot-roster.js) */
+ const nameOf=(style,level)=>BotFaces.who(style,level).name;
  const KIND={all:'All-round play',tac:'Tactical play',pos:'Positional play',sol:'Solid play and endgames',att:'Attacking play',
   def:'Defensive play',gam:'Gambit play',tat:'Tactical attacker',ctr:'Counter-attacker',gen:'Gambits, then endgames'};
  const ABOUT={all:'Plays the way most people of this level do.',tac:'Looks for checks, threats and sacrifices.',
@@ -13,18 +13,16 @@ const Bots=(()=>{
   gam:'Gives up pawns for quick, active pieces.',tat:'Attacks your king and looks for every tactic.',
   ctr:'Holds firm, then strikes when you overreach.',gen:'Opens with a gambit, then trades into an endgame.'};
  /* the same in PGNs, saved games and both languages: a name and a level */
- const title=o=>{const p=B.parse(o);return p?NAMES[p.style]+' '+p.level:''};
+ const title=o=>{const p=B.parse(o);return p?nameOf(p.style,p.level)+' '+p.level:''};
 
  /* ───── settings and record ───── */
  const read=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
  const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  const opt=Object.assign({think:true,adapt:false},read('cos_botopt',{}));
  const log=()=>{const a=read('cos_botlog',[]);return Array.isArray(a)?a:[]};
- /* each bot remembers the level it was last set to */
- const levels=Object.assign({},read('cos_botlv',{}));
- const levelOf=(style,d)=>B.LEVELS.includes(levels[style])?levels[style]:d||1200;
- function record(style){
-  const t={w:0,d:0,l:0};for(const x of log()){const p=B.parse(x.b);if(p&&p.style===style)t[x.r]++}return t;
+ /* your results against one character: that style at that level */
+ function record(style,level){
+  const t={w:0,d:0,l:0};for(const x of log()){const p=B.parse(x.b);if(p&&p.style===style&&p.level===level)t[x.r]++}return t;
  }
  /* a finished game against a bot (games.js, when it is saved) */
  function ended(res){
@@ -123,7 +121,7 @@ const Bots=(()=>{
   return{tilt:S.profile.tilt,book:line?BotStudy.bookAt(S.tree,line,hw?'w':'b'):null};
  }
 
- /* ───── the roster on the Play tab: the chosen bot and its level on top, a grid of faces underneath ───── */
+ /* ───── the roster on the Play tab: the chosen bot and the level on top, under it the ten characters of that level ───── */
  let box=null;
  function build(){
   if(box)return box;
@@ -132,7 +130,7 @@ const Bots=(()=>{
    '<div class="btr"><label class="lb" for="botR">'+tr('Level')+'</label><output id="botV" for="botR"></output></div>'+
    '<div class="bts"><button id="botM" aria-label="'+tr('100 points weaker')+'">\u2212</button><div class="btk"><input id="botR" type="range" min="600" max="2600" step="100"><div class="btn5" aria-hidden="true"><span>600</span><span>1100</span><span>1600</span><span>2100</span><span>2600</span></div></div><button id="botP" aria-label="'+tr('100 points stronger')+'">+</button></div>'+
    '<div class="cap" id="botSug"></div>'+
-   '<div class="btl" role="radiogroup" aria-label="'+tr('Choose a bot')+'">'+B.STYLES.map(k=>'<button role="radio" data-s="'+k+'" aria-label="'+NAMES[k]+'"></button>').join('')+'</div>'+
+   '<div class="btl" role="radiogroup" aria-label="'+tr('Choose a bot')+'">'+B.STYLES.map(k=>'<button role="radio" data-s="'+k+'"></button>').join('')+'</div>'+
    '<div class="list bto"><button id="botThink"></button><button id="botAdapt"></button></div><div class="cap" id="botNote"></div>'+
    '<details class="dd more"><summary>'+tr('How strong are these levels?')+'</summary><div class="sb"><div class="cap">'+tr('Estimates on the Lichess rapid scale. Each bot was set to give up as much winning chance per move as Lichess players of that level. They have not been measured over games against people.')+'</div></div></details>';
   const cur=()=>B.parse(sO)||B.parse(LAST.x);
@@ -140,7 +138,7 @@ const Bots=(()=>{
   $('botR').oninput=e=>set(+e.target.value,cur().style);
   $('botM').onclick=()=>set(cur().level-100,cur().style);
   $('botP').onclick=()=>set(cur().level+100,cur().style);
-  for(const b of box.querySelectorAll('[data-s]'))b.onclick=()=>set(levelOf(b.dataset.s,cur().level),b.dataset.s);
+  for(const b of box.querySelectorAll('[data-s]'))b.onclick=()=>set(cur().level,b.dataset.s);
   $('botThink').onclick=()=>{opt.think=!opt.think;keep('cos_botopt',opt);ui()};
   $('botAdapt').onclick=()=>{opt.adapt=!opt.adapt;keep('cos_botopt',opt);ui();if(opt.adapt&&typeof GDB!=='undefined')GDB.ready().then(ui)};
   return box;
@@ -151,15 +149,14 @@ const Bots=(()=>{
  function ui(){
   const el=build();if(!el)return;
   const p=B.parse(typeof sO!=='undefined'?sO:'');el.hidden=!p||sM!=='flat';if(el.hidden)return;
-  if(levels[p.style]!==p.level){levels[p.style]=p.level;keep('cos_botlv',levels)}
   for(const b of el.querySelectorAll('[data-s]')){
-   const k=b.dataset.s,on=k===p.style,lv=on?p.level:levelOf(k,p.level);
-   b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.title=NAMES[k]+' \u00B7 '+tr(KIND[k]);
-   draw(b,k,lv);
+   const k=b.dataset.s,on=k===p.style,label=nameOf(k,p.level)+' \u00B7 '+tr(KIND[k]);
+   b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.title=label;b.setAttribute('aria-label',label);
+   draw(b,k,p.level);
   }
   draw($('botF'),p.style,p.level);
-  $('botN').textContent=NAMES[p.style];$('botK').textContent=tr(KIND[p.style]);$('botD').textContent=tr(ABOUT[p.style]);
-  const r=record(p.style);$('botRec').textContent=r.w+r.d+r.l?tr('You against {name}: {w} won, {d} drawn, {l} lost',{name:NAMES[p.style],w:r.w,d:r.d,l:r.l}):'';
+  $('botN').textContent=nameOf(p.style,p.level);$('botK').textContent=tr(KIND[p.style]);$('botD').textContent=tr(ABOUT[p.style]);
+  const r=record(p.style,p.level);$('botRec').textContent=r.w+r.d+r.l?tr('You against {name}: {w} won, {d} drawn, {l} lost',{name:nameOf(p.style,p.level),w:r.w,d:r.d,l:r.l}):'';
   $('botR').value=p.level;$('botV').textContent=p.level;$('botR').setAttribute('aria-valuetext',title(sO));
   $('botM').disabled=p.level<=600;$('botP').disabled=p.level>=2600;
   swr($('botThink'),tr('Takes time to think'),tr(opt.think?'On':'Off'),opt.think);
@@ -177,7 +174,7 @@ const Bots=(()=>{
   const b=$('botNext');if(!b)return;
   const p=B.parse(bot),to=p&&(r==='w'?p.level+100:r==='l'?p.level-100:0);
   b.hidden=!to||to<600||to>2600;if(b.hidden)return;
-  b.textContent=tr('Play {name} at {n}',{name:NAMES[p.style],n:to});
+  b.textContent=tr('Play {name} at {n}',{name:nameOf(p.style,to),n:to});
   b.onclick=()=>{sO=B.id(p.style,to);setOpp(sO);stg();newGame()};
  }
  function reset(){const b=$('botNext');if(b)b.hidden=true}
@@ -215,5 +212,7 @@ const Bots=(()=>{
  }
  function learnShown(){if(typeof GDB!=='undefined')GDB.ready().then(learnBlock)}
 
- return{title,move,ui,ended,reset,pickMove,expand,opt,NAMES,study,myGames,record,log,learnShown};
+ const face=o=>{const p=B.parse(o);return p?BotFaces.face(p.style,p.level):''};
+
+ return{title,face,move,ui,ended,reset,pickMove,expand,opt,nameOf,kind:k=>tr(KIND[k]),study,myGames,record,log,learnShown};
 })();
