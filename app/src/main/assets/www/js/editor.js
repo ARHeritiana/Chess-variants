@@ -431,7 +431,7 @@ function beAllowed(){return !BE.on&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!bus
 function beSync(){for(const id of['beOpen','beHere']){const b=$be(id);if(b)b.disabled=!beAllowed()}}
 function beParts(){
  const e=BE.view==='edit';
- for(const id of['beTop','beBot','be'])$be(id).hidden=!BE.on||!e;
+ for(const id of['beTop','beBot','be','beBar'])$be(id).hidden=!BE.on||!e;
  for(const id of['anTop','an'])$be(id).hidden=!BE.on||e;
  document.body.classList.toggle('bem',BE.on&&e);document.body.classList.toggle('ban',BE.on&&!e);
  document.body.classList.toggle('exm',BE.on);

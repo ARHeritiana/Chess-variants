@@ -22,7 +22,7 @@ const measure=sel=>{
   board:Math.round((parts.find(p=>p.s==='#cv')||{}).w||0),
   cut:[...document.querySelectorAll('.betb button span, #anLines b')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.textContent)};
 };
-const EDIT=['.bar','#beTop','#cv','#beBot','#beMsg','.befen','#be .betb'],ANA=['.bar','#anTop','#cv','.mv','#an'];
+const EDIT=['.bar','#beTop','#cv','#beBot','#beMsg','.befen','#beBar'],ANA=['.bar','#anTop','#cv','.mv','#an'];
 const where=r=>JSON.stringify(r.parts.map(p=>[p.s,Math.round(p.t),Math.round(p.h),Math.round(p.w)]));
 (async()=>{
  await new Promise(r=>srv.listen(8771,r));
@@ -38,7 +38,7 @@ const where=r=>JSON.stringify(r.parts.map(p=>[p.s,Math.round(p.t),Math.round(p.h
   let r=await p.evaluate(measure,EDIT);
   ok(!r.missing.length&&!r.over.length&&!r.wide,tag+': the editor’s parts are all there and none overlaps',[r.missing,r.over,r.wide]);
   ok(!r.out.length,tag+': the whole editor is on the screen',r.out);
-  ok(r.board>=(height<500?280:300),tag+': the board is large enough ('+r.board+'px)');
+  ok(r.board>=(height<700?280:300),tag+': the board is large enough ('+r.board+'px)');
   ok(!r.cut.length,tag+': no button’s words are cut off',r.cut);
   const first=where(r);
   /* drag a queen from the row below onto e4, with the pointer */

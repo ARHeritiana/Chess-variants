@@ -26,7 +26,6 @@ html .berow>button[data-t="erase"].on{background:#c0392b;color:#fff}
 .befen .ico{width:20px;height:20px}
 html .tb.betb{grid-template-columns:repeat(4,minmax(0,1fr))}
 .betb button span{max-width:100%;text-align:center;line-height:1.15}
-.be>.tb{width:100%;margin:2px 0 8px}
 
 /* the engine above the analysis board: score, engine and depth, three lines */
 .antop{width:var(--w);margin:4px 0;font-size:13px}
@@ -56,5 +55,11 @@ html #beSheet .becr>button.on,html #beSheet .beep>button.on,html #beSheet .sg>bu
   .berow,.antop{grid-column:2;width:100%}
   #beTop,#anTop{grid-row:2}#beBot{grid-row:4}
   .be{grid-column:2;grid-row:8;width:100%}
-  #an{grid-column:2;grid-row:8;width:100%}
+  #beBar{grid-column:2;grid-row:9}
+  #an{grid-column:2;grid-row:8}
+}
+/* a short phone held upright: a smaller board, so that everything under it stays on the screen */
+@media (orientation:portrait) and (max-height:820px){
+  html body.bem,html body.ban{--w:min(calc(100vw - 24px),560px,calc(100dvh - 340px))}
+  .berow{margin:4px 0}
 }
