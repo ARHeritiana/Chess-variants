@@ -1422,7 +1422,8 @@ I18N.add({
 'Keeps its king safe and takes every tactic.':'Met son roi à l’abri et saisit chaque tactique.',
 'How strong are these levels?':'Que valent ces niveaux ?',
 'Estimates on the Lichess rapid scale. Each bot was set to give up as much winning chance per move as Lichess players of that level. They have not been measured over games against people.':'Des estimations sur l’échelle rapide de Lichess. Chaque robot est réglé pour perdre par coup autant de chances de gain que les joueurs Lichess de ce niveau. Elles n’ont pas été mesurées sur des parties contre des personnes.',
-'You against {name}: {w} won, {d} drawn, {l} lost':'Vous contre {name} : {w} gagnées, {d} nulles, {l} perdues',
+'At {n}: {w} won, {d} drawn, {l} lost':'À {n} : {w} gagnées, {d} nulles, {l} perdues',
+'At {n}: no games yet':'À {n} : aucune partie',
 'Play {name} at {n}':'Jouer contre {name} à {n}',
 /* 2.22: the sections of Settings, the puzzle rows */
 'Theme, language':'Thème, langue','Hints, coordinates, view':'Indications, coordonnées, vue','Engine and move labels':'Moteur et annotations',

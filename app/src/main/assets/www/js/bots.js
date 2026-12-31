@@ -125,10 +125,14 @@ const Bots=(()=>{
 
  /* ───── the roster on the Play tab: the chosen character and its strength on top, under it the twelve characters ───── */
  let box=null;
+ /* one box holding every character's text, only the chosen one visible: it is as tall as the longest of them, in any
+    language and at any width, so nothing under it moves when the bot changes */
+ const pile=(tag,id,inside)=>'<'+tag+' id="'+id+'" class="stk">'+B.STYLES.map(k=>'<i data-k="'+k+'">'+(inside||'')+'</i>').join('')+'</'+tag+'>';
+ function choose(el,on,write){for(const i of el.querySelectorAll('i')){const me=i.dataset.k===on;i.classList.toggle('on',me);write(i,i.dataset.k,me)}}
  function build(){
   if(box)return box;
   box=$('botbox');if(!box)return null;
-  box.innerHTML='<div class="btc"><i class="btf" id="botF"></i><div><b id="botN"></b><span id="botK"></span><small id="botD"></small><small id="botRec"></small></div></div>'+
+  box.innerHTML='<div class="btc"><i class="btf" id="botF"></i><div><b id="botN"></b>'+pile('span','botK')+pile('div','botD','<small></small><small class="rec"></small>')+'</div></div>'+
    '<div class="btr"><label class="lb" for="botR">'+tr('Strength')+'</label><output id="botV" for="botR"></output></div>'+
    '<div class="bts"><button id="botM" aria-label="'+tr('100 points weaker')+'">\u2212</button><div class="btk"><input id="botR" type="range" min="600" max="2600" step="100"><div class="btn5" aria-hidden="true"><span>600</span><span>1100</span><span>1600</span><span>2100</span><span>2600</span></div></div><button id="botP" aria-label="'+tr('100 points stronger')+'">+</button></div>'+
    '<div class="cap" id="botSug"></div>'+
@@ -143,6 +147,8 @@ const Bots=(()=>{
   for(const b of box.querySelectorAll('[data-s]'))b.onclick=()=>set(cur().level,b.dataset.s);
   $('botThink').onclick=()=>{opt.think=!opt.think;keep('cos_botopt',opt);ui()};
   $('botAdapt').onclick=()=>{opt.adapt=!opt.adapt;keep('cos_botopt',opt);ui();if(opt.adapt&&typeof GDB!=='undefined')GDB.ready().then(ui)};
+  /* the suggested strength may come from your games: show it as soon as they are read, not at your first change */
+  if(typeof GDB!=='undefined')GDB.ready().then(ui).catch(()=>{});
   return box;
  }
  /* a portrait is drawn again only when the face changes */
@@ -157,8 +163,10 @@ const Bots=(()=>{
    draw(b,k);
   }
   draw($('botF'),p.style);
-  $('botN').textContent=nameOf(p.style);$('botK').textContent=tr(KIND[p.style]);$('botD').textContent=tr(ABOUT[p.style]);
-  const r=record(p.style,p.level);$('botRec').textContent=r.w+r.d+r.l?tr('You against {name}: {w} won, {d} drawn, {l} lost',{name:title(sO),w:r.w,d:r.d,l:r.l}):'';
+  $('botN').textContent=nameOf(p.style);choose($('botK'),p.style,(i,k)=>{i.textContent=tr(KIND[k])});
+  /* your record is always there, so that a strength you have not played yet takes the same room */
+  const r=record(p.style,p.level),rec=r.w+r.d+r.l?tr('At {n}: {w} won, {d} drawn, {l} lost',{n:p.level,w:r.w,d:r.d,l:r.l}):tr('At {n}: no games yet',{n:p.level});
+  choose($('botD'),p.style,(i,k,me)=>{i.firstChild.textContent=tr(ABOUT[k]);i.lastChild.textContent=me?rec:''});
   $('botR').value=p.level;$('botV').textContent=p.level;$('botR').setAttribute('aria-valuetext',title(sO));
   $('botM').disabled=p.level<=600;$('botP').disabled=p.level>=2600;
   swr($('botThink'),tr('Takes time to think'),tr(opt.think?'On':'Off'),opt.think);
@@ -169,7 +177,7 @@ const Bots=(()=>{
     :[tr('Uses your {n} games: it steers towards openings where you have scored badly.',{n:S.n})].concat(S.profile.says.map(x=>tr(x))).join(' ')}
   $('botNote').textContent=note;
   const sg=suggested();
-  $('botSug').textContent=sg&&sg.level!==p.level?tr(sg.why,{n:sg.level}):'';
+  $('botSug').textContent=sg?tr(sg.why,{n:sg.level}):'';/* also at that very strength: a line that comes and goes moves the faces */
  }
  /* after a game: the next bot to try */
  function nextUI(r){

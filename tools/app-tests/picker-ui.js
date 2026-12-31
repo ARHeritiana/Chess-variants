@@ -48,6 +48,31 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
   }
   await ctx.close();
  }
+ /* nothing under the chosen bot moves when the bot or its strength changes: with games on record at one strength and
+    a suggested strength, in both languages, down to a narrow phone */
+ for(const theme of['club','scoresheet','walnut'])for(const width of[320,360,412])for(const lang of['en','fr']){
+  const ctx=await b.newContext({viewport:{width,height:780}});
+  await ctx.addInitScript(([t,l])=>{localStorage.setItem('cos_look3','1');localStorage.setItem('cos_theme',t);localStorage.setItem('cos_lang',l);
+   localStorage.setItem('cos_botlog',JSON.stringify([['xall2000','w'],['xall1100','d'],['xall1100','d'],['xall1100','d']].map(([b,r],g)=>({b,r,g:'t'+g}))))},[theme,lang]);
+  const p=await ctx.newPage(),tag=theme+' '+width+' '+lang;
+  p.on('pageerror',e=>errs.push(tag+': '+e.message));
+  await p.goto('http://localhost:8769/index.html');await p.waitForTimeout(600);
+  await p.evaluate(()=>{NAV.show('new');sM=mode='flat';sO='xall1200';vsAI=true;stg()});await p.waitForTimeout(2000);
+  const r=await p.evaluate(()=>{
+   const seen=new Map(),$=id=>document.getElementById(id);let hints=0,records=new Set();
+   for(const k of BotBrain.STYLES)for(const l of[600,1000,1100,1700,2000,2600]){
+    sO='x'+k+l;stg();
+    const top=$('botbox').getBoundingClientRect().top,at=e=>Math.round(e.getBoundingClientRect().top-top);
+    const where=[at($('botR')),at(document.querySelector('#botbox .btl')),at($('botThink'))].join(' ');
+    if(!seen.has(where))seen.set(where,k+' '+l);
+    if($('botSug').textContent)hints++;records.add(document.querySelector('#botD>.on .rec').textContent);
+   }
+   return{places:[...seen],hints,records:records.size};
+  });
+  ok(r.places.length===1,tag+': the slider, faces and switches stay put for every bot and strength',r.places);
+  ok(r.hints===72&&r.records>1,tag+': the suggestion and your record were showing',[r.hints,r.records]);
+  await ctx.close();
+ }
  ok(!errs.length,'no errors on the page',errs.slice(0,8));
  await b.close();srv.close();process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
