@@ -50,6 +50,15 @@ let n=0,bad=0;const ok=(c,m,got)=>{n++;if(!c){bad++;console.error('FAIL: '+m+(go
   ok(errs.length===0,tag+': no page errors or policy violations',errs.slice(0,3));
   await ctx.close();
  }
+ /* phone: the Play bar leaves the last time tile free; the editor's FEN box is readable on a dark page */
+ {const ctx=await b.newContext({viewport:{width:393,height:800},hasTouch:true,isMobile:true,colorScheme:'dark'});const p=await ctx.newPage();await p.goto('http://localhost:'+port+'/index.html');await p.waitForTimeout(900);
+  await p.evaluate(()=>document.querySelectorAll('*').forEach(e=>{if(e.scrollHeight>e.clientHeight+20)e.scrollTop=1e5}));await p.waitForTimeout(300);
+  const g=await p.evaluate(()=>{const a=document.getElementById('ng').getBoundingClientRect(),t=[...document.querySelectorAll('#tpre button')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0);return{ngTop:a.top,tilesBottom:Math.max(0,...t.map(r=>r.bottom)),n:t.length}});
+  ok(g.n>0&&g.tilesBottom<=g.ngTop+1,'phone: the Play bar does not cover the last time-control tile',g);
+  await p.evaluate(()=>{NAV.show('lib')});await p.click('#beOpen');await p.waitForTimeout(700);
+  const f=await p.evaluate(()=>{const c=getComputedStyle(document.getElementById('beFen'));const rgb=x=>x.match(/\d+/g).map(Number);const [r,g,b]=rgb(c.color);return{color:c.color,pad:parseFloat(c.paddingLeft),lum:(r+g+b)/3}});
+  ok(f.lum>150&&f.pad>=8,'phone: the FEN box has light text on the dark page and room before the first letter',f);
+  await ctx.close()}
  await b.close();srv.close();
  console.log(bad?bad+' of '+n+' FAILED':n+' checks passed');process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});

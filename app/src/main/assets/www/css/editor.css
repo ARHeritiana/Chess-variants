@@ -21,7 +21,7 @@ html .berow>button[data-t="erase"].on{background:#c0392b;color:#fff}
 .bemsg{height:2.8em;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center;font-size:14px;line-height:1.4;font-weight:600}
 .bemsg.bad{color:var(--red,#c0392b)}
 .befen{display:flex;gap:6px}
-.befen input{flex:1;min-width:0;min-height:44px;margin:0;font:13px var(--fm)}
+.befen input{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;font:13px var(--fm);color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--r,8px);box-sizing:border-box}
 .befen button{flex:none;width:48px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .befen .ico{width:20px;height:20px}
 html .tb.betb{grid-template-columns:repeat(4,minmax(0,1fr))}
