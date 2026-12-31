@@ -65,7 +65,7 @@ function lnList(){
  for(const H of[T,D]){const lb=H&&H.previousElementSibling;if(lb&&lb.classList.contains('lb'))lb.hidden=!H.childElementCount}
  /* a board without lessons must not leave the tab as closed headings only: open the first group there is */
  const shown=[L,T,D].map(H=>H&&H.closest('details')).filter(d=>d&&!d.hidden);
- if(shown.length&&!shown.some(d=>d.open))shown[0].open=true;
+ if(L.closest&&L.closest('details')&&L.closest('details').hidden&&shown.length&&!shown.some(d=>d.open))shown[0].open=true;
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
  $l('lnMsg').textContent=none?tr('Lessons and endgame drills are only on the Standard board for now.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
  if(typeof Bots!=='undefined')Bots.learnShown();

@@ -37,7 +37,11 @@ async function boot(store){
  const msg=()=>$('impMsg').textContent;
  const list=()=>val('histRead()');
  const rows=()=>[...w.document.querySelectorAll('#hl .hr')];
- const btn=(i,a)=>rows()[i].querySelector('button[data-a="'+a+'"]');
+ /* a row's own button, or else the item of the menu that its \u22ef opens */
+ const MENU={o:/^Open on the board/,c:/^Copy PGN/,d:/^(Delete|Tap again)/};
+ const btn=(i,a)=>{const own=rows()[i].querySelector('button[data-a="'+a+'"]');if(own)return own;
+  if(!ev('Hold.on'))rows()[i].querySelector('.hmore').click();
+  return[...w.document.querySelectorAll('#hold button[data-n]')].find(b=>MENU[a].test(b.textContent))};
  const play=u=>ev(`doMove(moves.find(m=>sq(m.fx,m.fy)+sq(m.tx,m.ty)==='${u}'))`);
  const state=()=>val('({mode,sans,fen:fen(),vsAI,over,PNAMES:PNAMES&&[PNAMES.wn,PNAMES.bn],curArchId})');
  const snapshot=()=>{const o={};for(let i=0;i<w.localStorage.length;i++){const k=w.localStorage.key(i);o[k]=w.localStorage.getItem(k)}return o};
@@ -179,7 +183,7 @@ const reset=(a,m='flat')=>a.ev(`leaveScreens();localStorage.removeItem('cos_hist
  a.btn(0,'c').click();await wait(20);ok(clip.includes('[White "alice"]'),'PGN copies the game');
  a.$('impPaste').click();await wait(30);a.$('impGo').click();ok(a.list().length===1,'copy, paste, load: still one');
  a.ev("openMenu('lib');closeMenu();openMenu('lib')");ok(a.rows().length===1,'close and reopen the sheet');
- a.btn(0,'d').click();ok(a.list().length===1&&a.btn(0,'d').classList.contains('armed'),'Delete asks first');
+ a.btn(0,'d').click();ok(a.list().length===1&&/Tap again/.test(a.btn(0,'d').textContent),'Delete asks first');
  await wait(500);a.btn(0,'d').click();ok(a.list().length===0&&/No saved Standard games/.test(a.$('hl').textContent),'second tap deletes');
  a.ev("openMenu('lib')");a.load(lichess);ok(a.list().length===1,'the deleted game can be imported again');
  {const e=new a.w.KeyboardEvent('keydown',{key:'f',bubbles:true});const f=a.val('mf');a.$('imp').dispatchEvent(e);ok(a.val('mf')===f,'typing f in the box does not flip the board')}
