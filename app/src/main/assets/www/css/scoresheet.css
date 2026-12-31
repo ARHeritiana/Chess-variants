@@ -163,3 +163,5 @@ html[data-theme=scoresheet] :is(.mgfold,details.dd.grp){border-radius:0}
 html[data-theme=scoresheet][data-mode=dark] canvas{box-shadow:0 0 0 1px var(--rule)}
 /* navy and black pieces would vanish on the dark page: give the small ones a light edge */
 html[data-theme=scoresheet][data-mode=dark] :is(img.cp,img.av){filter:drop-shadow(0 0 1px #e9edf5) drop-shadow(0 0 1px #e9edf5)}
+/* the pinned Start button leaves no gap under it for the list to show through */
+html[data-theme=scoresheet] #p_new .go{bottom:0}

@@ -94,7 +94,7 @@ const MG=(()=>{
   return fold('filters','Filters',filters(list),on?tr('{n} in use',{n:on}):'');
  }
  /* ───── analysis: asked for, watched and stopped ───── */
- const span=secs=>secs<60?tr('under a minute'):secs<5400?Math.round(secs/60)+' min':Math.round(secs/3600)+' h';
+ const span=secs=>secs<90?tr('a minute'):secs<5400?Math.round(secs/60)+' min':Math.round(secs/3600)+' h';
  const jobName=j=>j.info.vs?tr('{x} against {y}',{x:j.info.name,y:j.info.vs}):j.info.me?tr('your games'):j.info.name;
  function jobText(j){
   const why={battery:'Paused: the battery is under 20%. Plug the phone in to go on.',charger:'Waiting for the charger.',playing:'Waiting while the computer is busy with your game.',engine:'Stockfish could not start.'}[j.why];
@@ -134,7 +134,7 @@ const MG=(()=>{
   if(!C.length){Players.answer([]);return''}
   return'<div class="mgc mgwho"><p><b>Whose games did you import?</b></p><p class="dim">Tick the players to list. Everybody else stays an opponent.</p><div class="mgnames">'+
    C.map(([n,p])=>'<label class="mgme"><input type="checkbox" data-own="'+esc(n)+'"> <span>'+esc(n)+' <small class="dim">'+I18N.tn(p.n,'{n} game','{n} games')+'</small></span></label>').join('')+
-   '</div><div class="row"><button data-a="own">Add the ticked players</button><button data-a="ownnone">None of them</button></div></div>';
+   '</div><div class="row"><button data-a="own" disabled>Add the ticked players</button><button data-a="ownnone">None of them</button></div></div>';
  }
  function listHTML(){
   if(!GDB.all().length)return'<div class="mge"><p>No games yet.</p><p>Bring games in from chess.com, Lichess or a PGN file. Games you finish here are added by themselves.</p><button class="go" data-a="imp">Import games</button></div>';
@@ -154,10 +154,18 @@ const MG=(()=>{
  /* the list the handle runs through, as last drawn: scrolling and dragging reuse it, without filtering and sorting again */
  let drawn=[];
  const STEP=40;
+ /* The top of a selection, of games or of players: leave it, how many are ticked, and one button that ticks them all
+    or, once they all are, unticks them. */
+ const selHead=(cancel,n,act,all,can)=>'<div class="mgsel"><button class="mgx" data-a="'+cancel+'" aria-label="'+tr('Cancel')+'">'+(typeof ico==='function'?ico('x'):'\u2715')+'</button><b>'+tr('{n} selected',{n})+'</b><button class="lnk" data-a="'+act+'"'+(all||can?'':' disabled')+'>'+(all?tr('Deselect all'):can?tr('Select all ({n})',{n:can}):tr('Select all'))+'</button></div>';
  /* while choosing: what is ticked, and what to do with it */
- const pickBar=L=>pick===null?'':'<div class="row mgup mgpick"><button data-a="pall">'+tr('Select all ({n})',{n:L.filter(pickable).length})+'</button>'+
-  (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+
-  '<button data-a="pcancel">Cancel</button></div>';
+ const pickBar=L=>{
+  if(pick===null)return'';
+  const can=L.filter(pickable),all=(pick.size>0||can.length>0)&&can.every(g=>pick.has(g.id)),shown=new Set(L.map(g=>g.id)),away=[...pick].filter(id=>!shown.has(id)).length;
+  return'<div class="mgpick">'+selHead('pcancel',pick.size,'pall',all,can.length)+
+   (away?'<div class="cap">'+I18N.tn(away,'{n} selected game is hidden by the search or filters.','{n} selected games are hidden by the search or filters.')+'</div>':'')+
+   (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+'</div>';
+ };
+ const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||(F.days&&F.days!=='0')||F.res||F.opening);
  const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
  const monthHead=g=>'<h3 class="mgmonth">'+monthName(monthNo(g))+'</h3>';
  /* games a up to b of the list, with a heading wherever the month changes; head: one over the first too */
@@ -171,7 +179,7 @@ const MG=(()=>{
   const L=drawn=matching(),n=L.length;
   if(win.start>=n)win.start=Math.max(0,n-PAGE);
   const a=win.start,stick=(n>PAGE?navHTML(L):'')+pickBar(L);/* stays at the top while the list is scrolled */
-  return(stick?'<div class="mgstick">'+stick+'</div>':'')+'<div class="mgcl"><div class="cap" id="mgCount">'+countLine(n,a)+'</div>'+(pick===null&&n?'<button class="lnk" data-a="sel">Select games</button>':'')+'</div>'+
+  return(stick?'<div class="mgstick">'+stick+'</div>':'')+'<div class="mgcl"><div class="cap" id="mgCount">'+countLine(n,a)+'</div>'+(pick===null&&n?'<button class="lnk" data-a="sel">Select games</button>':'')+(!n&&narrowed()?'<button class="lnk" data-a="clear">'+tr('Clear search and filters')+'</button>':'')+'</div>'+
    '<button class="go" data-a="earlier"'+(a?'':' hidden')+'>Show earlier games</button><div id="mgRows">'+slice(a,shownTo(),true)+'</div>'+
    '<button class="go" data-a="more"'+(shownTo()<n?'':' hidden')+'>Show more</button>';
  }
@@ -392,10 +400,12 @@ const MG=(()=>{
 
  /* ───── players: the ones whose games were asked for, each with their games, stats and opponents ───── */
  /* removing players: which of their games go, said before it is done */
+ /* the players in the list as it is searched: what Select all ticks */
+ const prmCan=L=>(pq.trim()?Players.search(L,pq.trim()):L).filter(p=>p.listed);
  function prmBar(L){
   if(!prm)return'';
-  const C=L.filter(p=>prm.has(p.name)),r=Players.removal(C,L);
-  return'<div class="mgstick mgprm"><div class="row"><button class="mgred" data-a="prmgo"'+(C.length?'':' disabled')+'>'+tr('Remove ({n})',{n:C.length})+'</button><button data-a="prmcancel">Cancel</button></div>'+
+  const C=L.filter(p=>prm.has(p.name)),r=Players.removal(C,L),can=prmCan(L),all=(prm.size>0||can.length>0)&&can.every(p=>prm.has(p.name));
+  return'<div class="mgstick mgprm">'+selHead('prmcancel',C.length,'prmall',all,can.length)+'<button class="mgred" data-a="prmgo"'+(C.length?'':' disabled')+'>'+tr('Remove ({n})',{n:C.length})+'</button>'+
    '<div class="cap">'+(C.length?(r.ids.length?I18N.tn(r.ids.length,'Deletes {n} game.','Deletes {n} games.'):tr('No games to delete: they only leave the list.'))+(r.shared?' '+I18N.tn(r.shared,'{n} game shared with your other players stays.','{n} games shared with your other players stay.'):''):tr('Tick the players to remove.'))+'</div></div>';
  }
  function removePlayers(C,L){
@@ -719,6 +729,7 @@ const MG=(()=>{
   else if(a==='top'){rewind();renderList();el.scrollTop=0;syncHandle()}
   else if(a==='bottom')jump(drawn.length-1);
   else if(a==='noop'){F.opening='';F.color='';render()}
+  else if(a==='clear'){F={...blank(),order:F.order};rewind();render()}
   else if(a==='cc'||a==='li'){
    const u=body.querySelector('#mg_'+a).value,n=+body.querySelector('#mg_'+a+'n').value,mine=body.querySelector('#mg_'+a+'me').checked;
    Object.assign(typed[a],{u,n:String(n),mine,done:true});
@@ -737,11 +748,12 @@ const MG=(()=>{
   else if(a==='unfollow'){const p=player();if(p){Players.unfollow(p.keys);leave();render()}}
   else if(a==='own'){const names=[...body.querySelectorAll('[data-own]')].filter(x=>x.checked).map(x=>x.dataset.own);if(!names.length)return;Players.answer(names);fresh();if(names.length===1)return enter(names[0]);tab='players';render()}
   else if(a==='ownnone'){Players.answer([]);render()}
-  else if(a==='pall'){for(const g of matching())if(pickable(g))pick.add(g.id);redraw()}
+  else if(a==='pall'){const can=matching().filter(pickable);if((pick.size||can.length)&&can.every(g=>pick.has(g.id)))pick.clear();else for(const g of can)pick.add(g.id);redraw()}
   else if(a==='sel'){pickWhy='del';pick=new Set();render()}
   else if(a==='pdel'){if(pick&&pick.size)arm(b,I18N.tn(pick.size,'Delete {n} game?','Delete {n} games?'),()=>{const ids=[...pick];pick=null;GDB.remove(ids).then(()=>{fresh();render()})})}
   else if(a==='prm'){prm=new Set();render()}
   else if(a==='prmcancel'){prm=null;render()}
+  else if(a==='prmall'){const can=prmCan(players());if((prm.size||can.length)&&can.every(p=>prm.has(p.name)))prm.clear();else for(const p of can)prm.add(p.name);prmPaint()}
   else if(a==='prmgo'){const L=players(),C=L.filter(p=>prm.has(p.name));if(C.length)arm(b,tr('Tap again to remove'),()=>{prm=null;removePlayers(C,L)})}
   else if(a==='pwipe'){const L=players(),p=player();if(p)arm(b,tr('Tap again to remove'),()=>{leave();removePlayers([p],L)})}
   else if(a==='pcancel'){pick=null;render()}
@@ -764,11 +776,12 @@ const MG=(()=>{
  el.addEventListener('input',e=>{
   if(e.target.id==='mgQ'){F.q=e.target.value;rewind();renderList()}
   else if(e.target.id==='mgOQ'){oq=e.target.value;olim.delete('q');body.querySelector('#mgOL').innerHTML=oppList()}
-  else if(e.target.id==='mgPQ'){pq=e.target.value;pshown=60;oshown=30;body.querySelector('#mgPL').innerHTML=playerRows(players())}
+  else if(e.target.id==='mgPQ'){pq=e.target.value;pshown=60;oshown=30;if(prm)prmPaint();else body.querySelector('#mgPL').innerHTML=playerRows(players())}
   else if(e.target.id==='mgJoin'){jq=e.target.value;const L=players(),p=Players.find(L,cur);if(p)body.querySelector('#mgJL').innerHTML=joinRows(p,L)}
   else if(/^mg_(cc|li)$/.test(e.target.id)){const k=e.target.id.slice(3);nameTyped(k,e.target.value);suggest(k)}
  });
  el.addEventListener('change',e=>{
+  if(e.target.dataset.own!=null){const box=e.target.closest('.mgwho');box.querySelector('[data-a="own"]').disabled=!box.querySelector('[data-own]:checked');return}
   const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;rewind();e.target.blur();render()}
   else if(e.target.id==='mgJump'){if(e.target.value!==''){const i=+e.target.value;e.target.blur();jump(i)}}
   else if(/^mg_(cc|li)me$/.test(e.target.id))typed[e.target.id.slice(3,5)].mine=e.target.checked;

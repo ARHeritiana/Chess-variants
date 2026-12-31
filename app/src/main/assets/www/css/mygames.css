@@ -73,7 +73,19 @@ html.mg{overflow:hidden}
 .mgcl{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #mg .mgcl>button{min-height:44px;padding:4px 2px}
 #mg button.mgred:not(:disabled){color:var(--red,#d9392b)}
-.mgprm .cap{margin:4px 0 0}
+.mgpick,.mgprm{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.mgsel{display:flex;align-items:center;gap:8px}
+.mgsel>b{flex:1;min-width:0;white-space:nowrap}
+#mg .mgsel>.mgx{flex:none;width:48px;padding:0;display:flex;align-items:center;justify-content:center}
+.mgsel .mgx .ico{width:22px;height:22px}
+#mg .mgsel>.lnk{flex:0 1 auto;min-width:0;padding:4px 2px}
+.mgpick>.cap,.mgprm>.cap{margin:0}
+#mg :is(.mgpick,.mgprm)>button{width:100%}
+#mg :is(.mgpick,.mgprm) button:disabled{opacity:.45}
+/* a ticked game keeps the text colour: the looks paint its background themselves */
+#mg button.mgo.on{color:var(--fg);--bcl:var(--fg)}
+#mg .mgman .row+.row{margin-top:8px}
+#mg .mgd.armed{align-self:center;height:44px;width:auto;padding:0 12px;border-radius:12px}
 .mgtick{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700}
 #mg .mgo.on .mgtick{border-color:var(--accent);color:var(--accent)}
 .mgnames{max-height:40vh;overflow-y:auto;margin-bottom:8px}

@@ -257,7 +257,7 @@ function repMarks(){
 function repList(){
  let h='';
  for(let j=0;j<RP.S.length;j++){if(j%2===0)h+='<b>'+((j>>1)+1)+'.</b>';h+='<span class="pl'+(j+1===RP.k?' cur':'')+'">'+I18N.san(RP.S[j])+'</span>'}
- return h||'<span class="mt">'+tr('The line appears here as you play it.')+'</span>';
+ return h||'<span class="mt">'+tr('Your line appears here.')+'</span>';
 }
 function repStrip(){
  const caps_=[];for(let j=0;j<RP.k;j++){const P=RP.P[j],m=RP.M[j],q=m.k==='e'?(P.t==='w'?'p':'P'):P.b[m.ty*8+m.tx];if(q)caps_.push(q)}

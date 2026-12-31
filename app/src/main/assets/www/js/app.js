@@ -193,7 +193,7 @@ function stg(){if(oppBanned(sM,sO))sO=sM==='frc'?(sO==='m1900'?'s2000':'s1500'):
  const eg=engOf(sO);if(eg!=='h')LAST[eg]=sO;if(eg==='x')try{localStorage.setItem('cos_lastbot',sO)}catch(e){}
  for(const [k,n] of LV){const e=$('o_'+k);e.classList.toggle('on',k===sO);e.style.display=eg!=='h'&&engOf(k)===eg?'':'none';if(k===sO)$('ocap').textContent=n}
  if(eg==='h')$('ocap').textContent=tr('Two players on this device');
- if(eg==='n')$('ocap').textContent=tr('Play against another phone on the same Wi-Fi or hotspot');
+ if(eg==='n')$('ocap').textContent='';/* the two-device box explains itself */
  const isB=eg==='x',isE=eg!=='h'&&eg!=='n'&&!isB;
  for(const e of['h','n','x','e'])$('e_'+e).classList.toggle('on',e==='e'?isE:e===eg);
  $('e_x').style.display=sM==='flat'?'':'none';if(typeof Bots!=='undefined')Bots.ui();if(isB)$('ocap').textContent='';
@@ -571,7 +571,7 @@ function claimReason(){return (hist[posKey()]||0)>=3?'threefold repetition':s.hm
 function updBtns(){
  const r=claimReason(),cl=document.getElementById('cl'),ag=document.getElementById('ag');
  cl.disabled=over||!r;cl.textContent=r?tr('Claim draw ({why})',{why:I18N.label(r)}):tr('Claim draw');
- disarm(ag);ag.disabled=over;ag.textContent=net?tr('Offer a draw'):tr('Draw by agreement');document.getElementById('ht').disabled=!!net;
+ disarm(ag);ag.disabled=over;ag.textContent=net?tr('Offer a draw'):tr('Draw by agreement');document.getElementById('ht').disabled=!!net||over||viewI>=0;
  document.getElementById('mn').classList.toggle('alert',!over&&!!r);ubt.disabled=!!net||busy||snaps.length<(vsAI&&!hw?2:1);rsb.disabled=over;if(over)disarm(rsb);
  document.body.classList.toggle('ovr',over);const rs=document.getElementById('res');if(rs){if(rs.hidden&&over)freshen(rs,700);rs.hidden=!over;document.getElementById('rt').textContent=document.getElementById('st').textContent;
   const x=resText();document.getElementById('rsc').textContent=/White wins/.test(x)?'1-0':/Black wins/.test(x)?'0-1':'\u00BD-\u00BD';
@@ -989,6 +989,7 @@ function syncView(){
  const n=sans.length,cur=viewI<0?n:viewI,vb=document.getElementById('vb');if(!vb)return;
  if(BX){vb.hidden=true;const d=BX.nav();['vf','vp','vn','vl'].forEach((id,i)=>document.getElementById(id).disabled=d[i]);return}
  vb.hidden=viewI<0;
+ document.getElementById('ht').disabled=!!net||over||viewI>=0;/* no hint for a finished game or a past move */
  if(viewI>=0){const j=viewI-1,pl=j+startPly;vb.textContent=viewI===0?tr('Start position · tap to return'):tr('Move')+' '+((pl>>1)+1)+(pl%2?'\u2026 ':'. ')+I18N.san(sans[j])+' \u00B7 '+tr('tap to return')}
  const X=typeof RV!=='undefined'&&RV.on&&RV.x;/* in a review line the arrows step through the line (the back arrow can leave it) */
  for(const [id,off] of X?[['vf',X.k<=0],['vp',false],['vn',X.k>=X.M.length],['vl',X.k>=X.M.length]]:[['vf',cur<=0],['vp',cur<=0],['vn',cur>=n],['vl',cur>=n]])document.getElementById(id).disabled=off;

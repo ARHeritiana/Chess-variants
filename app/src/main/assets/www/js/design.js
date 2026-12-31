@@ -80,11 +80,12 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
  hint:'dots',crd:'hash',aq:'zap',vw:'eye',flip:'updown',fp:'rotate',mst:'layout',anm:'sparkle',snd:'volume',hap:'vibrate',
  voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'pawn',
- coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
+ mgOpen:'book',coach:'chat',xpOpen:'compass',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',
  ub:'undo',ht:'bulb',fm:'updown',rs:'flag',nw:'plus',vf:'first',vp:'prev',vn:'next',vl:'last',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',pzYouGo:'target',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */
 const ICO_ONLY={pgBk:'back',mn:'more',mx:'x',bk:'back',mgX:'back',vdX:'x'};
+const ICO_MG={players:'users',stats:'chart',imp:'download'};
 const ICO_TAB={new:'pawn',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};
 const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
 function icoPut(el,n){
@@ -97,6 +98,7 @@ function icoAll(){
  icoQ=0;
  for(const id in ICO_ID)icoPut(document.getElementById(id),ICO_ID[id]);
  for(const id in ICO_ONLY){const b=document.getElementById(id);if(b&&!b.querySelector('.ico'))b.innerHTML=ico(ICO_ONLY[id])}
+ document.querySelectorAll('#mgBox [data-mg]').forEach(b=>icoPut(b,ICO_MG[b.dataset.mg]));
  document.querySelectorAll('#tabs>button[data-t]').forEach(b=>icoPut(b,ICO_TAB[b.dataset.t]));
  document.querySelectorAll('details.sec[data-k]>summary').forEach(s=>icoPut(s,ICO_SEC[s.parentNode.dataset.k]));
  document.querySelectorAll('#lnL>button').forEach(b=>icoPut(b,'book'));
