@@ -19,8 +19,8 @@ const PlayView=(()=>{
  function fig(v,unit){
   if(v==null)return'\u2013';
   if(unit==='%')return Math.round(v)+(I18N.fr?'\u00a0%':'%');
-  /* a rare thing keeps a second decimal, so that it does not read as never */
-  const k=unit==='move'?1:v&&Math.abs(v)<.1?100:10,t=(Math.round(v*k)/k).toString();
+  /* a figure under 1 keeps a second decimal: rare things do not read as never, nor close ones as further apart than they are */
+  const k=v&&Math.abs(v)<1?100:10,t=(Math.round(v*k)/k).toString();
   return(I18N.fr?t.replace('.',','):t)+(unit==='s'?'\u00a0s':'');
  }
  const signed=v=>(v>0?'+':v<0?'\u2212':'')+Math.abs(Math.round(v));
@@ -28,7 +28,7 @@ const PlayView=(()=>{
  /* the word beside a figure: how sure the gap is, or which way a tendency leans */
  function chip(x){
   if(x.v==='few')return'<b class="ppc">'+tr('Too few games')+'</b>';
-  if(!said(x.v))return'<b class="ppc">'+tr('About the same')+'</b>';
+  if(!said(x.v))return'<b class="ppc">'+tr(x.v==='unsure'?'Not sure yet':'About the same')+'</b>';
   if(!x.better)return'<b class="ppc on">'+tr(x.d>0?'More':'Less')+'</b>';
   return'<b class="ppc '+(Math.sign(x.d)===x.better?'good':'bad')+'">'+tr(x.v==='clear'?'Clear':'Likely')+'</b>';
  }
@@ -45,7 +45,7 @@ const PlayView=(()=>{
  function row(x,ctx){
   const k='pp:'+x.key;
   return'<details class="mgk ppm" data-k="'+esc(k)+'"'+(ctx.open(k)?' open':'')+'><summary><span class="ppt">'+esc(name(x.key))+'</span>'+chip(x)+'<span class="ppbs">'+bars(x,ctx.you)+'</span></summary>'+
-   '<p class="dim">'+I18N.tn(x.n,'From {n} game.','From {n} games.')+(x.ex&&x.ex.length?' '+tr('Examples from the games:'):'')+'</p>'+examples(x.ex||[],ctx)+
+   '<p class="dim">'+I18N.tn(x.n,'From {n} game.','From {n} games.')+(x.v==='unsure'?' '+tr('With this many, a gap of this size can still be chance.'):'')+(x.ex&&x.ex.length?' '+tr('Examples from the games:'):'')+'</p>'+examples(x.ex||[],ctx)+
    (said(x.v)&&x.better&&Math.sign(x.d)!==x.better?ctx.study(studyFor(x.key)):'')+'</details>';
  }
  const card=(title,inner)=>'<div class="mgc"><h3>'+title+'</h3>'+inner+'</div>';
@@ -58,7 +58,9 @@ const PlayView=(()=>{
   /* points of score above or below what the ratings forecast */
   const g=t.gap==null?null:Math.round(t.gap),c=g==null?'':'<b class="ppc '+(said(t.v)?g>0?'good':'bad':'')+'">'+(g?tr(g>0?'{n} above':'{n} below',{n:Math.abs(g)}):tr('As forecast'))+'</b>';
   const sub=[I18N.tn(t.n,'{n} game','{n} games'),tr('score {p}',{p:fig(t.score,'%')}),t.expected==null?'':tr('forecast {p}',{p:fig(t.expected,'%')}),
-   t.accN>=5?tr('{a} accuracy, opponents {b}',{a:fig(t.acc,'%'),b:fig(t.opp,'%')}):''].filter(Boolean).join(' \u00b7 ');
+   t.accN>=5?tr('{a} accuracy, opponents {b}',{a:fig(t.acc,'%'),b:fig(t.opp,'%')}):'',
+   /* a grey figure says why it is not coloured */
+   t.v==='unsure'?tr('not sure yet'):t.v==='few'?tr('too few games to judge'):''].filter(Boolean).join(' \u00b7 ');
   return'<details class="mgk ppm" data-k="'+esc(k)+'"'+(ctx.open(k)?' open':'')+'><summary><span class="ppt">'+esc(label)+'</span>'+c+'<small>'+sub+'</small></summary>'+examples(t.ex,ctx)+(extra||'')+'</details>';
  }
 
@@ -82,7 +84,8 @@ const PlayView=(()=>{
   const who=[...P.colours.map(t=>result('pp:c:'+t.name,tr(t.name==='w'?'As White':'As Black'),t,ctx)),
    ...['weaker','level','stronger'].map(n=>P.strength.find(t=>t.name===n)).filter(Boolean).map(t=>result('pp:s:'+t.name,tr(STRENGTH[t.name]),t,ctx))];
   if(who.length)h+=card(tr('Colour and opponents'),who.join(''));
-  if(P.analysed&&P.even.length)h+=ctx.fold('pp:even',tr('No clear difference'),P.even.map(x=>row(x,ctx)).join(''),P.even.length);
+  if(P.analysed&&P.unsure.length)h+=ctx.fold('pp:unsure',tr('Not sure yet'),P.unsure.map(x=>row(x,ctx)).join(''),P.unsure.length);
+  if(P.analysed&&P.even.length)h+=ctx.fold('pp:even',tr('About the same'),P.even.map(x=>row(x,ctx)).join(''),P.even.length);
   if(P.few.length&&P.analysed>=PlayStyle.ENOUGH)h+='<p class="mgs">'+tr('Too few games to tell:')+' '+P.few.map(k=>esc(name(k))).join(', ')+'.</p>';
   return h;
  }
@@ -95,18 +98,23 @@ const PlayView=(()=>{
   if(C.small.length>1)h+='<p class="ppw">'+tr('Too few games in both periods to compare them.')+'</p>';
   else if(C.small.length)h+='<p class="ppw">'+C.small.map(k=>tr(k==='a'?'Only {n} games in the first period: too few to compare.':'Only {n} games in the second period: too few to compare.',{n:C[k].games})).join(' ')+'</p>';
   const show=C.rows.filter(x=>(x.a!=null||x.b!=null)&&(x.group!=='tactic'||x.a||x.b));
+  /* with a period too small, the warning above says it all: no row gets a mark */
+  if(!C.small.length)h+='<p class="ppkey">'+tr('\u25b2\u25bc a real change \u00b7 ? not sure yet \u00b7 = about the same')+'</p>';
   for(const[g,title]of GROUPS){
    if(groups&&!groups.includes(g))continue;
    const L=show.filter(x=>x.group===g);if(!L.length)continue;
    h+='<h3>'+tr(title)+'</h3>'+L.map(x=>{
     const sure=said(x.v),cls=!sure?'':!x.better?'on':Math.sign(x.d)===x.better?'good':'bad';
-    /* the arrow is there only when the change is unlikely to be chance; its colour says whether it is for the better */
-    const mark=sure?'<i class="ppa '+cls+'">'+(x.d>0?'\u25b2':'\u25bc')+'</i>':'<i class="ppa"></i>';
+    /* an arrow only when the change is unlikely to be chance (its colour says whether it is for the better); "?" when it
+       could be chance or the games are too few; "=" when it is too small to matter */
+    const sign=sure?x.d>0?['\u25b2',x.better?Math.sign(x.d)===x.better?'Better':'Worse':'More']:['\u25bc',x.better?Math.sign(x.d)===x.better?'Better':'Worse':'Less']:x.d==null||C.small.length?['','']:x.v==='same'?['=','About the same']:['?','Not sure yet'];
+    const mark='<i class="ppa '+(sure?cls:'on')+'"'+(sign[1]?' role="img" aria-label="'+esc(tr(sign[1]))+'"':'')+'>'+sign[0]+'</i>';
     const num=(v,n)=>'<b>'+(x.key==='above'&&v!=null?signed(v):fig(v,x.unit))+'<small>'+(x.group==='result'&&x.key!=='score'&&x.key!=='above'?n:'')+'</small></b>';
     return'<div class="ppr"><span>'+esc(name(x.key))+'</span>'+num(x.a,x.na)+mark+num(x.b,x.nb)+'</div>';
    }).join('');
   }
   return h+'</div>';
  }
- return{page,compare,name,fig,NAMES};
+ return{page,compare,chip,name,fig,NAMES};
 })();
+if(typeof module!=='undefined')module.exports=PlayView;

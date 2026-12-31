@@ -926,6 +926,7 @@ const RVINFO={
   tr('By piece: the average accuracy of the moves made with each piece.'),tr('Tactics by type: counted on mistakes, blunders and inaccuracies, in the same games for both sides.'),
   tr('My play sets your figures beside your opponents\u2019 in the same games. Games against the computer are left out, since its play is no yardstick.'),
   tr('A gap is called clear when it is at least 2.6 times its margin of error, likely when at least 2 times. With this many figures, one or two likely ones can still be chance.'),
+  tr('A gap that would matter but could still be chance reads \u201cNot sure yet\u201d. \u201cAbout the same\u201d is only for gaps too small to matter.'),
   tr('Openings, endgames, colours and opponents are set beside the score the two players\u2019 ratings forecast (Elo\u2019s formula).'),
   tr('Strengths and weaknesses need at least {n} analysed games.',{n:PlayStyle.ENOUGH})]})};
 function rvInfo(k,from){Hold.open({...RVINFO[k](),items:[{label:tr('Close'),icon:'x',run:()=>{}}]},from)}
