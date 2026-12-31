@@ -14,48 +14,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Tests
-        # one command a line: in an && chain a failure before the last command does not stop the step
-        run: |
-          tools/update-tests/run.sh
-          tools/lan-tests/run.sh
-          tools/net-tests/run.sh
-          node tools/app-tests/replay.js
-          node tools/app-tests/frc.js
-          node tools/app-tests/steady.js
-          node tools/app-tests/openings.js
-          node tools/app-tests/voice.js
-          node tools/app-tests/listen.js
-          tools/voice/live-test.sh
-          node tools/app-tests/explain.js
-          node tools/app-tests/french.js
-          node tools/app-tests/marks.js
-          node tools/app-tests/phases.js
-          node tools/app-tests/breakdown.js
-          node tools/app-tests/mygames.js
-          node tools/app-tests/playstyle.js
-          node tools/learn-tests/check.js
-          node tools/learn-tests/flow.js
-          node tools/app-tests/repertoire.js
-          node tools/app-tests/openpages.js
-          node tools/app-tests/bots.js
-          node tools/app-tests/backup.js
-          node tools/puzzles/check.js
-          npm install --no-save --no-package-lock jsdom@26
-          node tools/app-tests/backup-ui.js
-          node tools/app-tests/import.js
-          node tools/app-tests/mygames-ui.js
-          node tools/app-tests/handsfree-ui.js
-          node tools/app-tests/hold-ui.js
-          node tools/app-tests/motion-ui.js
-          node tools/app-tests/openpages-ui.js
-          node tools/app-tests/nav-ui.js
-          node tools/app-tests/review-settings.js
-          node tools/app-tests/practice-ui.js
-          node tools/app-tests/puzzles-dom.js
-          node tools/app-tests/heavy.js
-          node tools/app-tests/language.js
-          npm install --no-save --no-package-lock playwright-core@1
-          node tools/app-tests/picker-ui.js
+        # tools/run-tests.sh is also what the release workflow runs
+        run: tools/run-tests.sh
       - name: Build with a throwaway key
         env:
           NEW_KEY: 1

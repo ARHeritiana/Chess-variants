@@ -47,6 +47,26 @@ public class LanLinkTest {
     for(int i=0;i<5;i++){Thread.sleep(4000);ws.sendText("{\"t\":\"_p\"}",true).join();}
     check(qa.isEmpty(),"no disconnect while pinging");
     ws.sendClose(1000,"bye").join(); expect(qa,"disconnected");
+    System.out.println("another device cannot take the game over; a page from another site cannot join:");
+    B.join("127.0.0.1",LanLink.PORT); expect(qb,"connected"); expect(qa,"connected");
+    java.net.Socket x=new java.net.Socket(); x.bind(new java.net.InetSocketAddress("127.0.0.2",0)); x.connect(new java.net.InetSocketAddress("127.0.0.1",LanLink.PORT));
+    x.getOutputStream().write("{\"t\":\"hi\",\"name\":\"thief\"}\n".getBytes()); x.getOutputStream().flush();
+    Thread.sleep(1000); check(qa.isEmpty(),"a second device does not replace the opponent who is still there");
+    B.send("y"); expect(qa,"msg y"); x.close();
+    java.net.Socket o=new java.net.Socket("127.0.0.1",LanLink.PORT);
+    o.getOutputStream().write(("GET /ws HTTP/1.1\r\nHost: 127.0.0.1:"+LanLink.PORT+"\r\nOrigin: http://evil.example\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").getBytes()); o.getOutputStream().flush();
+    String first=new java.io.BufferedReader(new java.io.InputStreamReader(o.getInputStream())).readLine(); o.close();
+    check(first!=null&&first.contains("403"),"a WebSocket from a foreign Origin is refused: "+first);
+    Thread.sleep(300); check(qa.isEmpty(),"and the opponent is undisturbed");
+    B.leave(); expect(qa,"disconnected");
+    System.out.println("many connections: the host keeps only a few open:");
+    java.util.List<java.net.Socket> flood=new java.util.ArrayList<>(); int closed=0;
+    for(int i=0;i<20;i++){flood.add(new java.net.Socket("127.0.0.1",LanLink.PORT));}
+    Thread.sleep(500);
+    for(java.net.Socket s:flood){s.setSoTimeout(300);try{if(s.getInputStream().read()<0)closed++;}catch(java.net.SocketTimeoutException e){}catch(Exception e){closed++;}}
+    check(closed>=10,"extra connections are closed by the host ("+closed+" of 20)");
+    for(java.net.Socket s:flood)s.close();
+    Thread.sleep(1000);
     System.out.println("host stops -> guest sees disconnected:"); B.join("127.0.0.1",0); expect(qb,"connected"); expect(qa,"connected"); A.leave(); expect(qb,"disconnected");
     System.out.println("join with nobody listening -> error:"); B.join("127.0.0.1",LanLink.PORT); expect(qb,"error");
     check(LanLink.ownPage("app.example","https://app.example/www/index.html"),"the app's own page may load");

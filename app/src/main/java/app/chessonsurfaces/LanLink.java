@@ -23,6 +23,8 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -33,7 +35,8 @@ import java.util.concurrent.TimeUnit;
  * - another copy of the app ("{": newline-delimited JSON over TCP), the guest side of which is {@link #join};
  * - a web browser ("GET"): the host serves the game's own files (www/) and a WebSocket at /ws, so a phone without
  *   the app can play by opening http://address:port/ (see lan.js, "web guest").
- * The newest player connection replaces the previous one. Events go to {@link Listener}: listening {"port","addrs"},
+ * The newest player connection replaces the previous one, but only from the same device, or when the previous one has gone
+ * quiet (a dropped network): another device on the network cannot take a game over while the opponent is still connected. Events go to {@link Listener}: listening {"port","addrs"},
  * connected {"web":bool}, disconnected {}, error {"why"}, msg (the raw line).
  */
 final class LanLink {
@@ -55,6 +58,11 @@ final class LanLink {
     private Peer peer;
     private int session; // bumped by host/join/leave: an accept or connect from an older call is dropped
     private int conn;    // bumped by every new player connection and by leave: events from older ones are dropped
+    private String peerAddr = "";      // the address the current player connection came from
+    private long lastRx;               // when anything last arrived from it (pings every 4 s count)
+    private static final Set<Socket> OPEN = Collections.newSetFromMap(new ConcurrentHashMap<Socket, Boolean>()); // sockets open on the host
+    private static final int MAX_CLIENTS = 8;
+    private static final long QUIET_MS = 12000;
 
     LanLink(Listener l, Files f) {
         out = l;
@@ -79,6 +87,8 @@ final class LanLink {
             while (true) {
                 final Socket c;
                 try { c = ss.accept(); } catch (IOException e) { return; } // server closed
+                if (OPEN.size() >= MAX_CLIENTS) { closeQuietly(c); continue; } // a flood of connections: a game needs two
+                OPEN.add(c);
                 new Thread(new Runnable() { public void run() { welcome(c, g); } }, "lan-client").start();
             }
         }}, "lan-accept").start();
@@ -101,11 +111,12 @@ final class LanLink {
     private void welcome(Socket c, int g) {
         try {
             c.setTcpNoDelay(true);
-            c.setSoTimeout(15000);
+            c.setSoTimeout(4000); // a connection that sends nothing is dropped quickly: the open ones are limited
             BufferedInputStream in = new BufferedInputStream(c.getInputStream());
             in.mark(1);
             int b = in.read();
             in.reset();
+            c.setSoTimeout(15000);
             if (b == '{') {
                 synchronized (this) {
                     if (g != session) { closeQuietly(c); return; }
@@ -145,8 +156,12 @@ final class LanLink {
 
     /* ───────── player connections ───────── */
 
-    private void attach(final Peer p, boolean web, final Runnable[] reader) {
+    private boolean attach(final Peer p, boolean web, final Runnable[] reader, String addr) {
         final Peer old = peer;
+        /* someone else's device cannot push out an opponent who is still there; the same device (a reload, a new network
+           connection after a drop) and a connection that has gone quiet are replaced */
+        if (old != null && !addr.equals(peerAddr) && System.currentTimeMillis() - lastRx < QUIET_MS) { p.close(); return false; }
+        peerAddr = addr; lastRx = System.currentTimeMillis();
         if (old != null) writer.execute(new Runnable() { public void run() { old.close(); } });
         peer = p;
         final int g = ++conn;
@@ -160,10 +175,12 @@ final class LanLink {
                 }
             }
         }}, "lan-read").start();
+        return true;
     }
 
     private synchronized boolean deliver(int g, String line) {
         if (g != conn) return false;
+        lastRx = System.currentTimeMillis();
         if (line.length() > 0 && !PING.equals(line)) out.onEvent("msg", line);
         return true;
     }
@@ -194,7 +211,7 @@ final class LanLink {
                     }
                 }
             } catch (IOException ignored) {}
-        }}});
+        }}}, addrOf(c));
     }
 
     /* ───────── the web guest: files and WebSocket ───────── */
@@ -208,16 +225,20 @@ final class LanLink {
         String method = rl[0], path = rl[1];
         int qm = path.indexOf('?');
         if (qm >= 0) path = path.substring(0, qm);
-        String key = null, upgrade = null;
+        String key = null, upgrade = null, origin = null, hostHdr = null;
         for (int i = 1; i < lines.length; i++) {
             int k = lines[i].indexOf(':');
             if (k <= 0) continue;
             String name = lines[i].substring(0, k).trim().toLowerCase(Locale.ROOT), v = lines[i].substring(k + 1).trim();
             if (name.equals("sec-websocket-key")) key = v;
             else if (name.equals("upgrade")) upgrade = v;
+            else if (name.equals("origin")) origin = v;
+            else if (name.equals("host")) hostHdr = v;
         }
         OutputStream os = c.getOutputStream();
         if (path.equals("/ws") && key != null && "websocket".equalsIgnoreCase(upgrade)) {
+            /* a web page opened from another site (not the page this host served) cannot join the game from the guest's browser */
+            if (origin != null && !("http://" + hostHdr).equalsIgnoreCase(origin)) { respond(os, "403 Forbidden", "text/plain", null, null); closeQuietly(c); return; }
             String accept;
             try { accept = base64(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(UTF8))); }
             catch (Exception e) { closeQuietly(c); return; }
@@ -300,7 +321,7 @@ final class LanLink {
                     }
                 }
             } catch (IOException ignored) {}
-        }}});
+        }}}, addrOf(c));
     }
 
     private static int read1(InputStream in) throws IOException { int b = in.read(); if (b < 0) throw new IOException("eof"); return b; }
@@ -350,7 +371,9 @@ final class LanLink {
         writer.shutdown();
     }
 
-    private static void closeQuietly(Socket s) { if (s != null) try { s.close(); } catch (IOException ignored) {} }
+    private static String addrOf(Socket c) { try { return c.getInetAddress().getHostAddress(); } catch (Exception e) { return ""; } }
+
+    private static void closeQuietly(Socket s) { if (s != null) { OPEN.remove(s); try { s.close(); } catch (IOException ignored) {} } }
 
     /* ───────── helpers ───────── */
 
