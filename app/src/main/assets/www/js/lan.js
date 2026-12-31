@@ -297,9 +297,9 @@ function lanQR(show){
  const fig=(svg,cap)=>'<figure>'+svg+'<figcaption>'+cap+'</figcaption></figure>';
  let h='<div class="lb">'+tr('Other phone without the app?')+'</div>';
  if(on&&H.ssid)h+='<div class="qrs">'+fig(QR.svg(lanWifiQR(H.ssid,H.pass),168),'<b>1.</b> '+tr('Scan with its camera to join the Wi-Fi')+' <b>'+lanEsc(H.ssid)+'</b>'+(H.pass?'<br>'+tr('password')+' <code>'+lanEsc(H.pass)+'</code>':''))+
-  (url?fig(QR.svg(url,168),'<b>2.</b> '+tr('Then scan this, or open <b>{url}</b> in its browser',{url:lanEsc(url)})):fig('','<b>2.</b> '+tr('Waiting for this phone\'s address on the new network…')))+'</div>';
+  (url?fig(QR.svg(url,168),'<b>2.</b> '+tr('Then scan this, or open <b>{url}</b> in its browser',{url:lanEsc(url)})):fig('','<b>2.</b> '+tr('Waiting for this device\'s address on the new network…')))+'</div>';
  else if(url)h+='<div class="qrs">'+fig(QR.svg(url,168),tr('On the same Wi-Fi: scan with its camera, or open <b>{url}</b> in its browser.',{url:lanEsc(url)}))+'</div>';
- else h+='<div class="cap">'+tr('Connect this phone to Wi-Fi, or create a network for the other phone:')+'</div>';
+ else h+='<div class="cap">'+tr('Connect this device to Wi-Fi, or create a network for the other phone:')+'</div>';
  const msg=H.st==='starting'?tr('Creating the network\u2026'):H.st==='permission'?tr('Allow the permission Android asks for.'):H.st==='error'?'<span class="bad">'+lanEsc(tr(H.why))+'</span>':on?tr('This phone may leave its own Wi-Fi while the network is on; no internet is needed to play.'):tr('Not on the same Wi-Fi? This phone can create a network that the other phone joins by scanning a code.');
  h+='<div class="cap">'+msg+'</div><div class="list"><button id="lanhs">'+(on||H.st==='starting'?tr('Turn off the network'):tr('Create a Wi-Fi network for it'))+'</button></div>';
  box.innerHTML=h;

@@ -629,7 +629,8 @@ const rvAdvOn=()=>RV.on&&!RV.learn&&RV.adv&&rvEngine()==='sf'&&!!RV.data&&RV.sta
 function rvBarText(text,x,y,bottom,col){
  ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.fillStyle=col;ctx.font='700 10px sans-serif';ctx.textBaseline='middle';ctx.textAlign=bottom?'left':'right';ctx.fillText(text,0,.5);ctx.restore();
 }
-/* advanced analysis on the board: the total (the card's EVAL figure) stands on the left, win / draw / loss on the right.
+/* advanced analysis on the board: the total (the card's EVAL figure) stands on the left; win / draw / loss is the bar over the
+   board (rvWdlBar).
    D is null or D.old while the position has no figures yet: an empty frame, or the last figures dimmed. */
 function rvAdvBars(D,cu){
  const y0=P,h=8*C;D=D||{};ctx.save();
@@ -640,17 +641,6 @@ function rvAdvBars(D,cu){
  if(wp!=null&&cu.txt){/* the figure sits at the end of whoever is better, on that side's colour */
   const white=wp>=.5,bottom=white!==!!FLP;
   rvBarText(cu.txt,BARX+BARW/2,bottom?y0+h-4:y0+4,bottom,white?'#1f1f1f':'#f4f2ea');
- }
- if(RV.wdl){
-  const x=S-BARX-BARW;ctx.globalAlpha=D.old?.45:1;
-  if(D.wdl){
-   const p=D.wdl.map(v=>v/1000),cols=['#f4f2ea','#9a9a9a','#2b2b2b'],txt=['#1f1f1f','#111','#f4f2ea'];
-   let y=y0;
-   for(const k of FLP?[0,1,2]:[2,1,0]){/* from the top: Black's odds first, White's at White's end */
-    const hh=p[k]*h;ctx.fillStyle=cols[k];ctx.fillRect(x,y,BARW,hh);
-    if(hh>=34)rvBarText(Math.round(p[k]*100)+'%',x+BARW/2,y+hh-4,true,txt[k]);y+=hh}
-  }else{ctx.fillStyle='rgba(128,128,128,.28)';ctx.fillRect(x,y0,BARW,h)}
-  ctx.strokeStyle='rgba(128,128,128,.85)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y0+.5,BARW-1,h-1);
  }
  ctx.restore();
 }
@@ -1109,9 +1099,22 @@ function rvStrip(){
  const base=X.b<snaps.length?caps.slice(0,snaps[X.b].c):caps.slice();
  return{b:X.P[X.k].b,caps:base.concat(X.Q.slice(0,X.k).filter(Boolean))};
 }
+/* the win / draw / loss bar over the board (the DOM element in the top bar); D = RV.advD: {wdl:[white,draw,black] in permille, old} */
+function rvWdlBar(D){
+ const el=document.getElementById('rvWdl');if(!el)return;
+ const on=!!D&&RV.on&&rvAdvOn()&&RV.wdl;
+ el.hidden=!on;if(!on){el.textContent='';return}
+ const p=D.wdl?D.wdl.map(v=>Math.max(0,v)/10):null;
+ if(!p){el.classList.add('old');return}
+ el.classList.toggle('old',!!D.old);
+ const n=p.map(Math.round),lab=['w','d','b'].map((c,k)=>'<i class="'+c+'" style="width:'+p[k]+'%">'+(p[k]>=11?n[k]+'%':'')+'</i>').join('');
+ if(el._h!==lab){el._h=lab;el.innerHTML=lab}
+ el.setAttribute('aria-label',tr('White {w}%, draw {d}%, Black {b}%',{w:n[0],d:n[1],b:n[2]}));
+}
 /* eval bar in the board's left margin, best-move arrow and the grade badge on the moved piece */
 function drawRev(){
- if(!RV.on)return;
+ if(!RV.on){rvWdlBar(null);return}
+ rvWdlBar(rvAdvOn()?RV.advD||{}:null);
  const d=RV.data,cu=RV.cur;
  if(d&&cu){
   if(rvAdvOn())rvAdvBars(RV.advD,cu);

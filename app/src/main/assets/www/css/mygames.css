@@ -161,3 +161,9 @@ html.mg{overflow:hidden}
 .ppr>b small:empty{display:none}
 .ppa{font-style:normal;font-size:10px;text-align:center}
 .ppa.on{color:var(--muted)}
+
+/* the title row with the back arrow stays on screen, so a tap on "back" never lands on the month bar below it */
+#mg .mgh{position:sticky;top:-10px;z-index:3;background:var(--bg);margin:-10px 0 0;padding:10px 0 6px;min-height:60px;box-sizing:border-box}
+#mg .mgstick{top:calc(var(--mgh,60px) - 10px)}
+/* a delete target big enough for a finger, away from the edge of the row */
+#mg .mgd{min-width:48px;margin-right:6px;padding:0 10px;font-size:16px}

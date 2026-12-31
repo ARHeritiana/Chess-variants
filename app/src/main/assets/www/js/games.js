@@ -236,7 +236,7 @@ function toast(t){
  let e=$g('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.appendChild(e)}
  e.textContent=t;e.className='show';clearTimeout(e._to);e._to=setTimeout(()=>{e.className=''},4000);
 }
-const FULL=tr('There is no room left on this phone for saved games. Delete some, then try again.');
+const FULL=tr('There is no room left on this device for saved games. Delete some, then try again.');
 /* a review, lesson, puzzle or the opening explorer borrows the board: give it back before touching the game */
 function leaveScreens(){
  if(typeof RV!=='undefined'&&RV.on)closeReview();

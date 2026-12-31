@@ -14,7 +14,7 @@ function boardPad(){
    to the right edge of the board, or of the second bar. Walnut's rim fills the canvas. */
 let FIT='';
 function boardFit(wood,std){
- const two=rvAdvOn()&&RV.wdl,l=wood?0:BARX,r=wood?S:two?S-BARX:P+8*C+(std?0:11),k=l+' '+r;
+ const l=wood?0:BARX,r=wood?S:P+8*C+(std?0:11),k=l+' '+r;
  if(k===FIT)return;
  FIT=k;const st=document.documentElement.style;st.setProperty('--rvk',(S/(r-l)).toFixed(5));st.setProperty('--rvl',(l/(r-l)).toFixed(5));
 }
@@ -1040,7 +1040,10 @@ document.getElementById('ht').onclick=giveHint;
 document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame(mode==='frc'?startFen:undefined);sfx('start')};
 document.getElementById('rn').onclick=e=>openMenu('new',e.currentTarget);
 /* the end of a game as a dialog over the board (Club); a tap outside it leaves the same card under the board */
-function endDlg(on){document.getElementById('res').classList.toggle('dlg',on);document.getElementById('resbg').hidden=!on}
+/* a tablet has room beside or under the board: the result stays in the page there instead of covering the board */
+const WIDE=window.matchMedia?matchMedia('(min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4), (min-width:700px) and (orientation:portrait)'):{matches:false};
+function endDlg(on){on=on&&!WIDE.matches;document.getElementById('res').classList.toggle('dlg',on);document.getElementById('resbg').hidden=!on}
+if(WIDE.addEventListener)WIDE.addEventListener('change',()=>{if(over)endDlg(!!TH&&!!TH.v.dlg)});
 document.getElementById('resbg').onclick=()=>{if(!document.getElementById('res').classList.contains('fresh'))endDlg(false)};
 document.querySelector('#res .rbt').addEventListener('click',()=>endDlg(false));
 const tm=document.getElementById('tm');

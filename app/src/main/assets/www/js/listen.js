@@ -265,7 +265,7 @@ if(typeof document!=='undefined'&&typeof NA!=='undefined'&&NA&&typeof NA.listenS
   if(!listening||d.id!==id)return;
   if(type==='result')heard(d.texts);
   else if(type==='error')failed(d.why==='permission'?tr('The microphone permission is needed to hear your move. You can allow it in the phone’s settings for this app.')
-   :d.why==='mic'?tr('The microphone is not available. Another app may be using it.'):tr('Voice moves could not start on this phone.')+' ('+d.why+')');
+   :d.why==='mic'?tr('The microphone is not available. Another app may be using it.'):tr('Voice moves could not start on this device.')+' ('+d.why+')');
  };
  mic.onclick=()=>{if(on||open()){close();return}NA.listenState();begin()};
  $l('lsx').onclick=close;

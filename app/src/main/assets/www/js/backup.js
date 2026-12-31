@@ -239,7 +239,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   s.innerHTML='<span></span>';l.innerHTML='<span></span>';
   const fill=(b,name,small)=>{const sp=b.querySelector('span'),sm=document.createElement('small');sp.textContent=name;sm.textContent=small;sp.appendChild(sm)};
   fill(s,tr('Back up'),last?tr('Last backup: {date}',{date:day(last)}):tr('No backup yet'));
-  fill(l,tr('Restore'),tr('Adds to what is on this phone'));
+  fill(l,tr('Restore'),tr('Adds to what is on this device'));
   s.disabled=l.disabled=busy;
  }
 
@@ -313,7 +313,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   const made=f.head.made?day(f.head.made):'';
   Hold.open({
    title:f.whole?tr('Restore this backup?'):tr('This backup is damaged'),
-   sub:(made?made+' · ':'')+what+'. '+(f.whole?tr('Nothing on this phone is removed.'):tr('Only this part can be read. Nothing on this phone is removed.')),
+   sub:(made?made+' · ':'')+what+'. '+(f.whole?tr('Nothing on this device is removed.'):tr('Only this part can be read. Nothing on this device is removed.')),
    items:[{label:tr('Restore data and settings'),icon:'upload',run:()=>restore(f,true)},
     {label:tr('Restore data only'),icon:'users',run:()=>restore(f,false)}]
   },$b('bkLoad'));
