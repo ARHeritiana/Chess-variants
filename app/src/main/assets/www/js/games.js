@@ -6,11 +6,11 @@ const HKEY='cos_hist',HBYTES=3e6,MAXIMP=200;
 const $g=id=>document.getElementById(id);
 
 /* ───────── saved games ───────── */
-/* The list is kept as one string in memory. localStorage holds it while it fits (about 5 MB); when it does not, the whole list
+/* The list is read from localStorage; a list that does not fit there is kept as one string in memory. localStorage holds it while it fits (about 5 MB); when it does not, the whole list
    is kept in IndexedDB instead and localStorage keeps only the newest games that fit, so a full quota never loses a game. */
 const HOVER='cos_hist_over',HIDB={db:null,pend:false};
 let HSTR=null,HOV=false;
-function histRead(){try{if(HSTR===null)HSTR=localStorage.getItem(HKEY)||'[]';const a=JSON.parse(HSTR);return Array.isArray(a)?a.filter(r=>r&&r.id&&typeof r.pgn==='string'):[]}catch(e){return[]}}
+function histRead(){try{if(!HOV)HSTR=localStorage.getItem(HKEY)||'[]';/* only an overflowing list is kept in memory */const a=JSON.parse(HSTR);return Array.isArray(a)?a.filter(r=>r&&r.id&&typeof r.pgn==='string'):[]}catch(e){return[]}}
 /* the whole list as text, for a backup */
 function histRaw(){histRead();return HSTR||'[]'}
 function histIdb(fn){
