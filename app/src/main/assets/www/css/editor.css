@@ -4,6 +4,8 @@
 body.bem .strip,body.bem .mv,body.bem .tb:not(.betb),body.ban .strip,body.ban .tb:not(.betb){display:none!important}
 body.bem #st,body.ban #st{visibility:visible}
 body.bem #lsp,body.ban #lsp{display:none}
+/* the explorer's screen hides the game's toolbar (explore.css); these two bars stay */
+body.exm .tb.betb:not([hidden]){display:grid}
 
 /* the pieces to put down: eight squares as wide as the board */
 .berow{width:var(--w);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:6px 0;border-radius:var(--rs);overflow:hidden;background:color-mix(in srgb,var(--fg) 16%,var(--card))}

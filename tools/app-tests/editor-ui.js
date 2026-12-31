@@ -12,8 +12,8 @@ let bad=0;const ok=(c,m,got)=>{if(!c){bad++;console.error('FAIL: '+m+(got===unde
 /* each part's box on screen; parts that overlap, or that reach past the window */
 const measure=sel=>{
  const W=document.documentElement.clientWidth,H=innerHeight,parts=[];
- for(const s of sel){const e=document.querySelector(s);if(!e||!e.offsetParent&&getComputedStyle(e).position!=='sticky'){parts.push({s,missing:true});continue}
-  const r=e.getBoundingClientRect();parts.push({s,l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height})}
+ for(const s of sel){const e=document.querySelector(s),r=e&&e.getBoundingClientRect();if(!r||!r.width||!r.height){parts.push({s,missing:true});continue}
+  parts.push({s,l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height})}
  const over=[],out=[];
  for(let i=0;i<parts.length;i++){const a=parts[i];if(a.missing)continue;
   if(a.l<-1||a.r>W+1||a.t<-1||a.b>H+1)out.push(a.s+' '+Math.round(a.t)+'-'+Math.round(a.b)+' of '+H);
@@ -31,6 +31,7 @@ const where=r=>JSON.stringify(r.parts.map(p=>[p.s,Math.round(p.t),Math.round(p.h
   const ctx=await b.newContext({viewport:{width,height}});
   await ctx.addInitScript(([t,l])=>{localStorage.setItem('cos_look3','1');localStorage.setItem('cos_theme',t);localStorage.setItem('cos_lang',l)},[theme,lang]);
   const p=await ctx.newPage(),tag=theme+' '+width+'x'+height+' '+lang;
+  p.setDefaultTimeout(8000);
   p.on('pageerror',e=>errs.push(tag+': '+e.message));
   await p.goto('http://localhost:8771/index.html');await p.waitForTimeout(700);
   await p.evaluate(()=>{NAV.show('lib')});await p.click('#beOpen');await p.waitForTimeout(900);
