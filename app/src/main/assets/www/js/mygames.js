@@ -28,7 +28,7 @@ const MG=(()=>{
  /* cur: a name of the player whose page is open; sub: their games, stats or opponents; pq: the search among players;
     from: the player whose opponent this page is; pick: the games ticked for analysis, null when not choosing */
  let cur='',sub='games',pq='',pshown=60,oshown=30,jq='',from='',pick=null;
- const blank=()=>({q:'',color:'',speed:'',src:'',days:0,res:'',order:'new',opening:''});
+ const blank=()=>({q:'',color:'',speed:'',src:'',days:'',from:'',to:'',res:'',order:'new',opening:''});
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -74,23 +74,43 @@ const MG=(()=>{
   const way=F.order==='old'?-1:1;
   return GameStats.filter(games(),F).filter(g=>!q||fits(g.w)||fits(g.b)||fits(g.w+' '+g.b+' '+g.op+' '+g.eco)).sort((a,b)=>!a.date-!b.date||way*(b.date-a.date||b.id-a.id));
  }
- function chooser(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
- /* the years there are games from, newest first */
- function years(){
-  const Y=new Set(games().map(GameStats.yearOf).filter(Boolean)),set=/^y(\d{4})$/.exec(F.days);if(set)Y.add(+set[1]);
-  return[...Y].sort((a,b)=>b-a).map(y=>['y'+y,tr('In {y}',{y})]);
+ /* The filters are chosen in the app's own sheet, not the system's list: each is a button that says what is chosen.
+    choices: what each one offers, as last drawn. */
+ const choices={};
+ function chooser(id,value,opts,label){
+  choices[id]={label,opts};
+  const c=opts.find(o=>String(o[0])===String(value))||opts[0];
+  return'<button class="mgpf" data-f="'+id+'" aria-haspopup="dialog"><span>'+esc(tr(c[1]))+'</span></button>';
+ }
+ const PERIODS=[['','All time'],['w1','1 week'],['m1','1 month'],['m3','3 months'],['y1','1 year'],['range','Between two dates…']];
+ function periodButton(){
+  choices.days={label:'Period',opts:PERIODS};
+  const text=F.days==='range'?DateRange.words(F.from,F.to):tr((PERIODS.find(p=>p[0]===F.days)||PERIODS[0])[1]);
+  return'<button class="mgpf'+(F.days==='range'?' wide':'')+'" data-f="days" aria-haspopup="dialog"><span>'+esc(text)+'</span></button>';
+ }
+ function setFilter(k,v){F[k]=v;rewind();render()}
+ const redrawn=k=>{const b=body.querySelector('.mgpf[data-f="'+k+'"]');if(b)b.focus({preventScroll:true})};
+ function choose(k,button){
+  const C=choices[k];if(!C)return;
+  Hold.open({title:tr(C.label),items:C.opts.map(([v,t])=>({label:tr(t),icon:'',on:String(F[k])===String(v),
+   run:()=>{if(k==='days'&&v==='range')return twoDates(button);setFilter(k,v);redrawn(k)}}))},button);
+ }
+ function twoDates(button){
+  const days=new Set(games().filter(g=>g.date).map(g=>DateRange.key(new Date(g.date))));
+  DateRange.open({title:tr('Between two dates'),from:F.days==='range'?F.from:'',to:F.days==='range'?F.to:'',days,
+   apply:(from,to)=>{F.from=from;F.to=to;setFilter('days',from||to?'range':'');redrawn('days')}},button);
  }
  /* list: the filters of a list of games, which can also be sorted and filtered by result */
  const filters=list=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
-  chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months'],...years()],'Period')+
+  periodButton()+
   (list?chooser('res',F.res,[['','All results'],['w',I18N.fr?'Gagnées':'Won'],['d',I18N.fr?'Nulles':'Drawn'],['l',I18N.fr?'Perdues':'Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):'')+'</div>';
  /* a section that opens on a tap; how it was left is kept while the app runs. n: what to say beside the title */
  const isOpen=(k,def)=>opened.has(k)?opened.get(k):!!def;
  const fold=(k,title,inner,n,def)=>'<details class="mgc mgfold" data-k="'+esc(k)+'"'+(isOpen(k,def)?' open':'')+'><summary><span>'+title+'</span>'+(n?'<small>'+n+'</small>':'')+'</summary><div class="mgfb">'+inner+'</div></details>';
  /* the filters, folded away; the title says how many are in use */
  function filterFold(list){
-  const on=[F.color,F.speed,F.src,F.days&&F.days!=='0',list&&F.res,list&&F.order==='old'].filter(Boolean).length;
+  const on=[F.color,F.speed,F.src,F.days,list&&F.res,list&&F.order==='old'].filter(Boolean).length;
   return fold('filters','Filters',filters(list),on?tr('{n} in use',{n:on}):'');
  }
  /* ───── analysis: asked for, watched and stopped ───── */
@@ -165,7 +185,7 @@ const MG=(()=>{
    (away?'<div class="cap">'+I18N.tn(away,'{n} selected game is hidden by the search or filters.','{n} selected games are hidden by the search or filters.')+'</div>':'')+
    (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+'</div>';
  };
- const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||(F.days&&F.days!=='0')||F.res||F.opening);
+ const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||F.days||F.res||F.opening);
  const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
  const monthHead=g=>'<h3 class="mgmonth">'+monthName(monthNo(g))+'</h3>';
  /* games a up to b of the list, with a heading wherever the month changes; head: one over the first too */
@@ -691,6 +711,7 @@ const MG=(()=>{
   fresh();
   if(b.id==='mgX')return hide();
   if(b.dataset.study)return study(b.dataset.study);
+  if(b.dataset.f)return choose(b.dataset.f,b);
   if(b.dataset.t){if(cur)leave();pick=null;prm=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;oshown=30;el.scrollTop=0;return render()}
   if(b.dataset.pl!=null){
    if(prm){const n=b.dataset.pl;prm.has(n)?prm.delete(n):prm.add(n);return prmPaint()}
@@ -780,7 +801,6 @@ const MG=(()=>{
  });
  el.addEventListener('change',e=>{
   if(e.target.dataset.own!=null){const box=e.target.closest('.mgwho');box.querySelector('[data-a="own"]').disabled=!box.querySelector('[data-own]:checked');return}
-  const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;rewind();e.target.blur();render()}
   else if(e.target.id==='mgJump'){if(e.target.value!==''){const i=+e.target.value;e.target.blur();jump(i)}}
   else if(/^mg_(cc|li)me$/.test(e.target.id))typed[e.target.id.slice(3,5)].mine=e.target.checked;
   else if(/^mg_(cc|li)n$/.test(e.target.id))typed[e.target.id.slice(3,5)].n=e.target.value;

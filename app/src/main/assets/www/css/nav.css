@@ -143,6 +143,24 @@ details.dd.hold{margin-top:6px}
 #hold .ht small{color:var(--muted);font-size:14px}
 #hold .hx{padding:0 24px 6px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 #hold .hx p{margin:0 0 10px}
+/* two dates on a calendar (daterange.js): six weeks always, so nothing moves */
+#hold .dr{padding:0 16px 8px}
+#hold .dr button{margin:0;border:0;background:transparent;box-shadow:none;color:var(--fg);font:inherit;min-width:0}
+#hold .drf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#hold .drf button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:10px}
+#hold .drf button.on{border:2px solid var(--accent);padding:5px 11px}
+#hold .drf small{color:var(--muted);font-size:12px}
+#hold .drf b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#hold .drn{display:flex;align-items:center}
+#hold .drn b{flex:1;text-align:center;font-size:16px}
+#hold .drn button{width:44px;min-height:44px;font-size:22px}
+#hold .drw,#hold .drg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#hold .drw span{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+#hold .drg button{position:relative;height:40px;min-height:40px;padding:0;font-size:15px;border-radius:0}
+#hold .drg button.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+#hold .drg button.end{background:var(--accent);color:var(--onacc);border-radius:10px;font-weight:700}
+#hold .drg button.now{text-decoration:underline;text-underline-offset:3px}
+#hold .drg button.has::after{content:'';position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.6}
 #hold .hs>button{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;margin:0;padding:8px 24px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--fg);font:inherit;font-size:16px;font-weight:400;text-align:left}
 #hold .hs>button .ico{width:24px;height:24px;color:var(--muted)}
 #hold .hs>button.bad,#hold .hs>button.bad .ico{color:var(--red,#c0392b)}

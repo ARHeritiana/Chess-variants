@@ -1,5 +1,9 @@
 /* French wording of the app's own screens, keyed by the English wording (js/i18n.js). */
 I18N.add({
+/* the period filter and its calendar (daterange.js) */
+'1 week':'1 semaine','1 month':'1 mois','3 months':'3 mois','1 year':'1 an','Between two dates…':'Entre deux dates…','Between two dates':'Entre deux dates',
+'From {d}':'Depuis le {d}','Until {d}':'Jusqu’au {d}','From':'Du','To':'Au','Any date':'Sans limite','Show this period':'Voir cette période',
+'Previous year':'Année précédente','Previous month':'Mois précédent','Next month':'Mois suivant','Next year':'Année suivante',
 /* how the figures are computed, behind the info buttons (Settings > Game review > Advanced settings) */
 'How accuracy is computed':'Comment la précision est calculée',
 'How the theme breakdown is computed':'Comment le détail par thèmes est calculé',
@@ -909,9 +913,6 @@ I18N.add({
 'All sources':'Toutes les sources',
 'Source':'Source',
 'All time':'Depuis le début',
-'Last 30 days':'30 derniers jours',
-'Last 3 months':'3 derniers mois',
-'Last 12 months':'12 derniers mois',
 'Period':'Période',
 'All results':'Tous les résultats',
 'Result':'Résultat',
@@ -981,7 +982,6 @@ I18N.add({
 'vs':'contre',
 'no analysis':'pas d’analyse',
 'waiting':'en attente',
-'In {y}':'En {y}',
 'All {n} game is analysed.':'La partie est analysée.',
 'All {n} games are analysed.':'Les {n} parties sont analysées.',
 ' · about {t} left':' · encore environ {t}',

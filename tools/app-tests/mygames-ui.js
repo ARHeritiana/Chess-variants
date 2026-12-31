@@ -83,12 +83,19 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  /* newest first, with filters */
  await ev(`GDB.add(GDB.fromPGN('[White "Zed"]\\n[Black "carl"]\\n[Date "2024.03.05"]\\n\\n1. d4 d5 1-0').recs)`);await wait(100);
  const listed=()=>[...w.document.querySelectorAll('#mg .mgrow b')].map(x=>x.textContent).filter(t=>/^vs /.test(t)).map(t=>t.slice(3).split(' ')[0]);
- const pickF=(f,v)=>{const x=$('#mg select[data-f="'+f+'"]');x.value=v;x.dispatchEvent(new w.Event('change',{bubbles:true}))};
+ const pickF=(f,v)=>{click('#mg .mgpf[data-f="'+f+'"]');[...w.document.querySelectorAll('#hold button[data-n]')].find(b=>b.textContent.trim()===v).click()};
+ /* two dates on the app's own calendar: back to the month, then the day */
+ const day=d=>{for(let i=0;i<200&&!$('#hold .drg [data-d="'+d+'"]');i++)$('#hold .drn [data-go="'+($('#hold .drg [data-d]:not([data-d=""])').dataset.d>d?-1:1)+'"]').click();$('#hold .drg [data-d="'+d+'"]').click()};
  ok(listed().join()==='alice,carl'&&w.document.querySelectorAll('#mg .mgmonth').length===2,'their games are newest first, under their months',listed());
- pickF('order','old');ok(listed().join()==='carl,alice','or oldest first',listed());
- pickF('order','new');pickF('days','y2024');ok(listed().join()==='carl','one year can be picked',listed());
- pickF('days','0');pickF('res','l');ok(listed().join()==='alice','and one result',listed());
- pickF('res','');
+ pickF('order','Oldest first');ok(listed().join()==='carl,alice','or oldest first',listed());
+ pickF('order','Newest first');
+ click('#mg .mgpf[data-f="days"]');
+ ok([...w.document.querySelectorAll('#hold button[data-n]')].map(b=>b.textContent.trim()).join('|')==='All time|1 week|1 month|3 months|1 year|Between two dates\u2026'&&!$('#mg select[data-f]'),'the periods are offered in the app\u2019s own sheet',$('#hold').textContent);
+ ev('Hold.close()');
+ pickF('days','Between two dates\u2026');day('2024-03-01');day('2024-03-31');$('#hold button[data-n]').click();
+ ok(listed().join()==='carl'&&/1 Mar 2024.*31 Mar 2024/.test($('#mg .mgpf[data-f="days"]').textContent),'two dates can be picked on the calendar, and the button says them',[listed(),$('#mg .mgpf[data-f="days"]').textContent]);
+ pickF('days','All time');pickF('res','Lost');ok(listed().join()==='alice','and one result',listed());
+ pickF('res','All results');
  await ev(`GDB.remove(GDB.all().filter(g=>g.b==='carl').map(g=>g.id))`);await wait(100);
  click('#mg [data-sub="stats"]');
  ok(/Results/.test(text())&&/Their openings|How games end/.test(text())&&!/Your openings/.test(text()),'and their own stats',text().slice(0,400));

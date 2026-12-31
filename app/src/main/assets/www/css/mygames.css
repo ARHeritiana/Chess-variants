@@ -19,6 +19,12 @@ html.mg{overflow:hidden}
 /* "Show more" and its like sit at the end of their list and never ride over its rows */
 #mg .go{position:static}
 .mgf{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+/* a filter: a button that says what is chosen and opens the app's sheet */
+#mg button.mgpf{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;margin:0 0 8px;padding:8px 10px;text-align:left;font:16px var(--fu);color:var(--fg);background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rb);box-shadow:none}
+#mg button.mgpf>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mg button.mgpf::after{content:'\25BE';flex:none;color:var(--muted)}
+/* two dates need the whole row */
+#mg button.mgpf.wide{grid-column:1/-1}
 .mgs{font-size:14px;line-height:1.4;margin:0 0 8px;color:var(--muted)}.mgs:empty{display:none}
 .mgs .rvb{margin:0 0 6px}
 .mge{text-align:center;padding:24px 8px}

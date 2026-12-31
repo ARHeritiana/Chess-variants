@@ -9,7 +9,7 @@ const base=stub(),own={getElementById:()=>stub(),querySelectorAll:()=>[],fonts:u
 const doc=new Proxy(function(){},{get:(t,k)=>k in own?own[k]:base[k],set:()=>true});
 const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,setTimeout,clearTimeout,requestAnimationFrame:()=>0,console:{log:console.log,error:console.error,warn(){}},getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
 c.window=c;c.globalThis=c;
-for(const f of['i18n.js','fr-explain.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','players.js','online.js','analyser.js','gamestats.js'])
+for(const f of['i18n.js','fr-explain.js','theme.js','maia.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','app.js','games.js','explain.js','marks.js','phases.js','review.js','openings-data.js','openings-notes.js','explore.js','gamedb.js','players.js','online.js','analyser.js','daterange.js','gamestats.js'])
  vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
 const ev=x=>vm.runInContext(x,c);let bad=0;
 const ok=(name,v,got)=>{console.log((v?'ok   ':'FAIL ')+name+(v||got===undefined?'':'  → '+JSON.stringify(got)));if(!v)bad++};
@@ -129,9 +129,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await ev('AN.upgrade()');
  const now=ev(`JSON.stringify(GDB.all().find(g=>g.w==='carol').st)`);
  ok('an old summary gets the new accuracy from its stored analysis',now===was&&ev('asked')===before,[was,now]);
- const Y=[{id:1,you:'w',res:'1-0',date:Date.UTC(2025,5,1)},{id:2,you:'w',res:'0-1',date:Date.UTC(2026,5,1)},{id:3,you:'',res:'1-0',date:0}];
- const ids=f=>ev(`GameStats.filter(${JSON.stringify(Y)},${JSON.stringify(f)}).map(g=>g.id).join()`);
- ok('filters by year and by result',ids({days:'y2025'})==='1'&&ids({res:'l'})==='2'&&ids({res:'w'})==='1'&&ids({days:0})==='1,2,3',[ids({days:'y2025'}),ids({res:'l'})]);
+ const at=(y,m,d)=>new Date(y,m-1,d,12).getTime(),NOW=at(2026,3,31);
+ const Y=[{id:1,you:'w',res:'1-0',date:at(2025,6,1)},{id:2,you:'w',res:'0-1',date:at(2026,3,28)},{id:3,you:'',res:'1-0',date:0},
+  {id:4,you:'w',res:'1-0',date:at(2026,3,1)},{id:5,you:'w',res:'1-0',date:at(2026,2,27)},{id:6,you:'w',res:'1-0',date:at(2026,1,5)}];
+ const ids=f=>ev(`GameStats.filter(${JSON.stringify(Y)},${JSON.stringify(f)},${NOW}).map(g=>g.id).join()`);
+ ok('the periods: a week, a month (31 March goes back to 28 February), three months, a year, all time',
+  ids({days:'w1'})==='2'&&ids({days:'m1'})==='2,4'&&ids({days:'m3'})==='2,4,5,6'&&ids({days:'y1'})==='1,2,4,5,6'&&ids({days:''})==='1,2,3,4,5,6',
+  ['w1','m1','m3','y1'].map(d=>ids({days:d})));
+ ok('between two dates, both included, either side open',ids({days:'range',from:'2026-02-27',to:'2026-03-01'})==='4,5'&&ids({days:'range',from:'2026-03-01'})==='2,4'&&ids({days:'range',to:'2025-06-01'})==='1'&&ids({days:'range'})==='1,2,3,4,5,6',
+  [ids({days:'range',from:'2026-02-27',to:'2026-03-01'}),ids({days:'range',to:'2025-06-01'})]);
+ ok('and by result',ids({res:'l'})==='2',ids({res:'l'}));
  ok('openings group variations',M.openings.b.length===1&&M.openings.b[0].name==='Sicilian Defense',M.openings);
  ok('nothing is claimed from a few games',ev(`(o=>o.good.length+o.bad.length)(GameStats.compute(${JSON.stringify(many2.slice(0,3))}).insights)`)===0);
  /* players: only you, imported usernames, file owners and those who played here are listed */
