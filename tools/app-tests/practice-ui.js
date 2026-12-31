@@ -52,7 +52,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const moves=ev('JSON.stringify(mlog)'),plies=ev('sans.length');
  ev('viewTo(4)');item(/^Practise from here/);
  const sel=[...w.document.querySelectorAll('#rvPr select')];
- ok(sel.length===2&&sel[0].options.length===13&&sel[1].value==='xall1200','a choice of opponent (ten bots, Stockfish, Maia, built-in) and level',sel.map(s=>[s.options.length,s.value]));
+ ok(sel.length===2&&sel[0].options.length===15&&sel[1].value==='xall1200','a choice of opponent (twelve bots, Stockfish, Maia, built-in) and level',sel.map(s=>[s.options.length,s.value]));
  sel[0].value='b';sel[0].onchange();
  const sel2=[...w.document.querySelectorAll('#rvPr select')];sel2[1].value='b1';sel2[1].onchange();
  [...w.document.querySelectorAll('#rvPr button')].find(b=>b.textContent==='Start').click();

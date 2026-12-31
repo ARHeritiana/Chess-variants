@@ -8,7 +8,11 @@
 .btc b{display:block;font:800 28px/1.1 var(--fd,inherit)}
 .btc span{display:block;font:italic 400 16px/1.3 var(--fd,inherit);color:var(--fg)}
 .btc small{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--muted)}
-.btc small:empty{display:none}
+/* nothing below moves when the bot or its strength changes: these keep the room of their longest text */
+.btc .bpile{display:grid}
+.btc .bpile>i{grid-area:1/1;min-width:0;font-style:inherit;visibility:hidden}
+.btc .bpile>i.on{visibility:visible}
+.btc .rec{min-height:2.7em}
 /* its level */
 .btr{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #page .btr .lb{margin:0}
