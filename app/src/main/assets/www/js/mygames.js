@@ -45,8 +45,9 @@ const MG=(()=>{
   if(!g.you)return'<b class="mgr">'+(g.res==='1/2-1/2'?'\u00bd':g.res)+'</b>';
   const r=GameStats.resultOf(g);return'<b class="mgr '+r+'">'+{w:'Won',d:'Draw',l:'Lost'}[r]+'</b>';
  }
- /* a game that can still be asked for */
- const askable=g=>AN.wants(g)&&!g.lev&&!AN.queued(g.id);
+ /* a game that can still be asked for. One with an older summary is not: it is re-read from its stored analysis after an
+    update (analyser.js), and is offered again only if that analysis is gone. */
+ const askable=g=>AN.wants(g)&&!g.st&&!g.lev&&!AN.queued(g.id);
  /* what games are being picked for ('an': analysis, 'del': deleting), and the players ticked for removal (names, or null) */
  let pickWhy='an',prm=null;
  const pickable=g=>pickWhy==='del'||askable(g);
