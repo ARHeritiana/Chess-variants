@@ -87,7 +87,7 @@ const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
 const ICO_ONLY={pgBk:'back',mn:'more',mx:'x',bk:'back',mgX:'back',vdX:'x'};
 const ICO_MG={players:'users',stats:'chart',imp:'download'};
 const ICO_TAB={new:'pawn',pz:'puzzle',learn:'cap',lib:'chart',set:'sliders'};
-const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download'};
+const ICO_SEC={look:'palette',board:'grid',analysis:'chart',moves:'move',sound:'volume',voice:'mic',screen:'phone',upd:'download',cred:'sparkle'};
 function icoPut(el,n){
  if(!el||!n||!ICO_P[n])return;
  const f=el.firstElementChild;

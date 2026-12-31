@@ -7,19 +7,22 @@ const R=require('../puzzles/rules.js');
 let n=0,bad=0;const ok=(name,v,got)=>{n++;if(!v){bad++;console.error('FAIL '+name+(got===undefined?'':'  → '+JSON.stringify(got)))}};
 
 /* ───── the roster ───── */
-ok('21 ratings from 600 to 2600, one bot a style',B.LEVELS.length===21&&B.LEVELS[0]===600&&B.LEVELS[20]===2600&&B.IDS.length===21*B.STYLES.length&&['all','tac','pos','sol'].every(k=>B.STYLES.includes(k)));
+ok('twelve characters, each from 600 to 2600',B.LEVELS.length===21&&B.LEVELS[0]===600&&B.LEVELS[20]===2600&&B.STYLES.length===12&&B.IDS.length===21*B.STYLES.length&&['all','tac','pos','sol','pat','stc'].every(k=>B.STYLES.includes(k)));
 ok('every id reads back',B.IDS.every(i=>{const p=B.parse(i);return p&&B.id(p.style,p.level)===i}));
 ok('other opponents are not bots',['m1500','s2000','b3','h','xtac650','xfoo900'].every(i=>!B.parse(i)));
 for(const k of B.STYLES){const s=FIT[k];ok('a strength for each rating: '+k,s&&s.length===21&&s.every(v=>v>=0&&v<=5),s);const l=FIT.loss[k];ok('each step loses less than the one below: '+k,l.every((v,i)=>!i||v<l[i-1]),l);
  ok('within a tenth of the players of that rating: '+k,l.every((v,i)=>Math.abs(v-FIT.loss.target[i])<=.1*FIT.loss.target[i]),l)}
 ok('a stronger setting allows less',[0,1,2,3,4,5].every((s,i,a)=>!i||B.params(s).tau<=B.params(a[i-1]).tau&&B.params(s).T<=B.params(a[i-1]).T&&B.params(s).q<=B.params(a[i-1]).q));
 
-/* ───── the portraits ───── */
-const BF=require(W+'bot-faces.js');
-/* child to adult: the head gets longer and narrower, the eyes smaller and higher */
-ok('a stronger bot looks older',B.LEVELS.every((l,i)=>!i||BF.grown(l)>BF.grown(B.LEVELS[i-1]))&&BF.grown(600)===0&&BF.grown(2600)===1);
-ok('every bot has a face at every level',B.STYLES.every(k=>B.LEVELS.every(l=>{const f=BF.face(k,l);return f.startsWith('<svg')&&!/NaN|undefined/.test(f)})));
-ok('the faces all differ',new Set(B.STYLES.map(k=>BF.face(k,1500).replace(/bf\d+/g,''))).size===B.STYLES.length);
+/* ───── the portraits: one character for each style ───── */
+const BF=require(W+'bot-faces.js'),ROSTER=require(W+'bot-roster.js'),ART=require(W+'bot-art.js');
+const all=B.STYLES.map(k=>({k,who:BF.who(k),svg:BF.face(k)}));
+ok('a character for every style',all.length===12&&Object.keys(ROSTER).join()===B.STYLES.join());
+ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
+ok('every one has its own name, hair and clothes colour',['name','hair'].every(f=>new Set(all.map(c=>c.who[f])).size===12)&&new Set(Object.values(BF.STYLE)).size===12&&all.every(c=>c.svg.includes(BF.STYLE[c.k])));
+ok('the twelve names, each with its style',all.map(c=>c.who.name).join()==='Tojo,Rivo,Fara,Soa,Hery,Mamy,Toky,Zo,Lalao,Naina,Ravo,Kanto');
+ok('six men and six women, facial hair on men only',all.filter(c=>c.who.sex==='m').length===6&&all.every(c=>c.who.sex==='m'||c.who.sex==='f'&&!c.who.beard));
+ok('every part a bot wears is drawn',all.every(c=>!/\{(s|c|h|head|face|facialHair|accessories)\}/.test(c.svg))&&all.every(c=>ART.head[c.who.hair]&&ART.face[c.who.face]&&(!c.who.beard||ART.facialHair[c.who.beard])&&(!c.who.glasses||ART.accessories[c.who.glasses])));
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));
 
 /* ───── Maia castles (the net writes it as the king taking its rook) ───── */
@@ -118,7 +121,7 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  const c=vm.createContext({Pieces:{url:()=>'',img:()=>null,use(){},svgOf(){}},document:doc,localStorage:ls,performance:{now:()=>Date.now()},navigator:{},setInterval:()=>0,
   setTimeout:(f,ms)=>setTimeout(f,0),clearTimeout,requestAnimationFrame:()=>0,console,getComputedStyle:()=>({getPropertyValue:()=>''}),addEventListener(){},dispatchEvent(){},CustomEvent:function(t){this.type=t},Date,Math,JSON,Promise,Map,Set,Array,Object,String,Number,TextDecoder,fetch:()=>Promise.reject(new Error('x')),Worker:function(){throw new Error('no')}});
  c.window=c;c.globalThis=c;
- for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-faces.js','bots.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
+ for(const f of['i18n.js','theme.js','maia.js','maia3.js','maia-proxy.js','sf.js','engine.js','engine-proxy.js','bot-brain.js','bots-data.js','bot-study.js','app.js','games.js','bot-roster.js','bot-art.js','bot-faces.js','bots.js','players.js'])vm.runInContext(fs.readFileSync(W+f,'utf8'),c,{filename:f});
  const ev=x=>vm.runInContext(x,c);
  ev(`var ASKED=[];Maia.humanLoad=async()=>true;Maia.human=async(e,h,L)=>L.map((m,i)=>[m.fx+','+m.fy+','+m.tx+','+m.ty+','+(m.pr||''),1/L.length]);
   SF.init=async()=>{};SF.search=async(fen,o)=>{ASKED.push(o);return{lines:o.searchmoves.map((u,i)=>({u,cp:i?-300:20,mate:null}))}};SF.reset=()=>{}`);
@@ -126,10 +129,11 @@ const find=(x,u)=>x.L.findIndex(m=>B.uci(m)===u);
  ok('the bot is the opponent',ev('bot')==='xtac1800'&&ev('oid()')==='xtac1800'&&ev('mlv')===0&&ev('slv')===0);
  for(let i=0;i<100&&!ev('mlog.length');i++)await new Promise(r=>setTimeout(r,20));
  ok('the bot moves first as White',ev('mlog.length')===1&&ev('s.t')==='b',ev('mlog.length'));
- ok('its name goes in the PGN',ev('pgn()').includes('[White "Rivo 1800"]'),ev('pgn()'));
+ ok('its name goes in the PGN',ev('pgn()').includes('[White "'+BF.who('tac').name+' 1800"]'),ev('pgn()'));
  ok('an engine check asks about several moves at the fitted depth',ev('ASKED').every(o=>o.depth===10&&o.multipv===o.searchmoves.length&&o.multipv>1));
  ok('the game is saved with its bot',ev("saveGame(),JSON.parse(localStorage.getItem('cos_game')).o")==='xtac1800');
- ok('a bot is not listed as a person',/\(tojo\|rivo\|fara\|soa\|hery\|naina\|koto\|zo\|lalao\|mamy\)/.test(fs.readFileSync(W+'players.js','utf8')));
+ ok('the character is shown beside the board',ev("Bots.face(bot)")===BF.face('tac'));
+ ok('every character is known to the players list',all.every(c=>fs.readFileSync(W+'players.js','utf8').includes(c.who.name.toLowerCase())));
  ok('a variant has no bot',ev("oppBanned('cyl','xall900')&&oppBanned('frc','xall900')&&!oppBanned('flat','xall900')"));
 
  console.log(bad?bad+' of '+n+' checks FAILED':n+' checks passed');process.exit(bad?1:0);
