@@ -24,7 +24,7 @@ const Hold=(()=>{
   box=document.createElement('div');box.id='hold';
   box.innerHTML='<div class="hs" role="dialog" aria-modal="true" aria-label="'+esc(what.title)+'"><div class="hg" aria-hidden="true"></div>'+
    '<div class="ht"><b>'+esc(what.title)+'</b>'+(what.sub?'<small>'+esc(what.sub)+'</small>':'')+'</div>'+
-   what.items.map((i,n)=>'<button data-n="'+n+'"'+(i.danger?' class="bad"':'')+'>'+(typeof ico==='function'?ico(i.icon||'more'):'')+'<span>'+esc(i.label)+'</span></button>').join('')+'</div>';
+   what.items.map((i,n)=>'<button data-n="'+n+'"'+(i.danger?' class="bad"':i.on?' class="sel" aria-current="true"':'')+'>'+(typeof ico==='function'?ico(i.icon||'more'):'')+'<span>'+esc(i.label)+'</span></button>').join('')+'</div>';
   let armed=-1;
   box.addEventListener('click',e=>{
    e.stopPropagation();

@@ -67,4 +67,10 @@ ok('the section names the phase and both sides',/By phase/.test(html)&&/Opening/
 ok('no middlegame yet, so only the opening is shown',!/Middlegame|Endgame/.test(html));
 ok('the blunder that hung the knight stands under its phase, with a button to the move',/<div class="ph-ev"><button class="km" data-p="7"[^>]*><b[^>]*>\?\?<\/b> 4\. Ng5</.test(html),html);
 ok('one row per phase, with both accuracies',(html.match(/class="ph-r"/g)||[]).length===1&&(html.match(/%<\/b>/g)||[]).length===2,html);
+/* Lichess's cap: what happens beyond 10 pawns costs nothing */
+const at=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1),far=[at(3000),at(1000),at(1000)],lost=[far[0]-far[1],0];
+ok('a drop from +30 to +10 pawns is free in the capped accuracy',Phases.gameScore(far,lost,true)([0])===100,Phases.gameScore(far,lost,true)([0]));
+ok('and still counts where the win chance is not Lichess\u2019s',Phases.gameScore(far,lost)([0])<100);
+const down=[at(1500),at(200)],fell=[down[0]-down[1]];
+ok('a drop from beyond the cap is measured from it',Math.abs(Phases.gameScore(down,fell,true)([0])-Phases.gameScore([at(1000),down[1]],[at(1000)-down[1]],true)([0]))<1e-9);
 process.exit(bad?1:0);

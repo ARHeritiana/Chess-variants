@@ -13,7 +13,7 @@ try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&
    win: how an evaluation becomes a win chance; lab: how moves are graded; ac: how a side's accuracy is put together;
    wsrc: where advanced analysis takes win / draw / loss from; bd: the theme breakdown. The first value is the default. */
 const RVOPT={def:['cos_rveng',['sf','mj','bi']],win:['cos_rvwin',['li','wdl','pawn']],lab:['cos_rvlab',['std','li','cp']],
- ac:['cos_rvacc',['li','avg']],wsrc:['cos_rvwsrc',['sf','mj']],bd:['cos_rvbd',['on','off']]};
+ ac:['cos_rvacc',['li','avg','cpl','best','top3']],wsrc:['cos_rvwsrc',['sf','mj']],bd:['cos_rvbd',['on','off']]};
 for(const k in RVOPT){const[key,vals]=RVOPT[k];let v='';try{v=localStorage[key]}catch(e){}RV[k]=vals.includes(v)?v:vals[0]}
 RV.eng=RV.def;RV.pickGid='';
 const $r=id=>document.getElementById(id);
@@ -113,6 +113,12 @@ async function rvStart(){
   if(tok!==RV.tok)return;
   if(tg){d.tg=tg;d.tgw=rvTagKey();fresh=true}
  }
+ if(RV.ac==='top3'&&eg==='sf'&&!d.t3){
+  rvWait(tr('Starting {name}…',{name:NAMES[eg]}));
+  let t3=null;try{t3=await rvTopPass(d,eg,tok)}catch(e){if(tok===RV.tok)console.error(e)}/* without it the figure stays blank */
+  if(tok!==RV.tok)return;
+  if(t3){d.t3=t3;fresh=true}
+ }
  RV.cache[key]=d;RV.data=rvFinish(d,eg);if(fresh)rvSave(key,d);rvShow();
  if(fresh&&eg==='sf'&&typeof AN!=='undefined'&&curDb)AN.keep(curDb,d).catch(e=>console.error(e));
 }
@@ -165,7 +171,7 @@ function rvSaved(key,eg){
  try{const raw=typeof histRvGet==='function'&&histRvGet(key);return raw&&raw.ev&&raw.ev.length===RV.POS.length?rvFinish(raw,eg):null}catch(e){return null}
 }
 function rvSave(key,d){
- try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg,tgw:d.tgw})}catch(e){}
+ try{if(typeof histRvSet==='function')histRvSet(key,{ev:d.ev.map(v=>Math.round(v*10)/10),best:d.best,ex:d.ex,tg:d.tg,tgw:d.tgw,t3:d.t3})}catch(e){}
 }
 function rvProg(i,n,eg){$r('rvBar').style.width=(100*i/n)+'%';$r('rvPt').textContent=tr('Analysing position {i} of {n}',{i,n})+' · '+NAMES[eg]+(eg==='mj'?' '+RV.ml:'')}
 async function rvAnalyse(eg,tok){
@@ -231,8 +237,37 @@ function rvGrade(P,e0,e1,mv,rule){
 }
 /* ev = White's win % per position; a move's loss is how much the mover's win % fell */
 const rvE=(i,d)=>{d=d||RV.data;return{ev:d.ev[i],best:d.best[i],ex:d.ex[i]}};
-/* Lichess's accuracy for a game (phases.js, shared with the stats): (ev, loss) -> (move numbers) => % */
-const rvLichessScore=(ev,loss)=>Phases.gameScore(ev,loss);
+/* Lichess's accuracy for a game (phases.js, shared with the stats): (ev, loss) -> (move numbers) => %. Its 10-pawn cap goes
+   with its curve: not with Maia's odds, the pawn formula or Stockfish's own odds. */
+const rvLichessScore=(ev,loss)=>{const eg=rvEngine();return Phases.gameScore(ev,loss,eg!=='mj'&&(RV.win==='li'||RV.win==='wdl'&&eg!=='sf'))};
+/* the figure of the method chosen, for some of a game's moves: (move numbers) => number, or null where the engine that
+   reviewed cannot give it (Maia has no centipawns, the built-in engine names only its best move). null for the average. */
+function rvScore(d){
+ if(RV.ac==='li')return rvLichessScore(d.ev,d.loss);
+ if(RV.ac==='cpl')return js=>{let s=0,n=0;for(const j of js){const a=rvCp(rvE(j,d)),b=rvCp(rvE(j+1,d));if(a==null||b==null)continue;s+=Math.max(0,RV.POS[j].t==='w'?a-b:b-a);n++}return n?s/n:null};
+ if(RV.ac!=='best'&&RV.ac!=='top3')return null;
+ const three=RV.ac==='top3',rank=j=>d.ex[j]&&d.ex[j].rank;/* rank: where Maia had the move played, 0 first */
+ return js=>{
+  const L=js.filter(j=>d.tag[j]!=='forced');
+  if(!L.length||three&&!d.t3&&!L.some(j=>rank(j)!=null))return null;
+  return 100*L.filter(j=>sameMv(d.best[j],RV.MV[j])||three&&(rank(j)!=null?rank(j)>=0&&rank(j)<3:!!d.t3&&d.t3[j])).length/L.length;
+ };
+}
+/* "top three" needs more than the review asks Stockfish for: the moves that were not its first choice are looked up
+   among its three best, once, and kept with the analysis */
+async function rvTopPass(d,eg,tok){
+ const n=RV.MV.length,t3=new Array(n).fill(null),Q=QUAL[RV.q];
+ await SF.init();
+ for(let j=0;j<n;j++){
+  if(tok!==RV.tok)return null;
+  rvProg(j+1,n,eg);
+  const P=RV.POS[j],mv=RV.MV[j];
+  if(sameMv(d.best[j],mv)||legal(P).length<=3){t3[j]=true;continue}
+  const r=await SF.search(SF.toFen(P,j+startPly),{depth:Q[2],movetime:Q[1],multipv:3});
+  t3[j]=(r.lines||[]).slice(0,3).some(l=>l&&sameMv(SF.fromUci(l.u),mv));
+ }
+ return t3;
+}
 /* the moves still in the opening book (explore.js): from the usual start position, up to the first move that leaves it */
 function rvBook(){
  const out=[];
@@ -260,7 +295,7 @@ function rvFinish(d,eg){
   d.acc[sd]+=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));d.nm[sd]++;if(lab)d.tcnt[sd][lab]++;else d.cnt[sd][c]++;
  }
  d.acc=d.acc.map((v,i)=>d.nm[i]?v/d.nm[i]:null);
- d.score=RV.ac==='li'?rvLichessScore(d.ev,d.loss):null;
+ d.score=rvScore(d);/* the method chosen; none for the plain average, already there */
  if(d.score)d.acc=[0,1].map(sd=>d.score(d.loss.map((l,j)=>j).filter(j=>(RV.POS[j].t==='w'?0:1)===sd)));
  return d;
 }
@@ -305,7 +340,7 @@ function rvShow(){
  const d=RV.data;$r('rvP').hidden=true;$r('rvR').hidden=false;
  const f=v=>v==null?'\u2013':Math.round(v),row=(l,a,b,c)=>'<span style="color:'+c+'"><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+a+'</b><b>'+b+'</b>';
  const op=rvOpening(RV.POS),ob=$r('rvOp');ob.hidden=!op;ob.innerHTML=op?tr('Opening')+tr(': ')+'<b>'+op.eco+'</b> '+I18N.opening(op.name):'';
- const card=(who,a)=>'<div class="ac"><span>'+who+'</span><b>'+f(a)+'</b><small>'+tr('accuracy')+'</small></div>';
+ const card=(who,a)=>'<div class="ac'+(a==null||RV.ac==='cpl'?' raw':'')+'"><span>'+who+'</span><b>'+f(a)+'</b><small>'+RVACN[RV.ac][1]+'</small></div>';
  $r('rvAcc').innerHTML=card(tr('White'),d.acc[0])+card(tr('Black'),d.acc[1]);
  rvAccSay();
  const trow=t=>row(Marks.KIND[t][2],d.tcnt[0][t],d.tcnt[1][t],Marks.KIND[t][1]);
@@ -351,7 +386,9 @@ function rvPhases(){
  if(!stdBoard(mode)||!d||!RV.MV.length)return;
  const R=Phases.report({states:RV.POS,cls:d.cls,loss:d.loss,tag:d.tag,score:d.score,why:null});
  const you=rvYou(),order=you==='b'?[1,0]:[0,1],who=k=>you?((k===0)===(you==='w')?tr('You'):tr('Opponent')):[tr('White'),tr('Black')][k];
- const keys=rvKeys(),ex=you&&Phases.extremes(R.side[you==='b'?1:0]);
+ /* fewer centipawns lost is better: the best phase is found on the figures turned round */
+ const mine=R.side[you==='b'?1:0],low=RV.ac==='cpl';
+ const keys=rvKeys(),ex=you&&Phases.extremes(low?{ph:mine.ph.map(p=>({n:p.acc==null?0:p.n,acc:-p.acc}))}:mine);
  let h='<div class="lb">'+tr('By phase')+'</div>';
  if(ex)h+='<div class="rl ph-sum">'+tr('Your best phase here was the <b>{best}</b>, your weakest the <b>{worst}</b>.',{best:tr(Phases.NAMES[ex.best]).toLowerCase(),worst:tr(Phases.NAMES[ex.worst]).toLowerCase()})+'</div>';
  h+='<div class="ph"><div class="ph-r ph-h"><span></span><small>'+who(order[0])+'</small><small>'+who(order[1])+'</small></div>';
@@ -359,7 +396,7 @@ function rvPhases(){
  for(let ph=0;ph<3;ph++){
   if(!(R.side[0].ph[ph].n+R.side[1].ph[ph].n))continue;
   let first=-1,last=-1;for(let j=0;j<RV.MV.length;j++)if(Phases.phaseOf(j,R.div)===ph){if(first<0)first=j;last=j}
-  const acc=k=>{const a=R.side[k].ph[ph].acc;return'<b>'+(a==null?'\u2013':Math.round(a)+'%')+'</b>'};
+  const acc=k=>{const a=R.side[k].ph[ph].acc;return'<b>'+(a==null?'\u2013':Math.round(a)+(low?'':'%'))+'</b>'};
   h+='<div class="ph-r"><span><b>'+tr(Phases.NAMES[ph])+'</b> <small class="dim">'+tr('moves')+' '+num(first)+(num(last)>num(first)?'\u2013'+num(last):'')+'</small></span>'+order.map(acc).join('')+'</div>';
   const here=keys.filter(j=>Phases.phaseOf(j,R.div)===ph);
   if(here.length)h+='<div class="ph-ev">'+here.map(rvKm).join('')+'</div>';
@@ -847,8 +884,18 @@ $r('wdlb').onclick=()=>{RV.wdl=!RV.wdl;advSet()};
 $r('rvAdv').addEventListener('toggle',e=>{RV.advMore=!!e.target.open},true);
 $r('arrb').onclick=()=>rvArrSet(!RV.arr);
 updAdv();
-/* ───── the accuracy formulas, as computed above (rvFinish, rvLichessScore), for the review and Settings ───── */
+/* ───── the accuracy methods, as computed above (rvFinish, rvScore), for the review and Settings ───── */
+/* [name in the menu, the word under a side's figure] */
+const RVACN={li:[tr('Lichess'),tr('accuracy')],avg:[tr('Average'),tr('accuracy')],cpl:[tr('Centipawn loss'),tr('centipawn loss')],
+ best:[tr('First choice'),tr('first choice')],top3:[tr('Top three'),tr('in top three')]};
 const RVACC={
+ cpl:{short:tr('Average centipawn loss = the engine score a side gave away per move, in hundredths of a pawn. Lower is better.'),
+  full:[tr('Each move: the score before it minus the score after it, from the mover\u2019s side, never below 0.'),tr('Scores are kept within 10 pawns either way; a forced mate counts as 10 pawns.'),
+   tr('A side\u2019s figure: the sum over its moves \u00f7 the number of its moves.'),tr('Maia gives no score in pawns, so its reviews have no figure.')]},
+ best:{short:tr('First choice = the share of a side\u2019s moves that were the engine\u2019s first choice.'),full:[tr('Moves where only one move was legal are left out.')]},
+ top3:{short:tr('Top three = the share of a side\u2019s moves that were among the engine\u2019s three best.'),
+  full:[tr('Moves where only one move was legal are left out.'),tr('Stockfish looks a second time at the moves that were not its first choice, so the first review takes longer.'),
+   tr('The built-in engine names only its best move, so its reviews have no figure.')]},
  L:tr('L is the win chance the move gave away, in points: 0 if it gave nothing away, or is marked forced, great or brilliant.'),
  avg:{short:tr('Accuracy = the average over a side\u2019s moves of 103.17 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.17, from 0 to 100.'),
   full:[tr('Each move: 103.1668 \u00d7 e^(\u22120.04354 \u00d7 L) \u2212 3.1669, kept between 0 and 100.'),tr('A side\u2019s accuracy: the sum of its moves\u2019 figures \u00f7 the number of its moves.')]},
@@ -856,7 +903,8 @@ const RVACC={
   full:[tr('Each move: 100 if L is 0, otherwise 103.1668100711649 \u00d7 e^(\u22120.04354415386753951 \u00d7 L) \u2212 3.166924740191411 + 1, kept between 0 and 100.'),
    tr('A move\u2019s weight: the standard deviation of White\u2019s win chance over the w positions ending just after it (the first moves share the first w), kept between 0.5 and 12. w is the number of half-moves \u00f7 10, rounded down, kept between 2 and 8.'),
    tr('Weighted mean: \u03a3 (weight \u00d7 move figure) \u00f7 \u03a3 weight. Harmonic mean: number of moves \u00f7 \u03a3 (1 \u00f7 move figure, a figure under 1 counting as 1).'),
-   tr('A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.')]}};
+   tr('A side\u2019s accuracy: (weighted mean + harmonic mean) \u00f7 2.'),
+   tr('With Lichess\u2019s curve, scores are first kept within 10 pawns either way, a forced mate counting as 10 pawns, as on Lichess.')]}};
 /* how the win chance behind L is worked out, for an engine */
 function rvWinSay(eg){
  if(eg==='mj')return tr('Win chance: Maia\u2019s win % + half its draw % (100 when there is a mate in one).');
@@ -864,11 +912,17 @@ function rvWinSay(eg){
  if(RV.win==='wdl'&&eg==='sf')return tr('Win chance: Stockfish\u2019s win % + half its draw %; a forced mate is 100 or 0.');
  return tr('Win chance: 100 \u00f7 (1 + e^(\u22120.00368208 \u00d7 centipawns)), Lichess\u2019s curve; a forced mate is 100 or 0.');
 }
+/* only the two percentages of accuracy are made from the win chance a move gave away */
+const rvByWin=()=>RV.ac==='li'||RV.ac==='avg';
 /* under the two accuracy figures of a review */
 function rvAccSay(){
- segSet('rva_ac',RV.ac);
- $r('rvAccF').textContent=RVACC[RV.ac].short+tr(' L = win chance the move gave away.');
- $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,RVACC.L,rvWinSay(rvEngine()),tr('By phase uses the same formula on that phase\u2019s moves.')].map(t=>'<li>'+t+'</li>').join('');
+ $r('rva_ac').textContent=tr('Method: {name}',{name:RVACN[RV.ac][0]});
+ $r('rvAccF').textContent=RVACC[RV.ac].short+(rvByWin()?tr(' L = win chance the move gave away.'):'');
+ $r('rvAccL').innerHTML=[...RVACC[RV.ac].full,...(rvByWin()?[RVACC.L,rvWinSay(rvEngine())]:[]),tr('By phase uses the same formula on that phase\u2019s moves.')].map(t=>'<li>'+t+'</li>').join('');
+}
+/* the choice of method, as a sheet from the bottom like the review's menu */
+function rvAccMenu(from){
+ Hold.open({title:tr('Accuracy method'),items:RVOPT.ac[1].map(k=>({label:RVACN[k][0],icon:{li:'chart',avg:'scale',cpl:'pawn',best:'target',top3:'sparkle'}[k],on:k===RV.ac,run:()=>{if(k!==RV.ac)rvSetOpt('ac',k)}}))},from);
 }
 /* the choices in Settings > Game review, with a line saying what the one in use does */
 const RVSAY={
@@ -879,7 +933,8 @@ const RVSAY={
  bd:{off:tr('Classical and Fischer random games only.'),on:tr('A radar of each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
- $r('rvc_ac').innerHTML=[...RVACC[RV.ac].full,RVACC.L].join('<br>');
+ $r('rvs_ac').textContent=RVACN[RV.ac][0];
+ $r('rvc_ac').innerHTML=(rvByWin()?[...RVACC[RV.ac].full,RVACC.L]:[RVACC[RV.ac].short,...RVACC[RV.ac].full]).join('<br>');
  segSet('rvs_ml',String(RV.ml));segSet('rvs_q',String(RV.q));
 }
 /* a changed choice shows at once in a review that is open */
@@ -891,8 +946,8 @@ function rvSetOpt(k,v){
  if(RV.data){RV.want={i:RV.i,stage:RV.stage};RV.advArr=RV.advD=null;const box=$r('rvAdv');if(box)box.innerHTML=''}
  rvStart();
 }
-for(const k of[...Object.keys(RVOPT),'ml','q'])segOn('rvs_'+k,v=>rvSetOpt(k,v));
-segOn('rva_ac',v=>{if(v!==RV.ac)rvSetOpt('ac',v)});
+for(const k of[...Object.keys(RVOPT),'ml','q'])if(k!=='ac')segOn('rvs_'+k,v=>rvSetOpt(k,v));
+for(const id of['rvs_ac','rva_ac'])$r(id).onclick=()=>rvAccMenu($r(id));
 updRvSet();
 /* the card keeps its height (css); a new move's feedback starts at its top */
 function rvCard(h){const c=$r('rvC');c.innerHTML=h;c.scrollTop=0}

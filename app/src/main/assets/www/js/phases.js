@@ -63,11 +63,15 @@ const Phases=(()=>{
     score (optional): move numbers => accuracy, in place of the mean}
     Returns {div, side: [White, Black]}; each side {ph: [3 phases], ev: [{j, ph, k, c}]}, a phase {n, acc, inacc, mist, blun}.
     A move's accuracy is Lichess's, from the win chance it gave away; a phase's is the mean of its moves'. */
+ /* Lichess keeps scores within 10 pawns (a forced mate counts as 10) before working out winning chances: its curve's ends */
+ const CAP=100/(1+Math.exp(-0.00368208*1000)),capped=v=>Math.max(100-CAP,Math.min(CAP,v));
  const accuracy=l=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*l)-3.1669));
  /* Lichess's accuracy for a game (lila AccuracyPercent): each move weighted by how sharp the game was around it, that mean
     averaged with the harmonic mean, so one bad move counts for much more than in a plain average. ev: White's win % per
-    position; loss: the win chance each move gave away. -> (move numbers) => %, or null for none */
- function gameScore(ev,loss){
+    position; loss: the win chance each move gave away; cap: ev is on Lichess's curve, so scores are capped as there.
+    -> (move numbers) => %, or null for none */
+ function gameScore(ev,loss,cap){
+  if(cap){ev=ev.map(capped);loss=loss.map((l,j)=>Math.min(l,Math.abs(ev[j]-ev[j+1])))}
   const n=ev.length,ws=Math.max(2,Math.min(8,Math.floor((n-1)/10))),win=[];
   for(let i=2;i<Math.min(ws,n);i++)win.push(ev.slice(0,ws));
   if(n<ws)win.push(ev);else for(let i=0;i+ws<=n;i++)win.push(ev.slice(i,i+ws));

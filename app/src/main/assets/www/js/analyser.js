@@ -4,7 +4,7 @@
    Requests are not kept when the app closes. Games that Lichess had already analysed need no engine and are taken as they
    come. Each finished game gets the summary the stats are made of. Loaded after gamedb.js, review.js and phases.js. */
 const AN=(()=>{
- const SET_KEY='cos_an',VER=3;/* 2: accuracy is Lichess's game formula, not a plain average; 3: centipawn loss, tactics by type, pieces */
+ const SET_KEY='cos_an',VER=4;/* 2: accuracy is Lichess's game formula, not a plain average; 3: centipawn loss, tactics by type, pieces; 4: Lichess's 10-pawn cap in accuracy */
  const QUALITY={quick:{depth:10,movetime:150},better:{depth:14,movetime:500}};
  let eng=null,running=false,current=null,why='',speed=0,dead=false;
  const cache=new Map(),subs=[];
@@ -124,7 +124,7 @@ const AN=(()=>{
     I.bestLine=e0.ex.pv&&e0.ex.pv.length?rvUci(P[j],e0.ex.pv):[];I.replyLine=e1.ex.pv&&e1.ex.pv.length?rvUci(Q,e1.ex.pv):[];
     return Explain.why(I);
    }catch(e){console.warn(e);return[]}};
-   const score=Phases.gameScore(d.ev,loss),acc=[0,1].map(sd=>score(loss.map((l,j)=>j).filter(j=>(P[j].t==='w'?0:1)===sd)));
+   const score=Phases.gameScore(d.ev,loss,true),acc=[0,1].map(sd=>score(loss.map((l,j)=>j).filter(j=>(P[j].t==='w'?0:1)===sd)));
    /* per side: centipawns lost [sum, moves], tactics by type {'allow:fork': n}, and each piece's moves [n, sum of the moves'
       accuracy, mistakes and blunders] */
    const cpl=[[0,0],[0,0]],mot=[{},{}],pc=[{},{}];
