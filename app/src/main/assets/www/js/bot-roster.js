@@ -7,12 +7,12 @@ const BOT_ROSTER={
  pos:'Fara,f,bun,calm,,,1,',
  sol:'Soa,f,cornrows2,smile,,glasses,3,',
  att:'Hery,m,flatTop,driven,goatee2,,3,',
- def:'Naina,f,medium1,calm,,glasses3,2,',
- gam:'Koto,m,hatHip,explaining,,,3,',
+ def:'Mamy,f,medium1,calm,,glasses3,2,',
+ gam:'Toky,m,hatHip,explaining,,,3,',
  tat:'Zo,m,twists,driven,,,2,',
  ctr:'Lalao,f,longCurly,suspicious,,,2,',
- gen:'Mamy,m,hatBeanie,smile,full,,1,',
- pat:'Claire,f,mediumBangs2,serious,,glasses5,0,b58143',
- stc:'Elena,f,long,smile,,,0,'
+ gen:'Naina,m,hatBeanie,smile,full,,1,',
+ pat:'Ravo,f,mediumBangs2,serious,,glasses5,0,b58143',
+ stc:'Kanto,f,long,smile,,,0,'
 };
 if(typeof module!=='undefined')module.exports=BOT_ROSTER;

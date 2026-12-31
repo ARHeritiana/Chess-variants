@@ -20,7 +20,7 @@ const all=B.STYLES.map(k=>({k,who:BF.who(k),svg:BF.face(k)}));
 ok('a character for every style',all.length===12&&Object.keys(ROSTER).join()===B.STYLES.join());
 ok('every one has a face',all.every(c=>c.svg.startsWith('<svg')&&!/NaN|undefined/.test(c.svg)));
 ok('every one has its own name, hair and clothes colour',['name','hair'].every(f=>new Set(all.map(c=>c.who[f])).size===12)&&new Set(Object.values(BF.STYLE)).size===12&&all.every(c=>c.svg.includes(BF.STYLE[c.k])));
-ok('the ten first names stay',['Tojo','Rivo','Fara','Soa','Hery','Naina','Koto','Zo','Lalao','Mamy'].every((n,i)=>all[i].who.name===n));
+ok('the twelve names, each with its style',all.map(c=>c.who.name).join()==='Tojo,Rivo,Fara,Soa,Hery,Mamy,Toky,Zo,Lalao,Naina,Ravo,Kanto');
 ok('six men and six women, facial hair on men only',all.filter(c=>c.who.sex==='m').length===6&&all.every(c=>c.who.sex==='m'||c.who.sex==='f'&&!c.who.beard));
 ok('every part a bot wears is drawn',all.every(c=>!/\{(s|c|h|head|face|facialHair|accessories)\}/.test(c.svg))&&all.every(c=>ART.head[c.who.hair]&&ART.face[c.who.face]&&(!c.who.beard||ART.facialHair[c.who.beard])&&(!c.who.glasses||ART.accessories[c.who.glasses])));
 ok('no age is written',!/years old|ans'/.test(fs.readFileSync(W+'bots.js','utf8')));

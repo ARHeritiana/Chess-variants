@@ -31,7 +31,7 @@ const Players=(()=>{
   return Math.min(...names.map(n=>{const t=fold(n).replace(/ /g,'');return t===f?0:t.startsWith(f)?1:2}));
  }
  /* not a person: unknown names and the computer opponents, as this app and others write them */
- const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy|claire|elena) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
+ const NOBODY=/^(|\?|-|white|black|you|anonymous|computer|other device|built-in engine.*|maia \d+|(tojo|rivo|fara|soa|hery|naina|koto|zo|lalao|mamy|toky|ravo|kanto) \d{3,4}|stockfish( \(\d+\)| \d+| max| level \d+)?)$/;
  function read(){
   let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
   const names=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[];
