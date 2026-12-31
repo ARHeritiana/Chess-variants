@@ -28,7 +28,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
   lanName:()=>'Test host',lanHost:()=>n('host'),lanFind(){},lanStopFind(){},lanJoin(){},lanSend:t=>n('send',t),lanLeave:()=>n('leave'),lanHotspot:on=>n('hotspot:'+on),
   appVersion:()=>'{"name":"2.0","code":3}',updCheck:()=>n('updCheck'),updDownload:()=>n('updDownload'),updInstall:()=>n('updInstall')}});
  A=await ca.newPage();const B=await cb.newPage();
- for(const [n,p] of[['host',A],['guest',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(n+' console: '+m.text())})}
+ for(const [n,p] of[['host',A],['guest',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon\.ico/.test(m.location().url))errs.push(n+' console: '+m.text())})}
  const ev=(p,x)=>p.evaluate(x);
  await A.goto('http://localhost:8767/index.html');await A.waitForTimeout(500);
  /* host: open the panel and host */
@@ -65,13 +65,13 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await play(B,A,[3,7,7,3],5);
  if(SP){await B.waitForTimeout(300);await B.screenshot({path:SP+'/web-guest-game.png'})}
  /* resign from the guest */
- await B.click('#rs');await B.click('#rs');await A.waitForFunction('over');
+ await B.click('#rs');await B.waitForTimeout(600);await B.click('#rs');await A.waitForFunction('over');
  ok(/White resigns/.test(await ev(A,"document.getElementById('st').textContent")),'resignation reaches the host');
  /* updater UI (events as Updater.java sends them) */
  await ev(A,"closeMenu();__upd('available',JSON.stringify({name:'2.1',code:4,size:82000,full:5800000,delta:true,notes:'Two-device play'}))");
  ok(await ev(A,"!document.getElementById('updbar').hidden&&/2\\.1 is available \\(80 KB\\)/.test(document.querySelector('#updbar span').textContent)"),'update banner with the delta size');
  if(SP)await A.screenshot({path:SP+'/update-banner.png'});
- await A.click('#updb1');ok(natLog.includes('updDownload'),'Update starts the download');
+ await ev(A,'endDlg(false)');await A.click('#updb1');ok(natLog.includes('updDownload'),'Update starts the download');
  await ev(A,"__upd('progress','{\"done\":41000,\"total\":82000}')");ok(/50%/.test(await ev(A,"document.getElementById('updc').textContent")),'progress shown');
  await ev(A,"__upd('ready','{}')");ok(natLog.includes('updInstall'),'a verified download goes straight to the installer');
  await ev(A,"__upd('needperm','{}');openMenu('set')");await A.waitForTimeout(700);

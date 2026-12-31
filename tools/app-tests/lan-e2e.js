@@ -12,7 +12,7 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  const b=await chromium.launch({channel:'chrome'});const ctx=await b.newContext({bypassCSP:true,viewport:{width:400,height:860}});
  const errs=[];
  const A=await ctx.newPage(),B=await ctx.newPage();
- for(const [n,p] of[['A',A],['B',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(n+' console: '+m.text())})}
+ for(const [n,p] of[['A',A],['B',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon\.ico/.test(m.location().url))errs.push(n+' console: '+m.text())})}
  await A.goto('http://localhost:8766/index.html');await B.goto('http://localhost:8766/index.html');
  await A.waitForTimeout(600);
  const ev=(p,x)=>p.evaluate(x);
