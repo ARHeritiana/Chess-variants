@@ -692,8 +692,9 @@ const MG=(()=>{
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
-  /* the analysis already made: a Stockfish review opens at once */
-  if(an&&an.pos.length===list.length+1){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
+  /* the analysis already made, with all that reviews have added to it: the review opens at once */
+  const reviews=an&&AN.reviews(an,list.length+1,RV.q);
+  if(reviews){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache=reviews;RV.resume=null}
   openReview();ret=RV.on;
   if(ply&&RV.on){const go=()=>{if(!RV.on||curDb!==id)return;if(!RV.data)return setTimeout(go,200);rvStage('walk');viewTo(ply)};go()}
   return true;
