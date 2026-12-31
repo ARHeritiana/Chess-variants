@@ -1,0 +1,65 @@
+/* Board editor and analysis board (editor.js). The colours and shapes come from the theme; this sets the layout. Every
+   line that changes with the position has a fixed height, so nothing moves under the finger. */
+.berow[hidden],.antop[hidden],.be[hidden],.tb[hidden],#beGhost[hidden]{display:none!important}
+body.bem .strip,body.bem .mv,body.bem .tb:not(.betb),body.ban .strip,body.ban .tb:not(.betb){display:none!important}
+body.bem #st,body.ban #st{visibility:visible}
+body.bem #lsp,body.ban #lsp{display:none}
+/* the explorer's screen hides the game's toolbar (explore.css); these two bars stay */
+body.exm .tb.betb:not([hidden]){display:grid}
+
+/* the pieces to put down: eight squares as wide as the board */
+.berow{width:var(--w);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:6px 0;border-radius:var(--rs);overflow:hidden;background:color-mix(in srgb,var(--fg) 16%,var(--card))}
+html .berow>button{aspect-ratio:1;min-width:0;min-height:0;padding:0;margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--fg);display:flex;align-items:center;justify-content:center;touch-action:none}
+html .berow>button.on{background:var(--accent);color:var(--onacc)}
+html .berow>button[data-t="move"].on{background:#4f8a2b;color:#fff}
+html .berow>button[data-t="erase"].on{background:#c0392b;color:#fff}
+.berow img{width:92%;height:92%;pointer-events:none}
+.berow .ico{width:60%;height:60%;pointer-events:none}
+#beGhost{position:fixed;z-index:59;pointer-events:none}
+
+.be{width:var(--w);display:flex;flex-direction:column;gap:6px}
+.bemsg{height:2.8em;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center;font-size:14px;line-height:1.4;font-weight:600}
+.bemsg.bad{color:var(--red,#c0392b)}
+.befen{display:flex;gap:6px}
+.befen input{flex:1;min-width:0;min-height:44px;margin:0;font:13px var(--fm)}
+.befen button{flex:none;width:48px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.befen .ico{width:20px;height:20px}
+html .tb.betb{grid-template-columns:repeat(4,minmax(0,1fr))}
+.betb button span{max-width:100%;text-align:center;line-height:1.15}
+
+/* the engine above the analysis board: score, engine and depth, three lines */
+.antop{width:var(--w);margin:4px 0;font-size:13px}
+.anh{display:flex;align-items:baseline;gap:10px;height:24px;overflow:hidden;white-space:nowrap}
+.anh b{font:700 18px/24px var(--fm);font-variant-numeric:tabular-nums}
+.anh span{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+#anLines{display:flex;flex-direction:column}
+html #anLines>button{display:flex;align-items:center;gap:8px;width:100%;height:30px;min-height:30px;margin:0;padding:0 4px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;color:var(--fg);font:inherit;text-align:left}
+html #anLines>button:disabled{opacity:1}
+#anLines b{flex:none;min-width:3.6em;font:700 12px var(--fm);font-variant-numeric:tabular-nums}
+#anLines span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+
+/* the Filters sheet: side to move, castling, en passant */
+#beSheet{position:fixed;inset:0;z-index:57;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);animation:fade var(--dur) ease both}
+#beSheet .hs{width:100%;max-width:600px;max-height:80dvh;overflow-y:auto;margin:0;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));gap:8px;background:var(--card);color:var(--fg);border-radius:28px 28px 0 0;border-top:var(--bw) solid var(--line);box-shadow:var(--msh)}
+#beSheet .hg{flex:none;width:32px;height:4px;margin:4px auto 8px;border-radius:2px;background:var(--line)}
+#beSheet .lb{margin:8px 0 0}
+#beSheet button{min-height:44px}
+#beSheet button:disabled{opacity:.35}
+.becr{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:8px;align-items:center}
+.beep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:44px}
+.beep button{min-width:56px}
+.beep span{color:var(--muted);font-size:14px}
+html #beSheet .becr>button.on,html #beSheet .beep>button.on,html #beSheet .sg>button.on{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+
+@media (min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4){
+  .berow,.antop{grid-column:2;width:100%}
+  #beTop,#anTop{grid-row:2}#beBot{grid-row:4}
+  .be{grid-column:2;grid-row:8;width:100%}
+  #beBar{grid-column:2;grid-row:9}
+  #an{grid-column:2;grid-row:8}
+}
+/* a short phone held upright: a smaller board, so that everything under it stays on the screen */
+@media (orientation:portrait) and (max-height:820px){
+  html body.bem,html body.ban{--w:min(calc(100vw - 24px),560px,calc(100dvh - 340px))}
+  .berow{margin:4px 0}
+}
