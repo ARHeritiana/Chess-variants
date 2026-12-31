@@ -37,7 +37,8 @@ const PlayView=(()=>{
   const bar=(who,v,cls)=>'<span class="ppb '+cls+'"><small>'+who+'</small><span><i style="width:'+Math.max(0,Math.min(100,100*(v||0)/top)).toFixed(1)+'%"></i></span><b>'+fig(v,x.unit)+'</b></span>';
   return bar(you,x.a,'me')+bar(tr('Opponents'),x.b,'them');
  }
- /* ctx: {you (the word over the player's bar), open(k), game(id) -> label or '', study(list) -> buttons} */
+ /* ctx: {you (the word over the player's bar), open(k, by default), fold(k, title, inner, count, open by default),
+    game(id) -> label or '', study(list) -> buttons} */
  function examples(ex,ctx){
   const rows=ex.map(e=>{const l=ctx.game(e.id,e.ply);return l?'<button class="km" data-g="'+e.id+'" data-p="'+e.ply+'">'+esc(l)+'</button>':''}).join('');
   return rows?'<div class="mgex">'+rows+'</div>':'';
@@ -48,8 +49,8 @@ const PlayView=(()=>{
    '<p class="dim">'+I18N.tn(x.n,'From {n} game.','From {n} games.')+(x.v==='unsure'?' '+tr('With this many, a gap of this size can still be chance.'):'')+(x.ex&&x.ex.length?' '+tr('Examples from the games:'):'')+'</p>'+examples(x.ex||[],ctx)+
    (said(x.v)&&x.better&&Math.sign(x.d)!==x.better?ctx.study(studyFor(x.key)):'')+'</details>';
  }
- const card=(title,inner)=>'<div class="mgc"><h3>'+title+'</h3>'+inner+'</div>';
- const rows=(title,L,ctx,none)=>L.length?card(title,L.map(x=>row(x,ctx)).join('')):none?card(title,'<p class="dim">'+none+'</p>'):'';
+ /* every section folds, as on the figures page: strengths and weaknesses start open, the rest closed */
+ const rows=(k,title,L,ctx,none,open)=>L.length?ctx.fold(k,title,L.map(x=>row(x,ctx)).join(''),L.length,open):none?ctx.fold(k,title,'<p class="dim">'+none+'</p>',0,open):'';
 
  /* results beside the forecast, one line for an opening, a kind of endgame, a colour or the opponents' strength */
  const ENDS={pawn:'Pawn endgames',rook:'Rook endgames',minor:'Minor piece endgames',rookminor:'Rook and minor piece endgames',queen:'Queen endgames'};
@@ -70,20 +71,20 @@ const PlayView=(()=>{
   let h='<div class="mgs">'+I18N.tn(P.games,'{n} game against people','{n} games against people')+', '+tr('{n} analysed',{n:P.analysed})+'.'+
    (P.computer?' '+I18N.tn(P.computer,'{n} game against the computer is left out.','{n} games against the computer are left out.'):'')+'</div>';
   const need=P.analysed<PlayStyle.ENOUGH?tr('Strengths and weaknesses need at least {n} analysed games.',{n:PlayStyle.ENOUGH}):'';
-  h+=rows(tr('Strengths'),P.strong,ctx,need||tr('No clear strength yet.'));
-  h+=rows(tr('To work on'),P.weak,ctx,need||tr('No clear weakness yet.'));
+  h+=rows('pp:strong',tr('Strengths'),P.strong,ctx,need||tr('No clear strength yet.'),true);
+  h+=rows('pp:weak',tr('To work on'),P.weak,ctx,need||tr('No clear weakness yet.'),true);
   if(P.style.length){
    const facts=[P.length?tr('Average game: {n} moves',{n:Math.round(P.length)}):'',P.endShare!=null?tr('{p} reach an endgame',{p:fig(P.endShare,'%')}):'',
     P.opposite?tr('{p} with opposite castling',{p:fig(P.opposite,'%')}):''].filter(Boolean).join(' \u00b7 ');
-   h+=card(tr('How you play'),'<p class="dim">'+facts+'</p>'+P.style.map(x=>row(x,ctx)).join(''));
+   h+=ctx.fold('pp:style',tr('How you play'),'<p class="dim">'+facts+'</p>'+P.style.map(x=>row(x,ctx)).join(''),P.style.length);
   }
   const open=P.openings.filter(o=>o.n>=3).slice(0,8);
-  if(open.length)h+=card(tr('Openings'),open.map(o=>{const c=o.name[0],fam=o.name.slice(2);
-   return result('pp:o:'+o.name,I18N.opening(fam)+' \u00b7 '+tr(c==='w'?'White':'Black'),o,ctx,ctx.study(['opening:'+fam]))}).join(''));
-  if(P.endings.length)h+=card(tr('Endgames'),P.endings.map(t=>result('pp:e:'+t.name,tr(ENDS[t.name]),t,ctx)).join(''));
+  if(open.length)h+=ctx.fold('pp:openings',tr('Openings'),open.map(o=>{const c=o.name[0],fam=o.name.slice(2);
+   return result('pp:o:'+o.name,I18N.opening(fam)+' \u00b7 '+tr(c==='w'?'White':'Black'),o,ctx,ctx.study(['opening:'+fam]))}).join(''),open.length);
+  if(P.endings.length)h+=ctx.fold('pp:endings',tr('Endgames'),P.endings.map(t=>result('pp:e:'+t.name,tr(ENDS[t.name]),t,ctx)).join(''),P.endings.length);
   const who=[...P.colours.map(t=>result('pp:c:'+t.name,tr(t.name==='w'?'As White':'As Black'),t,ctx)),
    ...['weaker','level','stronger'].map(n=>P.strength.find(t=>t.name===n)).filter(Boolean).map(t=>result('pp:s:'+t.name,tr(STRENGTH[t.name]),t,ctx))];
-  if(who.length)h+=card(tr('Colour and opponents'),who.join(''));
+  if(who.length)h+=ctx.fold('pp:who',tr('Colour and opponents'),who.join(''),who.length);
   if(P.analysed&&P.unsure.length)h+=ctx.fold('pp:unsure',tr('Not sure yet'),P.unsure.map(x=>row(x,ctx)).join(''),P.unsure.length);
   if(P.analysed&&P.even.length)h+=ctx.fold('pp:even',tr('About the same'),P.even.map(x=>row(x,ctx)).join(''),P.even.length);
   if(P.few.length&&P.analysed>=PlayStyle.ENOUGH)h+='<p class="mgs">'+tr('Too few games to tell:')+' '+P.few.map(k=>esc(name(k))).join(', ')+'.</p>';
@@ -92,7 +93,7 @@ const PlayView=(()=>{
 
  /* C: PlayStyle.compare(); names: the two periods in words */
  const GROUPS=[['result','Results'],['acc','Accuracy'],['slip','Mistakes, a game'],['tactic','Tactics, a game'],['clock','Clock'],['style','How you play']];
- function compare(C,names,groups){
+ function compare(C,names,groups,fold){
   const head=(k,i)=>'<div class="ppp"><small>'+esc(names[i])+'</small><b>'+I18N.tn(C[k].games,'{n} game','{n} games')+'</b><small>'+tr('{n} analysed',{n:C[k].analysed})+'</small></div>';
   let h='<div class="mgc ppcmp"><div class="pph">'+head('a',0)+head('b',1)+'</div>';
   if(C.small.length>1)h+='<p class="ppw">'+tr('Too few games in both periods to compare them.')+'</p>';
@@ -100,10 +101,11 @@ const PlayView=(()=>{
   const show=C.rows.filter(x=>(x.a!=null||x.b!=null)&&(x.group!=='tactic'||x.a||x.b));
   /* with a period too small, the warning above says it all: no row gets a mark */
   if(!C.small.length)h+='<p class="ppkey">'+tr('\u25b2\u25bc a real change \u00b7 ? not sure yet \u00b7 = about the same')+'</p>';
+  h+='</div>';
   for(const[g,title]of GROUPS){
    if(groups&&!groups.includes(g))continue;
    const L=show.filter(x=>x.group===g);if(!L.length)continue;
-   h+='<h3>'+tr(title)+'</h3>'+L.map(x=>{
+   h+=fold('pp:cmp:'+g,tr(title),L.map(x=>{
     const sure=said(x.v),cls=!sure?'':!x.better?'on':Math.sign(x.d)===x.better?'good':'bad';
     /* an arrow only when the change is unlikely to be chance (its colour says whether it is for the better); "?" when it
        could be chance or the games are too few; "=" when it is too small to matter */
@@ -111,9 +113,9 @@ const PlayView=(()=>{
     const mark='<i class="ppa '+(sure?cls:'on')+'"'+(sign[1]?' role="img" aria-label="'+esc(tr(sign[1]))+'"':'')+'>'+sign[0]+'</i>';
     const num=(v,n)=>'<b>'+(x.key==='above'&&v!=null?signed(v):fig(v,x.unit))+'<small>'+(x.group==='result'&&x.key!=='score'&&x.key!=='above'?n:'')+'</small></b>';
     return'<div class="ppr"><span>'+esc(name(x.key))+'</span>'+num(x.a,x.na)+mark+num(x.b,x.nb)+'</div>';
-   }).join('');
+   }).join(''),0,g==='result');
   }
-  return h+'</div>';
+  return h;
  }
  return{page,compare,chip,name,fig,NAMES};
 })();

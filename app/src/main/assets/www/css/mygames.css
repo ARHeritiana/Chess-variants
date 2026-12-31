@@ -154,7 +154,6 @@ html.mg{overflow:hidden}
 .ppp{display:flex;flex-direction:column;gap:2px;text-align:center;padding:8px 4px;border:var(--bw) solid var(--line);border-radius:var(--rb);min-width:0}
 .ppp small{color:var(--muted);font-size:12px}
 .mgc.ppcmp .ppw{margin:6px 0;font-weight:600;color:#d9392b}
-#mg .ppcmp h3{margin:14px 0 2px}
 .ppr{display:grid;grid-template-columns:minmax(0,1fr) 62px 16px 62px;align-items:center;gap:6px;padding:7px 0;border-top:var(--bw) solid var(--line)}
 .ppr>b{text-align:right;display:flex;flex-direction:column}
 .ppr>b small{font-size:11px;font-weight:400;color:var(--muted)}

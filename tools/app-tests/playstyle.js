@@ -53,6 +53,15 @@ ok('two identical periods read the same everywhere',lone.rows.every(x=>x.v==='sa
 ok('"About the same" is kept for gaps too small to matter',/About the same/.test(PlayView.chip({...U,v:'same',d:2})));
 ok('a figure under 1 keeps two decimals',PlayView.fig(.64,'n')==='0.64'&&PlayView.fig(8.44,'move')==='8.4',[PlayView.fig(.64,'n'),PlayView.fig(8.44,'move')]);
 
+/* every section of the page folds: strengths and weaknesses start open, the rest closed */
+const seen=[],fold=(k,title,inner,n,open)=>{seen.push([k,!!open]);return'<details>'+inner+'</details>'};
+I18N.opening=x=>x;
+const html=PlayView.page(PlayStyle.compute(castled),{you:'You',open:()=>false,fold,game:()=>'',study:()=>''});
+ok('every section of the page folds',!/<div class="mgc"><h3>/.test(html)&&['pp:strong','pp:weak','pp:style'].every(k=>seen.some(x=>x[0]===k)),seen);
+ok('only strengths and weaknesses start open',seen.filter(x=>x[1]).map(x=>x[0]).join()==='pp:strong,pp:weak',seen);
+seen.length=0;PlayView.compare(PlayStyle.compare(some(30),some(30)),['a','b'],null,fold);
+ok('so does every group of a comparison, the results open',seen.length>1&&seen.every(x=>x[0].startsWith('pp:cmp:')&&x[1]===(x[0]==='pp:cmp:result')),seen);
+
 const vs=some(20).concat(Array.from({length:5},(_,i)=>({...mk(100+i),src:'app',w:'me',b:'Tojo 1200',you:'w'})));
 R=PlayStyle.compute(vs);
 ok('games against the computer are left out, and counted',R.games===20&&R.computer===5,[R.games,R.computer]);
