@@ -8,10 +8,10 @@ const GameStats=(()=>{
  const close=t=>{t.score=t.n?100*(t.w+t.d/2)/t.n:null;t.acc=t.na?t.acc/t.na:null;return t};
  const yearOf=g=>g.date?new Date(g.date).getFullYear():0;
  const family=op=>String(op||'').split(':')[0];
- /* f: {color: ''|'w'|'b', speed, src, days (the last so many, or 'y2025' for that year), res: ''|'w'|'d'|'l', opening} */
+ /* f: {color: ''|'w'|'b', speed, src, days, from, to (a period: daterange.js), res: ''|'w'|'d'|'l', opening} */
  function filter(list,f,now){
-  f=f||{};const year=/^y(\d{4})$/.exec(f.days),since=!year&&+f.days?(now||Date.now())-f.days*864e5:0;
-  return list.filter(g=>(!f.color||g.you===f.color)&&(!f.speed||(g.speed||'other')===f.speed)&&(!f.src||g.src===f.src)&&(!since||g.date>=since)&&(!year||yearOf(g)===+year[1])&&(!f.res||!!g.you&&g.res!=='*'&&resultOf(g)===f.res)&&(!f.opening||family(g.op)===f.opening));
+  f=f||{};const R=typeof DateRange!=='undefined'?DateRange:require('./daterange.js'),span=R.span(f,now);
+  return list.filter(g=>(!f.color||g.you===f.color)&&(!f.speed||(g.speed||'other')===f.speed)&&(!f.src||g.src===f.src)&&(!span||!!g.date&&g.date>=span[0]&&g.date<span[1])&&(!f.res||!!g.you&&g.res!=='*'&&resultOf(g)===f.res)&&(!f.opening||family(g.op)===f.opening));
  }
  const counted=g=>g.you&&g.res!=='*'&&g.n>1;
  /* they: the stats are another player's, so the sentences say "they" and not "you" */

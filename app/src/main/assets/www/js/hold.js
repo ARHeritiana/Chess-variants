@@ -1,6 +1,7 @@
 /* Press and hold on an item opens what can be done with it, in a sheet from the bottom, as in the Lichess app.
    Hold.add(selector, el => ({title, sub, items: [{label, icon, danger, confirm, run}]}) or null) registers a kind of
-   item. An item with "confirm" asks for a second tap, with those words on it, before it runs. */
+   item. Hold.open also shows an explanation: {title, text: [paragraphs], items}, or an element of its own: {body}. An
+   item with icon '' has none. An item with "confirm" asks for a second tap, with those words on it, before it runs. */
 const Hold=(()=>{
  const kinds=[],WAIT=450,SLOP=10;
  let t=0,x=0,y=0,eat=0,box=null,back=null;
@@ -24,7 +25,9 @@ const Hold=(()=>{
   box=document.createElement('div');box.id='hold';
   box.innerHTML='<div class="hs" role="dialog" aria-modal="true" aria-label="'+esc(what.title)+'"><div class="hg" aria-hidden="true"></div>'+
    '<div class="ht"><b>'+esc(what.title)+'</b>'+(what.sub?'<small>'+esc(what.sub)+'</small>':'')+'</div>'+
-   what.items.map((i,n)=>'<button data-n="'+n+'"'+(i.danger?' class="bad"':i.on?' class="sel" aria-current="true"':'')+'>'+(typeof ico==='function'?ico(i.icon||'more'):'')+'<span>'+esc(i.label)+'</span></button>').join('')+'</div>';
+   (what.text?'<div class="hx">'+what.text.map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>':'')+
+   what.items.map((i,n)=>'<button data-n="'+n+'"'+(i.danger?' class="bad"':i.on?' class="sel" aria-current="true"':'')+'>'+(typeof ico==='function'&&i.icon!==''?ico(i.icon||'more'):'')+'<span>'+esc(i.label)+'</span></button>').join('')+'</div>';
+  if(what.body){const hs=box.querySelector('.hs');hs.insertBefore(what.body,hs.querySelector('.hs>button'))}
   let armed=-1;
   box.addEventListener('click',e=>{
    e.stopPropagation();

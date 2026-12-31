@@ -28,7 +28,7 @@ const MG=(()=>{
  /* cur: a name of the player whose page is open; sub: their games, stats or opponents; pq: the search among players;
     from: the player whose opponent this page is; pick: the games ticked for analysis, null when not choosing */
  let cur='',sub='games',pq='',pshown=60,oshown=30,jq='',from='',pick=null;
- const blank=()=>({q:'',color:'',speed:'',src:'',days:0,res:'',order:'new',opening:''});
+ const blank=()=>({q:'',color:'',speed:'',src:'',days:'',from:'',to:'',res:'',order:'new',opening:''});
  let F=blank(),mainF=null;
  const SRC={app:'This app',chesscom:'chess.com',lichess:'Lichess',pgn:'PGN file'},SPEED={bullet:'Bullet',blitz:'Blitz',rapid:'Rapid',classical:'Classical',daily:'Daily',other:'No clock'};
  const HOW={mate:'Checkmate',resign:'Resignation',time:'Time',abandoned:'Abandoned',stalemate:'Stalemate',repetition:'Repetition',agreed:'Agreement',material:'Too little material',fifty:'Fifty-move rule',other:'Other'};
@@ -74,23 +74,43 @@ const MG=(()=>{
   const way=F.order==='old'?-1:1;
   return GameStats.filter(games(),F).filter(g=>!q||fits(g.w)||fits(g.b)||fits(g.w+' '+g.b+' '+g.op+' '+g.eco)).sort((a,b)=>!a.date-!b.date||way*(b.date-a.date||b.id-a.id));
  }
- function chooser(id,value,opts,label){return'<select data-f="'+id+'" aria-label="'+label+'">'+opts.map(([v,t])=>'<option value="'+v+'"'+(String(value)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>'}
- /* the years there are games from, newest first */
- function years(){
-  const Y=new Set(games().map(GameStats.yearOf).filter(Boolean)),set=/^y(\d{4})$/.exec(F.days);if(set)Y.add(+set[1]);
-  return[...Y].sort((a,b)=>b-a).map(y=>['y'+y,tr('In {y}',{y})]);
+ /* The filters are chosen in the app's own sheet, not the system's list: each is a button that says what is chosen.
+    choices: what each one offers, as last drawn. */
+ const choices={};
+ function chooser(id,value,opts,label){
+  choices[id]={label,opts};
+  const c=opts.find(o=>String(o[0])===String(value))||opts[0];
+  return'<button class="mgpf" data-f="'+id+'" aria-haspopup="dialog"><span>'+esc(tr(c[1]))+'</span></button>';
+ }
+ const PERIODS=[['','All time'],['w1','1 week'],['m1','1 month'],['m3','3 months'],['y1','1 year'],['range','Between two dates…']];
+ function periodButton(){
+  choices.days={label:'Period',opts:PERIODS};
+  const text=F.days==='range'?DateRange.words(F.from,F.to):tr((PERIODS.find(p=>p[0]===F.days)||PERIODS[0])[1]);
+  return'<button class="mgpf'+(F.days==='range'?' wide':'')+'" data-f="days" aria-haspopup="dialog"><span>'+esc(text)+'</span></button>';
+ }
+ function setFilter(k,v){F[k]=v;rewind();render()}
+ const redrawn=k=>{const b=body.querySelector('.mgpf[data-f="'+k+'"]');if(b)b.focus({preventScroll:true})};
+ function choose(k,button){
+  const C=choices[k];if(!C)return;
+  Hold.open({title:tr(C.label),items:C.opts.map(([v,t])=>({label:tr(t),icon:'',on:String(F[k])===String(v),
+   run:()=>{if(k==='days'&&v==='range')return twoDates(button);setFilter(k,v);redrawn(k)}}))},button);
+ }
+ function twoDates(button){
+  const days=new Set(games().filter(g=>g.date).map(g=>DateRange.key(new Date(g.date))));
+  DateRange.open({title:tr('Between two dates'),from:F.days==='range'?F.from:'',to:F.days==='range'?F.to:'',days,
+   apply:(from,to)=>{F.from=from;F.to=to;setFilter('days',from||to?'range':'');redrawn('days')}},button);
  }
  /* list: the filters of a list of games, which can also be sorted and filtered by result */
  const filters=list=>'<div class="mgf">'+chooser('color',F.color,[['','Both colours'],['w','As White'],['b','As Black']],'Colour')+
   chooser('speed',F.speed,[['','All speeds'],...Object.entries(SPEED)],'Speed')+chooser('src',F.src,[['','All sources'],...Object.entries(SRC)],'Source')+
-  chooser('days',F.days,[[0,'All time'],[30,'Last 30 days'],[90,'Last 3 months'],[365,'Last 12 months'],...years()],'Period')+
+  periodButton()+
   (list?chooser('res',F.res,[['','All results'],['w',I18N.fr?'Gagnées':'Won'],['d',I18N.fr?'Nulles':'Drawn'],['l',I18N.fr?'Perdues':'Lost']],'Result')+chooser('order',F.order,[['new','Newest first'],['old','Oldest first']],'Order'):'')+'</div>';
  /* a section that opens on a tap; how it was left is kept while the app runs. n: what to say beside the title */
  const isOpen=(k,def)=>opened.has(k)?opened.get(k):!!def;
  const fold=(k,title,inner,n,def)=>'<details class="mgc mgfold" data-k="'+esc(k)+'"'+(isOpen(k,def)?' open':'')+'><summary><span>'+title+'</span>'+(n?'<small>'+n+'</small>':'')+'</summary><div class="mgfb">'+inner+'</div></details>';
  /* the filters, folded away; the title says how many are in use */
  function filterFold(list){
-  const on=[F.color,F.speed,F.src,F.days&&F.days!=='0',list&&F.res,list&&F.order==='old'].filter(Boolean).length;
+  const on=[F.color,F.speed,F.src,F.days,list&&F.res,list&&F.order==='old'].filter(Boolean).length;
   return fold('filters','Filters',filters(list),on?tr('{n} in use',{n:on}):'');
  }
  /* ───── analysis: asked for, watched and stopped ───── */
@@ -165,7 +185,7 @@ const MG=(()=>{
    (away?'<div class="cap">'+I18N.tn(away,'{n} selected game is hidden by the search or filters.','{n} selected games are hidden by the search or filters.')+'</div>':'')+
    (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+'</div>';
  };
- const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||(F.days&&F.days!=='0')||F.res||F.opening);
+ const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||F.days||F.res||F.opening);
  const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
  const monthHead=g=>'<h3 class="mgmonth">'+monthName(monthNo(g))+'</h3>';
  /* games a up to b of the list, with a heading wherever the month changes; head: one over the first too */
@@ -337,15 +357,14 @@ const MG=(()=>{
   if(M.cpl[0][1]){
    const per=([a,n])=>n?Math.round(a/n):'\u2013';
    const rows=Object.keys(PIECE).filter(p=>M.pieces[0][p]).map(p=>{const a=M.pieces[0][p],b=M.pieces[1][p]||[0,0,0];return[tr(PIECE[p]),pct(a[1]/a[0]),b[0]?pct(b[1]/b[0]):'\u2013',Math.round(100*a[2]/a[0])]});
-   h+=more('pieces','By piece',table([you,opp,s(tr('Your mistakes per 100'),tr('Their mistakes per 100'))],rows),
-    tr('Average accuracy of the moves made with each piece. Average centipawn loss: {you} against {opp} for the opponents (lower is better).',{you:per(M.cpl[0]),opp:per(M.cpl[1])}));
+   h+=more('pieces','Accuracy by piece',table([you,opp,s(tr('Your mistakes per 100'),tr('Their mistakes per 100'))],rows),
+    tr('Average centipawn loss: {you} against {opp} for the opponents (lower is better).',{you:per(M.cpl[0]),opp:per(M.cpl[1])}));
   }
   /* each motif: the times it was fallen for and missed, on each side */
   const T={};
   for(const me of[0,1])for(const k in M.motifs[me]){const[side,kind]=k.split(':'),name=MOTIF[kind];if(!name)continue;const t=T[name]||(T[name]=[[0,0],[0,0]]);t[me][side==='allow'?0:1]+=M.motifs[me][k]}
   const rows=Object.entries(T).sort((a,b)=>b[1][0][0]+b[1][0][1]-a[1][0][0]-a[1][0][1]).map(([name,[a,b]])=>[tr(name),a[0],b[0],a[1],b[1]]);
-  if(rows.length)h+=more('tactics','Tactics by type',table([s(tr('You fell for'),tr('They fell for')),opp,s(tr('You missed'),tr('They missed')),opp],rows),
-   tr('Counted on mistakes, blunders and inaccuracies; in the same games for both sides.'));
+  if(rows.length)h+=more('tactics','Tactics by type',table([s(tr('You fell for'),tr('They fell for')),opp,s(tr('You missed'),tr('They missed')),opp],rows));
   if(M.timed){
    const sec=([a,n])=>n?(Math.round(a/n*10)/10)+' s':'\u2013';
    h+=more('time','Time per move',table([you,opp],[0,1,2].filter(p=>M.time[p][0][1]).map(p=>[tr(Phases.NAMES[p]),sec(M.time[p][0]),sec(M.time[p][1])])),
@@ -369,15 +388,14 @@ const MG=(()=>{
   /* a player's page already offers the analysis above */
   let h=(tab==='stats'?'<div id="mgO">'+offerHTML(me())+'</div>':'')+filterFold();
   if(!T.n)return h+'<div class="cap">'+s(tr('No finished game of yours matches these filters.'),tr('No finished game of theirs matches these filters.'))+'</div>';
-  h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b),'The percentage is your score: a win counts 1, a draw a half.');
+  h+=card('Results',line('All games',T)+line('As White',S.byColor.w)+line('As Black',S.byColor.b));
   const ins=S.insights,list=L=>'<ul>'+L.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
   h+=card('Strengths',ins.good.length?list(ins.good):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>')+
-   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>',
-    S.analysed<5?'':s(tr('Tactics, phases and winning positions are compared with your opponents in the same games, and only a clear difference is shown.'),tr('Tactics, phases and winning positions are compared with their opponents in the same games, and only a clear difference is shown.')));
+   card('To work on',ins.bad.length?list(ins.bad):'<p class="dim">'+(S.analysed<5?'Shown once a few games are analysed.':'Nothing stands out yet.')+'</p>');
   h+=studyHTML(ins.study,s);
   if(S.analysed){
    h+=more('phase','Accuracy by phase','<div class="mgtab"><span></span><b>Accuracy</b><b>Mistakes a game</b><b>Blunders a game</b>'+S.phases.map((p,i)=>'<span>'+Phases.NAMES[i]+'</span><b>'+pct(p.acc)+'</b><b>'+(p.games?(p.mist/p.games).toFixed(1):'\u2013')+'</b><b>'+(p.games?(p.blun/p.games).toFixed(1):'\u2013')+'</b>').join('')+'</div>',
-    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.')+' '+tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve, with scores kept within 10 pawns as there. The accuracy selector in Game review does not change these figures.'));
+    I18N.tn(S.analysed,'From {n} analysed game.','From {n} analysed games.'));
    const K=Phases.KINDS.filter(([k])=>S.kinds[k]);
    if(K.length)h+=more('wrong','What goes wrong',K.map(([k,label])=>{const x=S.kinds[k];return'<details class="mgk"><summary><span>'+tr(label)+'</span><b>'+x.n+'</b><small>'+tr('in {p} of games',{p:pct(100*x.games/S.analysed)})+'</small></summary>'+
     (x.ex.length?'<div class="mgex">'+x.ex.slice().reverse().map(e=>{const g=byId.get(e.id);return g?'<button class="km" data-g="'+e.id+'" data-p="'+(e.j+1)+'">'+esc(who(g))+tr(', move {n}',{n:(e.j>>1)+1})+'</button>':''}).join('')+'</div>':'')+'</details>'}).join('')+
@@ -693,6 +711,7 @@ const MG=(()=>{
   fresh();
   if(b.id==='mgX')return hide();
   if(b.dataset.study)return study(b.dataset.study);
+  if(b.dataset.f)return choose(b.dataset.f,b);
   if(b.dataset.t){if(cur)leave();pick=null;prm=null;if(b.dataset.t!=='imp')last='';tab=b.dataset.t;rewind();trail=[];pshown=60;oshown=30;el.scrollTop=0;return render()}
   if(b.dataset.pl!=null){
    if(prm){const n=b.dataset.pl;prm.has(n)?prm.delete(n):prm.add(n);return prmPaint()}
@@ -782,7 +801,6 @@ const MG=(()=>{
  });
  el.addEventListener('change',e=>{
   if(e.target.dataset.own!=null){const box=e.target.closest('.mgwho');box.querySelector('[data-a="own"]').disabled=!box.querySelector('[data-own]:checked');return}
-  const f=e.target.dataset.f;if(f){F[f]=f==='days'&&e.target.value[0]!=='y'?+e.target.value:e.target.value;rewind();e.target.blur();render()}
   else if(e.target.id==='mgJump'){if(e.target.value!==''){const i=+e.target.value;e.target.blur();jump(i)}}
   else if(/^mg_(cc|li)me$/.test(e.target.id))typed[e.target.id.slice(3,5)].mine=e.target.checked;
   else if(/^mg_(cc|li)n$/.test(e.target.id))typed[e.target.id.slice(3,5)].n=e.target.value;
