@@ -664,3 +664,6 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 #lanweb i{font-style:normal;color:#d9392b;min-height:1.2em}
 
 .srlive{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* long player names in a review take a second line instead of ending in an ellipsis; the row is the same for the whole review */
+:root body.rvm .strip>.nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;overflow:hidden;word-break:break-word}
