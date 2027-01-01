@@ -83,7 +83,7 @@ function arm(b,ask,fn,set){
  if(A&&t-A.t<=ARM_WIN){disarm(b);fn();return true}
  disarm(b);const lb=b.querySelector(':scope>span:not(.si)');
  b._arm={t,h:b.innerHTML,set:set||(x=>{if(lb)lb.textContent=x;else b.textContent=x})};
- b._arm.set(ask);b.classList.add('armed');b._arm.to=setTimeout(()=>disarm(b),ARM_WIN);return false;
+ b._arm.set(ask);b.classList.add('armed');{let L=document.getElementById('armLive');if(!L){L=document.createElement('div');L.id='armLive';L.className='srlive';L.setAttribute('role','status');document.body.appendChild(L)}L.textContent=ask}b._arm.to=setTimeout(()=>disarm(b),ARM_WIN);return false;
 }
 function disarm(b){const A=b&&b._arm;if(!A)return;clearTimeout(A.to);b._arm=null;b.innerHTML=A.h;b.classList.remove('armed')}
 /* buttons that appear by themselves (the result card, the bars from the other device or the updater) ignore taps for a

@@ -4,7 +4,7 @@
    screen of its own. No code, logo or art of theirs is used; the icons are Google's Material Symbols.
    Loaded last. Apart from the scrim, every rule is scoped to the theme. */
 .rsc{display:none}
-#resbg{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.55)}
+#resbg{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.25)}
 #resbg[hidden],html:is(.nav,.mg) #resbg,body.rvm #resbg{display:none}
 
 /* ── colour roles: the Material scheme of the board's dark square, b58863 ── */
@@ -82,7 +82,7 @@ html[data-theme=club] .res .rbt button{flex:none;width:100%;min-height:44px;--bb
 html[data-theme=club] .res .rbt #rm{order:-1;--bbg:var(--accent);--bcl:var(--onacc)}
 html[data-theme=club] .res .rbt #rn{order:1}
 html[data-theme=club] .res .rbt #rvb{order:2}
-html[data-theme=club] .res.dlg{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,330px);max-height:88dvh;overflow:auto;margin:0;padding:24px 20px 20px;border-radius:28px;background:var(--s3);color:var(--fg);box-shadow:var(--el3)}
+html[data-theme=club] .res.dlg{position:fixed;z-index:25;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:60dvh;overflow:auto;margin:0;padding:20px 20px calc(16px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--s3);color:var(--fg);box-shadow:var(--el3)}
 html:is(.nav,.mg) .res.dlg{display:none}
 
 /* ── the app bar of the tab pages ── */
@@ -248,3 +248,9 @@ html[data-theme=club] .km{border-radius:8px}
 html[data-theme=club] .res:not(.dlg) .rbt{flex-direction:row;flex-wrap:wrap}
 html[data-theme=club] .res:not(.dlg) .rbt button{flex:1 1 40%;width:auto}
 html[data-theme=club] .res:not(.dlg) #rn{display:none}
+
+/* the end-of-game sheet keeps the final position in view: Rematch on its own line, the other two side by side */
+html[data-theme=club] .res.dlg .rbt{flex-direction:row;flex-wrap:wrap;gap:8px}
+html[data-theme=club] .res.dlg .rbt button{flex:1 1 40%;width:auto}
+html[data-theme=club] .res.dlg .rbt #rm{flex:1 1 100%}
+html[data-theme=club] .res.dlg .rt{margin-bottom:10px}
