@@ -91,7 +91,7 @@ html[data-theme=club] .pgh{min-height:64px;margin:0 -4px;padding:8px 4px}
 html[data-theme=club] .pgh h1{font:400 22px/28px var(--fu)}
 html[data-theme=club] .pgh .logo{display:none}
 html[data-theme=club] #pgBk{margin-left:-12px;background:transparent}
-html[data-theme=club] #bsw{background:transparent;border:1px solid var(--outline2);border-radius:8px;min-height:36px;padding:4px 12px;font-weight:500}
+html[data-theme=club] #bsw{background:transparent;border:1px solid var(--outline2);border-radius:8px;min-height:44px;padding:4px 12px;font-weight:500}
 
 /* ── cards ── */
 html[data-theme=club] :is(details.dd,.cont,.rvt,.ac,.rvc,.mgc,.hvb){border:0;background:var(--s1);border-radius:12px;box-shadow:var(--el1)}
@@ -114,12 +114,12 @@ html[data-theme=club] :is(.list,#mg) .sw.tg.on::before{left:22px;width:24px;heig
 
 /* ── segmented buttons, and chips where there are too many for one row ── */
 html[data-theme=club] .sg{gap:0;border:1px solid var(--outline);border-radius:99px;overflow:hidden}
-html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button{background:transparent;border-radius:0;box-shadow:none;min-height:40px;margin:0;padding:6px 4px;font-size:14px;border-left:1px solid var(--outline)}
+html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button{background:transparent;border-radius:0;box-shadow:none;min-height:44px;margin:0;padding:6px 4px;font-size:14px;border-left:1px solid var(--outline)}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button:first-child{border-left:0}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button.on{background:var(--sec);color:var(--onsec)}
 html[data-theme=club] .sg>button.on::before{content:'\2713';margin-right:4px;font-weight:700}
 html[data-theme=club] .sg.wrap{border:0;border-radius:0;gap:8px}
-html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button{flex:0 1 auto;min-height:40px;padding:6px 14px;border:1px solid var(--outline2);border-radius:8px}
+html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button{flex:0 1 auto;min-height:44px;padding:6px 14px;border:1px solid var(--outline2);border-radius:8px}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button.on{border-color:transparent}
 html[data-theme=club] .srow>span{font:600 14px/1.3 var(--fu);color:var(--muted)}
 

@@ -51,7 +51,7 @@ button.on,#mn[aria-expanded=true]{--bbg:var(--accent);--bcl:var(--onacc);--bbd:v
 .bar{width:var(--w);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .bar h1{flex:none;white-space:nowrap;font-size:clamp(15px,4.4vw,19px)}
 .bar h1{display:flex;align-items:center;gap:.4em}.bar h1 .logo{width:1.45em;height:1.45em;flex:none}
-#mn{flex:none;min-width:44px;min-height:40px;font-size:18px}
+#mn{flex:none;min-width:44px;min-height:44px;font-size:18px}
 #mn.alert::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#d9534f;margin-left:6px;vertical-align:middle}
 
 /* ───────── status / strips ───────── */
@@ -209,7 +209,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{anima
 /* Maia opponent buttons */
 :is(#menu,#page) .ib.mi{flex-direction:column;gap:2px;min-height:54px}
 :is(#menu,#page) .ib.mi .mt{font-weight:800;font-size:17px;line-height:1}
-:is(#menu,#page) .ib.mi .ms{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+:is(#menu,#page) .ib.mi .ms{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
 :is(#menu,#page) .ib:disabled{opacity:.38;pointer-events:none}
 
 .ib.mi .mt.sm{font-size:13px}
@@ -219,7 +219,7 @@ html[data-fx=off] *,html[data-fx=off] *::before,html[data-fx=off] *::after{anima
 body.rvm .tb,body.rvm .res{display:none}
 .rv{width:var(--w);display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .rvh{display:flex;gap:6px;align-items:center}
-.sg{display:flex;gap:6px;flex:1}.sg button{flex:1;min-height:40px}
+.sg{display:flex;gap:6px;flex:1}.sg button{flex:1;min-height:44px}
 #rvX{min-width:44px;min-height:40px}
 .rvb{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
 .rvb i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
@@ -233,10 +233,10 @@ body.rvm .tb,body.rvm .res{display:none}
 
 /* ───────── move browser, result card, board badge ───────── */
 .mv{width:var(--w);display:flex;align-items:center;gap:6px;margin-top:8px}
-.mv button{padding:0;min-width:40px;height:40px;display:grid;place-items:center;flex:none}
+.mv button{padding:0;min-width:44px;height:44px;display:grid;place-items:center;flex:none}
 .mv button:disabled{opacity:.3}
 .mv .ico{width:20px;height:20px}
-.ml{position:relative;flex:1;min-width:0;height:40px;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:0 8px;
+.ml{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:0 8px;
   border:var(--bw) solid var(--line);border-radius:calc(var(--r)*.7);background:var(--card);font-size:14px;scrollbar-width:none;-webkit-user-select:none;user-select:none}
 .ml::-webkit-scrollbar{display:none}
 .ml b{color:var(--muted);font-weight:500;margin:0 2px 0 8px;font-size:12px;flex:none}
@@ -304,15 +304,15 @@ body.rvm .mv{margin-top:4px}
 .rvt{grid-template-columns:1.6fr 1fr 1fr}
 .rvt .acc{font-size:16px;margin-bottom:4px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
-.ml .pl.k0::after{content:'\2605';color:#2e9e5b;font-size:10px;margin-left:2px}
-.ml .pl.k3::after{content:'?!';color:#d9a400;font-size:11px;margin-left:2px}
+.ml .pl.k0::after{content:'\2605';color:#2e9e5b;font-size:12px;margin-left:2px}
+.ml .pl.k3::after{content:'?!';color:#d9a400;font-size:12px;margin-left:2px}
 .ml .pl.k4::after{content:'?';color:#e67e22;font-size:12px;margin-left:2px}
 .ml .pl.k5::after{content:'??';color:#d9392b;font-size:12px;margin-left:2px}
 .ml .pl.t-brilliant::after{content:'!!';color:#12a594;font-size:12px;margin-left:2px}
 .ml .pl.t-great::after{content:'!';color:#4f7fd1;font-size:12px;margin-left:2px}
-.ml .pl.t-forced::after{content:'\25A1';color:#7d868f;font-size:11px;margin-left:2px}
+.ml .pl.t-forced::after{content:'\25A1';color:#7d868f;font-size:12px;margin-left:2px}
 .ml .pl.t-book::after{content:'\2261';color:#a98a63;font-size:12px;margin-left:2px}
-.ml .pl.t-miss::after{content:'\2715';color:#d6568f;font-size:11px;margin-left:2px}
+.ml .pl.t-miss::after{content:'\2715';color:#d6568f;font-size:12px;margin-left:2px}
 .ml .pl.cur::after{color:inherit}
 .hr button{padding:4px 8px}
 body.rvm .vbadge{display:none}
@@ -425,7 +425,7 @@ body.pzm #st{visibility:hidden}
 .pzl[hidden],.pz [hidden]{display:none!important}
 .pzo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:52px;padding:6px 10px;min-width:0}
 .pzo b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.pzo small{font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pzo small{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pzo:last-child{grid-column:1/-1}
 #pzA{margin:8px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
 /* ───────── Learn: lessons and endgame drills (learn.js) ───────── */
@@ -516,7 +516,7 @@ body.rvm #st{display:none}body.rvm #rvWdl:not([hidden])~#mn{display:none}
 .ph{padding:4px 12px 8px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);margin-bottom:6px}
 .ph-r{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px;align-items:baseline;gap:8px;padding:6px 0 2px;font-variant-numeric:tabular-nums}
 .ph-r>b,.ph-r>small{text-align:center}.ph-r>b{font-size:17px}
-.ph-h{padding-bottom:0}.ph-h small{color:var(--muted);font-size:11px}
+.ph-h{padding-bottom:0}.ph-h small{color:var(--muted);font-size:12px}
 .ph-ev{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
 /* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The position's
    White is white and its Black is black on a mid grey that sets both off, in the light looks and the dark ones. */
@@ -538,7 +538,7 @@ html[data-mode=dark] .evg{--t0:#338ced;--t1:#e76624;--t2:#00a888;--t3:#d28e05;--
 .duel .dt i.dw{background:#fff;border:1px solid rgba(0,0,0,.4);border-right:0;border-radius:4px 0 0 4px;box-sizing:border-box}
 .duel .dt i.db{background:#000;border:1px solid rgba(255,255,255,.45);border-left:0;border-radius:0 4px 4px 0;box-sizing:border-box}
 .stw{display:flex;gap:4px;margin-top:4px}
-.sty{display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:22px;font-size:11px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.sty{display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:22px;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .stack{display:block;flex:1;min-width:0;height:150px;cursor:pointer}
 .stack .t0{fill:var(--t0)}.stack .t1{fill:var(--t1)}.stack .t2{fill:var(--t2)}.stack .t3{fill:var(--t3)}.stack .t4{fill:var(--t4)}.stack .t5{fill:var(--t5)}.stack .t6{fill:var(--t6)}
 .stack .st-cur{fill:var(--fg);fill-opacity:.14}
@@ -589,7 +589,7 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 .mgstudy button{min-height:42px;text-align:left;padding:6px 12px}
 .mgtab.mgt2{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
 .mgtab.mgt4{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
-.mgtab.mgt4 b:nth-child(5){font-size:11px;font-weight:600;color:var(--muted)}
+.mgtab.mgt4 b:nth-child(5){font-size:12px;font-weight:600;color:var(--muted)}
 
 /* ───────── game review: a page with margins ─────────
    One column: the board with its evaluation bar, the players, the moves and the panel all share the same left and right
@@ -657,3 +657,5 @@ body.rvm #lsp,body.pzm #lsp,body.lnm #lsp,body.exm #lsp,body.ovr #lsp,html.nav #
 #lanweb input{font:600 22px var(--fm,monospace);letter-spacing:.2em;text-align:center;min-height:52px;color:var(--fg);background:var(--bg);border:var(--bw) solid var(--line);border-radius:var(--rb,8px)}
 #lanweb button{min-height:48px}
 #lanweb i{font-style:normal;color:#d9392b;min-height:1.2em}
+
+.srlive{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

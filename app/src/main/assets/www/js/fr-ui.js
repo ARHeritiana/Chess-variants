@@ -731,7 +731,7 @@ I18N.add({
 '{m} minutes plus {i} seconds':'{m}\u00a0min plus {i}\u00a0s',
 'Less minutes':'Moins de minutes',
 'More minutes':'Plus de minutes',
-'Increment (sec)':'Incrément (s)',
+'Minutes':'Minutes','Increment (sec)':'Incrément (s)',
 'Less increment':'Moins d’incrément',
 'More increment':'Plus d’incrément',
 'Copied ✓':'Copié ✓',

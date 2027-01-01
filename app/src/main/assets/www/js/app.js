@@ -150,7 +150,7 @@ try{hapt=localStorage.getItem('cos_hap')!=='0';lastTab=localStorage.getItem('cos
   if(['h','n'].concat(BIDS,MAIAS,SFIDS,BOTIDS).includes(j.o))sO=j.o;if(['w','b','r'].includes(j.s))sS=j.s;sT=j.t?1:0;if(j.n>0)sMin=j.n;if(j.i>=0)sInc=j.i;if(Number.isInteger(j.p)&&j.p>=0&&j.p<960)sN=j.p;
   if(oppBanned(sM,sO))sO=sM==='frc'?'s1500':'b3';mode=sM;vsAI=sO!=='h'&&sO!=='n';if(vsAI)setOpp(sO);side=sS;tc=sT;TCS[1]=[sMin,sInc,tcl(sMin,sInc)]}}catch(e){}
 /* a row with its value at the end; On and Off are drawn as a switch by the themes */
-function swr(b,l,v,on){const tg=['On','Off','Shown','Hidden'].some(x=>v===tr(x));b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+(tg?' tg':'')+'">'+v+'</b>'}
+function swr(b,l,v,on){const tg=['On','Off','Shown','Hidden'].some(x=>v===tr(x));if(tg){b.setAttribute('role','switch');b.setAttribute('aria-checked',on?'true':'false')}else{b.removeAttribute('role');b.removeAttribute('aria-checked')}b.innerHTML='<span>'+l+'</span><b class="sw'+(on?' on':'')+(tg?' tg':'')+'">'+v+'</b>'}
 function updHint(){swr(hb,tr('Show valid moves'),tr(showHints?'On':'Off'),showHints)}
 function updSnd(){swr(sb,tr('Sound effects'),tr(snd?'On':'Off'),snd)}
 function updHap(){const ok=!!navigator.vibrate||!!NA;swr(document.getElementById('hap'),tr('Haptic feedback'),!ok?tr('N/A'):tr(hapt?'On':'Off'),ok&&hapt)}
@@ -498,6 +498,7 @@ function status(){
  else if(c)t+=' (check)';
  document.getElementById('st').className=mate?'mate':'';
  stSet(document.getElementById('st'),t);
+ {let lv=document.getElementById('mvLive');if(!lv){lv=document.createElement('div');lv.id='mvLive';lv.className='srlive';lv.setAttribute('aria-live','polite');cv.parentNode.appendChild(lv)}lv.textContent=sans.length?tr('Last move:')+' '+I18N.san(sans[sans.length-1])+'. '+I18N.label(t):''}/* read aloud by a screen reader; the board itself is a picture */
  cv.setAttribute('aria-label',tr('Chess board.')+' '+I18N.label(t)+(sans.length?'. '+tr('Last move:')+' '+I18N.san(sans[sans.length-1]):''));
  updBtns();renderList();saveGame();
  if(typeof coachPos==='function')coachPos();
@@ -862,7 +863,7 @@ function drawBase(){
   if(last&&((x===last[0]&&y===last[1])||(x===last[2]&&y===last[3]))){
    ctx.fillStyle=Q.hlc;ctx.fillRect(px,py,C,C);
   }
-  ctx.font='bold 12px '+TH.fu;ctx.fillStyle=Q.cc||(dk?Q.ls:Q.ds);
+  ctx.font='bold '+Math.round(12*Math.max(1,cv.width/(cv.clientWidth||cv.width)))+'px '+TH.fu;ctx.fillStyle=Q.cc||(dk?Q.ls:Q.ds);
   if(coords&&x===0){ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(FLP?y+1:8-y,P+3,py+2)}
   if(coords&&y===7){ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(FL[FLP?7-x:x],P+(x+1)*C-3,P+8*C-2)}
   if(y*8+x===ki&&V.chk){const g=ctx.createRadialGradient(px+C/2,py+C/2,0,px+C/2,py+C/2,C*.71);g.addColorStop(0,'#ff0000');g.addColorStop(.25,'#e70000');g.addColorStop(.89,'rgba(169,0,0,0)');g.addColorStop(1,'rgba(158,0,0,0)');ctx.fillStyle=g;ctx.fillRect(px,py,C,C)}
@@ -1112,7 +1113,7 @@ ubt.onclick=undo;fmb.onclick=flipView;document.getElementById('vw').onclick=flip
 rsb.onclick=()=>{if(over)return;arm(rsb,tr('Resign?'),()=>{const w=vsAI?hw:s.t==='w';end((w?'White':'Black')+' resigns \u2014 '+(w?'Black':'White')+' wins')},t=>lab(rsb,t))};
 for(const [m,i] of[[0,0],[1,0],[3,2],[5,0],[10,0],[15,10]]){const b=document.createElement('button');b.className='pre';b.dataset.m=m;b.dataset.i=i;const est=m*60+40*i;/* the same speed names as on Lichess */
  b.innerHTML='<b>'+(m?m+'+'+i:'\u221E')+'</b><small>'+tr(!m?'No clock':est<180?'Bullet':est<480?'Blitz':est<1500?'Rapid':'Classical')+'</small>';b.setAttribute('aria-label',m?tr('{m} minutes plus {i} seconds',{m,i}):tr('No clock'));b.onclick=()=>{if(m)sT=1,sMin=m,sInc=i;else sT=0;stg()};document.getElementById('tpre').appendChild(b)}
-document.getElementById('tcs').innerHTML='<div class="step"><span>Minutes</span><div><button data-f="m" data-d="-1" aria-label="'+tr('Less minutes')+'">\u2212</button><input id="tmin" type="number" inputmode="decimal" min="0.5" max="180" step="0.5"><button data-f="m" data-d="1" aria-label="'+tr('More minutes')+'">+</button></div></div><div class="step"><span>'+tr('Increment (sec)')+'</span><div><button data-f="i" data-d="-1" aria-label="'+tr('Less increment')+'">\u2212</button><input id="tinc" type="number" inputmode="numeric" min="0" max="60" step="1"><button data-f="i" data-d="1" aria-label="'+tr('More increment')+'">+</button></div></div>';
+document.getElementById('tcs').innerHTML='<div class="step"><span>Minutes</span><div><button data-f="m" data-d="-1" aria-label="'+tr('Less minutes')+'">\u2212</button><input id="tmin" aria-label="'+tr('Minutes')+'" type="number" inputmode="decimal" min="0.5" max="180" step="0.5"><button data-f="m" data-d="1" aria-label="'+tr('More minutes')+'">+</button></div></div><div class="step"><span>'+tr('Increment (sec)')+'</span><div><button data-f="i" data-d="-1" aria-label="'+tr('Less increment')+'">\u2212</button><input id="tinc" aria-label="'+tr('Increment (sec)')+'" type="number" inputmode="numeric" min="0" max="60" step="1"><button data-f="i" data-d="1" aria-label="'+tr('More increment')+'">+</button></div></div>';
 document.querySelectorAll('#tcs button').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;if(b.dataset.f==='m')sMin=Math.min(180,Math.max(.5,Math.round((sMin+d)*2)/2));else sInc=Math.min(60,Math.max(0,sInc+d));sT=1;stg()});
 document.getElementById('tmin').oninput=e=>{const v=parseFloat(e.target.value);if(v>0){sMin=Math.min(180,Math.max(.5,v));sT=1;stg()}};
 document.getElementById('tinc').oninput=e=>{const v=parseInt(e.target.value);if(v>=0){sInc=Math.min(60,v);sT=1;stg()}};
