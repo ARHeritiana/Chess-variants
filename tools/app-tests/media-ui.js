@@ -49,6 +49,19 @@ const PGN='[Event "t"]\n[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 e5 2. 
    /* a screenshot, as a person would take it: what is on the screen, not the canvas's own pixels */
    const FEN=await shown(),png=await p.locator('#cv').screenshot();
    const r=await p.evaluate(async u=>{const res=await BoardImage.read(await BoardImage.decode(u));return res&&{fen:res.fen,pieces:res.pieces,flipped:res.flipped}},'data:image/png;base64,'+png.toString('base64'));
+   if(look==='club'&&!flip){
+    /* the same screenshot with what sites and editors add on top: a yellow arrow across the board, a red glow on one square,
+       a green badge, a white watermark in a corner. The pieces must still be read as they are. */
+    const r2=await p.evaluate(async u=>{const i=new Image();await new Promise(r=>{i.onload=r;i.src=u});
+     const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);
+     const w=c.width/8,q=(x,y)=>[(x+.5)*w,(y+.5)*w];
+     g.strokeStyle='#ffb400';g.lineWidth=w*.2;g.beginPath();g.moveTo(...q(7,4));g.lineTo(...q(6,3));g.stroke();
+     const[kx,ky]=q(7,7);const rg=g.createRadialGradient(kx,ky,w*.1,kx,ky,w*.6);rg.addColorStop(0,'rgba(255,0,0,.9)');rg.addColorStop(1,'rgba(255,0,0,0)');     g.globalCompositeOperation='source-over';g.globalAlpha=.5;g.fillStyle=rg;g.fillRect(kx-w,ky-w,2*w,2*w);g.globalAlpha=1;
+     g.fillStyle='#7bb33a';g.beginPath();g.arc(...q(7,4),w*.14,0,7);g.fill();
+     g.fillStyle='#fff';g.font='bold '+w*.3+'px sans-serif';g.fillText('watermark',2,4.75*w);
+     const res=await BoardImage.read(g.getImageData(0,0,c.width,c.height));return res&&res.fen},'data:image/png;base64,'+png.toString('base64'));
+    ok(r2===FEN,'arrows, glows, badges and a watermark drawn over the board are not read as pieces',[r2,FEN]);
+   }
    if(look==='scoresheet')ok(r===null,'a hatched board (Scoresheet) is refused, not misread',r);else
    ok(r&&r.fen===FEN,'read back from the app\'s own board ('+look+', '+(flip?'Black':'White')+' at the bottom)',[r&&r.fen,FEN]);
   }
