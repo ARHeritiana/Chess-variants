@@ -580,7 +580,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  const eg=rvEngine(),num=((pl>>1)+1)+(pl%2?'… ':'. ');
  let h='',arrow=null,arrow2=null,c=-1;
  if(!e1||!e0){
-  h='<div class="rh"><div><b>'+num+I18N.san(sn)+'</b><br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+tr('evaluating…')+'</span></div>'+rvChip(null,Q)+'</div>';
+  h='<div class="rh"><div><span class="rt"><b>'+num+I18N.san(sn)+'</b></span><span class="dim rs">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+tr('evaluating…')+'</span></div>'+rvChip(null,Q)+'</div>';
   return{h,arrow,arrow2,c};
  }
  /* t: a label that replaces the grade; lab: what the move is called, which may be Book or Miss beside its grade */
@@ -602,7 +602,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  };
  /* the same for the phone's voice, with the moves in words */
  const spoken=alt=>{const bad=c>=3,a=alt?rvSay(alt):'';return[special||Explain.verdict(c,v,bad?'':a),...wv.map(z=>z.say),...names(rvSay),bad&&a?Explain.better(c,v,a):''].filter(Boolean).join(' ')};
- h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><b>'+num+I18N.san(sn)+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
+ h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><span class="rt"><b>'+num+I18N.san(sn)+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'</span><span class="dim rs">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
   if(real&&t!=='forced'){h+='<div class="rl">'+tr('{p}% of Maia {ml} players would play {mv}.',{p:Math.round(ex.pp*100),ml:RV.ml,mv:I18N.san(sn.replace(/[+#]$/,''))})+'</div>'}
   if(!t&&bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">'+tr('The most likely move was <b>{mv}</b> ({p}%).',{mv:I18N.san(b),p:Math.round((ex.bp||0)*100)})+'</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
@@ -843,19 +843,24 @@ function rvVerdict(v){
 }
 function rvDuelHTML(r,fen,e,P){
  const head='<div class="adl"><span>'+tr('This position')+'</span><span>Fairy-Stockfish, '+tr('classical')+'</span></div>';
- const say=t=>head+'<div class="rl dim">'+t+'</div>';
- if(!r)return say(tr('Working…'));
- if(r.check)return say(tr('No breakdown while the side to move is in check.'));
- if(r.special)return say(tr('The engine judges this endgame by a rule of its own, so there are no parts to show.'));
- if(r.short)return say(tr('This position is so one-sided that the engine settled it before working out all the parts, so there is no breakdown.'));
- const t=EvalGraphs.themes(r,fen),names=rvBdNames(),f=rvSg,est=EvalGraphs.estimate(r,fen),d=EvalGraphs.duel(t.diff,names,{w:tr('White'),b:tr('Black')},tr('White and Black, theme by theme'));
+ /* One shape for every position. Working, in check, a rule of its own, too one-sided: the same lines, the same bars frame and
+    the same figures table, with the reason written over the empty bars. Nothing below moves when the move changes. */
+ const msg=!r?tr('Working…'):r.check?tr('No breakdown while the side to move is in check.'):r.special?tr('The engine judges this endgame by a rule of its own, so there are no parts to show.'):
+  r.short?tr('This position is so one-sided that the engine settled it before working out all the parts, so there is no breakdown.'):'';
+ const names=rvBdNames(),f=rvSg,t=msg?null:EvalGraphs.themes(r,fen),diff=t?t.diff:names.map(()=>0),est=t?EvalGraphs.estimate(r,fen):null,
+  d=EvalGraphs.duel(diff,names,{w:tr('White'),b:tr('Black')},tr('White and Black, theme by theme'));
  const sc=e&&e.ex&&e.ex.cp!=null?e.ex.cp/100:null,c=rvCount(P);
- const note=tr('A rough estimate from a simple evaluation with fixed rules, not the review’s engine.')+(sc!=null&&Math.abs(sc-est)>=.3?' '+tr('The review’s score is {s}.',{s:f(sc)}):'');
- const pieces=c[0]===c[1]?tr('Pieces, counted by the app: equal, {n} points each.',{n:c[0]}):tr('Pieces, counted by the app: White {w} points, Black {b}.',{w:c[0],b:c[1]});
- return head+'<div class="rdp2"><div class="dv"><b>'+rvVerdict(est)+'</b> <span class="dnum">('+f(est)+')</span></div><div class="rl dim">'+note+'</div>'+
-  '<div class="rl">'+pieces+'</div>'+d.html+'</div>'+
+ /* every line has the same shape whatever the move: the explanation never changes, the review's score is always on its own
+    line (when the review has one), and the figures sit on single lines */
+ const note=tr('A rough estimate from a simple evaluation with fixed rules, not the review’s engine.');
+ const rs=sc!=null?tr('The review’s score is {s}.',{s:f(sc)}):'';
+ const pieces=c[0]===c[1]?tr('equal, {n} points each',{n:c[0]}):tr('White {w} points, Black {b}',{w:c[0],b:c[1]});
+ return head+'<div class="rdp2"><div class="dv">'+(t?'<b>'+rvVerdict(est)+'</b> <span class="dnum">('+f(est)+')</span>':'<b class="dim">\u2013</b>')+'</div><div class="rl dim">'+note+'</div>'+
+  '<div class="rl dim one">'+rs+'</div>'+
+  '<div class="rl pcs"><span class="dim">'+tr('Pieces, counted by the app:')+'</span><b class="one">'+pieces+'</b></div>'+
+  '<div class="duelw'+(msg?' idle':'')+'">'+d.html+(msg?'<div class="duelmsg">'+msg+'</div>':'')+'</div></div>'+
   '<details class="adt" id="rvBdF"'+(RV.bdFig?' open':'')+'><summary>'+tr('Figures')+'</summary><table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('White minus Black')+'</th></tr>'+
-  names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+(Math.abs(t.diff[k])<.005?'0.00':(t.diff[k]>0?'+':'\u2212')+Math.abs(t.diff[k]).toFixed(2))+'</td></tr>').join('')+'</table>'+
+  names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+(!t?'\u2013':Math.abs(diff[k])<.005?'0.00':(diff[k]>0?'+':'\u2212')+Math.abs(diff[k]).toFixed(2))+'</td></tr>').join('')+'</table>'+
   '<p>'+tr('In pawns: plus helps White, minus helps Black. The bars are scaled to the largest difference ({top}). The engine gives only these differences, not a figure for each side. Pieces: pawn 1, knight and bishop 3, rook 5, queen 9.',{top:d.top.toFixed(1)})+'</p></details>';
 }
 /* a tap on the bars goes to that move */

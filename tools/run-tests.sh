@@ -57,6 +57,7 @@ node tools/app-tests/reopen-ui.js
 node tools/app-tests/editor-ui.js
 node tools/app-tests/media-ui.js
 node tools/app-tests/tablet-ui.js
+node tools/app-tests/review-steady-ui.js
 node tools/app-tests/lan-code.js
 node tools/app-tests/puzzles-e2e.js
 node tools/app-tests/lan-e2e.js

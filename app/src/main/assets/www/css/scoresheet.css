@@ -123,7 +123,7 @@ html[data-theme=scoresheet] body:not(.rvm):not(.exm) .ml.sheet>.rz{grid-column:1
 html[data-theme=scoresheet] .ml .pl:is(.k3,.k4,.k5)::after{color:var(--red);font:700 15px var(--fd)}
 html[data-theme=scoresheet] .ml .pl.cur::after{color:var(--red)}
 html[data-theme=scoresheet] :is(.rvc,.rvt,.ac,.rvadv,.ph,.xpc,.lnc,.mgc,.hvb){border-radius:0;box-shadow:none;border-color:var(--rule)}
-html[data-theme=scoresheet] .rvc .rh>div>b:first-child{font:700 21px/1.2 var(--fd)}
+html[data-theme=scoresheet] .rvc .rh .rt>b:first-child{font:700 21px/1.2 var(--fd)}
 html[data-theme=scoresheet] .rvc .bdg{border-radius:0;box-shadow:none;font-family:var(--fd)}
 html[data-theme=scoresheet] .evn{border-radius:0;font-family:var(--fu)}
 html[data-theme=scoresheet] #rvG,html[data-theme=scoresheet] #rvG2{border-radius:0}
