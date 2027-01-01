@@ -790,7 +790,7 @@ function rvAdvUpdate(){
   show(r);if(on)rvMaiaWdl(r,P,ply,t);
  }).catch(()=>{RV.advBusy=false;if(t===RV.advT)fail(tr('Detailed analysis failed.'))});
 }
-/* ───────── theme breakdown (breakdown.js), drawn by evalgraphs.js: a radar of the position, bars over the game ───────── */
+/* ───────── theme breakdown (breakdown.js), drawn by evalgraphs.js: White against Black for the position, bars over the game ───────── */
 const rvBdOn=()=>RV.on&&RV.bd==='on'&&stdBoard(mode)&&!!RV.data;
 const rvBdFen=i=>SF.toFen(RV.POS[i],i+startPly);
 const rvSg=v=>Math.abs(v)<.05?'0.0':(v>0?'+':'\u2212')+Math.abs(v).toFixed(1);
@@ -817,20 +817,33 @@ function rvStackHTML(cur){
  return head+'<div class="stw"><div class="sty"><span>+'+g.top+'</span><span>0</span><span>\u2212'+g.top+'</span></div>'+g.svg+'</div><div class="stk">'+key+'</div>'+
   '<div class="rl dim">'+(scored?tr('Above the line helps White, below it helps Black, in pawns.'):tr('Above the line helps White, below it helps Black, in pawns. This review’s engine gives no score in pawns, so there is no score line.'))+'</div>';
 }
-/* the position: the radar with the score beside it, and its figures folded away. r = null: still being worked out */
-function rvRadarHTML(r,fen,e,P){
+/* the position: a verdict and its estimate, White against Black row by row, and the figures folded away. r = null: still being worked out */
+/* material as the app counts it (pawn 1, knight and bishop 3, rook 5, queen 9): [White's, Black's] */
+function rvCount(P){
+ const V={p:1,n:3,b:3,r:5,q:9},o=[0,0];
+ for(const c of P.b)if(c&&V[c.toLowerCase()])o[c===c.toUpperCase()?0:1]+=V[c.toLowerCase()];
+ return o;
+}
+function rvVerdict(v){
+ const a=Math.abs(v),w=v>0;
+ return a<.3?tr('About equal'):a<.8?(w?tr('White is slightly better'):tr('Black is slightly better')):a<2?(w?tr('White is better'):tr('Black is better')):(w?tr('White is much better'):tr('Black is much better'));
+}
+function rvDuelHTML(r,fen,e,P){
  const head='<div class="adl"><span>'+tr('This position')+'</span><span>Fairy-Stockfish, '+tr('classical')+'</span></div>';
  const say=t=>head+'<div class="rl dim">'+t+'</div>';
  if(!r)return say(tr('Working…'));
  if(r.check)return say(tr('No breakdown while the side to move is in check.'));
  if(r.special)return say(tr('The engine judges this endgame by a rule of its own, so there are no parts to show.'));
- if(r.short)return say(tr('This position is so one-sided that the engine settled it before working out all the parts, so there is no radar.'));
- const t=EvalGraphs.themes(r,fen),names=rvBdNames(),f=rvSg;
- return head+'<div class="rdw">'+EvalGraphs.radar(t,names,tr('White and Black, theme by theme'))+
-  '<div class="rdk"><span><i class="w"></i>'+tr('White')+'</span><span><i class="b"></i>'+tr('Black')+'</span></div>'+rvChip(e,P)+'</div>'+
-  '<details class="adt" id="rvBdF"'+(RV.bdFig?' open':'')+'><summary>'+tr('Figures')+'</summary><table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('White')+'</th><th>'+tr('Black')+'</th></tr>'+
-  names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+f(t.white[k])+'</td><td>'+f(t.black[k])+'</td></tr>').join('')+'</table>'+
-  '<p>'+tr('In pawns. The dashed ring is zero: further out is better for that side.')+'</p></details>';
+ if(r.short)return say(tr('This position is so one-sided that the engine settled it before working out all the parts, so there is no breakdown.'));
+ const t=EvalGraphs.themes(r,fen),names=rvBdNames(),f=rvSg,est=EvalGraphs.estimate(r,fen),d=EvalGraphs.duel(t.diff,names,{w:tr('White'),b:tr('Black')},tr('White and Black, theme by theme'));
+ const sc=e&&e.ex&&e.ex.cp!=null?e.ex.cp/100:null,c=rvCount(P);
+ const note=tr('A rough estimate from a simple evaluation with fixed rules, not the review’s engine.')+(sc!=null&&Math.abs(sc-est)>=.3?' '+tr('The review’s score is {s}.',{s:f(sc)}):'');
+ const pieces=c[0]===c[1]?tr('Pieces, counted by the app: equal, {n} points each.',{n:c[0]}):tr('Pieces, counted by the app: White {w} points, Black {b}.',{w:c[0],b:c[1]});
+ return head+'<div class="rdp2"><div class="dv"><b>'+rvVerdict(est)+'</b> <span class="dnum">('+f(est)+')</span></div><div class="rl dim">'+note+'</div>'+
+  '<div class="rl">'+pieces+'</div>'+d.html+'</div>'+
+  '<details class="adt" id="rvBdF"'+(RV.bdFig?' open':'')+'><summary>'+tr('Figures')+'</summary><table><tr><th style="text-align:left">'+tr('Theme')+'</th><th>'+tr('White minus Black')+'</th></tr>'+
+  names.map((n,k)=>'<tr><td style="text-align:left">'+n+'</td><td>'+(Math.abs(t.diff[k])<.005?'0.00':(t.diff[k]>0?'+':'\u2212')+Math.abs(t.diff[k]).toFixed(2))+'</td></tr>').join('')+'</table>'+
+  '<p>'+tr('In pawns: plus helps White, minus helps Black. The bars are scaled to the largest difference ({top}). The engine gives only these differences, not a figure for each side. Pieces: pawn 1, knight and bishop 3, rook 5, queen 9.',{top:d.top.toFixed(1)})+'</p></details>';
 }
 /* a tap on the bars goes to that move */
 function rvStackTap(box){
@@ -856,11 +869,11 @@ function rvBdUpdate(){
   box.classList.remove('old');box.innerHTML='<div class="rdp">'+h+'</div>'+rvStackHTML(cur);rvStackTap(box);
   const f=box.querySelector('#rvBdF');if(f)f.ontoggle=()=>{RV.bdFig=f.open};
  };
- if(c){paint(rvRadarHTML(c,fen,e,P));return}
+ if(c){paint(rvDuelHTML(c,fen,e,P));return}
  /* it takes a few milliseconds: the last picture stays as it is, and only a wait long enough to notice says so */
- const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('.radar'))box.classList.add('old');else paint(rvRadarHTML(null))},400);
+ const wait=setTimeout(()=>{if(t!==RV.bdT)return;if(box.querySelector('.duel'))box.classList.add('old');else paint(rvDuelHTML(null))},400);
  const show=h=>{clearTimeout(wait);if(t!==RV.bdT)return;paint(h)};
- Breakdown.eval(fen).then(r=>show(rvRadarHTML(r,fen,e,P))).catch(err=>{console.warn(err);show('<div class="rl dim">'+tr('The theme breakdown could not run here.')+'</div>')});
+ Breakdown.eval(fen).then(r=>show(rvDuelHTML(r,fen,e,P))).catch(err=>{console.warn(err);show('<div class="rl dim">'+tr('The theme breakdown could not run here.')+'</div>')});
 }
 /* the breakdown of every position of the game, worked out as the review opens: the bars fill in as it goes */
 function rvBdAhead(){
@@ -952,7 +965,7 @@ function rvAccSay(){$r('rva_ac').textContent=tr('Method: {name}',{name:RVACN[RV.
 /* how the figures are computed, behind the info buttons of Settings > Game review > Advanced settings: nowhere else */
 const RVINFO={
  ac:()=>({title:tr('How accuracy is computed'),text:[RVACC[RV.ac].short,...RVACC[RV.ac].full,...(rvByWin()?[RVACC.L,rvWinSay(RV.def)]:[]),tr('By phase uses the same formula on that phase\u2019s moves.')]}),
- bd:()=>({title:tr('How the theme breakdown is computed'),text:[RVSAY.bd.on,tr('“Tactics and the rest” is what the themes do not explain of the score.'),tr('For material the engine gives one balance, shared between the two; it counts where the pieces stand.')]}),
+ bd:()=>({title:tr('How the theme breakdown is computed'),text:[RVSAY.bd.on,tr('“Tactics and the rest” is what the themes do not explain of the score.'),tr('For the first row the engine gives one balance; it counts where the pieces stand, not only how many there are.')]}),
  eng:()=>({title:tr('Engine details'),text:[tr('The highlighted row is the one the network uses here, picked by the number of pieces on the board. Figures are in pawns, from White’s view.'),tr('Stockfish does not report king safety, mobility or pawn structure.')]}),
  mg:()=>({title:tr('How My games statistics are computed'),text:[tr('They always use the standard methods, whatever is chosen for Game review.'),tr('The percentage is your score: a win counts 1, a draw a half.'),
   tr('Accuracy is Lichess’s: each move scores 103.17 × e^(−0.04354 × L) − 2.17 (100 if L is 0), and a side’s figure is (weighted mean + harmonic mean) ÷ 2, so one bad move counts for more than in a plain average. L is the win chance the move gave away on Lichess’s curve, with scores kept within 10 pawns as there.'),
@@ -975,7 +988,7 @@ const RVSAY={
  win:{li:tr('Lichess\u2019s curve from the engine\u2019s score.'),wdl:tr('Stockfish\u2019s own win and draw probabilities (a draw counts half). Other engines use the Lichess curve.'),pawn:tr('The classic formula 1 / (1 + 10^(\u2212pawns / 4)).')},
  lab:{std:tr('By win chance lost: inaccuracy from 5%, mistake from 10%, blunder from 20%.'),li:tr('As above, but a blunder starts at 15%, as on Lichess.'),cp:tr('By centipawns lost: inaccuracy from 50, mistake from 100, blunder from 300. Maia reviews stay on win chance.')},
  wsrc:{sf:tr('The probabilities Stockfish reports.'),mj:tr('Maia\u2019s probabilities at the rating chosen for it: how human games tend to end.')},
- bd:{off:tr('Standard and Fischer random games only.'),on:tr('A radar of each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
+ bd:{off:tr('Standard and Fischer random games only.'),on:tr('White against Black in each position and bars over the game, from Fairy-Stockfish\u2019s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.')}};
 function updRvSet(){
  for(const k in RVOPT){segSet('rvs_'+k,RV[k]);const c=$r('rvc_'+k);if(c&&RVSAY[k])c.textContent=RVSAY[k][RV[k]]}
  $r('rvs_ac').textContent=RVACN[RV.ac][0];

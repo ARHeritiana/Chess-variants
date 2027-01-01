@@ -23,9 +23,10 @@ const Breakdown=(()=>{
    if(/[1-9]/.test(m[2]+m[3]+m[4]+m[5]))used.add(row);
   }
   if(!total||!rows.length)throw new Error('no table in the answer');
+  const fm=/Final evaluation\s+(-?[\d.]+)/.exec(text),final=fm?+fm[1]:null;/* the engine's own score, White's view, in pawns */
   if(!used.size)return{special:true};
-  if(!rows.some(r=>used.has(r)&&(r[0]==='Mobility'||r[0]==='King safety')))return{rows:rows.filter(r=>used.has(r)),sides,total,short:true};
-  return{rows,sides,total,short:false};
+  if(!rows.some(r=>used.has(r)&&(r[0]==='Mobility'||r[0]==='King safety')))return{rows:rows.filter(r=>used.has(r)),sides,total,final,short:true};
+  return{rows,sides,total,final,short:false};
  }
  const get=fen=>cache.get(fen)||null;
  function run(fen){
