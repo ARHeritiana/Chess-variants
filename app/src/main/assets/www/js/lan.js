@@ -253,7 +253,7 @@ function lanGroup(c){return c.length===6?c.slice(0,3)+' '+c.slice(3):c}
 function lanJoin(host,port){
  host=String(host||'').trim();if(!host||!LanT)return;
  const code=lanDigits(document.getElementById('lancode').value);
- if(code.length!==6){LAN.err=tr('Type the 6-digit code shown on the host.');lanUI();document.getElementById('lancode').focus();return}
+ if((LanT.native||LanT.web)&&code.length!==6){/* (the two-tab stand-in for development has no codes) */LAN.err=tr('Type the 6-digit code shown on the host.');lanUI();document.getElementById('lancode').focus();return}
  const m=/^\[?([^\]]+?)\]?(?::(\d{1,5}))?$/.exec(host);if(m&&!/:.*:/.test(host)){host=m[1];if(m[2])port=+m[2]}
  LAN.target={host,port:port|0,code};LAN.st='connecting';LAN.err='';LAN.joinBusy=true;LanT.join(host,port|0,code);lanUI();
 }
