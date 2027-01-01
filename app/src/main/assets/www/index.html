@@ -65,14 +65,13 @@
 <div class="pane" id="p_learn" hidden>
 <div id="lnYou" hidden><div class="lb">Suggested from your games</div><div class="list"></div></div>
 <details class="dd grp" open><summary>Lessons <small></small></summary><div class="sb"><div class="list" id="lnL"></div></div></details>
-<details class="dd grp"><summary>Opening traps <small></small></summary><div class="sb"><div class="list" id="lnTr"></div></div></details>
-<details class="dd grp"><summary>Endgame drills <small></small></summary><div class="sb"><div class="list" id="lnD"></div></div></details>
-<div class="lb">Drills on the other surfaces</div><div class="list" id="lnV"></div>
+<details class="dd grp"><summary>Openings <small></small></summary><div class="sb"><div class="list" id="lnO"></div><div class="lb">Opening traps</div><div class="list" id="lnTr"></div></div></details>
+<details class="dd grp"><summary>Drills <small></small></summary><div class="sb"><div class="list" id="lnK"></div><div class="lb">Endgame drills</div><div class="list" id="lnD"></div><div class="list" id="lnV"></div></div></details>
 <div class="cap" id="lnMsg"></div>
 <details class="dd more"><summary>How lessons and drills work</summary><div class="sb"><ul class="tips"><li><b>Lessons</b> go through the rules one step at a time, on the board.</li><li><b>Opening traps</b> show how each trap works, and how not to fall into it.</li><li>In a <b>drill</b> you play an endgame against the computer until you win it, or hold it.</li><li>Your <b>progress</b> is kept on this phone.</li><li>The game you are playing <b>waits</b>, with its clock paused, until you close the lesson.</li></ul></div></details>
 </div>
 <div class="pane" id="p_lib" hidden>
-<div id="mgBox"><div class="lb">Stats and players</div><div class="list"><button id="mgOpen">My games</button><button data-mg="players">Players</button><button data-mg="stats">My stats</button><button data-mg="imp">Import from chess.com, Lichess or a file</button></div></div>
+<div id="mgBox"><div class="list"><button id="mgOpen"><span>My games<small>Games, players, stats, import</small></span></button></div></div>
 <div class="lb">Saved games <span id="hcount"></span></div><div id="hl"></div>
 <details class="dd grp" id="pasteF"><summary>Paste a game</summary><div class="sb">
 <textarea id="imp" rows="4" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste a PGN, or a FEN to play from a position"></textarea>
@@ -80,8 +79,32 @@
 </div></details>
 </div>
 <div class="pane" id="p_set" hidden>
-<details class="dd sec" data-k="look"><summary><span><b>Appearance</b><small>Theme, language</small></span></summary><div class="sb"><div class="opts grid" id="thg"></div><div class="srow"><span id="lgL">Language &middot; Langue</span><div class="sg" id="lg" role="group" aria-labelledby="lgL"><button data-v="auto">Auto</button><button data-v="en">English</button><button data-v="fr">Français</button></div></div><div class="list"><button id="mst"></button><button id="anm"></button></div></div></details>
+<details class="dd sec" data-k="look"><summary><span><b>Appearance</b><small>Theme, language, animation, screen</small></span></summary><div class="sb"><div class="opts grid" id="thg"></div><div class="srow"><span id="lgL">Language &middot; Langue</span><div class="sg" id="lg" role="group" aria-labelledby="lgL"><button data-v="auto">Auto</button><button data-v="en">English</button><button data-v="fr">Français</button></div></div><div class="list"><button id="mst"></button><button id="anm"></button></div>
+<div class="sgrp" data-k="moves"><div class="lb">Piece animation</div>
+
+<div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
+<div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>
+<div class="cap scap" id="mvc"></div></div>
+<div class="sgrp" data-k="screen"><div class="lb">Screen</div>
+<div class="list"><button id="fs"></button><button id="wake"></button></div></div></div></details>
 <details class="dd sec" data-k="board"><summary><span><b>Board</b><small>Hints, coordinates, view</small></span></summary><div class="sb list"><button id="hint"></button><button id="coach"></button><button id="crd"></button><button id="aq"></button><button id="vw"></button><button id="flip"></button><button id="fp"></button></div></details>
+<details class="dd sec" data-k="sound"><summary><span><b>Sound &amp; voice</b><small>Sounds, vibration, commentary</small></span></summary><div class="sb"><div class="list"><button id="snd"></button><button id="hap"></button></div>
+<div class="sgrp" data-k="voice"><div class="lb">Voice</div>
+
+<div class="srow"><span id="voL">Commentary voice</span><div class="sg" id="vo" role="group" aria-labelledby="voL"><button data-v="off">Off</button><button data-v="kokoro">Kokoro</button><button data-v="phone">Phone</button></div></div>
+<div id="vok" hidden>
+<div class="srow"><span id="vovL">Speaker</span><div class="sg wrap" id="vov" role="group" aria-labelledby="vovL"></div></div>
+<div class="list" id="vli"><button id="vlb"></button><button id="vlx" hidden></button></div>
+<div class="cap scap" id="vlmsg"></div>
+</div>
+<div id="voa" hidden><details class="dd more"><summary>Speed, volume and how much it talks</summary><div class="sb">
+<div class="srow"><span id="volvL">How much it talks</span><div class="sg" id="volv" role="group" aria-labelledby="volvL"></div></div>
+<div class="srow"><span id="vorL">Speaking speed</span><div class="sg" id="vor" role="group" aria-labelledby="vorL"></div></div>
+<div class="srow"><span id="vovoL">Voice volume</span><div class="sg" id="vovo" role="group" aria-labelledby="vovoL"></div></div>
+</div></details></div>
+<div class="cap scap" id="vomsg"></div>
+<div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
+</div></div></details>
 <details class="dd sec" data-k="analysis"><summary><span><b>Game review</b><small>Engine and move labels</small></span></summary><div class="sb">
 <div class="srow" id="rvr_def"><span id="rvs_defL">Default review engine</span><div class="sg" id="rvs_def" role="group" aria-labelledby="rvs_defL"><button data-v="sf">Stockfish</button><button data-v="mj">Maia</button><button data-v="bi">Built-in</button></div><div class="cap scap" id="rvc_def"></div></div>
 <div class="srow" id="rvr_ml"><span id="rvs_mlL">Maia rating</span><div class="sg" id="rvs_ml" role="group" aria-labelledby="rvs_mlL"><button data-v="1100">1100</button><button data-v="1500">1500</button><button data-v="1900">1900</button></div></div>
@@ -98,32 +121,15 @@
 <div class="sh"><span>Engine details (advanced analysis)</span><button class="ib" id="inf_eng" aria-label="About the engine details" aria-haspopup="dialog"></button></div>
 <div class="sh"><span>My games statistics</span><button class="ib" id="inf_mg" aria-label="How My games statistics are computed" aria-haspopup="dialog"></button></div></div></details>
 </div></details>
-<details class="dd sec" data-k="moves"><summary><span><b>Piece animation</b><small>Speed and style</small></span></summary><div class="sb">
-<div class="srow"><span id="mvsL">Speed</span><div class="sg" id="mvs" role="group" aria-labelledby="mvsL"><button data-v="off">Off</button><button data-v="fast">Fast</button><button data-v="normal">Normal</button><button data-v="slow">Slow</button></div></div>
-<div class="srow"><span id="mvyL">Style</span><div class="sg" id="mvy" role="group" aria-labelledby="mvyL"><button data-v="straight">Straight</button><button data-v="settle">Settle</button><button data-v="jump">Jump</button></div></div>
-<div class="cap scap" id="mvc"></div></div></details>
-<details class="dd sec" data-k="sound"><summary><span><b>Sound &amp; feedback</b><small>Sounds and vibration</small></span></summary><div class="sb list"><button id="snd"></button><button id="hap"></button></div></details>
-<details class="dd sec" data-k="voice"><summary><span><b>Voice</b><small>Spoken commentary</small></span></summary><div class="sb">
-<div class="srow"><span id="voL">Commentary voice</span><div class="sg" id="vo" role="group" aria-labelledby="voL"><button data-v="off">Off</button><button data-v="kokoro">Kokoro</button><button data-v="phone">Phone</button></div></div>
-<div id="vok" hidden>
-<div class="srow"><span id="vovL">Speaker</span><div class="sg wrap" id="vov" role="group" aria-labelledby="vovL"></div></div>
-<div class="list" id="vli"><button id="vlb"></button><button id="vlx" hidden></button></div>
-<div class="cap scap" id="vlmsg"></div>
-</div>
-<div id="voa" hidden><details class="dd more"><summary>Speed, volume and how much it talks</summary><div class="sb">
-<div class="srow"><span id="volvL">How much it talks</span><div class="sg" id="volv" role="group" aria-labelledby="volvL"></div></div>
-<div class="srow"><span id="vorL">Speaking speed</span><div class="sg" id="vor" role="group" aria-labelledby="vorL"></div></div>
-<div class="srow"><span id="vovoL">Voice volume</span><div class="sg" id="vovo" role="group" aria-labelledby="vovoL"></div></div>
-</div></details></div>
-<div class="cap scap" id="vomsg"></div>
-<div class="list" id="voo"><button id="voe"></button><button id="vog"></button><button id="vot"></button></div>
-</div></details>
-<details class="dd sec" data-k="screen"><summary><span><b>Screen</b><small>Fullscreen, stay awake</small></span></summary><div class="sb list"><button id="fs"></button><button id="wake"></button></div></details>
-<details class="dd sec" data-k="backup" id="bksec" hidden><summary><span><b>Backup</b><small>Save and restore your data</small></span></summary><div class="sb"><div class="list"><button id="bkSave"></button><button id="bkLoad"></button></div><div class="cap bkmsg" id="bkmsg" role="status"></div></div></details>
-<details class="dd sec" data-k="upd" id="updsec" hidden><summary><span><b>Updates</b><small>New versions of the app</small></span></summary><div class="sb"><div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div>
+<details class="dd sec" data-k="app"><summary><span><b>App</b><small>Backup, updates, credits</small></span></summary><div class="sb">
+<div class="sgrp" data-k="backup" id="bksec" hidden><div class="lb">Backup</div>
+<div class="list"><button id="bkSave"></button><button id="bkLoad"></button></div><div class="cap bkmsg" id="bkmsg" role="status"></div></div>
+<div class="sgrp" data-k="upd" id="updsec" hidden><div class="lb">Updates</div>
+<div class="list"><button id="updc"></button><button id="upda"></button></div><div class="cap" id="updmsg"></div>
 <div id="compbox" hidden><details class="dd more"><summary id="compsum">Engines and data</summary><div class="sb"><ul class="tips" id="compl"></ul>
-<div class="cap scap">A newer one reaches the app with a later app update.</div></div></details></div></div></details>
-<details class="dd sec" data-k="cred"><summary><span><b>Credits</b><small>Artwork</small></span></summary><div class="sb"><div class="cap">Bot portraits drawn with “Open Peeps” by Pablo Stanley (openpeeps.com), released under CC0 1.0.</div></div></details>
+<div class="cap scap">A newer one reaches the app with a later app update.</div></div></details></div></div>
+<div class="sgrp" data-k="cred"><div class="lb">Credits</div>
+<div class="cap">Bot portraits drawn with “Open Peeps” by Pablo Stanley (openpeeps.com), released under CC0 1.0.</div></div></div></details>
 </div>
 </main>
 </div>

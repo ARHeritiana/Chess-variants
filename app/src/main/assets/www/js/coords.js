@@ -98,12 +98,9 @@ function closeCoords(){
  viewTo(sans.length);cdSync();
 }
 
-/* ───────── wiring: the entry at the top of the Learn tab ───────── */
-{const L=$cd('p_learn');if(L){
- const lb=document.createElement('div'),li=document.createElement('div');
- lb.className='lb';lb.textContent=tr('Board vision');li.className='list';li.innerHTML='<button id="cdOpen"></button>';
- const ref=L.firstChild;
- L.insertBefore(lb,ref);L.insertBefore(li,ref);
+/* ───────── wiring: the entry at the top of the Learn tab's Drills group ───────── */
+{const li=$cd('lnK');if(li){
+ li.innerHTML='<button id="cdOpen"></button>';
  $cd('cdOpen').onclick=openCoords;
 }}
 $cd('cdX').onclick=closeCoords;

@@ -54,11 +54,20 @@ function lnList(){
   lnRow(x.group==='traps'&&T?T:L,tr(x.title),tr('{n} steps',{n}),p.done?tr('Done ✓'):p.i>0?tr('{i} of {n}',{i:p.i+1,n}):'',()=>lnOpen('lesson',i),off)});
  LEARN.drills.forEach((x,i)=>{if(x.m!==w)return;const p=LP.d[x.id]||{};
   lnRow(D,tr(x.title),lnGoalTxt(x),p.stars?STAR(p.stars):'',()=>lnOpen('drill',i),off)});
- V.hidden=true;if(V.previousElementSibling&&V.previousElementSibling.classList.contains('lb'))V.previousElementSibling.hidden=true;
- /* each kind folds away under its title, which says how many it holds; an empty one is left out altogether */
- for(const H of[L,T,D].filter(Boolean)){const d=H.closest('details');if(!d)continue;d.hidden=!H.childElementCount;d.querySelector('summary small').textContent=H.childElementCount||''}
+ V.hidden=true;
+ /* three groups fold away under their titles: Lessons, Openings (the opening tools and the traps) and Drills (the
+    coordinates drill and the endgames). A group with nothing for this board is left out altogether. */
+ const group=(H,n,any)=>{const d=H&&H.closest('details');if(!d)return;d.hidden=!any;d.querySelector('summary small').textContent=n||''};
+ const traps=T?T.childElementCount:0,coords=$l('cdOpen')?1:0;
+ group(L,L.childElementCount,L.childElementCount);
+ group(T,'',traps||w!=='frc');
+ group(D,D.childElementCount+coords,D.childElementCount+coords);
+ for(const H of[T,D]){const lb=H&&H.previousElementSibling;if(lb&&lb.classList.contains('lb'))lb.hidden=!H.childElementCount}
+ /* a board without lessons must not leave the tab as closed headings only: open the first group there is */
+ const shown=[L,T,D].map(H=>H&&H.closest('details')).filter(d=>d&&!d.hidden);
+ if(L.closest&&L.closest('details')&&L.closest('details').hidden&&shown.length&&!shown.some(d=>d.open))shown[0].open=true;
  const none=!L.childElementCount&&!D.childElementCount&&!(T&&T.childElementCount);
- $l('lnMsg').textContent=none?tr('There are no lessons or drills for this board yet. The Standard board has them.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
+ $l('lnMsg').textContent=none?tr('Lessons and endgame drills are only on the Standard board for now.'):off?(net&&!over?tr('Learn opens after the game on two devices ends.'):tr('Learn opens once the computer has made its move.')):'';
  if(typeof Bots!=='undefined')Bots.learnShown();
 }
 const lnGoalTxt=x=>x.goal==='mate'?tr('Checkmate in {n} moves or fewer for three stars',{n:x.par}):x.goal==='promote'?tr('Make a queen'):tr('Hold the draw');

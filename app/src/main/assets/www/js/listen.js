@@ -142,7 +142,7 @@ if(typeof document!=='undefined'&&typeof NA!=='undefined'&&NA&&typeof NA.listenS
  /* said aloud and shown */
  const tell=t=>{show(t);if(typeof Voice!=='undefined')Voice.tell(t)};
  /* its own list: the commentary's rows are hidden while the commentary is off */
- const set=document.querySelector('[data-k=voice] .sb'),box=document.createElement('div'),del=document.createElement('button');
+ const set=document.querySelector('[data-k=voice]'),box=document.createElement('div'),del=document.createElement('button');
  box.className='list';del.id='lsd';del.hidden=true;box.appendChild(del);if(set)set.appendChild(box);
 
  let st={st:'none',why:'',done:0,total:0,size:0,download:0},want=false,id=0;

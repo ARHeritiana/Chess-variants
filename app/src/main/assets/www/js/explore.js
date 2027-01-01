@@ -169,10 +169,8 @@ function xpStrip(){
 function xpNav(){const k=XP.k,n=XP.M.length;return[k<=0,k<=0,k>=n,k>=n]}
 function xpNavGo(d){xpGo(d==='f'?0:d==='p'?XP.k-1:d==='n'?XP.k+1:XP.M.length)}
 
-/* the menu entry: in the Learn tab when there is one, otherwise at the top of the Library */
-{const host=$x('p_learn')||$x('p_lib'),lb=document.createElement('div'),li=document.createElement('div');
- lb.className='lb';lb.textContent=tr('Openings');li.className='list';li.innerHTML='<button id="xpOpen">'+tr('Opening explorer')+'</button>';
- if(host.id==='p_learn'){host.appendChild(lb);host.appendChild(li)}else{host.insertBefore(li,host.firstChild);host.insertBefore(lb,li)}}
+/* the menu entry: in the Learn tab's Openings group */
+{const li=$x('lnO');if(li)li.innerHTML='<button id="xpOpen">'+tr('Opening explorer')+'</button>'}
 $x('xpOpen').onclick=openExplorer;
 $x('xpX').onclick=closeExplorer;
 $x('xpF').onclick=()=>flipView();
