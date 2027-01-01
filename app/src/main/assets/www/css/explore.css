@@ -22,7 +22,7 @@ body.exm .mv{margin-top:4px}
 .xpev{color:inherit}
 .xpbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 2px;flex:none}
 .xpbar i{display:block;height:100%;background:var(--accent);transition:width .15s}
-.xp .cap{margin:0;min-height:2.6em}
+.xp .cap{margin:0;height:calc(3 * 1.45em);overflow-y:auto}/* three lines, whatever the note says: what is under it does not move */
 
 /* coach hints: a short note over the board, away from the squares it is about; tap to dismiss */
 .coach{position:absolute;left:8%;right:8%;z-index:4;display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:var(--r);

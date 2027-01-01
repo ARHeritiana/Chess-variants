@@ -47,6 +47,23 @@ const RUNS=[['en',360,1,3],['fr',320,1,3],['fr',360,0,7],['en',320,0,7]];
   ok(errs.length===0,tag+': no page errors',errs.slice(0,3));
   await ctx.close();
  }
+ /* the opening explorer: its name card, move list and note keep their place and height through a line of moves (1 px: rounding) */
+ for(const [lang,W] of [['en',360],['fr',320]]){
+  const ctx=await b.newContext({viewport:{width:W,height:780},hasTouch:true});const p=await ctx.newPage();
+  await p.addInitScript(l=>{localStorage.cos_lang=l},lang);
+  await p.goto('http://localhost:'+port+'/index.html');await p.waitForTimeout(1000);
+  await p.evaluate(()=>{NAV.show('learn');openExplorer()});await p.waitForTimeout(600);
+  const rows=[];
+  for(let k=0;k<25;k++){
+   const end=await p.evaluate(()=>{const L=xpMoves();if(!L.length)return true;xpPlay(L[Math.floor(Math.random()*L.length)]);return false}).catch(()=>true);
+   await p.waitForTimeout(350);
+   rows.push(await p.evaluate(()=>{const o={};[...document.getElementById('xp').children].forEach((c,i)=>{if(c.hidden)return;const r=c.getBoundingClientRect();o[i+c.id]=[r.top,r.height]});return o}));
+  }
+  const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const moved=keys.filter(k=>{const v=rows.map(r=>r[k]).filter(Boolean);return Math.max(...v.map(x=>x[0]))-Math.min(...v.map(x=>x[0]))>1.5||Math.max(...v.map(x=>x[1]))-Math.min(...v.map(x=>x[1]))>1.5});
+  ok(rows.length>10&&moved.length===0,'opening explorer, '+lang+' '+W+'px: nothing in the panel changes place or size from move to move',moved);
+  await ctx.close();
+ }
  await b.close();srv.close();
  console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
