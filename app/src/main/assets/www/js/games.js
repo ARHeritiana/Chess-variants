@@ -106,7 +106,8 @@ function histRender(){
  /* the games of what the player chose to play (Classical, or that variant); the others are a tap away */
  const wd=typeof sM!=='undefined'&&MODES[sM]?sM:'flat',of=r=>MODES[r.mode]?r.mode:'flat',a=histAll?all:all.filter(r=>of(r)===wd),hid=all.length-a.length;
  $g('hcount').textContent=a.length?'('+a.length+')':'';
- el.innerHTML=a.length?'':'<div class="cap">'+(histAll?tr('No saved games yet.'):tr('No saved {board} games yet.',{board:tr(MODES[wd].name)}))+'</div>';
+ el.innerHTML=a.length?'':'<div class="cap">'+(histAll?tr('No saved games yet.'):tr('No saved {board} games yet.',{board:tr(MODES[wd].name)}))+'</div><div class="rbt"><button type="button" id="emptyPaste">'+tr('Paste a game')+'</button></div>';
+ const ep=$g('emptyPaste');if(ep)ep.onclick=()=>{const d=$g('pasteF');if(d){d.open=true;if(d.scrollIntoView)d.scrollIntoView({block:'start'})}};
  const add=(box,r)=>{
   const d=new Date(r.id),open=r.res==='*',w=open?'Unfinished':r.you?(r.res==='1/2-1/2'?'Draw':(r.res==='1-0')===(r.you==='w')?'Won':'Lost'):r.res,wl=tr(w);
   /* an unfinished game against the computer is continued, not reviewed: the computer may be to move */
