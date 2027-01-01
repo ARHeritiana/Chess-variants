@@ -14,12 +14,13 @@ const Online=(()=>{
   let d;try{d=JSON.parse(json)}catch(e){return}
   const c=calls.get(d.id);if(c)c.on(type,d);
  };
- /* reads with onText(piece) -> the HTTP status; a file is pulled piece by piece so a large one never piles up */
- function get(url,accept,onText){
+ /* reads with onText(piece) -> the HTTP status; a file is pulled piece by piece so a large one never piles up.
+    ok: throws to give up; bg: a look for new games, given up as soon as an import starts */
+ function get(url,accept,onText,ok=check,bg=false){
   if(NA&&NA.netGet)return new Promise((res,rej)=>{
    const id=++seq;let work=Promise.resolve();
-   calls.set(id,{fail(e){calls.delete(id);try{NA.netStop(id)}catch(x){}rej(e)},on(type,d){
-    if(type==='data')work=work.then(()=>{check();return onText(d.text)}).then(()=>{try{NA.netNext(id)}catch(e){}});
+   calls.set(id,{bg,fail(e){calls.delete(id);try{NA.netStop(id)}catch(x){}rej(e)},on(type,d){
+    if(type==='data')work=work.then(()=>{ok();return onText(d.text)}).then(()=>{try{NA.netNext(id)}catch(e){}});
     else if(type==='end'){work.then(()=>{calls.delete(id);if(d.status)res(d.status);else rej(new Error(d.error||'no connection'))},e=>{calls.delete(id);rej(e)})}
     work.catch(e=>this.fail(e));
    }});
@@ -29,7 +30,7 @@ const Online=(()=>{
    const r=await fetch(url,{headers:{Accept:accept}});
    if(!r.ok)return r.status;
    const rd=r.body.getReader(),dec=new TextDecoder();
-   for(;;){const{done,value}=await rd.read();if(done)break;check();await onText(dec.decode(value,{stream:true}))}
+   for(;;){const{done,value}=await rd.read();if(done)break;ok();await onText(dec.decode(value,{stream:true}))}
    return r.status;
   })();
  }
@@ -79,6 +80,7 @@ const Online=(()=>{
    const games=(JSON.parse(body).games||[]).reverse(),recs=[];
    for(const g of games){
     if(o.max&&n>=o.max)break;
+    if(o.since&&g.end_time*1000<o.since)continue;/* the month of the last visit also holds older games */
     const r=ccRecord(g);
     if(r.skip){tally.skip++;continue}if(r.bad){tally.bad++;continue}
     recs.push(r);n++;
@@ -90,18 +92,22 @@ const Online=(()=>{
 
  /* ───── Lichess: one stream of games, newest first, a line of JSON each ───── */
  const LI_END={mate:'mate',resign:'resign',outoftime:'time',timeout:'abandoned',stalemate:'stalemate',insufficientMaterialClaim:'material'};
+ const LI_PERF='perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';
+ /* a game an import leaves out: another variant, or one that never became a game */
+ const liSkip=j=>j.variant!=='standard'&&j.variant!=='fromPosition'||['created','started','aborted','noStart','unknownFinish','cheat'].includes(j.status)&&!j.winner;
+ const liUrl=id=>'https://lichess.org/'+String(id||'').replace(/\W/g,'');
  function liRecord(j){
-  if(!j||!j.players||!j.moves||j.variant!=='standard'&&j.variant!=='fromPosition'||['created','started','aborted','noStart','unknownFinish','cheat'].includes(j.status)&&!j.winner)return{skip:1};
+  if(!j||!j.players||!j.moves||liSkip(j))return{skip:1};
   const P=p=>p&&p.user?p.user.name:p&&p.aiLevel?'Stockfish level '+p.aiLevel:'Anonymous',w=j.players.white,b=j.players.black;
   const res=j.winner==='white'?'1-0':j.winner==='black'?'0-1':'1/2-1/2',c=j.clock;
   const acc=[w.analysis&&w.analysis.accuracy,b.analysis&&b.analysis.accuracy];
   return GDB.record({src:'lichess',tags:{White:P(w),Black:P(b),WhiteElo:w.rating,BlackElo:b.rating,FEN:j.initialFen,TimeControl:c?c.initial+'+'+c.increment:''},
    moves:j.moves.split(' '),res,date:j.createdAt,speed:{ultraBullet:'bullet',correspondence:'daily'}[j.speed]||j.speed||'',end:LI_END[j.status]||(res==='1/2-1/2'?'agreed':''),
-   url:'https://lichess.org/'+String(j.id||'').replace(/\W/g,''),lev:j.analysis||null,acc:acc[0]!=null&&acc[1]!=null?acc:null,
+   url:liUrl(j.id),lev:j.analysis||null,acc:acc[0]!=null&&acc[1]!=null?acc:null,
    clk:j.clocks?j.clocks.map(x=>Math.round(x/100)):null});
  }
  async function lichess(o,say,tally){
-  const q=['perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence','clocks=true','evals=true','accuracy=true','moves=true'];
+  const q=[LI_PERF,'clocks=true','evals=true','accuracy=true','moves=true'];
   if(o.max)q.push('max='+o.max);if(o.since)q.push('since='+Math.round(o.since));
   let rest='',recs=[],n=0;
   const line=l=>{
@@ -166,7 +172,7 @@ const Online=(()=>{
  /* runs one import; job: (tally) => promise. -> {added, dup, bad, skip, stopped, error} */
  let running=false;
  async function run(job){
-  if(running)return null;running=true;cancelled=false;
+  if(running)return null;stopLooking();running=true;cancelled=false;
   const tally={added:0,dup:0,bad:0,skip:0,pairs:[]};
   try{await GDB.ready();tally.done=await job(tally)!==false}
   catch(e){if(e instanceof Stop)tally.stopped=true;else tally.error=e&&e.message==='Failed to fetch'?tr('No connection. Check the internet and try again.'):tr(String(e&&e.message||e))}
@@ -186,6 +192,7 @@ const Online=(()=>{
  const covers=(last,max)=>!!last.at&&(last.max===0||!!max&&max<=last.max);
  /* true: an import of this many games would download no old game again */
  const covered=(kind,user,max)=>{const u=cleanUser(user);return!!u&&covers(lastSync(kind,u),max)};
+ /* max 'new': only what is new since the last visit (the latest 500 when there was none) */
  function site(kind,user,max,say,mine){
   const u=cleanUser(user);
   if(!u){
@@ -197,12 +204,50 @@ const Online=(()=>{
     const me=GDB.me();if(me[kind]&&Players.norm(me[kind])!==Players.norm(u))me.names.push(me[kind]);/* a second account of yours keeps the first */
     me[kind]=u;GDB.setMe(me);Players.claim([u]);await GDB.retag();
    }else if(mine===false&&Players.isMine(u)){Players.unclaim([u]);await GDB.retag()}
-   const last=lastSync(kind,u),at=Date.now();
-   try{await(kind==='cc'?chesscom:lichess)({user:u,max,since:covers(last,max)?last.at-2*864e5:0},say,tally)}
+   const last=lastSync(kind,u),at=Date.now(),onlyNew=max==='new'&&!!last.at,most=onlyNew?0:max==='new'?500:max;
+   try{await(kind==='cc'?chesscom:lichess)({user:u,max:most,since:onlyNew||covers(last,most)?last.at-2*864e5:0},say,tally)}
    catch(e){if(tally.added+tally.dup)Players.addAccount(kind,u);throw e}
    Players.addAccount(kind,u);
-   try{localStorage.setItem(syncKey(kind,u),JSON.stringify({at,max}))}catch(e){}
+   try{localStorage.setItem(syncKey(kind,u),JSON.stringify({at,max:onlyNew?last.max:most}))}catch(e){}
   });
+ }
+ /* ───── are there new games? (an option, off unless turned on: newgames.js) ───── */
+ /* when this account was last imported, 0 if never */
+ const syncedAt=(kind,user)=>{const u=cleanUser(user);return u?+lastSync(kind,u).at||0:0};
+ let looks=0;
+ function stopLooking(){looks++;for(const c of[...calls.values()])if(c.bg)c.fail(new Stop())}
+ const MOST_NEW=100,HOUR=36e5;
+ /* how many games an update of this account would add, counted without adding them -> {n, more: at least n}, or null
+    for an account never imported. Throws when the site cannot be asked. */
+ async function look(kind,user){
+  const u=cleanUser(user),last=u&&lastSync(kind,u);
+  if(!last||!last.at)return null;
+  await GDB.ready();
+  const mine=looks,ok=()=>{if(looks!==mine)throw new Stop()};
+  /* finished since the last import (an hour of leeway for the two clocks) and not already here */
+  const have=new Set(GDB.all().map(g=>g.url)),from=last.at-HOUR;
+  const text=async(url,accept)=>{
+   ok();let body='';const st=await get(url,accept,t=>{body+=t},ok,true);ok();
+   if(st!==200)throw new Error(String(st));
+   return body;
+  };
+  let n=0;
+  if(kind==='li'){
+   const body=await text(HOSTS.li+u+'?'+[LI_PERF,'moves=false','max='+MOST_NEW,'since='+Math.round(last.at-2*864e5)].join('&'),'application/x-ndjson');
+   for(const l of body.split('\n')){
+    if(!l.trim())continue;const j=JSON.parse(l);
+    if(!liSkip(j)&&(j.lastMoveAt||j.createdAt)>=from&&!have.has(liUrl(j.id)))n++;
+   }
+   return{n,more:n>=MOST_NEW};
+  }
+  const name=u.toLowerCase(),list=JSON.parse(await text(HOSTS.cc+name+'/games/archives','application/json'));
+  for(const a of list.archives||[]){
+   const m=/\/(\d{4})\/(\d\d)$/.exec(a);
+   if(!m||Date.UTC(+m[1],+m[2],1)<from)continue;/* a month that ended before */
+   for(const g of JSON.parse(await text(HOSTS.cc+name+'/games/'+m[1]+'/'+m[2],'application/json')).games||[])
+    if(g&&g.rules==='chess'&&g.pgn&&g.end_time*1000>=from&&!have.has(g.url))n++;
+  }
+  return{n,more:false};
  }
 /* a file the user picks, for a reader of its own (the backup, backup.js): each piece of its text goes to onText.
     start(id) opens Android's picker. -> {cancelled, error} */
@@ -218,5 +263,5 @@ const Online=(()=>{
    start(id);
   });
  }
- return{site,covered,run,pickFile,pickText,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
+ return{site,covered,syncedAt,look,stopLooking,run,pickFile,pickText,readBlob,reader,cut,summary,cleanUser,ccRecord,liRecord,stop:()=>{cancelled=true;for(const c of[...calls.values()])c.fail(new Stop())},get busy(){return running}};
 })();

@@ -18,11 +18,11 @@ const BackupData=(()=>{
   'cos_new','cos_lastbot','cos_lastco','cos_lastv','cos_mspd','cos_msty','cos_anim','cos_theme','cos_menu','cos_lang','cos_coach',
   'cos_botopt','cos_an','cos_updauto','cos_rvadv','cos_rvwdl','cos_rvarr','cos_rvml','cos_rvq','cos_rvacc','cos_rvbd','cos_rveng',
   'cos_rvlab','cos_rvwin','cos_rvwsrc','cos_rvprac','cos_vrev','cos_vgame','cos_vlv','cos_vlive','cos_vname','cos_vname_fr',
-  'cos_voice','cos_vrate','cos_vvol'];
+  'cos_voice','cos_vrate','cos_vvol','cos_newcheck'];
  /* what you made or earned: merged with what is there (plus cos_sync_…, how far each online import got) */
  const DATA=['cos_hist','cos_game','cos_me','cos_players','cos_noguess','cos_learn','cos_pz','cos_pzmine','cos_rep','cos_botlog','cos_coords'];
  /* this phone's own notes, left out */
- const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored'];
+ const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_newgames'];
  const SYNC=/^cos_sync_(cc|li)_[a-z0-9_-]{1,40}$/;
  const wanted=k=>SETTINGS.includes(k)||DATA.includes(k)||SYNC.test(k);
 

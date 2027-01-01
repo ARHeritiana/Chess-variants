@@ -44,6 +44,7 @@ jobs:
           node tools/app-tests/backup-ui.js
           node tools/app-tests/import.js
           node tools/app-tests/mygames-ui.js
+          node tools/app-tests/newgames.js
           node tools/app-tests/handsfree-ui.js
           node tools/app-tests/hold-ui.js
           node tools/app-tests/motion-ui.js

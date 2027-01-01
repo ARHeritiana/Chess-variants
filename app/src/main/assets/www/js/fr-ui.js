@@ -1,5 +1,15 @@
 /* French wording of the app's own screens, keyed by the English wording (js/i18n.js). */
 I18N.add({
+/* new games online (newgames.js) */
+'Check for new games online':'Chercher de nouvelles parties en ligne',
+'Check now':'Vérifier',
+'Off: nothing is looked up online.':'Désactivé : rien n’est cherché en ligne.',
+'Checking…':'Recherche…',
+'Could not check. Check the internet and try again.':'Recherche impossible. Vérifiez la connexion et réessayez.',
+'Imported within the last hour.':'Importées depuis moins d’une heure.',
+'New games found. Checked at {t}.':'Nouvelles parties trouvées. Vérifié à {t}.',
+'No new games. Checked at {t}.':'Aucune nouvelle partie. Vérifié à {t}.',
+'1 new':'1 nouvelle','{n} new':'{n} nouvelles',
 /* My play and the comparison of two periods (playview.js) */
 'Not sure yet':'Pas encore sûr','not sure yet':'pas encore sûr','too few games to judge':'trop peu de parties pour juger','too few rated games to judge':'trop peu de parties classées pour juger',
 'With this many, a gap of this size can still be chance.':'Avec ce nombre, un écart de cette taille peut encore être dû au hasard.',
