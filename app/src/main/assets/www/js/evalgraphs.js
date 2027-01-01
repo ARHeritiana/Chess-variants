@@ -3,7 +3,7 @@
    line. Only figures and markup here; review.js decides what to show and when. */
 const EvalGraphs=(()=>{
  /* the themes, in a fixed order: [name, the breakdown's rows]. The engine's Material line counts where the pieces stand too. */
- const THEMES=[['Value and squares',['Material and placement','Imbalance']],['Piece quality',['Knights','Bishops','Rooks','Queens']],
+ const THEMES=[['Material and placement',['Material and placement','Imbalance']],['Piece quality',['Knights','Bishops','Rooks','Queens']],
   ['Pawns',['Pawns','Passed pawns']],['Room to move',['Mobility','Space']],['Threats',['Threats']],['King safety',['King safety']]];
  /* how much of a middlegame the position is, 1 to 0, as the engine counts it (by the pieces other than pawns) */
  function phase(fen){
