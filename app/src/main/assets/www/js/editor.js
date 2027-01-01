@@ -224,6 +224,7 @@ function beRowDown(e){
 function beMenu(){
  const items=[
   {label:tr('Starting position'),icon:'pawn',run:()=>{beStartPosition();beDraw()}},
+  {label:tr('Read from a picture'),icon:'upload',run:()=>BoardImage.start()},
   ...(BE.m==='frc'?[{label:tr('Random start position'),icon:'rotate',run:()=>{beStartPosition(true);beDraw()}}]:[]),
   {label:tr('Clear board'),icon:'trash',run:()=>{beClear();beDraw()}},
   {label:tr('Variant')+': '+tr(MODES[BE.m].name),icon:'grid',run:beVariants}];
@@ -428,7 +429,7 @@ function anTapLine(u){
 
 /* ───────── open, switch and close ───────── */
 function beAllowed(){return !BE.on&&!BX&&!(typeof RV!=='undefined'&&RV.on)&&!busy&&!(aiT()&&!over)&&!(net&&!over)}
-function beSync(){for(const id of['beOpen','beHere']){const b=$be(id);if(b)b.disabled=!beAllowed()}}
+function beSync(){for(const id of['beOpen','beImg','beHere']){const b=$be(id);if(b)b.disabled=!beAllowed()}}
 function beParts(){
  const e=BE.view==='edit';
  for(const id of['beTop','beBot','be','beBar'])$be(id).hidden=!BE.on||!e;
@@ -513,7 +514,9 @@ $be('anCopy').onclick=()=>beCopy(beAnFen());
 $be('anLines').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b)anTapLine(b.dataset.u)});
 /* the ways in: the Games tab, and the board's own menu */
 {const list=document.querySelector('#mgBox .list');if(list){
- list.insertAdjacentHTML('beforeend','<button id="beOpen"></button>');
+ list.insertAdjacentHTML('beforeend','<button id="beOpen"></button><button id="beImg"></button>');
+ $be('beImg').textContent=tr('Board from a picture');
+ $be('beImg').onclick=()=>BoardImage.start();
  $be('beOpen').textContent=tr('Board editor');
  $be('beOpen').onclick=()=>openEditor(null,typeof sM!=='undefined'?sM:mode);
 }}

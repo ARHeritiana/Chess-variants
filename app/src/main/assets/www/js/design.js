@@ -77,11 +77,11 @@ const ICO_F={
 function ico(n,cls){const p=ICO_P[n];if(!p)return'';return'<svg class="ico'+(cls?' '+cls:'')+'" data-i="'+n+'" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">'+
  (ICO_F[n]?'<path class="o" d="'+p+'"/><path class="f" d="'+ICO_F[n]+'"/>':'<path d="'+p+'"/>')+'</svg>'}
 /* button id -> icon */
-const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',
+const ICO_ID={rvg:'chart',cl:'scale',ag:'users',cpg:'copy',cfn:'clip',gifg:'download',
  hint:'dots',crd:'hash',aq:'zap',vw:'eye',flip:'updown',fp:'rotate',mst:'layout',anm:'sparkle',snd:'volume',hap:'vibrate',
  voe:'chart',vog:'cpu',vot:'play',fs:'expand',wake:'sun',updc:'rotate',upda:'clock',bkSave:'download',bkLoad:'upload',
  lan_h:'wifi',lan_j:'link',lanx:'unlink',impGo:'upload',impPaste:'clip',ng:'pawn',
- mgOpen:'book',coach:'chat',xpOpen:'compass',beOpen:'grid',beHere:'grid',rpOpen:'target',rpX:'x',
+ mgOpen:'book',coach:'chat',xpOpen:'compass',beOpen:'grid',beImg:'upload',beHere:'grid',rpOpen:'target',rpX:'x',
  rm:'rotate',rvb:'chart',rn:'plus',
  ub:'undo',ht:'bulb',fm:'updown',rs:'flag',nw:'plus',vf:'first',vp:'prev',vn:'next',vl:'last',rvX:'x',lnX:'x',xpX:'x',pzX:'x',pzOpen:'puzzle',pzMineGo:'alert',pzYouGo:'target',opOpen:'book',opX:'x',cdOpen:'target',cdX:'x'};
 /* buttons that show only an icon: their text label is replaced (aria-label stays) */

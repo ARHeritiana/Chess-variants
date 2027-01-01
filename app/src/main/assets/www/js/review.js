@@ -4,7 +4,7 @@
 const RV={on:false,x:null,sel:null,xt:0,xbusy:false,cur:null,eng:'sf',ml:1500,q:1,tok:0,i:0,POS:[],MV:[],data:null,cache:{},gid:'',saved:null,arrow:null,arrow2:null,stage:'sum',key:''};
 RV.adv=false;RV.wdl=true;RV.advC={};RV.advT=0;RV.advMore=false;
 try{RV.adv=localStorage.cos_rvadv==='1';RV.wdl=localStorage.cos_rvwdl!=='0'}catch(e){}
-/* arrows for the three best moves in the position on the board, as on Lichess */
+/* arrows for the best moves in the position on the board (every one within 50 cp of the best, up to five) */
 RV.arr=true;
 try{RV.arr=localStorage.cos_rvarr!=='0'}catch(e){}
 try{RV.ml=+localStorage.cos_rvml||1500;RV.q=+localStorage.cos_rvq;if(!(RV.q>=0&&RV.q<=2))RV.q=1}catch(e){}
@@ -728,13 +728,13 @@ async function rvFill(){
  if(done){rvSave(RV.key,d);if(typeof AN!=='undefined'&&typeof curDb!=='undefined'&&curDb)AN.extend(curDb,d).catch(e=>console.warn(e))}
  if(RV.filling===tok)RV.filling=null;
 }
-/* ───── engine arrows: the three best moves in the position on the board, the best one the strongest ─────
-   On in a walk through the game, your own lines included. Stockfish gives three lines on the classical board; the
+/* ───── engine arrows: the best moves in the position on the board (within 50 cp of the best, up to five), the best one the strongest ─────
+   On in a walk through the game, your own lines included. Stockfish gives five lines on the classical board; the
    built-in engine of the other surfaces gives its best move only. */
 /* (practice keeps its own switch, off at the start) */
 const rvArrShown=()=>RV.pr?RV.pr.arr:RV.arr;
 const rvArrOn=()=>RV.on&&!RV.learn&&rvArrShown()&&!!RV.data&&RV.stage==='walk';/* never while a move is looked for */
-const rvArrOf=ms=>rvArrOn()&&ms.length?ms.slice(0,3).map(m=>({a:[m.fx,m.fy,m.tx,m.ty]})):null;
+const rvArrOf=ms=>rvArrOn()&&ms.length?ms.slice(0,5).map(m=>({a:[m.fx,m.fy,m.tx,m.ty]})):null;
 function rvArrSet(on){
  if(RV.pr)RV.pr.arr=on;
  else{RV.arr=on;try{localStorage.cos_rvarr=on?'1':'0'}catch(x){}}
@@ -742,9 +742,17 @@ function rvArrSet(on){
  if(!RV.on||!RV.data)return;
  rvAdvUpdate();draw();
 }
+/* every line within 50 centipawns of the best one (up to five), so a second good move is not hidden behind one arrow.
+   A mate counts as a huge score, so a mate line only keeps other mates that are as short or nearly so. */
+const rvLineScore=l=>l.mate!=null?(l.mate>0?1e5-l.mate:-1e5-l.mate):l.cp;
+function rvGoodLines(L){
+ L=L.filter(l=>l&&l.pv&&l.pv[0]);if(!L.length)return[];
+ const top=rvLineScore(L[0]);
+ return L.filter((l,i)=>i===0||top-rvLineScore(l)<=(Math.abs(top)>=1e4?0:50)).slice(0,5);
+}
 function rvAdvArrows(r,P){
  rvAdvSet(P,r);
- RV.advArr=rvArrOf(r.lines.map(l=>l&&l.pv&&l.pv[0]?SF.fromUci(l.pv[0]):null).filter(Boolean));
+ RV.advArr=rvArrOf(rvGoodLines(r.lines).map(l=>SF.fromUci(l.pv[0])).filter(Boolean));
  draw();
 }
 /* Maia's odds for the position shown, when they are the ones chosen: worked out once per position and rating */
@@ -782,7 +790,7 @@ function rvAdvUpdate(){
  if(!on&&X&&!X.E[X.k])return;/* your own line: it is evaluated first, then this is called again */
  const fail=msg=>{if(!on)return;RV.advD=null;draw();box.classList.remove('old');box.innerHTML='<div class="rl dim">'+msg+'</div>'};
  const t=RV.advT;if(RV.advBusy)SF.stopDet();RV.advBusy=true;
- SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:3,stale:()=>t!==RV.advT}).then(r=>{
+ SF.detail(fen,{movetime:[700,1200,2500][RV.q],depth:[16,20,26][RV.q],multipv:5,stale:()=>t!==RV.advT}).then(r=>{
   RV.advBusy=false;if(!r)return;
   if(t!==RV.advT)return;/* stopped early for a newer position: do not keep a shallow result */
   if(r.lines.length)RV.advC[fen]=r;
@@ -1169,7 +1177,7 @@ function drawRev(){
  /* with the engine's arrows on, they alone are drawn: they speak of the position on the board, while the green and red
     ones look back at the move just played */
  rvThreatDraw();
- if(rvArrOn()){const A=RV.advArr||[];for(let k=A.length-1;k>=0;k--)arrowAt(A[k].a,'#3a78c2',[1,.55,.25][k])}
+ if(rvArrOn()){const A=RV.advArr||[];for(let k=A.length-1;k>=0;k--)arrowAt(A[k].a,'#3a78c2',[1,.7,.5,.35,.25][k])}
  else{
   if(RV.arrow2)arrowAt(RV.arrow2,'#d9392b');
   if(RV.arrow)arrowAt(RV.arrow,'#2e9e5b');
@@ -1227,6 +1235,7 @@ function rvMenu(){
   if(n)add((you?tr('Learn from your mistakes'):side==='w'?tr('Learn from White’s mistakes'):tr('Learn from Black’s mistakes'))+' ('+n+')','cap',()=>rvLearnStart(side))}}
  add(tr('Flip board'),'updown',flipView);
  add(tr('Copy PGN'),'copy',()=>{$r('cpg').click();toast(tr('Copied ✓'))});
+ add(tr('Save as GIF'),'download',()=>GifExport.exportGame());
  if(!busy)add(tr('Engine and depth'),'sliders',()=>{rvStage('sum');viewTo(0);const e=$r('rvEng');if(e.scrollIntoView)e.scrollIntoView({block:'center'})});
  Hold.open({title:tr('Game review'),items},$r('rvMore'));
 }

@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
     }
 
     /* ───────── game imports (Importer, www/js/online.js) and the battery, which the background analysis watches ───────── */
-    private static final int REQ_PGN = 8, REQ_BACKUP = 10;
+    private static final int REQ_PGN = 8, REQ_BACKUP = 10, REQ_SAVE = 11, REQ_IMAGE = 12;
     private Importer importer;
     private int pickId;
     private synchronized Importer importer() {
@@ -209,6 +209,78 @@ public class MainActivity extends Activity {
         i.setType("*/*"); // .pgn files have no settled type: any file can be chosen
         try { startActivityForResult(android.content.Intent.createChooser(i, title), REQ_PGN); }
         catch (Exception e) { importer().failed(id, "No app on this device can pick a file."); }
+    }
+
+    /* ───────── pictures: a file the user saves (the game as a GIF, www/js/gif.js) and a picture the user picks (a board to read, www/js/boardimage.js) ───────── */
+    private int saveId;
+    private byte[] saveBytes;
+
+    private void mediaSays(String type, String json) { call("__media", type, json); }
+
+    private void saveFile(int id, String name, String mime, String base64) {
+        try { saveBytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT); }
+        catch (Exception e) { mediaSays("error", "{\"id\":" + id + "}"); return; }
+        saveId = id;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType(mime == null || mime.length() == 0 ? "application/octet-stream" : mime);
+        i.putExtra(android.content.Intent.EXTRA_TITLE, name);
+        try { startActivityForResult(i, REQ_SAVE); }
+        catch (Exception e) { saveBytes = null; mediaSays("error", "{\"id\":" + id + "}"); }
+    }
+
+    private void writeSaved(android.net.Uri uri) {
+        final byte[] bytes = saveBytes; saveBytes = null;
+        final int id = saveId;
+        new Thread(new Runnable() { public void run() {
+            boolean ok = false;
+            try {
+                java.io.OutputStream out;
+                try { out = getContentResolver().openOutputStream(uri, "wt"); }
+                catch (Exception e) { out = getContentResolver().openOutputStream(uri); }
+                try { out.write(bytes); out.flush(); ok = true; } finally { out.close(); }
+            } catch (Exception ignored) {}
+            mediaSays(ok ? "saved" : "error", "{\"id\":" + id + "}");
+        }}).start();
+    }
+
+    private int imageId;
+
+    private void pickImage(int id) {
+        imageId = id;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_GET_CONTENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        try { startActivityForResult(android.content.Intent.createChooser(i, "Choose a picture of a board"), REQ_IMAGE); }
+        catch (Exception e) { mediaSays("error", "{\"id\":" + id + "}"); }
+    }
+
+    /** The picture, at most 1600 pixels on its longer side, as a PNG in base64 (a lossless copy: the page reads pixels). */
+    private void readImage(final android.net.Uri uri) {
+        final int id = imageId;
+        new Thread(new Runnable() { public void run() {
+            try {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                java.io.InputStream in = getContentResolver().openInputStream(uri);
+                try { android.graphics.BitmapFactory.decodeStream(in, null, o); } finally { in.close(); }
+                int big = Math.max(o.outWidth, o.outHeight), step = 1;
+                while (big / step > 3200) step *= 2;
+                o.inJustDecodeBounds = false; o.inSampleSize = step;
+                in = getContentResolver().openInputStream(uri);
+                android.graphics.Bitmap b;
+                try { b = android.graphics.BitmapFactory.decodeStream(in, null, o); } finally { in.close(); }
+                if (b == null) throw new Exception("not a picture");
+                int m = Math.max(b.getWidth(), b.getHeight());
+                if (m > 1600) {
+                    float f = 1600f / m;
+                    b = android.graphics.Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * f)), Math.max(1, Math.round(b.getHeight() * f)), true);
+                }
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bo);
+                mediaSays("image", "{\"id\":" + id + ",\"png\":\"" + android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP) + "\"}");
+            } catch (Throwable e) { mediaSays("error", "{\"id\":" + id + "}"); }
+        }}).start();
     }
 
     /* ───────── backups (BackupWriter, www/js/backup.js): the user says where the file goes, the page writes it ───────── */
@@ -265,6 +337,16 @@ public class MainActivity extends Activity {
         if (code == REQ_BACKUP) {
             if (result != RESULT_OK || data == null || data.getData() == null) backupSays("cancel", backupId);
             else openBackup(data.getData());
+            return;
+        }
+        if (code == REQ_SAVE) {
+            if (result != RESULT_OK || data == null || data.getData() == null) { saveBytes = null; mediaSays("cancel", "{\"id\":" + saveId + "}"); }
+            else writeSaved(data.getData());
+            return;
+        }
+        if (code == REQ_IMAGE) {
+            if (result != RESULT_OK || data == null || data.getData() == null) mediaSays("cancel", "{\"id\":" + imageId + "}");
+            else readImage(data.getData());
             return;
         }
         if (code != REQ_PGN) return;
@@ -592,6 +674,12 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void backupCreate(final int id, final String name) {
             runOnUiThread(new Runnable() { public void run() { createBackup(id, name); } });
+        }
+        @JavascriptInterface public void saveFile(final int id, final String name, final String mime, final String base64) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.saveFile(id, name, mime, base64); } });
+        }
+        @JavascriptInterface public void pickImage(final int id) {
+            runOnUiThread(new Runnable() { public void run() { MainActivity.this.pickImage(id); } });
         }
         @JavascriptInterface public boolean backupWrite(String text) { return writeBackup(text); }
         @JavascriptInterface public boolean backupClose(boolean keep) { return closeBackup(keep); }
