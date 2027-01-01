@@ -840,7 +840,7 @@ I18N.add({
 'Above the line helps White, below it helps Black, in pawns. This review’s engine gives no score in pawns, so there is no score line.':'Au-dessus de la ligne, c’est pour les Blancs, en dessous pour les Noirs, en pions. Le moteur de cette analyse ne donne pas de score en pions : pas de ligne de score.',
 'White against Black in each position and bars over the game, from Fairy-Stockfish’s classical evaluation. It is a weaker judge than Stockfish and changes no score or label.':'Les Blancs face aux Noirs dans chaque position et des barres sur toute la partie, d’après l’évaluation classique de Fairy-Stockfish. C’est un juge plus faible que Stockfish, qui ne change ni les scores ni les étiquettes.',
 'Value and squares':'Valeur et cases',
-'Knights to queens':'Cavaliers à dames',
+'Piece quality':'Qualité des pièces',
 'Room to move':'Espace de jeu',
 'The theme breakdown could not run here.':'Le détail par thème n’a pas pu tourner ici.',
 'Bars beside the board: ':'Barres à côté de l’échiquier : ',
