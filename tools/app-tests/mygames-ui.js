@@ -245,6 +245,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  ok(picked()==='0 selected'&&$('#mg [data-a="pdel"]').disabled,'Deselect all clears the lot',picked());
  click('#mg .mgo');
  ok(/Delete selected \(1\)/.test(text()),'games can be chosen for deleting',text().slice(0,300));
+ ok(/Analyse selected \(\d+\)/.test(text())&&!!$('#mg [data-a="pgo"]'),'the same selection can also be analysed',text().slice(0,300));
  click('#mg [data-a="pdel"]');
  ok(ev('GDB.all().length')===before&&/Delete 1 game\?/.test(text()),'the first tap only asks');
  await wait(500);click('#mg [data-a="pdel"]');await wait(300);

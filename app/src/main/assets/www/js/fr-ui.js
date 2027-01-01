@@ -656,6 +656,7 @@ I18N.add({
 '{move} pieces':'pièces : {move}',
 'Theme':'Thème',
 'Select games':'Choisir des parties',
+'selected games':'les parties choisies',
 'Delete selected ({n})':'Supprimer la sélection ({n})',
 'Delete {n} game?':'Supprimer {n} partie ?',
 'Delete {n} games?':'Supprimer {n} parties ?',
