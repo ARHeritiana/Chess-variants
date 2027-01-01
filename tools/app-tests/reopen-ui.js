@@ -14,7 +14,7 @@ const PGN=['[White "a"]\n[Black "b"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf
  '[White "c"]\n[Black "d"]\n\n1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3 dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 1/2-1/2'];
 (async()=>{
  await new Promise(r=>srv.listen(8771,r));
- const b=await chromium.launch({channel:'chrome'}),ctx=await b.newContext({viewport:{width:412,height:860}}),errs=[];
+ const b=await chromium.launch({channel:'chrome'}),ctx=await b.newContext({bypassCSP:true,viewport:{width:412,height:860}}),errs=[];
  await ctx.addInitScript(()=>localStorage.setItem('cos_look3','1'));
  const p=await ctx.newPage();
  p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text())});

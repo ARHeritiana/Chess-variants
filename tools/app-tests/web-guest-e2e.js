@@ -45,8 +45,17 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  if(SP){await A.waitForTimeout(400);await A.screenshot({path:SP+'/web-host-hotspot.png'})}
  {const w=await ev(A,"lanWifiQR('a;b','p\"q')");ok(w==='WIFI:T:WPA;S:a\\;b;P:p\\"q;;','Wi-Fi QR text is escaped: '+w)}
  /* the guest browser opens the host's real address (served by LanLink) */
- const resp=await B.goto('http://127.0.0.1:47323/');
- ok(resp&&resp.ok()&&/\/www\/index\.html\?g=1$/.test(B.url()),'the bare address redirects to the game');
+ /* the address alone is not enough: the page asks for the code, and a wrong one is refused */
+ await B.goto('http://127.0.0.1:47323/www/index.html?g=1');
+ await B.waitForFunction("LAN.st==='needcode'",null,{timeout:8000});
+ ok(await ev(B,"!document.getElementById('lanweb').hidden"),'a guest without the code is asked for it');
+ ok(await ev(A,"LAN.st==='hosting'&&!LAN.peer"),'and the host has heard nothing from it');
+ if(SP||process.env.DBG){await B.screenshot({path:'/tmp/shots/guest-needcode.png'});console.log('DBG',await ev(B,"JSON.stringify({st:LAN.st,nav:NAV.tab,h:[...['lanbox','lancrow','lancode'].map(i=>{const e=document.getElementById(i);return [i,e.hidden,e.getBoundingClientRect().height]})]})"))}
+ await B.fill('#lanwcode','000000');await B.click('#lanwgo');await B.waitForFunction("/not right/.test(document.getElementById('lanwmsg').textContent)&&LAN.st==='needcode'",null,{timeout:8000});
+ ok(await ev(A,"LAN.st==='hosting'&&!LAN.peer"),'a wrong code does not get in');
+ const code=await ev(A,'LAN.code');ok(/^\d{6}$/.test(code),'the host has a 6-digit code: '+code);
+ const resp=await B.goto('http://127.0.0.1:47323/?c='+code);
+ ok(resp&&resp.ok()&&/\/www\/index\.html\?g=1&c=\d{6}$/.test(B.url()),'the address with the code redirects to the game');
  await B.waitForFunction("LAN.st==='connected'",null,{timeout:8000});await A.waitForFunction("LAN.st==='connected'");
  ok(await ev(A,'LAN.peer')==='iPhone (browser)','host sees the browser guest: '+await ev(A,'LAN.peer'));
  ok(await ev(B,"LanT.web&&!document.getElementById('lanbar').hidden"),'guest is told to wait for the host');

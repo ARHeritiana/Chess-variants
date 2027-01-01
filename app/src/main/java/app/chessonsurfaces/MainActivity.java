@@ -566,19 +566,19 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void menuState(boolean open) { menuOpen = open; }
         @JavascriptInterface public String lanName() { return Build.MODEL == null ? "Android" : Build.MODEL; }
-        @JavascriptInterface public void lanHost() {
+        @JavascriptInterface public void lanHost(final String code) {
             runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } });
-            lan().host();
+            lan().host(code);
         }
         @JavascriptInterface public void lanFind() {
             lan().leave();
             runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdFind(); } });
         }
         @JavascriptInterface public void lanStopFind() { runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } }); }
-        @JavascriptInterface public void lanJoin(String host, int port) {
+        @JavascriptInterface public void lanJoin(String host, int port, String code) {
             if (host == null || host.trim().isEmpty()) return;
             runOnUiThread(new Runnable() { public void run() { nsdStopHost(); } });
-            lan().join(host.trim(), port);
+            lan().join(host.trim(), port, code);
         }
         @JavascriptInterface public void lanSend(String line) { if (line != null && lan != null) lan.send(line); }
         @JavascriptInterface public void lanHotspot(final boolean on) {

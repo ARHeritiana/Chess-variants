@@ -55,6 +55,7 @@ npm install --no-save --no-package-lock playwright-core@1
 node tools/app-tests/picker-ui.js
 node tools/app-tests/editor-ui.js
 node tools/app-tests/tablet-ui.js
+node tools/app-tests/lan-code.js
 node tools/app-tests/puzzles-e2e.js
 node tools/app-tests/lan-e2e.js
 node tools/app-tests/web-guest-e2e.js
