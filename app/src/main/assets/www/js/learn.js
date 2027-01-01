@@ -59,7 +59,9 @@ function lnList(){
     coordinates drill and the endgames). A group with nothing for this board is left out altogether. */
  const group=(H,n,any)=>{const d=H&&H.closest('details');if(!d)return;d.hidden=!any;d.querySelector('summary small').textContent=n||''};
  const traps=T?T.childElementCount:0,coords=$l('cdOpen')?1:0;
- group(L,L.childElementCount,L.childElementCount);
+ const ldone=LEARN.lessons.filter(x=>x.m===w&&x.group!=='traps'&&(LP.l[x.id]||{}).done).length,lall=L.childElementCount;
+ group(L,ldone?tr('{i} of {n}',{i:ldone,n:lall}):lall,lall);
+ {const ld=L.closest('details');if(ld&&ldone&&ldone>=lall&&!lnList._seen)ld.open=false;lnList._seen=1}/* all lessons done: fold them away the first time only */
  group(T,'',traps||w!=='frc');
  group(D,D.childElementCount+coords,D.childElementCount+coords);
  for(const H of[T,D]){const lb=H&&H.previousElementSibling;if(lb&&lb.classList.contains('lb'))lb.hidden=!H.childElementCount}

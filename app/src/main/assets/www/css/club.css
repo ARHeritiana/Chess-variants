@@ -4,7 +4,7 @@
    screen of its own. No code, logo or art of theirs is used; the icons are Google's Material Symbols.
    Loaded last. Apart from the scrim, every rule is scoped to the theme. */
 .rsc{display:none}
-#resbg{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.55)}
+#resbg{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.25)}
 #resbg[hidden],html:is(.nav,.mg) #resbg,body.rvm #resbg{display:none}
 
 /* ── colour roles: the Material scheme of the board's dark square, b58863 ── */
@@ -82,7 +82,7 @@ html[data-theme=club] .res .rbt button{flex:none;width:100%;min-height:44px;--bb
 html[data-theme=club] .res .rbt #rm{order:-1;--bbg:var(--accent);--bcl:var(--onacc)}
 html[data-theme=club] .res .rbt #rn{order:1}
 html[data-theme=club] .res .rbt #rvb{order:2}
-html[data-theme=club] .res.dlg{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(84vw,330px);max-height:88dvh;overflow:auto;margin:0;padding:24px 20px 20px;border-radius:28px;background:var(--s3);color:var(--fg);box-shadow:var(--el3)}
+html[data-theme=club] .res.dlg{position:fixed;z-index:25;left:0;right:0;bottom:0;top:auto;transform:none;width:100%;max-height:60dvh;overflow:auto;margin:0;padding:20px 20px calc(16px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--s3);color:var(--fg);box-shadow:var(--el3)}
 html:is(.nav,.mg) .res.dlg{display:none}
 
 /* ── the app bar of the tab pages ── */
@@ -91,7 +91,7 @@ html[data-theme=club] .pgh{min-height:64px;margin:0 -4px;padding:8px 4px}
 html[data-theme=club] .pgh h1{font:400 22px/28px var(--fu)}
 html[data-theme=club] .pgh .logo{display:none}
 html[data-theme=club] #pgBk{margin-left:-12px;background:transparent}
-html[data-theme=club] #bsw{background:transparent;border:1px solid var(--outline2);border-radius:8px;min-height:36px;padding:4px 12px;font-weight:500}
+html[data-theme=club] #bsw{background:transparent;border:1px solid var(--outline2);border-radius:8px;min-height:44px;padding:4px 12px;font-weight:500}
 
 /* ── cards ── */
 html[data-theme=club] :is(details.dd,.cont,.rvt,.ac,.rvc,.mgc,.hvb){border:0;background:var(--s1);border-radius:12px;box-shadow:var(--el1)}
@@ -114,12 +114,12 @@ html[data-theme=club] :is(.list,#mg) .sw.tg.on::before{left:22px;width:24px;heig
 
 /* ── segmented buttons, and chips where there are too many for one row ── */
 html[data-theme=club] .sg{gap:0;border:1px solid var(--outline);border-radius:99px;overflow:hidden}
-html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button{background:transparent;border-radius:0;box-shadow:none;min-height:40px;margin:0;padding:6px 4px;font-size:14px;border-left:1px solid var(--outline)}
+html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button{background:transparent;border-radius:0;box-shadow:none;min-height:44px;margin:0;padding:6px 4px;font-size:14px;border-left:1px solid var(--outline)}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button:first-child{border-left:0}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg>button.on{background:var(--sec);color:var(--onsec)}
 html[data-theme=club] .sg>button.on::before{content:'\2713';margin-right:4px;font-weight:700}
 html[data-theme=club] .sg.wrap{border:0;border-radius:0;gap:8px}
-html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button{flex:0 1 auto;min-height:40px;padding:6px 14px;border:1px solid var(--outline2);border-radius:8px}
+html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button{flex:0 1 auto;min-height:44px;padding:6px 14px;border:1px solid var(--outline2);border-radius:8px}
 html[data-theme=club] :is(#menu,#page,#mg,.rv) .sg.wrap>button.on{border-color:transparent}
 html[data-theme=club] .srow>span{font:600 14px/1.3 var(--fu);color:var(--muted)}
 
@@ -160,7 +160,7 @@ html[data-theme=club] #botbox[hidden]~#ng.go.armed::after{content:none}
 /* a tablet: the Play button is not pinned to the edge of a column that is no longer there (that put it in the middle of
    the options). It is a bar along the bottom of the page, under the options, which scroll behind it. */
 @media all{
- html[data-theme=club] #botbox[hidden]~#ng.go{position:sticky;right:auto;bottom:0;z-index:19;width:calc(100% + 32px);height:64px;margin:16px -16px 0;padding:0 24px;border-radius:0;justify-content:center;box-shadow:0 -1px 0 var(--line),0 -6px 16px rgba(0,0,0,.08)}
+ html[data-theme=club] #botbox[hidden]~#ng.go{position:sticky;right:auto;bottom:0;z-index:19;width:calc(100% + 32px);height:64px;margin:16px -16px 0;padding:0 24px;border-radius:0;justify-content:center;background:var(--accent);color:var(--onacc);box-shadow:0 -1px 0 var(--line),0 -6px 16px rgba(0,0,0,.08)}
  html[data-theme=club] #p_new:has(#botbox[hidden]){padding-bottom:0}
 }
 
@@ -248,3 +248,9 @@ html[data-theme=club] .km{border-radius:8px}
 html[data-theme=club] .res:not(.dlg) .rbt{flex-direction:row;flex-wrap:wrap}
 html[data-theme=club] .res:not(.dlg) .rbt button{flex:1 1 40%;width:auto}
 html[data-theme=club] .res:not(.dlg) #rn{display:none}
+
+/* the end-of-game sheet keeps the final position in view: Rematch on its own line, the other two side by side */
+html[data-theme=club] .res.dlg .rbt{flex-direction:row;flex-wrap:wrap;gap:8px}
+html[data-theme=club] .res.dlg .rbt button{flex:1 1 40%;width:auto}
+html[data-theme=club] .res.dlg .rbt #rm{flex:1 1 100%}
+html[data-theme=club] .res.dlg .rt{margin-bottom:10px}

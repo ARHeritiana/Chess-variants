@@ -88,6 +88,7 @@ function closeReview(){
 function rvButtons(){
  const eg=rvEngine(),b=$r('rvEng'),l=$r('rvLv');
  b.innerHTML='';l.innerHTML='';
+ {const et=$r('rvEngTop');if(et){et.textContent=tr('Analysed by')+' '+(NAMES[eg]||eg)+' · '+(eg==='mj'?'Maia '+RV.ml:(QUAL[RV.q]||[''])[0]);et.onclick=()=>{const e=$r('rvEng');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center'})}}}
  const mk=(host,t,on,fn)=>{const e=document.createElement('button');e.textContent=t;e.className=on?'on':'';e.onclick=fn;host.appendChild(e)};
   if(!stdBoard(mode))mk(b,tr('Built-in engine'),true,()=>{});
   else for(const [k,t] of[['sf','Stockfish'],['mj','Maia'],['bi',tr('Built-in')]].filter(x=>mode==='flat'||x[0]!=='mj'))mk(b,t,eg===k,()=>{if(eg===k)return;RV.eng=k;RV.pickGid=RV.gid;rvStart()});
@@ -675,7 +676,7 @@ function rvBar(x,y,w,h,wp,across){
 const rvAdvOn=()=>RV.on&&!RV.learn&&RV.adv&&rvEngine()==='sf'&&!!RV.data&&RV.stage==='walk';
 /* a figure written up a bar, from its bottom end (up=true) or down from its top end */
 function rvBarText(text,x,y,bottom,col){
- ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.fillStyle=col;ctx.font='700 10px sans-serif';ctx.textBaseline='middle';ctx.textAlign=bottom?'left':'right';ctx.fillText(text,0,.5);ctx.restore();
+ ctx.save();ctx.translate(x,y);ctx.rotate(-Math.PI/2);ctx.fillStyle=col;ctx.font='700 12px sans-serif';ctx.textBaseline='middle';ctx.textAlign=bottom?'left':'right';ctx.fillText(text,0,.5);ctx.restore();
 }
 /* advanced analysis on the board: the total (the card's EVAL figure) stands on the left; win / draw / loss is the bar over the
    board (rvWdlBar).

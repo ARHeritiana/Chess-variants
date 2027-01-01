@@ -20,7 +20,7 @@ html[data-theme=scoresheet] :is(#menu,#page) .ib.mi .ms{font-size:13px;letter-sp
 html[data-theme=scoresheet] .pgh{border-bottom:4px double var(--form);margin-bottom:10px;padding:10px 0 8px}
 html[data-theme=scoresheet] .pgh h1{font:700 30px/1.1 var(--fd)}
 html[data-theme=scoresheet] .pgh .logo{display:none}
-html[data-theme=scoresheet] #bsw{border:1.5px solid var(--form);font-weight:700;font-size:16px;background:var(--card);min-height:40px}
+html[data-theme=scoresheet] #bsw{border:1.5px solid var(--form);font-weight:700;font-size:16px;background:var(--card);min-height:44px}
 
 html[data-theme=scoresheet] #tabs{background:var(--card);border-top:2px solid var(--form);padding-left:0;padding-right:0}
 html[data-theme=scoresheet] #tabs button{position:relative;font-size:14px;font-weight:500;border-radius:0;color:var(--form)}

@@ -8,7 +8,7 @@ html.mg{overflow:hidden}
 #mg .mgh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 #mg h2{margin:0;font:var(--fdw) 22px var(--fd);letter-spacing:var(--tls)}
 #mg h3{margin:0 0 8px;font:600 12px var(--fl,var(--fu));letter-spacing:var(--lbs);text-transform:uppercase;color:var(--muted)}
-#mg button{min-height:40px}
+#mg button{min-height:44px}
 #mg #mgTabs{margin-bottom:10px}
 #mg input[type=text],#mg input[type=search],#mg select{width:100%;min-height:44px;padding:8px 10px;margin-bottom:8px;font:16px var(--fu);color:var(--fg);background:var(--card);border:var(--bw) solid var(--line);border-radius:var(--rb)}
 #mg .row{display:flex;gap:8px;justify-content:flex-start;margin:0}
@@ -49,7 +49,7 @@ html.mg{overflow:hidden}
 .mgwdl{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:3px}
 .mgwdl i{display:block;height:100%}.mgwdl .w{background:#2e9e5b}.mgwdl .d{background:#9a9a9a}.mgwdl .l{background:#d9392b}
 .mgtab{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:4px 6px;align-items:end}
-.mgtab b{text-align:center}.mgtab b:nth-child(-n+4){font-size:11px;font-weight:600;color:var(--muted)}
+.mgtab b{text-align:center}.mgtab b:nth-child(-n+4){font-size:12px;font-weight:600;color:var(--muted)}
 .mgk{border-top:var(--bw) solid var(--line)}
 .mgk summary{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center;padding:8px 0;cursor:pointer;list-style:none}
 .mgk summary small{color:var(--muted);grid-column:1/-1;font-size:12px}
@@ -99,7 +99,7 @@ html.mg{overflow:hidden}
 .mgopp{display:flex;align-items:center;gap:8px;border-top:var(--bw) solid var(--line)}
 .mgopp:first-child{border-top:0}
 #mg .mgopp button.mgp{flex:1;min-width:0;border-top:0}
-#mg .mgopp>button:not(.mgp){flex:none;min-height:40px}
+#mg .mgopp>button:not(.mgp){flex:none;min-height:44px}
 #mg .mgask .row,#mg .mgwho .row{flex-wrap:wrap}
 .mgfold{padding-top:0;padding-bottom:0}
 /* folding sections and "new games" are rows between thin lines, not boxes of their own */
@@ -135,7 +135,7 @@ html.mg{overflow:hidden}
 /* My play (playview.js): a figure, how sure the gap is, the player's bar over the opponents' */
 .ppm summary{grid-template-columns:1fr auto;padding:10px 0}
 .ppm .ppt{font-weight:600;min-width:0;overflow-wrap:anywhere}
-.ppc{justify-self:end;align-self:start;font-size:11px;font-weight:700;line-height:18px;padding:0 8px;border-radius:99px;white-space:nowrap;color:var(--muted);background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.ppc{justify-self:end;align-self:start;font-size:12px;font-weight:700;line-height:18px;padding:0 8px;border-radius:99px;white-space:nowrap;color:var(--muted);background:color-mix(in srgb,var(--fg) 7%,transparent)}
 .ppc.on{color:var(--fg)}
 .ppc.good,.ppa.good{color:#2e9e5b}.ppc.bad,.ppa.bad{color:#d9392b}
 .ppc.good{background:color-mix(in srgb,#2e9e5b 14%,transparent)}.ppc.bad{background:color-mix(in srgb,#d9392b 14%,transparent)}
@@ -156,9 +156,9 @@ html.mg{overflow:hidden}
 .mgc.ppcmp .ppw{margin:6px 0;font-weight:600;color:#d9392b}
 .ppr{display:grid;grid-template-columns:minmax(0,1fr) 62px 16px 62px;align-items:center;gap:6px;padding:7px 0;border-top:var(--bw) solid var(--line)}
 .ppr>b{text-align:right;display:flex;flex-direction:column}
-.ppr>b small{font-size:11px;font-weight:400;color:var(--muted)}
+.ppr>b small{font-size:12px;font-weight:400;color:var(--muted)}
 .ppr>b small:empty{display:none}
-.ppa{font-style:normal;font-size:10px;text-align:center}
+.ppa{font-style:normal;font-size:12px;text-align:center}
 
 /* the title row with the back arrow stays on screen, so a tap on "back" never lands on the month bar below it */
 #mg .mgh{position:sticky;top:-10px;z-index:3;background:var(--bg);margin:-10px 0 0;padding:10px 0 6px;height:64px;box-sizing:border-box}

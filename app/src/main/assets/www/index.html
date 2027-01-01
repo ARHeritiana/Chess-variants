@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss: https: data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#17181a">
 <title>Chess</title>
 <link rel="stylesheet" href="css/fonts.css">
@@ -201,7 +201,7 @@
 <div id="rvSumBox">
 <div class="rl" id="rvOp" style="margin:0 0 6px" hidden></div>
 <div class="rvac" id="rvAcc"></div>
-<button id="rva_ac" class="rvacm" aria-haspopup="dialog">Method: Lichess</button>
+<button id="rva_ac" class="rvacm" aria-haspopup="dialog">Method: Lichess</button><button id="rvEngTop" class="rvacm" type="button"></button>
 <canvas id="rvG" height="64" aria-label="Evaluation graph"></canvas>
 <button class="rvgo" id="rvGo">Start walkthrough &#9654;</button>
 <div class="rvlearn" id="rvLearnB"></div>
