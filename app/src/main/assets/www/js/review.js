@@ -1234,5 +1234,12 @@ if($r('rvMore')&&typeof ico==='function'){$r('rvMore').innerHTML=ico('menu');$r(
 $r('rvM').onclick=()=>rvJump(1);$r('rvPM').onclick=()=>rvJump(-1);
 $r('rvGo').onclick=()=>{rvStage('walk');viewTo(1)};
 $r('rvBack').onclick=()=>{if(!rvXBack()){rvStage('sum');viewTo(0)}};
-for(const id of['rvG','rvG2'])$r(id).onclick=e=>{const b=e.currentTarget.getBoundingClientRect();rvStage('walk');viewTo(Math.round((e.clientX-b.left)/b.width*(RV.POS.length-1)))};
+/* press or drag on the graph to move along the game (touch, mouse or pen) */
+for(const id of['rvG','rvG2']){const cv=$r(id);let drag=false,last=-1;
+ const go=e=>{const b=cv.getBoundingClientRect(),i=Math.max(0,Math.min(RV.POS.length-1,Math.round((e.clientX-b.left)/b.width*(RV.POS.length-1))));
+  if(i===last)return;last=i;if(RV.stage!=='walk')rvStage('walk');viewTo(i)};
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;drag=true;last=-1;try{cv.setPointerCapture(e.pointerId)}catch(_){}go(e);e.preventDefault()});
+ cv.addEventListener('pointermove',e=>{if(drag)go(e)});
+ for(const t of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,()=>{drag=false});
+}
 rvSync();

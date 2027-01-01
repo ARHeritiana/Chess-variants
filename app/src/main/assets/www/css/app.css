@@ -226,7 +226,7 @@ body.rvm .tb,body.rvm .res{display:none}
 #rvPt{font-size:13px;color:var(--muted);text-align:center}
 .rvt{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:2px 8px;font-size:14px;padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line)}
 .rvt b{text-align:center}.rvt span{color:var(--muted)}
-#rvG,#rvG2{width:100%;height:64px;aspect-ratio:auto;border-radius:10px;border:var(--bw) solid var(--line);cursor:pointer;display:block;margin:8px 0}
+#rvG,#rvG2{width:100%;height:64px;touch-action:pan-y;user-select:none;-webkit-user-select:none;aspect-ratio:auto;border-radius:10px;border:var(--bw) solid var(--line);cursor:pointer;display:block;margin:8px 0}
 #rvG2{height:56px;margin:0 0 8px}
 .rvc{padding:8px 12px;border-radius:var(--r);background:var(--card);border:var(--bw) solid var(--line);font-size:14px;line-height:1.5;margin-bottom:8px}
 
