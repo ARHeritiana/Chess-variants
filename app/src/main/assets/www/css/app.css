@@ -278,7 +278,8 @@ body.rvm .tb,body.rvm .res{display:none}
 /* the move's feedback keeps one height whatever the move, so the controls under it never move.
    Engine lines stay on one row each and scroll sideways; anything taller scrolls inside the card. */
 .rvc{--rvch:calc(6 * 1.45em + 14px);height:var(--rvch);min-height:0;overflow-y:auto;padding:6px 10px;margin-bottom:6px}
-.rvc .rh{margin-bottom:2px;min-height:40px}.rvc .bdg{width:30px;height:30px;font-size:14px}.rvc .rl{margin-top:1px}
+/* the move's header is always three lines: the title (at most two), then who and the score (one): what follows never shifts */
+.rvc .rh{margin-bottom:2px;min-height:40px;height:calc(3 * 1.5em)}.rvc .rh .rt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.rvc .rh .rs{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvc .bdg{width:30px;height:30px;font-size:14px}.rvc .rl{margin-top:1px}
 .rvc .rl.pv{white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .rvc .rl.pv::-webkit-scrollbar{display:none}
 /* walk-through: the board and the current move's feedback share one screen */

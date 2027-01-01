@@ -33,6 +33,8 @@ const RUNS=[['en',360,1,3],['fr',320,1,3],['fr',360,0,7],['en',320,0,7]];
     const o=document.getElementById('rv').getBoundingClientRect(),res={};
     /* every block under the board, and the parts of the breakdown: [top, height] in the panel */
     const add=(name,el)=>{if(!el||el.hidden)return;[...el.children].forEach((c,k)=>{const r=c.getBoundingClientRect();res[name+'.'+k+'.'+String(c.className||c.tagName).split(' ')[0]]=[Math.round(r.top-o.top),Math.round(r.height)]})};
+    /* the move card: its header is always the same height, so the first line of text under it stays put */
+    const cd=document.querySelector('#rvWalk .rvc');if(cd)[...cd.children].slice(0,2).forEach((c,k)=>{const r=c.getBoundingClientRect(),q=cd.getBoundingClientRect();res['card.'+k]=[Math.round(r.top-q.top),k?0:Math.round(r.height)]});
     add('adv',document.getElementById('rvAdv'));add('bd',document.getElementById('rvBd'));
     const bd=document.getElementById('rvBd');
     if(bd&&!bd.hidden)for(const q of['.rdp','.rdp2'])add('bd'+q,bd.querySelector(q));

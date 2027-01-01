@@ -580,7 +580,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  const eg=rvEngine(),num=((pl>>1)+1)+(pl%2?'… ':'. ');
  let h='',arrow=null,arrow2=null,c=-1;
  if(!e1||!e0){
-  h='<div class="rh"><div><b>'+num+I18N.san(sn)+'</b><br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+tr('evaluating…')+'</span></div>'+rvChip(null,Q)+'</div>';
+  h='<div class="rh"><div><span class="rt"><b>'+num+I18N.san(sn)+'</b></span><span class="dim rs">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+tr('evaluating…')+'</span></div>'+rvChip(null,Q)+'</div>';
   return{h,arrow,arrow2,c};
  }
  /* t: a label that replaces the grade; lab: what the move is called, which may be Book or Miss beside its grade */
@@ -602,7 +602,7 @@ function rvMoveCard(P,Q,pl,sn,mv,e0,e1,real,prev,tag){
  };
  /* the same for the phone's voice, with the moves in words */
  const spoken=alt=>{const bad=c>=3,a=alt?rvSay(alt):'';return[special||Explain.verdict(c,v,bad?'':a),...wv.map(z=>z.say),...names(rvSay),bad&&a?Explain.better(c,v,a):''].filter(Boolean).join(' ')};
- h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><b>'+num+I18N.san(sn)+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'<br><span class="dim">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
+ h='<div class="rh"><span class="bdg" style="background:'+colour+'">'+symbol+'</span><div><span class="rt"><b>'+num+I18N.san(sn)+'</b> · <b style="color:'+colour+'">'+name+'</b>'+lossT+'</span><span class="dim rs">'+(P.t==='w'?tr('White'):tr('Black'))+' · '+rvEvT(e1,Q)+'</span></div>'+rvChip(e1,Q)+'</div>';
  if(eg==='mj'){
   if(real&&t!=='forced'){h+='<div class="rl">'+tr('{p}% of Maia {ml} players would play {mv}.',{p:Math.round(ex.pp*100),ml:RV.ml,mv:I18N.san(sn.replace(/[+#]$/,''))})+'</div>'}
   if(!t&&bm&&!sameMv(bm,mv)){const b=rvSan(P,bm);h+='<div class="rl">'+tr('The most likely move was <b>{mv}</b> ({p}%).',{mv:I18N.san(b),p:Math.round((ex.bp||0)*100)})+'</div>';arrow=[bm.fx,bm.fy,bm.tx,bm.ty]}
