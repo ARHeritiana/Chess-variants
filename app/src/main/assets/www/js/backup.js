@@ -21,8 +21,8 @@ const BackupData=(()=>{
   'cos_voice','cos_vrate','cos_vvol','cos_newcheck'];
  /* what you made or earned: merged with what is there (plus cos_sync_…, how far each online import got) */
  const DATA=['cos_hist','cos_game','cos_me','cos_players','cos_noguess','cos_learn','cos_pz','cos_pzmine','cos_rep','cos_botlog','cos_coords'];
- /* this phone's own notes, left out */
- const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_newgames'];
+ /* this device's own notes (cos_hist2 is the IndexedDB copy of the saved games, cos_hist_over says it holds the full list), left out */
+ const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_newgames','cos_hist_over','cos_hist2','cos_lancode'];
  const SYNC=/^cos_sync_(cc|li)_[a-z0-9_-]{1,40}$/;
  const wanted=k=>SETTINGS.includes(k)||DATA.includes(k)||SYNC.test(k);
 
@@ -239,7 +239,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   s.innerHTML='<span></span>';l.innerHTML='<span></span>';
   const fill=(b,name,small)=>{const sp=b.querySelector('span'),sm=document.createElement('small');sp.textContent=name;sm.textContent=small;sp.appendChild(sm)};
   fill(s,tr('Back up'),last?tr('Last backup: {date}',{date:day(last)}):tr('No backup yet'));
-  fill(l,tr('Restore'),tr('Adds to what is on this phone'));
+  fill(l,tr('Restore'),tr('Adds to what is on this device'));
   s.disabled=l.disabled=busy;
  }
 
@@ -258,7 +258,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   const flush=async()=>{if(!buf)return true;const t=buf;buf='';const ok=sink(t);await pause();return ok};
   const put=async l=>{buf+=l+'\n';return buf.length<60000||flush()};
   let ok=await put(JSON.stringify({app:B.APP,kind:'backup',v:B.V,made:Date.now()}));
-  for(let i=0;ok&&i<localStorage.length;i++){const k=localStorage.key(i);if(B.wanted(k)){ok=await put(JSON.stringify({ls:k,v:get(k)}));ls++}}
+  for(let i=0;ok&&i<localStorage.length;i++){const k=localStorage.key(i);if(B.wanted(k)){ok=await put(JSON.stringify({ls:k,v:k==='cos_hist'&&typeof histRaw==='function'?histRaw():get(k)}));ls++}}
   const c=current();if(ok&&c)ok=await put(JSON.stringify({current:c}));
   const all=GDB.all().slice();
   for(const g of all){
@@ -316,7 +316,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   const made=f.head.made?day(f.head.made):'';
   Hold.open({
    title:f.whole?tr('Restore this backup?'):tr('This backup is damaged'),
-   sub:(made?made+' · ':'')+what+'. '+(f.whole?tr('Nothing on this phone is removed.'):tr('Only this part can be read. Nothing on this phone is removed.')),
+   sub:(made?made+' · ':'')+what+'. '+(f.whole?tr('Nothing on this device is removed.'):tr('Only this part can be read. Nothing on this device is removed.')),
    items:[{label:tr('Restore data and settings'),icon:'upload',run:()=>restore(f,true)},
     {label:tr('Restore data only'),icon:'users',run:()=>restore(f,false)}]
   },$b('bkLoad'));

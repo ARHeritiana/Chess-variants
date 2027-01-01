@@ -220,7 +220,7 @@ const MG=(()=>{
  const box=()=>body.querySelector('#mgRows');
  const rowAt=i=>body.querySelector('#mgL [data-i="'+i+'"]');
  /* where the list starts below the top of the screen: under the bar that stays there */
- const edge=()=>{const v=el.getBoundingClientRect().top,bar=body.querySelector('#mgL .mgstick');return v+(bar?bar.offsetHeight:0)};
+ const edge=()=>{const v=el.getBoundingClientRect().top,h=el.querySelector('.mgh'),bar=body.querySelector('#mgL .mgstick');return v+(h?h.offsetHeight:0)+(bar?bar.offsetHeight:0)};
  /* the first game on screen, found by halving so that a long page is not measured row by row */
  function firstSeen(){
   const B=box();if(!B)return null;

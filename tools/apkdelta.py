@@ -126,7 +126,9 @@ def release(a):
             continue
         name = 'delta-%s.cvd' % h[:16]
         open(os.path.join(a.out, name), 'wb').write(d)
-        deltas.append({'from': h, 'name': name, 'size': len(d)})
+        # the release the old APK came from (its folder is named after the tag), so the app can say which versions are covered
+        tag = os.path.basename(os.path.dirname(p))
+        deltas.append({'from': h, 'fromName': tag[1:] if tag.startswith('v') else tag, 'name': name, 'size': len(d)})
         print('delta from %s: %d bytes (full APK %d)' % (p, len(d), len(new)))
     info = {
         'versionCode': int(a.code), 'versionName': a.name, 'tag': a.tag, 'notes': a.notes or '',

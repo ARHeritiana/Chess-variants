@@ -208,7 +208,7 @@ public class MainActivity extends Activity {
         i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         i.setType("*/*"); // .pgn files have no settled type: any file can be chosen
         try { startActivityForResult(android.content.Intent.createChooser(i, title), REQ_PGN); }
-        catch (Exception e) { importer().failed(id, "No app on this phone can pick a file."); }
+        catch (Exception e) { importer().failed(id, "No app on this device can pick a file."); }
     }
 
     /* ───────── backups (BackupWriter, www/js/backup.js): the user says where the file goes, the page writes it ───────── */
@@ -341,7 +341,7 @@ public class MainActivity extends Activity {
     private void hotspot(String st, String extra) { toPage("hotspot", "{\"st\":\"" + st + "\"" + (extra == null ? "" : "," + extra) + "}"); }
 
     private void hotspotStart() {
-        if (Build.VERSION.SDK_INT < 26) { hotspot("error", "\"why\":\"Creating a network needs Android 8 or newer. Turn on this phone's hotspot in the system settings instead.\""); return; }
+        if (Build.VERSION.SDK_INT < 26) { hotspot("error", "\"why\":\"Creating a network needs Android 8 or newer. Turn on this device's hotspot in the system settings instead.\""); return; }
         if (hotspot != null) { hotspotReport(hotspot, null); return; }
         List<String> need = new java.util.ArrayList<String>();
         if (Build.VERSION.SDK_INT >= 33) need.add("android.permission.NEARBY_WIFI_DEVICES");
@@ -416,7 +416,7 @@ public class MainActivity extends Activity {
         boolean ok = res.length > 0;
         for (int r : res) ok &= r == PackageManager.PERMISSION_GRANTED;
         if (ok) hotspotStart();
-        else hotspot("error", "\"why\":\"Without that permission the app cannot create a network. You can turn on this phone's hotspot in the system settings instead.\"");
+        else hotspot("error", "\"why\":\"Without that permission the app cannot create a network. You can turn on this device's hotspot in the system settings instead.\"");
     }
 
     private synchronized LanLink lan() {
@@ -566,19 +566,19 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void menuState(boolean open) { menuOpen = open; }
         @JavascriptInterface public String lanName() { return Build.MODEL == null ? "Android" : Build.MODEL; }
-        @JavascriptInterface public void lanHost() {
+        @JavascriptInterface public void lanHost(final String code) {
             runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } });
-            lan().host();
+            lan().host(code);
         }
         @JavascriptInterface public void lanFind() {
             lan().leave();
             runOnUiThread(new Runnable() { public void run() { nsdStopHost(); nsdFind(); } });
         }
         @JavascriptInterface public void lanStopFind() { runOnUiThread(new Runnable() { public void run() { nsdStopFind(); } }); }
-        @JavascriptInterface public void lanJoin(String host, int port) {
+        @JavascriptInterface public void lanJoin(String host, int port, String code) {
             if (host == null || host.trim().isEmpty()) return;
             runOnUiThread(new Runnable() { public void run() { nsdStopHost(); } });
-            lan().join(host.trim(), port);
+            lan().join(host.trim(), port, code);
         }
         @JavascriptInterface public void lanSend(String line) { if (line != null && lan != null) lan.send(line); }
         @JavascriptInterface public void lanHotspot(final boolean on) {

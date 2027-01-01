@@ -14,7 +14,7 @@ function boardPad(){
    to the right edge of the board, or of the second bar. Walnut's rim fills the canvas. */
 let FIT='';
 function boardFit(wood,std){
- const two=rvAdvOn()&&RV.wdl,l=wood?0:BARX,r=wood?S:two?S-BARX:P+8*C+(std?0:11),k=l+' '+r;
+ const l=wood?0:BARX,r=wood?S:P+8*C+(std?0:11),k=l+' '+r;
  if(k===FIT)return;
  FIT=k;const st=document.documentElement.style;st.setProperty('--rvk',(S/(r-l)).toFixed(5));st.setProperty('--rvl',(l/(r-l)).toFixed(5));
 }
@@ -488,8 +488,11 @@ function pieceUI(){
 /* the status line keeps its English wording beside what it shows: results are read back from it */
 function stSet(e,t){e.dataset.en=t;e.textContent=I18N.label(t)}
 function stEn(e){const t=e.dataset.en;return t!==undefined&&I18N.label(t)===e.textContent?t:e.textContent}
+/* status() is also called when nothing moved (a network ends, a game is reopened): the same position is counted once only */
+let recS=null,recH=null;
 function status(){
- rec();const w=s.t==='w',c=check(s,w);let t=(w?'White':'Black')+' to move';mate=!moves.length&&c;if(mate)bn=true;
+ if(recS!==s||recH!==hist){recS=s;recH=hist;rec()}
+ const w=s.t==='w',c=check(s,w);let t=(w?'White':'Black')+' to move';mate=!moves.length&&c;if(mate)bn=true;
  if(!moves.length){over=true;t=c?'Checkmate — '+(w?'Black':'White')+' wins':'Stalemate — draw'}
  else if(drawReason()){over=true;t='Draw — '+drawReason()}
  else if(c)t+=' (check)';
@@ -638,7 +641,7 @@ function engMove(){
  const play=r=>{
   busy=false;if(s!==s0||over||!aiT())return;
   let m=r&&moves.find(x=>x.fx===r.move.fx&&x.fy===r.move.fy&&x.tx===r.move.tx&&x.ty===r.move.ty);
-  if(!m)m=moves[Math.random()*moves.length|0];
+  if(!m){m=moves[Math.random()*moves.length|0];if(!r&&typeof toast==='function')toast(tr('The engine could not think this time, so a move was chosen at random.'))}
   else if(r.move.pr)m={...m,pr:r.move.pr};
   if(r&&typeof Voice!=='undefined')Voice.botEval(r,true);
   doMove(m);
@@ -1041,7 +1044,10 @@ document.getElementById('ht').onclick=giveHint;
 document.getElementById('rm').onclick=()=>{if(net){lanAskRematch();return}if(vsAI)side=hw?'b':'w';newGame(mode==='frc'?startFen:undefined);sfx('start')};
 document.getElementById('rn').onclick=e=>openMenu('new',e.currentTarget);
 /* the end of a game as a dialog over the board (Club); a tap outside it leaves the same card under the board */
-function endDlg(on){document.getElementById('res').classList.toggle('dlg',on);document.getElementById('resbg').hidden=!on}
+/* a tablet has room beside or under the board: the result stays in the page there instead of covering the board */
+const WIDE=window.matchMedia?matchMedia('(min-width:640px) and (orientation:landscape) and (min-aspect-ratio:5/4), (min-width:700px) and (orientation:portrait)'):{matches:false};
+function endDlg(on){on=on&&!WIDE.matches;document.getElementById('res').classList.toggle('dlg',on);document.getElementById('resbg').hidden=!on}
+if(WIDE.addEventListener)WIDE.addEventListener('change',()=>{if(over)endDlg(!!TH&&!!TH.v.dlg)});
 document.getElementById('resbg').onclick=()=>{if(!document.getElementById('res').classList.contains('fresh'))endDlg(false)};
 document.querySelector('#res .rbt').addEventListener('click',()=>endDlg(false));
 const tm=document.getElementById('tm');
@@ -1178,7 +1184,7 @@ updMv();
   for(const d of secs){if(back==='set'&&k&&d.dataset.k===k&&!d.hidden)d.open=true;
   d.addEventListener('toggle',()=>{if(d.open)try{localStorage.setItem('cos_fold',d.dataset.k)}catch(e){}else if(![...secs].some(o=>o.open))try{localStorage.setItem('cos_fold','')}catch(e){}})}}
 document.getElementById('mx').onclick=closeMenu;
-window.__back=()=>{if(!document.getElementById('resbg').hidden&&!document.documentElement.classList.contains('nav')){endDlg(false);return true}if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){(BX.back||BX.close)();return true}if(typeof PZ!=='undefined'&&PZ.on){if(PZ.sets){PZ.sets=false;pzBtns();if(PZ.cur)pzPrompt()}else pzQuit();return true}if(typeof LN!=='undefined'&&LN.on){lnQuit();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
+window.__back=()=>{if(!document.getElementById('resbg').hidden&&!document.documentElement.classList.contains('nav')){const seen=!document.getElementById('res').hidden;endDlg(false);if(seen)return true}/* a card nobody can see is put away without using up the tap */if(document.getElementById('menu').classList.contains('open')){closeMenu();return true}if(pend){cancelPromo();return true}if(BX){(BX.back||BX.close)();return true}if(typeof PZ!=='undefined'&&PZ.on){if(PZ.sets){PZ.sets=false;pzBtns();if(PZ.cur)pzPrompt()}else pzQuit();return true}if(typeof LN!=='undefined'&&LN.on){lnQuit();return true}if(typeof RV!=='undefined'&&RV.on){if(!(typeof rvXBack==='function'&&rvXBack()))closeReview();return true}if(pend){cancelPromo();return true}return false};
 if(document.fonts)document.fonts.ready.then(()=>{if(typeof s!=='undefined'&&s)draw()});
 applyTheme(theme,null,true);updHap();updAnm();updMnu();
 updSnd();updFlip();updFP();updFS();updWake();wl();

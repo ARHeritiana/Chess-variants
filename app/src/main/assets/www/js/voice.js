@@ -373,7 +373,7 @@ const Voice=(()=>{
    $v('vok').hidden=V.mode!=='kokoro';$v('voa').hidden=!on;$v('voo').hidden=!on;
    segSet('vov',V.name);segSet('volv',V.lv);segSet('vor',V.rate);segSet('vovo',V.vol);
    $v('vomsg').textContent=V.err||(V.mode==='kokoro'?(I18N.fr?tr('Recorded voices, built in, offline. Siwis: Kokoro (SIWIS data, CC BY 4.0). Jessica and Pierre: Piper (UPMC data, CC BY-SA 4.0).'):'Recorded with Kokoro, a natural English voice. Built in and works offline.')
-    :V.mode==='phone'?tr('Uses this phone’s own speech engine (Android settings, Text-to-speech).'):'');
+    :V.mode==='phone'?tr('Uses this device’s own speech engine (Android settings, Text-to-speech).'):'');
    swr($v('voe'),tr('Speak in game review'),tr(V.rev?'On':'Off'),V.rev);
    swr($v('vog'),tr('Speak in games against the computer'),tr(V.game?'On':'Off'),V.game);
    $v('vot').innerHTML='<span>'+tr('Hear a sample')+'</span><b class="sw">▶</b>';
@@ -393,9 +393,9 @@ const Voice=(()=>{
    if(L.st==='unpacking'){swr(b,T,tr('Setting up…'),false);b.disabled=true;m.textContent=tr('Checking and unpacking the live voice.');return}
    if(L.st==='ready'){swr(b,T,tr(Voice.V.live?'On':'Off'),Voice.V.live);
     x.hidden=false;x.innerHTML='<span>'+tr('Remove the live voice')+'</span><b class="sw">'+MB(L.size)+'</b>';
-    m.textContent=tr('Kokoro runs on this phone and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.');return}
+    m.textContent=tr('Kokoro runs on this device and reads the review’s whole comments. Whenever it is slow, the recordings speak instead.');return}
    swr(b,T,tr(L.st==='failed'?'Try again':'Download'),false);
-   m.textContent=(L.st==='failed'&&L.why?tr(L.why)+' ':'')+tr('A test: Kokoro runs on this phone and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
+   m.textContent=(L.st==='failed'&&L.why?tr(L.why)+' ':'')+tr('A test: Kokoro runs on this device and reads the review’s whole comments, not only the recorded remarks. One download of about 80 MB, about 140 MB once set up, needs a 64-bit phone with 3 GB of memory.');
   };
   $v('vlb').onclick=()=>{const L=Voice.LV;if(L.st==='ready'){Voice.setLive(!Voice.V.live);if(Voice.V.live)Voice.sample()}else if(L.st==='none'||L.st==='failed')
    Heavy.ask(tr('Download the live voice?'),tr('It is a download of about {size}, and takes about {disk} once set up. Use Wi-Fi if your mobile data is limited.',{size:MB(80*1048576),disk:MB(140*1048576)}),tr('Download'))

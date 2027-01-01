@@ -70,7 +70,7 @@ async function restore(P,file,which){
  /* ───── a new phone ───── */
  const B=await phone({});
  const words=await restore(B,A.file,0);
- ok(/Restore this backup\?/.test(words)&&/1 game, 1 saved game/.test(words)&&/Nothing on this phone is removed/.test(words),'the sheet says what is in the file',words);
+ ok(/Restore this backup\?/.test(words)&&/1 game, 1 saved game/.test(words)&&/Nothing on this device is removed/.test(words),'the sheet says what is in the file',words);
  ok(B.ev('GDB.all().length')===1,'the game is back');
  ok(await B.ev("GDB.getAn(GDB.all()[0].id).then(a=>!!a&&a.pos.length===2)"),'with its analysis');
  ok(await B.ev("GDB.getAn(GDB.all()[0].id).then(a=>a.tg[0]==='great'&&a.tgw==='2|li|std'&&a.rv.mj1500.ev.length===2)"),'and what reviews added to it, so that nothing is worked out again');

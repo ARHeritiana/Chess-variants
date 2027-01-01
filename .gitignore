@@ -7,3 +7,4 @@ build/
 *.apk.idsig
 engine-rs/target/
 *.apk
+node_modules

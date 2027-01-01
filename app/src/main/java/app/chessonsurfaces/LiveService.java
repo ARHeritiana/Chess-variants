@@ -133,7 +133,7 @@ public final class LiveService extends Service {
         Throwable c = e;
         while (c.getCause() != null && c != c.getCause()) c = c.getCause();
         if (c instanceof OutOfMemoryError) return "not enough memory";
-        if (c instanceof UnsatisfiedLinkError) return "this phone cannot run the voice engine";
+        if (c instanceof UnsatisfiedLinkError) return "this device cannot run the voice engine";
         String m = c.getMessage();
         return m == null || m.length() == 0 ? c.getClass().getSimpleName() : m;
     }

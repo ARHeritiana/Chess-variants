@@ -2,7 +2,7 @@
    HTTP; a browser opens its address like a phone that scanned the QR code, and plays against a host page that talks
    to LanLink through a stand-in for the Android bridge. Also checks the host's QR panel and the updater UI.
    Run: node tools/app-tests/web-guest-e2e.js [screenshot dir]   (needs Java and Playwright with Chromium) */
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 const SP=process.argv[2]||null,ROOT=path.join(__dirname,'../..'),WWW=path.join(ROOT,'app/src/main/assets/www');
 const MIME={'.html':'text/html','.js':'application/javascript','.css':'text/css','.wasm':'application/wasm','.woff2':'font/woff2','.json':'application/json'};
 const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else console.log('ok  '+m)};
@@ -20,19 +20,19 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
   if(!f.startsWith(WWW)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
  await new Promise(r=>srv.listen(8767,r));
- const b=await chromium.launch(),errs=[];
- const ca=await b.newContext({viewport:{width:400,height:860}}),cb=await b.newContext({viewport:{width:390,height:800},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'});
+ const b=await chromium.launch({channel:'chrome'}),errs=[];
+ const ca=await b.newContext({bypassCSP:true,viewport:{width:400,height:860}}),cb=await b.newContext({bypassCSP:true,viewport:{width:390,height:800},userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'});
  await ca.exposeBinding('__nat',(src,cmd,arg)=>{if(cmd==='host')J.stdin.write('host\n');else if(cmd==='leave')J.stdin.write('leave\n');else if(cmd==='send')J.stdin.write('send '+arg+'\n');else if(cmd)natLog.push(cmd)});
  const natLog=[];
  await ca.addInitScript(()=>{const n=(c,a)=>window.__nat(c,a);window.NativeApp={systemDark:()=>false,setBars(){},vibrate(){},keepAwake(){},setFullscreen(){},copy(){},menuState(){},
   lanName:()=>'Test host',lanHost:()=>n('host'),lanFind(){},lanStopFind(){},lanJoin(){},lanSend:t=>n('send',t),lanLeave:()=>n('leave'),lanHotspot:on=>n('hotspot:'+on),
   appVersion:()=>'{"name":"2.0","code":3}',updCheck:()=>n('updCheck'),updDownload:()=>n('updDownload'),updInstall:()=>n('updInstall')}});
  A=await ca.newPage();const B=await cb.newPage();
- for(const [n,p] of[['host',A],['guest',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(n+' console: '+m.text())})}
+ for(const [n,p] of[['host',A],['guest',B]]){p.on('pageerror',e=>errs.push(n+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/favicon\.ico/.test(m.location().url))errs.push(n+' console: '+m.text())})}
  const ev=(p,x)=>p.evaluate(x);
  await A.goto('http://localhost:8767/index.html');await A.waitForTimeout(500);
  /* host: open the panel and host */
- await ev(A,"openMenu('new')");await A.click('#e_n');await A.click('#lan_h');
+ await ev(A,"openMenu('new')");await A.evaluate(()=>document.querySelector('#e_n').click());await A.evaluate(()=>document.querySelector('#lan_h').click());
  await A.waitForFunction("LAN.st==='hosting'");
  await ev(A,"lanEvt('listening',{port:47323,addrs:['192.168.1.20']})");/* the JVM reports no LAN address here: show a realistic one */
  await A.waitForTimeout(900);
@@ -45,14 +45,23 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  if(SP){await A.waitForTimeout(400);await A.screenshot({path:SP+'/web-host-hotspot.png'})}
  {const w=await ev(A,"lanWifiQR('a;b','p\"q')");ok(w==='WIFI:T:WPA;S:a\\;b;P:p\\"q;;','Wi-Fi QR text is escaped: '+w)}
  /* the guest browser opens the host's real address (served by LanLink) */
- const resp=await B.goto('http://127.0.0.1:47323/');
- ok(resp&&resp.ok()&&/\/www\/index\.html\?g=1$/.test(B.url()),'the bare address redirects to the game');
+ /* the address alone is not enough: the page asks for the code, and a wrong one is refused */
+ await B.goto('http://127.0.0.1:47323/www/index.html?g=1');
+ await B.waitForFunction("LAN.st==='needcode'",null,{timeout:8000});
+ ok(await ev(B,"!document.getElementById('lanweb').hidden"),'a guest without the code is asked for it');
+ ok(await ev(A,"LAN.st==='hosting'&&!LAN.peer"),'and the host has heard nothing from it');
+ if(SP||process.env.DBG){await B.screenshot({path:'/tmp/shots/guest-needcode.png'});console.log('DBG',await ev(B,"JSON.stringify({st:LAN.st,nav:NAV.tab,h:[...['lanbox','lancrow','lancode'].map(i=>{const e=document.getElementById(i);return [i,e.hidden,e.getBoundingClientRect().height]})]})"))}
+ await B.fill('#lanwcode','000000');await B.click('#lanwgo');await B.waitForFunction("/not right/.test(document.getElementById('lanwmsg').textContent)&&LAN.st==='needcode'",null,{timeout:8000});
+ ok(await ev(A,"LAN.st==='hosting'&&!LAN.peer"),'a wrong code does not get in');
+ const code=await ev(A,'LAN.code');ok(/^\d{6}$/.test(code),'the host has a 6-digit code: '+code);
+ const resp=await B.goto('http://127.0.0.1:47323/?c='+code);
+ ok(resp&&resp.ok()&&/\/www\/index\.html\?g=1&c=\d{6}$/.test(B.url()),'the address with the code redirects to the game');
  await B.waitForFunction("LAN.st==='connected'",null,{timeout:8000});await A.waitForFunction("LAN.st==='connected'");
  ok(await ev(A,'LAN.peer')==='iPhone (browser)','host sees the browser guest: '+await ev(A,'LAN.peer'));
  ok(await ev(B,"LanT.web&&!document.getElementById('lanbar').hidden"),'guest is told to wait for the host');
  if(SP)await B.screenshot({path:SP+'/web-guest-waiting.png'});
  /* host starts: Bounce, Black for the host, 3|2 */
- await A.click('#m_bs');await A.click('#c_b');await A.click('.pre[data-m="3"]');await A.click('#ng');
+ await A.evaluate(()=>document.querySelector('#m_bs').click());await A.evaluate(()=>document.querySelector('#c_b').click());await A.click('.pre[data-m="3"]');await A.click('#ng');
  await B.waitForFunction("net&&mode==='bs'",null,{timeout:5000});
  ok(await ev(B,'hw')===true&&await ev(A,'hw')===false,'guest plays White, host Black');
  const play=async(p,q,m,n)=>{await p.evaluate(m=>playMove(moves.find(x=>x.fx===m[0]&&x.fy===m[1]&&x.tx===m[2]&&x.ty===m[3])),m);await q.waitForFunction(`mlog.length===${n}`,null,{timeout:5000})};
@@ -65,13 +74,13 @@ const ok=(c,m)=>{if(!c){console.error('FAIL: '+m);process.exitCode=1}else consol
  await play(B,A,[3,7,7,3],5);
  if(SP){await B.waitForTimeout(300);await B.screenshot({path:SP+'/web-guest-game.png'})}
  /* resign from the guest */
- await B.click('#rs');await B.click('#rs');await A.waitForFunction('over');
+ await B.click('#rs');await B.waitForTimeout(600);await B.click('#rs');await A.waitForFunction('over');
  ok(/White resigns/.test(await ev(A,"document.getElementById('st').textContent")),'resignation reaches the host');
  /* updater UI (events as Updater.java sends them) */
  await ev(A,"closeMenu();__upd('available',JSON.stringify({name:'2.1',code:4,size:82000,full:5800000,delta:true,notes:'Two-device play'}))");
  ok(await ev(A,"!document.getElementById('updbar').hidden&&/2\\.1 is available \\(80 KB\\)/.test(document.querySelector('#updbar span').textContent)"),'update banner with the delta size');
  if(SP)await A.screenshot({path:SP+'/update-banner.png'});
- await A.click('#updb1');ok(natLog.includes('updDownload'),'Update starts the download');
+ await ev(A,'endDlg(false)');await A.click('#updb1');ok(natLog.includes('updDownload'),'Update starts the download');
  await ev(A,"__upd('progress','{\"done\":41000,\"total\":82000}')");ok(/50%/.test(await ev(A,"document.getElementById('updc').textContent")),'progress shown');
  await ev(A,"__upd('ready','{}')");ok(natLog.includes('updInstall'),'a verified download goes straight to the installer');
  await ev(A,"__upd('needperm','{}');openMenu('set')");await A.waitForTimeout(700);

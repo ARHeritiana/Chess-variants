@@ -10,7 +10,7 @@ public class HostHarness {
     LanLink L = new LanLink((t, d) -> { synchronized (o) { o.println("evt " + t + " " + d.replace('\n', ' ')); } }, p -> Files.newInputStream(root.resolve(p)));
     BufferedReader in = new BufferedReader(new InputStreamReader(System.in, "UTF-8"));
     for (String line; (line = in.readLine()) != null; ) {
-      if (line.equals("host")) L.host();
+      if (line.equals("host")) L.host(); else if (line.startsWith("host ")) L.host(line.substring(5).trim());
       else if (line.equals("leave")) L.leave();
       else if (line.startsWith("send ")) L.send(line.substring(5));
     }

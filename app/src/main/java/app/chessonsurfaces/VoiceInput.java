@@ -121,7 +121,7 @@ final class VoiceInput {
 
     private void check() {
         if (busy()) return;
-        if (abi() == null) { st = "unsupported"; why = "Voice moves are not available for this phone's processor."; }
+        if (abi() == null) { st = "unsupported"; why = "Voice moves are not available for this device's processor."; }
         else if (complete()) st = "ready";
         else if (!"failed".equals(st)) st = "none";
         send();
@@ -181,7 +181,7 @@ final class VoiceInput {
             File[] others = root().listFiles();
             if (others != null) for (File o : others) if (!o.equals(t) && !o.equals(dir())) delTree(o); // an older version
             t.mkdirs();
-            if (t.getUsableSpace() < disk + (60L << 20)) throw new IOException("Not enough free space on this phone for voice moves.");
+            if (t.getUsableSpace() < disk + (60L << 20)) throw new IOException("Not enough free space on this device for voice moves.");
             long got = 0;
             for (JSONObject f : files) {
                 File to = new File(t, f.getString("to"));
