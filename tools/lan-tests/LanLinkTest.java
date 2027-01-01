@@ -102,7 +102,7 @@ public class LanLinkTest {
       check(fresh!=null&&!fresh.equals("123456"),"the host announces a new code: "+fresh);
       qa.clear();
       B.join("127.0.0.1",LanLink.PORT,"123456"); expect(qb,"connected"); expect(qb,"msg {\"t\":\"badcode\"}"); B.leave();
-      Thread.sleep(300); check(qa.isEmpty(),"the old code no longer works");
+      Thread.sleep(500); check(qa.isEmpty(),"the old code no longer works"); qb.clear();/* the guest's own link closing is its own event */
       B.join("127.0.0.1",LanLink.PORT,fresh); expect(qb,"connected"); expect(qa,"connected"); B.leave(); expect(qa,"disconnected");
       FRESH=fresh;
     }
