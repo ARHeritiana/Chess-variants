@@ -264,7 +264,12 @@ function rvGrade(P,e0,e1,mv,rule){
  const w=P.t==='w',l=Math.max(0,w?e0.ev-e1.ev:e1.ev-e0.ev),k0=rule==='cp'?rvCp(e0):null,k1=rule==='cp'?rvCp(e1):null;
  let c;
  if(k0!=null&&k1!=null){const d=Math.max(0,w?k0-k1:k1-k0);c=(sameMv(e0.best,mv)&&d<50)||d<5?0:d<20?1:d<50?2:d<100?3:d<300?4:5}
- else c=(sameMv(e0.best,mv)&&l<5)||l<.5?0:l<2?1:l<5?2:l<10?3:l<(rule==='li'?15:20)?4:5;
+ else{
+  /* a win chance squeezed near 100 hides real differences: a move that loses under half a point is Best only if it also gave away
+     little in centipawns (or the engine gives none); otherwise it is Excellent, so the arrow and the grade agree */
+  const a=rvCp(e0),b=rvCp(e1),close=a==null||b==null||Math.max(0,w?a-b:b-a)<30;
+  c=(sameMv(e0.best,mv)&&l<5)||l<.5&&close?0:l<2?1:l<5?2:l<10?3:l<(rule==='li'?15:20)?4:5;
+ }
  const ma=e1.ex&&e1.ex.mate,mb=e0.ex&&e0.ex.mate,matedA=ma!=null&&(w?ma<0:ma>0),matedB=mb!=null&&(w?mb<0:mb>0);
  if(matedA&&!matedB)c=Math.max(c,(w?e0.ev:100-e0.ev)<10?4:5);
  if(e1.ex&&e1.ex.m1&&!(e0.ex&&e0.ex.term)&&!sameMv(e0.best,mv))c=Math.max(c,4);
