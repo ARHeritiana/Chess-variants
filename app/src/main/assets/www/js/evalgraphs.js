@@ -1,49 +1,40 @@
-/* The two evaluation graphs of a review, drawn from the theme breakdown (breakdown.js): a radar of one position, White's
-   and Black's shapes over each other, and stacked bars over the game, one band per theme, with the engine's score as a
+/* The two evaluation graphs of a review, drawn from the theme breakdown (breakdown.js): White and Black side by side
+   for one position, and stacked bars over the game, one band per theme, with the engine's score as a
    line. Only figures and markup here; review.js decides what to show and when. */
 const EvalGraphs=(()=>{
- /* the radar's axes and the bars' bands, in a fixed order: [name, the breakdown's rows] */
- const THEMES=[['Material',['Material and placement','Imbalance']],['Pieces',['Knights','Bishops','Rooks','Queens']],
-  ['Pawns',['Pawns','Passed pawns']],['Activity',['Mobility','Space']],['King safety',['King safety']],['Threats',['Threats']]];
- const SPAN=2;/* pawns from the zero ring to the radar's edge, and to its centre */
+ /* the themes, in a fixed order: [name, the breakdown's rows]. The engine's Material line counts where the pieces stand too. */
+ const THEMES=[['Material and placement',['Material and placement','Imbalance']],['Piece quality',['Knights','Bishops','Rooks','Queens']],
+  ['Pawns',['Pawns','Passed pawns']],['Room to move',['Mobility','Space']],['Threats',['Threats']],['King safety',['King safety']]];
  /* how much of a middlegame the position is, 1 to 0, as the engine counts it (by the pieces other than pawns) */
  function phase(fen){
   const V={n:781,b:825,r:1276,q:2538};let m=0;for(const c of String(fen).split(' ')[0].toLowerCase())m+=V[c]||0;
   return(Math.max(3915,Math.min(15258,m))-3915)/(15258-3915);
  }
- /* a breakdown -> {diff, white, black}: one figure per theme, in pawns, middlegame and endgame mixed by the phase. diff is
-    White minus Black. For material the engine gives only the difference, so each side gets half of it. */
+ /* a breakdown -> {diff}: one figure per theme, in pawns, White minus Black, as the engine gives it (no split between the
+    sides), middlegame and endgame mixed by the phase. */
  function themes(r,fen){
   if(!r||!r.rows)return null;
-  const ph=phase(fen),mix=v=>v?v[0]*ph+v[1]*(1-ph):0,row=n=>r.rows.find(x=>x[0]===n);
-  const out={diff:[],white:[],black:[]};
-  for(const[,names]of THEMES){
-   let d=0,w=0,b=0;
-   for(const n of names){const x=row(n);if(!x)continue;const v=mix([x[1],x[2]]),s=r.sides&&r.sides[n]||[];
-    d+=v;if(s[0]&&s[1]){w+=mix(s[0]);b+=mix(s[1])}else{w+=v/2;b-=v/2}}
-   out.diff.push(d);out.white.push(w);out.black.push(b);
-  }
-  return out;
+  const ph=phase(fen),mix=v=>v[0]*ph+v[1]*(1-ph),row=n=>r.rows.find(x=>x[0]===n);
+  return{diff:THEMES.map(([,names])=>names.reduce((d,n)=>{const x=row(n);return x?d+mix([x[1],x[2]]):d},0))};
+ }
+ /* the engine's total for the position as one figure in pawns (White's view): its own final score when it printed one */
+ function estimate(r,fen){
+  if(!r)return null;if(r.final!=null)return r.final;
+  if(!r.total)return null;const ph=phase(fen);return r.total[0]*ph+r.total[1]*(1-ph);
  }
  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
  const n1=v=>Math.round(v*10)/10;
- /* t: themes(); names: the six labels, in THEMES order; label: what a screen reader hears */
- function radar(t,names,label){
-  const W=340,H=236,cx=170,cy=118,R=86;
-  const at=(k,r)=>{const a=(k*60-90)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
-  const pts=f=>THEMES.map((_,k)=>at(k,f(k)).map(n1).join(',')).join(' ');
-  const rad=v=>R*(Math.max(-SPAN,Math.min(SPAN,v))+SPAN)/(2*SPAN);
-  let h='<svg class="radar" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">';
-  h+='<polygon class="rd-bg" points="'+pts(()=>R)+'"/>';
-  for(let k=0;k<6;k++){const[x,y]=at(k,R);h+='<line class="rd-ax" x1="'+cx+'" y1="'+cy+'" x2="'+n1(x)+'" y2="'+n1(y)+'"/>'}
-  h+='<polygon class="rd-zero" points="'+pts(()=>R/2)+'"/>';
-  const w=pts(k=>rad(t.white[k])),b=pts(k=>rad(t.black[k]));
-  h+='<polygon class="rd-wf" points="'+w+'"/><polygon class="rd-bf" points="'+b+'"/><polygon class="rd-w" points="'+w+'"/><polygon class="rd-b" points="'+b+'"/>';
-  for(let k=0;k<6;k++){
-   const[x,y]=at(k,R+9),side=Math.cos((k*60-90)*Math.PI/180);
-   h+='<text x="'+n1(x)+'" y="'+n1(y+(k===0?-2:k===3?10:4))+'" text-anchor="'+(side>.1?'start':side<-.1?'end':'middle')+'">'+esc(names[k])+'</text>';
-  }
-  return h+'</svg>';
+ /* White's column on the left, Black's on the right, a centre line between: each theme's difference sticks out towards the side
+    it helps, scaled to the largest difference (at least half a pawn, so a level position does not look lopsided).
+    diff: themes().diff; names: the labels, in THEMES order; side: {w, b} the column titles; label: what a screen reader hears */
+ function duel(diff,names,side,label){
+  const top=Math.max(.5,...diff.map(Math.abs)),pc=v=>Math.max(2,Math.round(Math.abs(v)/top*1000)/10);
+  let h='<div class="duel" role="img" aria-label="'+esc(label)+'"><div class="dl"><span class="dw">'+esc(side.w)+'</span><span class="db">'+esc(side.b)+'</span></div>';
+  diff.forEach((v,k)=>{
+   const on=Math.abs(v)>=.05;
+   h+='<div class="dr"><div class="dn">'+esc(names[k])+'</div><div class="dt"><span class="dh">'+(on&&v>0?'<i class="dw" style="width:'+pc(v)+'%"></i>':'')+'</span><span class="dh">'+(on&&v<0?'<i class="db" style="width:'+pc(v)+'%"></i>':'')+'</span></div></div>';
+  });
+  return{html:h+'</div>',top};
  }
  /* the whole game. P: per position {t: themes().diff or null, s: the score in pawns or null, edge: 1 / -1 when the score is
     off the scale (a mate or a won game)}. The bars' height in pawns is returned with the markup. */
@@ -80,6 +71,6 @@ const EvalGraphs=(()=>{
   if(line)h+='<path class="st-halo" d="'+line+'"/><path class="st-line" d="'+line+'"/>';
   return{svg:h+'</svg>',top};
  }
- return{THEMES,SPAN,phase,themes,radar,range,stack};
+ return{THEMES,phase,themes,estimate,duel,range,stack};
 })();
 if(typeof module!=='undefined')module.exports=EvalGraphs;

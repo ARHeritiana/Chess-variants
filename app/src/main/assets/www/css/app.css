@@ -518,27 +518,25 @@ body.rvm #st{display:none}body.rvm #rvWdl:not([hidden])~#mn{display:none}
 .ph-r>b,.ph-r>small{text-align:center}.ph-r>b{font-size:17px}
 .ph-h{padding-bottom:0}.ph-h small{color:var(--muted);font-size:11px}
 .ph-ev{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
-/* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The radar's
+/* the review's two evaluation graphs (evalgraphs.js). Bands: a fixed order, grey for what the themes leave out. The position's
    White is white and its Black is black on a mid grey that sets both off, in the light looks and the dark ones. */
 .evg{--t0:#257de0;--t1:#f47230;--t2:#00b894;--t3:#f2a600;--t4:#ee7fac;--t5:#008a17;--t6:#9a9a9a}
 html[data-mode=dark] .evg{--t0:#338ced;--t1:#e76624;--t2:#00a888;--t3:#d28e05;--t4:#e24d8b;--t5:#0aac23;--t6:#7b8193}
 .rdp{margin-bottom:12px}
-.rdw{position:relative;padding-top:14px}
-.rdw>.evn{position:absolute;top:0;right:0}
-.rdk{position:absolute;top:0;left:0;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-.rdk span{display:flex;align-items:center;gap:6px}
-.rdk i{width:18px;height:12px;background:#fff;border:2px solid #7f889c;box-sizing:border-box}
-.rdk i.b{background:#000;border:2px dashed #7f889c}
-.radar{display:block;width:100%;max-width:400px;height:auto;margin:0 auto}
-.radar text{font-size:12px;fill:var(--fg)}
-.radar .rd-bg{fill:#7f889c}
-.radar .rd-ax{stroke:rgba(255,255,255,.28);stroke-width:1}
-.radar .rd-zero{fill:none;stroke:#fff;stroke-opacity:.75;stroke-width:1;stroke-dasharray:2 3}
-.radar .rd-wf{fill:#fff;fill-opacity:.5}
-.radar .rd-bf{fill:#000;fill-opacity:.42}
-.radar .rd-w,.radar .rd-b{fill:none;stroke-width:2.5;stroke-linejoin:round}
-.radar .rd-w{stroke:#fff}
-.radar .rd-b{stroke:#000;stroke-dasharray:7 4}
+.dv{font-size:16px;margin:2px 0 2px}.dv .dnum{color:var(--muted);font-variant-numeric:tabular-nums}
+/* White's column on the left, Black's on the right, on a mid grey that sets a white bar and a black bar off alike */
+.duel{margin-top:8px;padding:8px 10px 10px;border-radius:10px;background:#7f889c;color:#111}
+.duel .dl{display:flex;margin-bottom:6px}
+.duel .dl span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:2px 0;border-radius:6px}
+.duel .dl .dw{background:#fff;color:#111;margin-right:3px}.duel .dl .db{background:#000;color:#fff;margin-left:3px}
+.duel .dn{font-size:12px;margin-top:6px;text-align:center}
+.duel .dt{display:flex;height:16px;margin-top:2px;position:relative}
+.duel .dt:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#111;opacity:.6}
+.duel .dh{flex:1;display:flex;height:100%}
+.duel .dt .dh:first-child{justify-content:flex-end}
+.duel .dt i{display:block;height:100%}
+.duel .dt i.dw{background:#fff;border:1px solid rgba(0,0,0,.4);border-right:0;border-radius:4px 0 0 4px;box-sizing:border-box}
+.duel .dt i.db{background:#000;border:1px solid rgba(255,255,255,.45);border-left:0;border-radius:0 4px 4px 0;box-sizing:border-box}
 .stw{display:flex;gap:4px;margin-top:4px}
 .sty{display:flex;flex-direction:column;justify-content:space-between;text-align:right;min-width:22px;font-size:11px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .stack{display:block;flex:1;min-width:0;height:150px;cursor:pointer}
