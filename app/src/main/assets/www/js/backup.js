@@ -1,11 +1,11 @@
-/* Back up and restore (Settings > Backup): everything the app keeps for you on this phone, in one file you can keep
+/* Back up and restore (Settings > App > Backup): everything the app keeps for you on this phone, in one file you can keep
    somewhere else. The file is written and read through Android's own file screens (MainActivity, BackupWriter, Importer):
    gzip, one JSON value per line. The first line says what it is, the last one how much should be in it.
      {"app":"chess-variants","kind":"backup","v":1,"made":ms}
      {"ls":"cos_theme","v":"…"}              a localStorage entry
      {"current":{…}}                        the unfinished game on the board, in the form of a saved game
      {"game":{…}}                           a game of My games
-     {"an":id,"q":"…","pos":[…]}            its analysis
+     {"an":id,"q":"…","pos":[…],…}          its analysis, with what reviews added: tg, tgw, t3 (move labels) and rv
      {"end":true,"games":n,"an":n,"ls":n}
    Restoring only adds: nothing on the phone is removed, a game in both places is kept once, and progress keeps the better
    of the two. Settings are replaced only when you ask for that. The app holds no password and no token, and only the keys
@@ -18,11 +18,11 @@ const BackupData=(()=>{
   'cos_new','cos_lastbot','cos_lastco','cos_lastv','cos_mspd','cos_msty','cos_anim','cos_theme','cos_menu','cos_lang','cos_coach',
   'cos_botopt','cos_an','cos_updauto','cos_rvadv','cos_rvwdl','cos_rvarr','cos_rvml','cos_rvq','cos_rvacc','cos_rvbd','cos_rveng',
   'cos_rvlab','cos_rvwin','cos_rvwsrc','cos_rvprac','cos_vrev','cos_vgame','cos_vlv','cos_vlive','cos_vname','cos_vname_fr',
-  'cos_voice','cos_vrate','cos_vvol'];
+  'cos_voice','cos_vrate','cos_vvol','cos_newcheck'];
  /* what you made or earned: merged with what is there (plus cos_sync_…, how far each online import got) */
  const DATA=['cos_hist','cos_game','cos_me','cos_players','cos_noguess','cos_learn','cos_pz','cos_pzmine','cos_rep','cos_botlog','cos_coords'];
  /* this device's own notes (cos_hist2 is the IndexedDB copy of the saved games, cos_hist_over says it holds the full list), left out */
- const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_hist_over','cos_hist2'];
+ const LOCAL=['cos_back','cos_fold','cos_comp','cos_updlast','cos_updskip','cos_look3','cos_dbm','cos_bklast','cos_restored','cos_newgames','cos_hist_over','cos_hist2'];
  const SYNC=/^cos_sync_(cc|li)_[a-z0-9_-]{1,40}$/;
  const wanted=k=>SETTINGS.includes(k)||DATA.includes(k)||SYNC.test(k);
 
@@ -265,7 +265,10 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
    if(!ok)break;
    ok=await put(JSON.stringify({game:g}));games++;
    const a=ok&&await GDB.getAn(g.id);
-   if(a&&Array.isArray(a.pos)){ok=await put('{"an":'+JSON.stringify(g.id)+',"q":'+JSON.stringify(a.q||'')+',"pos":'+JSON.stringify(a.pos)+'}');an++}
+   if(a&&Array.isArray(a.pos)){
+    const{id,q,pos,...more}=a;/* more: the move labels and the reviews made another way */
+    ok=await put('{"an":'+JSON.stringify(g.id)+','+JSON.stringify({q:q||'',pos,...more}).slice(1));an++;
+   }
    if(games%200===0){say(tr('Saving… {n}%',{n:Math.round(100*games/all.length)}))}
   }
   return ok&&await put(JSON.stringify({end:true,games,an,ls}))&&await flush();
@@ -335,7 +338,10 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
    let has=!!await GDB.getAn(g.id);
    if(!has&&line){
     const a=B.json(line,null);
-    if(a&&Array.isArray(a.pos)){await GDB.saveAn({id:g.id,q:String(a.q||''),pos:B.scrub(a.pos)});has=true}
+    if(a&&Array.isArray(a.pos)){
+     const{an,q,pos,...more}=a;
+     await GDB.saveAn({...B.scrub(more),id:g.id,q:String(q||''),pos:B.scrub(pos)});has=true;
+    }
    }
    /* the figures for the stats come with the analysis */
    if(!g.st&&w.st&&has){g.st=w.st;await GDB.save(g,true)}
@@ -377,7 +383,7 @@ const Backup=typeof document!=='object'||typeof GDB==='undefined'?null:(()=>{
   }
   const told=t.games||t.saved?tr('Restored.')+' '+I18N.tn(t.games,'{n} new game added.','{n} new games added.')+' '+I18N.tn(t.saved,'{n} saved game added.','{n} saved games added.'):tr('Restored.');
   /* everything reads its data when it starts: start again, on this screen */
-  try{set('cos_restored',told);set('cos_back','set');set('cos_fold','backup')}catch(e){}
+  try{set('cos_restored',told);set('cos_back','set');set('cos_fold','app')}catch(e){}
   busy=false;ui();
   if(typeof N.reload==='function'){try{N.lanLeave()}catch(e){}N.reload()}else location.reload();
  }

@@ -512,10 +512,8 @@ $be('anPlay').onclick=()=>{
 $be('anCopy').onclick=()=>beCopy(beAnFen());
 $be('anLines').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(b)anTapLine(b.dataset.u)});
 /* the ways in: the Games tab, and the board's own menu */
-{const lib=$be('p_lib');if(lib){
- const lb=document.createElement('div'),li=document.createElement('div');
- lb.className='lb';lb.textContent=tr('Tools');li.className='list';li.innerHTML='<button id="beOpen"></button>';
- lib.insertBefore(lb,lib.firstChild);lib.insertBefore(li,lb.nextSibling);
+{const list=document.querySelector('#mgBox .list');if(list){
+ list.insertAdjacentHTML('beforeend','<button id="beOpen"></button>');
  $be('beOpen').textContent=tr('Board editor');
  $be('beOpen').onclick=()=>openEditor(null,typeof sM!=='undefined'?sM:mode);
 }}

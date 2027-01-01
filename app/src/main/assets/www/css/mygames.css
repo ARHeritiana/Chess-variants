@@ -154,16 +154,28 @@ html.mg{overflow:hidden}
 .ppp{display:flex;flex-direction:column;gap:2px;text-align:center;padding:8px 4px;border:var(--bw) solid var(--line);border-radius:var(--rb);min-width:0}
 .ppp small{color:var(--muted);font-size:12px}
 .mgc.ppcmp .ppw{margin:6px 0;font-weight:600;color:#d9392b}
-#mg .ppcmp h3{margin:14px 0 2px}
 .ppr{display:grid;grid-template-columns:minmax(0,1fr) 62px 16px 62px;align-items:center;gap:6px;padding:7px 0;border-top:var(--bw) solid var(--line)}
 .ppr>b{text-align:right;display:flex;flex-direction:column}
 .ppr>b small{font-size:11px;font-weight:400;color:var(--muted)}
 .ppr>b small:empty{display:none}
 .ppa{font-style:normal;font-size:10px;text-align:center}
-.ppa.on{color:var(--muted)}
 
 /* the title row with the back arrow stays on screen, so a tap on "back" never lands on the month bar below it */
 #mg .mgh{position:sticky;top:-10px;z-index:3;background:var(--bg);margin:-10px 0 0;padding:10px 0 6px;height:64px;box-sizing:border-box}
 #mg .mgstick{top:54px}
 /* a delete target big enough for a finger, away from the edge of the row */
 #mg .mgd{min-width:48px;margin-right:6px;padding:0 10px;font-size:16px}
+.ppa.on{color:var(--muted);font-size:12px;font-weight:700}
+.mgc.ppcmp .ppkey{margin:8px 0 0;font-size:12px;color:var(--muted);text-align:center}
+/* new games online: the switch, its line (the height is kept whatever it says) and the counts */
+#mg .mgchk{padding:0;background:transparent;border:0;box-shadow:none;margin-bottom:8px}
+#mg .mgchk .list{margin:0}
+#mg .mgchl{display:flex;align-items:center;gap:8px;min-height:48px;font-size:13px;line-height:1.35;color:var(--muted)}
+#mg .mgchl>span{flex:1;min-width:0}
+#mg .mgchl>button{flex:none;min-height:44px;padding:4px 2px}
+#mg .mgchl>button:disabled{opacity:.4}
+.mgnn{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--accent);text-align:right;white-space:nowrap}
+.mgnn:empty{display:none}
+/* a dot beside the word, taking no room, so the tabs do not move */
+#mg #mgTabs button.mgdot::after{content:'';display:inline-block;width:7px;height:7px;margin:0 -11px 0 4px;vertical-align:top;border-radius:50%;background:var(--accent)}
+#mg #mgTabs button.mgdot.on::after{background:currentColor}

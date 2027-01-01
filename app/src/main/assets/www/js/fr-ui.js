@@ -1,6 +1,21 @@
 /* French wording of the app's own screens, keyed by the English wording (js/i18n.js). */
 I18N.add({
+/* new games online (newgames.js) */
+'Check for new games online':'Chercher de nouvelles parties en ligne',
+'Check now':'Vérifier',
+'Off: nothing is looked up online.':'Désactivé : rien n’est cherché en ligne.',
+'Checking…':'Recherche…',
+'Could not check. Check the internet and try again.':'Recherche impossible. Vérifiez la connexion et réessayez.',
+'Imported within the last hour.':'Importées depuis moins d’une heure.',
+'New games found. Checked at {t}.':'Nouvelles parties trouvées. Vérifié à {t}.',
+'No new games. Checked at {t}.':'Aucune nouvelle partie. Vérifié à {t}.',
+'1 new':'1 nouvelle','{n} new':'{n} nouvelles',
 /* My play and the comparison of two periods (playview.js) */
+'Not sure yet':'Pas encore sûr','not sure yet':'pas encore sûr','too few games to judge':'trop peu de parties pour juger','too few rated games to judge':'trop peu de parties classées pour juger',
+'With this many, a gap of this size can still be chance.':'Avec ce nombre, un écart de cette taille peut encore être dû au hasard.',
+'▲▼ likely a real change · ? not sure yet · = about the same':'▲▼ sans doute un vrai changement · ? pas encore sûr · = à peu près pareil',
+'Better':'Mieux','Worse':'Moins bien',
+'A gap that would matter but could still be chance reads “Not sure yet”. “About the same” is only for gaps too small to matter.':'Un écart qui compterait mais peut encore être dû au hasard est marqué « Pas encore sûr ». « À peu près pareil » est réservé aux écarts trop petits pour compter.',
 'My play sets your figures beside your opponents’ in the same games. Games against the computer are left out, since its play is no yardstick.':'Mon jeu place vos chiffres à côté de ceux de vos adversaires dans les mêmes parties. Les parties contre l’ordinateur sont laissées de côté : son jeu n’est pas un repère.',
 'A gap is called clear when it is at least 2.6 times its margin of error, likely when at least 2 times. With this many figures, one or two likely ones can still be chance.':'Un écart est dit net quand il vaut au moins 2,6 fois sa marge d’erreur, probable à partir de 2 fois. Avec autant de chiffres, un ou deux écarts probables peuvent encore être dus au hasard.',
 'Openings, endgames, colours and opponents are set beside the score the two players’ ratings forecast (Elo’s formula).':'Ouvertures, finales, couleurs et adversaires sont placés à côté du score que prévoient les classements des deux joueurs (formule d’Elo).',
@@ -75,7 +90,7 @@ I18N.add({
 '{p} with opposite castling':'{p} avec roques opposés',
 'How you play':'Votre façon de jouer',
 'Colour and opponents':'Couleur et adversaires',
-'No clear difference':'Pas d’écart net',
+
 'Too few games to tell:':'Trop peu de parties pour juger :',
 'Mistakes, a game':'Erreurs, par partie',
 'Tactics, a game':'Tactiques, par partie',
@@ -233,7 +248,7 @@ I18N.add({
 'Your move · {n} of {limit} moves played':'À vous · {n} coups joués sur {limit}',
 'Classical':'Classique',
 'Done ✓':'Terminé ✓',
-'There are no lessons or drills for this board yet. The Standard board has them.':'Il n’y a pas encore de leçons ni d’exercices pour cet échiquier. L’échiquier standard en a.',
+'Lessons and endgame drills are only on the Standard board for now.':'Les leçons et les exercices de finales ne sont pour l’instant que sur l’échiquier standard.',
 'Learn opens after the game on two devices ends.':'Apprendre s’ouvre une fois terminée la partie sur deux appareils.',
 'Learn opens once the computer has made its move.':'Apprendre s’ouvre dès que l’ordinateur a joué.',
 'Make a queen':'Faites une dame',
@@ -612,8 +627,6 @@ I18N.add({
 'Other device':'Autre appareil',
 'Two players':'Deux joueurs',
 'Not enough room to save this game: delete some saved games.':'Pas assez de place pour enregistrer cette partie : supprimez des parties enregistrées.',
-'<button data-a="o">Open on the board</button>':'<button data-a="o">Ouvrir sur l’échiquier</button>',
-'<button data-a="c">Copy PGN</button><button data-a="d">Delete</button></div>':'<button data-a="c">Copier le PGN</button><button data-a="d">Supprimer</button></div>',
 'A comment opens with { and is never closed.':'Un commentaire s’ouvre avec « { » et n’est jamais refermé.',
 'There are too many pieces on the board.':'Il y a trop de pièces sur l’échiquier.',
 'The side that is not to move is in check.':'Le camp qui n’a pas le trait est en échec.',
@@ -1340,7 +1353,7 @@ I18N.add({
 'up to date':'à jour',
 'as of {d}':'au {d}',
 'A newer {name} is out. It reaches the app with a later update.':'Une version plus récente de {name} est sortie. Elle arrivera avec une prochaine mise à jour de l’application.',
-'Newer versions of {n} engines or data sets are out. See Settings > Updates.':'Des versions plus récentes de {n} moteurs ou jeux de données sont sorties. Voir Réglages > Mises à jour.',
+'Newer versions of {n} engines or data sets are out. See Settings > App.':'Des versions plus récentes de {n} moteurs ou jeux de données sont sorties. Voir Réglages > Application.',
 'More for this game':'Autres actions pour cette partie',
 'Hash':'Hash',
 'Bucket':'Groupe',
@@ -1533,6 +1546,9 @@ I18N.add({
 'Theme, language':'Thème, langue','Hints, coordinates, view':'Indications, coordonnées, vue','Engine and move labels':'Moteur et annotations',
 'Speed and style':'Vitesse et style','Sounds and vibration':'Sons et vibration','Spoken commentary':'Commentaire parlé',
 'Fullscreen, stay awake':'Plein écran, écran allumé','New versions of the app':'Nouvelles versions de l’application',
+/* grouped menus: Settings, Games and Learn */
+'Theme, language, animation, screen':'Thème, langue, animation, écran','Sound & voice':'Sons et voix','Sounds, vibration, commentary':'Sons, vibration, commentaire',
+'App':'Application','Backup, updates, credits':'Sauvegarde, mises à jour, crédits','Games, players, stats, import':'Parties, joueurs, statistiques, import','Drills':'Exercices',
 'Rated to your level':'À votre niveau','From your game reviews':'Tirés de vos analyses',
 /* press and hold */
 'Review':'Analyser','Tap again to delete':'Touchez encore pour supprimer','Games and stats':'Parties et statistiques','Select players':'Sélectionner des joueurs',

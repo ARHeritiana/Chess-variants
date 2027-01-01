@@ -32,7 +32,7 @@ const Motion=(()=>{
   if(vt.ready)vt.ready.catch(()=>{});/* a skipped transition is not an error */
  }
  const BACK='#pgBk,#bk,#mgX,#rvX,.rvclose,#pzX,#lnX,#xpX,#rpX,#cdX,#opX,#anEdit';
- const FORWARD='#p_set:not(.one) details.sec>summary,[data-mg],#mgOpen,#mg .mgp,#mg .mgo,#cont,#ng,#rvg,#hl .hm,#hl [data-a="o"],'+
+ const FORWARD='#p_set:not(.one) details.sec>summary,#mgOpen,#mg .mgp,#mg .mgo,#cont,#ng,#rvg,#hl .hm,'+
   '#p_pz .list button,#p_learn .list button,#p_lib .list button,#opOpen,#xpOpen,#rpOpen,#cdOpen,#beHere,#beAn';
  document.addEventListener('click',e=>{
   if(replay||e.defaultPrevented||!e.target.closest)return;

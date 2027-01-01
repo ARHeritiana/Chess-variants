@@ -54,7 +54,7 @@ async function restore(P,file,which){
  const A=await phone({cos_dbm:'1',cos_theme:'walnut',cos_look3:'1',cos_me:JSON.stringify({names:['alice'],cc:'',li:''}),
   cos_learn:JSON.stringify({l:{rules:{done:true,i:0}},d:{}}),cos_updlast:'123',
   cos_hist:JSON.stringify([{id:1000,opp:'Zed',mode:'flat',you:'w',pgn:PGN,res:'0-1',txt:'Black wins',n:4,ms:'f2f3 e7e5 g2g4 d8h4'}])});
- await A.ev(`(async()=>{const r=GDB.fromPGN(${JSON.stringify(PGN)});await GDB.add(r.recs);const g=GDB.all()[0];await GDB.saveAn({id:g.id,q:'quick',pos:[[20,null,'e2e4','e2e4'],['0\u20131']]})})()`);
+ await A.ev(`(async()=>{const r=GDB.fromPGN(${JSON.stringify(PGN)});await GDB.add(r.recs);const g=GDB.all()[0];await GDB.saveAn({id:g.id,q:'quick',pos:[[20,null,'e2e4','e2e4'],['0\u20131']],tg:['great'],tgw:'2|li|std',rv:{mj1500:{ev:[50,0],best:[null,null],ex:[{},{term:'0\u20131'}]}}})})()`);
  A.ev("newGame();vsAI=false;replayMoves([{fx:4,fy:6,tx:4,ty:4},{fx:4,fy:1,tx:4,ty:3}]);saveGame()");
  ok(!A.$('#bksec').hidden,'Settings has Backup in the app');
  A.$('#bkSave').click();
@@ -73,6 +73,7 @@ async function restore(P,file,which){
  ok(/Restore this backup\?/.test(words)&&/1 game, 1 saved game/.test(words)&&/Nothing on this device is removed/.test(words),'the sheet says what is in the file',words);
  ok(B.ev('GDB.all().length')===1,'the game is back');
  ok(await B.ev("GDB.getAn(GDB.all()[0].id).then(a=>!!a&&a.pos.length===2)"),'with its analysis');
+ ok(await B.ev("GDB.getAn(GDB.all()[0].id).then(a=>a.tg[0]==='great'&&a.tgw==='2|li|std'&&a.rv.mj1500.ev.length===2)"),'and what reviews added to it, so that nothing is worked out again');
  ok(B.get('cos_hist').length===1&&B.get('cos_learn').l.rules.done&&B.w.localStorage.getItem('cos_theme')==='walnut','saved games, lessons and settings are back');
  ok(B.get('cos_game')&&B.get('cos_game').mv.length===2,'the unfinished game is on the board again');
  ok(B.w.localStorage.getItem('cos_back')==='set'&&/Restored\. 1 new game added\. 1 saved game added\./.test(B.w.localStorage.getItem('cos_restored')),'the app starts again on Settings and says what came back',B.w.localStorage.getItem('cos_restored'));

@@ -27,6 +27,7 @@ node tools/app-tests/repertoire.js
 node tools/app-tests/openpages.js
 node tools/app-tests/bots.js
 node tools/app-tests/backup.js
+node tools/app-tests/newgames.js
 node tools/puzzles/check.js
 # the built-in engine: the compiled one against the JavaScript reference on every board (positions and perft)
 node tools/engine-tests/test_gen.js
@@ -35,6 +36,7 @@ node tools/engine-tests/test_rs.js
 npm install --no-save --no-package-lock jsdom@26
 node tools/app-tests/backup-ui.js
 node tools/app-tests/histstore.js
+node tools/app-tests/reopen-ui.js
 node tools/app-tests/engine-fallback.js
 node tools/app-tests/import.js
 node tools/app-tests/mygames-ui.js

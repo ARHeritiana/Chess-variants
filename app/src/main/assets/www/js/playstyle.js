@@ -85,18 +85,19 @@ const PlayStyle=(()=>{
  }
 
  /* ───── the measures ─────
-    key: [group, unit, better (+1 higher is better, -1 lower, 0 neither), least gap worth saying]
+    key: [group, unit, better (+1 higher is better, -1 lower, 0 neither), least gap that matters: a smaller one reads "about
+    the same" (5 points for a share of games; about a tenth of the usual figure for a count)]
     groups: 'acc' and 'slip' need an analysis; 'tactic' too; 'style' needs only the moves; 'clock' needs clock times */
  const MEASURES={
-  acc0:['acc','%',1,3],acc1:['acc','%',1,3],acc2:['acc','%',1,3],
-  blunders:['slip','n',-1,.2],hung:['slip','n',-1,.15],tactic:['slip','n',-1,.15],miss:['slip','n',-1,.15],pawn:['slip','n',-1,.1],
-  missmate:['slip','n',-1,.08],mated:['slip','n',-1,.08],back:['slip','%',-1,8],convert:['result','%',1,8],hold:['result','%',1,8],
-  quick:['clock','%',-1,8],low:['clock','%',-1,8],seconds:['clock','s',0,1],
-  castled:['style','%',0,8],long:['style','%',0,5],castleMove:['style','move',0,1],earlyQueen:['style','%',0,8],queenTrade:['style','%',0,8],
-  captures:['style','n',0,.2],checks:['style','n',0,.1],storm:['style','n',0,.25],forward:['style','%',0,3],developed:['style','n',0,.25],pair:['style','%',0,8]
+  acc0:['acc','%',1,2],acc1:['acc','%',1,2],acc2:['acc','%',1,2],
+  blunders:['slip','n',-1,.1],hung:['slip','n',-1,.08],tactic:['slip','n',-1,.08],miss:['slip','n',-1,.08],pawn:['slip','n',-1,.05],
+  missmate:['slip','n',-1,.03],mated:['slip','n',-1,.03],back:['slip','%',-1,5],convert:['result','%',1,5],hold:['result','%',1,5],
+  quick:['clock','%',-1,5],low:['clock','%',-1,5],seconds:['clock','s',0,.5],
+  castled:['style','%',0,5],long:['style','%',0,5],castleMove:['style','move',0,.5],earlyQueen:['style','%',0,5],queenTrade:['style','%',0,5],
+  captures:['style','n',0,.2],checks:['style','n',0,.05],storm:['style','n',0,.1],forward:['style','%',0,3],developed:['style','n',0,.15],pair:['style','%',0,5]
  };
  const MOTIFS=['fork','pin','skewer','discovered','discheck','trap','promo','material'];
- const measure=key=>MEASURES[key]||(/^(allow|miss):/.test(key)?['tactic','n',-1,.08]:null);
+ const measure=key=>MEASURES[key]||(/^(allow|miss):/.test(key)?['tactic','n',-1,.03]:null);
 
  const ENOUGH=15,ENOUGH_SHARE=12,CLEAR=2.6,LIKELY=2;
  const mean=L=>L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
@@ -107,8 +108,16 @@ const PlayStyle=(()=>{
  /* two shares, x of n and y of m */
  function shares(x,n,y,m){const p=(x+y)/(n+m),se=Math.sqrt(p*(1-p)*(1/n+1/m));return tOf(x/n-y/m,se)}
  const welch=(a,b)=>{const x=mean(a),y=mean(b);return tOf(x-y,Math.sqrt(variance(a,x)/a.length+variance(b,y)/b.length))};
- /* 'few' games to tell, a 'clear' or 'likely' gap, or 'same' */
- const verdict=(enough,d,t,least)=>!enough?'few':Math.abs(d)<least?'same':Math.abs(t)>=CLEAR?'clear':Math.abs(t)>=LIKELY?'likely':'same';
+ /* 'few' games to tell; the 'same' (a gap too small to matter); a 'clear' or 'likely' gap; or 'unsure': a gap that would
+    matter but could still be chance, which is not the same thing as no gap. Of two rates (a, b) a gap under the least is
+    small only if it is also small beside them (8% against 4% is twice as often) or tiny, a fifth of the least (1.4%
+    against 1% reads the same on screen). */
+ const verdict=(enough,d,t,least,a,b)=>!enough?'few':
+  d===0||Math.abs(d)<least&&(a===undefined||Math.abs(d)<least/5||Math.abs(d)<.25*Math.max(Math.abs(a),Math.abs(b)))?'same':
+  Math.abs(t)>=CLEAR?'clear':Math.abs(t)>=LIKELY?'likely':'unsure';
+
+ /* half a second a move matters in blitz, not in a game where moves take half a minute */
+ const floor=(key,least,a,b)=>key==='seconds'?Math.max(least,.05*Math.max(a||0,b||0)):least;
 
  const points=g=>g.res==='1/2-1/2'?.5:(g.res==='1-0')===(g.you==='w')?1:0;
  /* the score the two ratings foretell (Elo's formula), or null without both */
@@ -225,7 +234,7 @@ const PlayStyle=(()=>{
    if(unit==='%'&&grp!=='acc'){a*=100;b*=100;if(key==='forward'){a/=100;b/=100}}
   }
   const d=a-b;
-  return{key,group:grp,unit,better,n,a,b,d,t,v:verdict(enough,d,t,least),ex:M.ex.slice().reverse()};
+  return{key,group:grp,unit,better,n,a,b,d,t,v:verdict(enough,d,t,floor(key,least,a,b),a,b),ex:M.ex.slice().reverse()};
  }
 
  /* a set of results beside the ratings' forecast: {n, w, d, l, gap (points of score above the forecast, or null), v} */
@@ -233,10 +242,10 @@ const PlayStyle=(()=>{
   const r=t.r,m=mean(r),gap=m==null?null:100*m,se=r.length>1?Math.sqrt(variance(r,m)/r.length):0;
   const acc=t.acc.length?mean(t.acc):null,opp=t.opp.length?mean(t.opp):null;
   return{n:t.n,w:t.w,d:t.d,l:t.l,score:100*(t.w+t.d/2)/t.n,gap,expected:m==null?null:100*(t.w+t.d/2)/t.n-gap,
-   v:m==null?'none':verdict(r.length>=ENOUGH,gap,tOf(m,se),7),rated:r.length,acc,opp,accN:t.acc.length,ex:t.ex.slice().reverse()};
+   v:m==null?'none':verdict(r.length>=ENOUGH,gap,tOf(m,se),5),rated:r.length,acc,opp,accN:t.acc.length,ex:t.ex.slice().reverse()};
  }
 
- /* -> {games, analysed, computer, strong: [measures], weak: [], style: [], few: [keys], openings: [], endings: [], ...} */
+ /* -> {games, analysed, computer, strong: [measures], weak: [], even: [], unsure: [], style: [], few: [keys], openings: [], ...} */
  function compute(list){
   const C=collect(list);
   const all=Object.keys(C.m).map(k=>judge(k,C.m[k])).filter(Boolean);
@@ -250,6 +259,7 @@ const PlayStyle=(()=>{
    strong:sorted(real.filter(x=>x.better&&said(x)&&Math.sign(x.d)===x.better)),
    weak:sorted(real.filter(x=>x.better&&said(x)&&Math.sign(x.d)===-x.better)),
    even:real.filter(x=>x.better&&x.v==='same'),
+   unsure:sorted(real.filter(x=>x.better&&x.v==='unsure')),
    few:real.filter(x=>x.better&&x.v==='few'&&x.group!=='tactic').map(x=>x.key),
    style:all.filter(x=>x.group==='style'||x.key==='seconds'),
    length:mean(C.length),endShare:C.endShare.length?100*mean(C.endShare):null,opposite:C.opposite.length?100*mean(C.opposite):null,
@@ -264,17 +274,17 @@ const PlayStyle=(()=>{
   const add=(key,group,unit,better,least,x,y)=>{
    if(!x.length&&!y.length)return;
    const k=unit==='%'&&group!=='acc'&&key!=='forward'?100:1,a=x.length?mean(x)*k:null,b=y.length?mean(y)*k:null,d=a!=null&&b!=null?a-b:null;
-   rows.push({key,group,unit,better,a,b,d,na:x.length,nb:y.length,v:d==null?'few':verdict(x.length>=ENOUGH&&y.length>=ENOUGH,d,welch(x,y),least)});
+   rows.push({key,group,unit,better,a,b,d,na:x.length,nb:y.length,v:d==null?'few':verdict(x.length>=ENOUGH&&y.length>=ENOUGH,d,welch(x,y),floor(key,least,a,b),...(key==='score'||key==='above'?[]:[a,b]))});
   };
-  add('score','result','%',1,7,A.points,B.points);
-  add('above','result','n',1,7,A.residual.map(v=>100*v),B.residual.map(v=>100*v));
+  add('score','result','%',1,5,A.points,B.points);
+  add('above','result','n',1,5,A.residual.map(v=>100*v),B.residual.map(v=>100*v));
   const tactics=MOTIFS.flatMap(m=>['allow:'+m,'miss:'+m]).filter(k=>[A,B].some(C=>C.m[k]&&C.m[k].a.some(v=>v)));
   for(const key of[...Object.keys(MEASURES),...tactics]){
    const[group,unit,better,least]=measure(key),M=A.m[key],N=B.m[key];
    if(key==='back'||key==='convert'||key==='hold'||key==='quick'){
     const m=M||{x:0,n:0},n=N||{x:0,n:0};if(!m.n&&!n.n)continue;
     const a=m.n?100*m.x/m.n:null,b=n.n?100*n.x/n.n:null,d=a!=null&&b!=null?a-b:null;
-    rows.push({key,group,unit,better,a,b,d,na:m.n,nb:n.n,v:d==null?'few':verdict(m.n>=ENOUGH_SHARE&&n.n>=ENOUGH_SHARE,d,shares(m.x,m.n,n.x,n.n),least)});
+    rows.push({key,group,unit,better,a,b,d,na:m.n,nb:n.n,v:d==null?'few':verdict(m.n>=ENOUGH_SHARE&&n.n>=ENOUGH_SHARE,d,shares(m.x,m.n,n.x,n.n),least,a,b)});
    }else add(key,group,unit,better,least,M?M.a:[],N?N.a:[]);
   }
   const head=C=>({games:C.games,analysed:C.analysed,computer:C.computer});

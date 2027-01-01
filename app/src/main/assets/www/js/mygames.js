@@ -392,7 +392,7 @@ const MG=(()=>{
 
  /* how somebody plays: the page playview.js draws */
  function playHTML(list,byId,them){
-  const ctx={you:them?tr('Them'):tr('You'),open:k=>isOpen(k),fold:(k,title,inner,n)=>fold(k,title,inner,n),
+  const ctx={you:them?tr('Them'):tr('You'),open:k=>isOpen(k),fold,
    game:(id,ply)=>{const g=byId.get(id);return g?who(g)+(ply?tr(', move {n}',{n:(ply+1)>>1}):''):''},
    study:L=>studyRows(L,(you,theirs)=>them?theirs:you)};
   return PlayView.page(PlayStyle.compute(list),ctx);
@@ -403,7 +403,7 @@ const MG=(()=>{
   const other=F.cmp==='before'?DateRange.before(F):{days:'range',from:F.cfrom,to:F.cto};if(!other)return null;
   const same={...F,res:''},pick=p=>GameStats.filter(all,{...same,...p});
   const names=[periodName(F.days,F.from,F.to),F.cmp==='before'?tr('The period just before'):DateRange.words(F.cfrom,F.cto)];
-  return PlayView.compare(PlayStyle.compare(pick({}),pick(other)),names,look==='play'?null:['result','acc','slip','clock']);
+  return PlayView.compare(PlayStyle.compare(pick({}),pick(other)),names,look==='play'?null:['result','acc','slip','clock'],fold);
  }
  /* them: nothing for your own stats, else the stats are another player's */
  function statsHTML(them){
@@ -467,7 +467,7 @@ const MG=(()=>{
  function listedRows(M){
   return M.slice(0,pshown).map(p=>{const n=p.w+p.d+p.l;
    const on=prm&&prm.has(p.name);
-   return'<button class="mgt mgp" data-pl="'+esc(p.name)+'"'+(prm?' aria-pressed="'+on+'"':'')+'>'+(prm?'<span class="mgtick'+(on?' on':'')+'" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+'<span class="mgn">'+esc(p.name+(p.me&&p.name!=='You'?tr(' (you)'):''))+'<small>'+(p.names.length>1?tr('also')+' '+esc(p.names.slice(1,3).join(', '))+' \u00b7 ':'')+I18N.tn(p.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:p.w,d:p.d,l:p.l})+(p.acc!=null?tr(' · accuracy ')+pct(p.acc):'')+'</small>'+record({n,w:p.w,d:p.d,l:p.l})+'</span><b>'+(n?pct(100*(p.w+p.d/2)/n):'')+'</b></button>'}).join('');
+   return'<button class="mgt mgp" data-pl="'+esc(p.name)+'"'+(prm?' aria-pressed="'+on+'"':'')+'>'+(prm?'<span class="mgtick'+(on?' on':'')+'" aria-hidden="true">'+(on?'\u2713':'')+'</span>':'')+'<span class="mgn">'+esc(p.name+(p.me&&p.name!=='You'?tr(' (you)'):''))+'<small>'+(p.names.length>1?tr('also')+' '+esc(p.names.slice(1,3).join(', '))+' \u00b7 ':'')+I18N.tn(p.n,'{n} game','{n} games')+' \u00b7 '+tr('{w}W {d}D {l}L',{w:p.w,d:p.d,l:p.l})+(p.acc!=null?tr(' · accuracy ')+pct(p.acc):'')+'</small>'+record({n,w:p.w,d:p.d,l:p.l})+'</span><b>'+(n?pct(100*(p.w+p.d/2)/n):'')+'<em class="mgnn">'+esc(NewGames.label(NewGames.count(p.accounts)))+'</em></b></button>'}).join('');
  }
  /* everybody else whose name fits what is typed: who they are and which of your players they met */
  function otherRows(M,L){
@@ -487,11 +487,35 @@ const MG=(()=>{
    (O.length?'<h3 class="mgmonth">Opponents</h3><div class="mgc">'+otherRows(O,L)+'</div>':'')+
    (O.length>oshown?'<button class="go" data-a="pother">Show more</button>':'');
  }
+ /* the switch for looking up new games, for players imported from chess.com or Lichess; its line keeps its room, so
+    nothing moves when the switch or the answer changes */
+ function checkHTML(){
+  if(!NewGames.accounts().length)return'';
+  const on=NewGames.on();
+  return'<div class="mgc mgchk"><div class="list"><button data-a="nc" aria-pressed="'+on+'"><span>Check for new games online</span><b class="sw tg'+(on?' on':'')+'">'+(on?'On':'Off')+'</b></button></div>'+
+   '<div class="mgchl"><span id="mgNcS" role="status">'+esc(NewGames.status())+'</span><button class="lnk" data-a="ncnow"'+(on&&!NewGames.busy?'':' disabled')+'>Check now</button></div></div>';
+ }
+ /* an answer arrived: only the words change, the page is not redrawn */
+ function paintNew(){
+  const L=players(),set=(x,t)=>{if(x&&x.textContent!==t)x.textContent=t};
+  const tabs=el.querySelector('#mgTabs [data-t="players"]');
+  tabs.classList.toggle('mgdot',L.some(p=>p.listed&&NewGames.count(p.accounts).n>0));
+  if(el.hidden||tab!=='players')return;
+  set(body.querySelector('#mgNcS'),NewGames.status());
+  const sw=body.querySelector('[data-a="nc"]');
+  if(sw){
+   const on=NewGames.on(),b=sw.querySelector('.sw');
+   sw.setAttribute('aria-pressed',on);b.classList.toggle('on',on);set(b,tr(on?'On':'Off'));
+   body.querySelector('[data-a="ncnow"]').disabled=!on||NewGames.busy;
+  }
+  for(const r of body.querySelectorAll('#mgPL [data-pl]')){const x=r.querySelector('.mgnn'),p=x&&Players.find(L,r.dataset.pl);if(p)set(x,NewGames.label(NewGames.count(p.accounts)))}
+  for(const r of body.querySelectorAll('.mgnew [data-a="upd"]'))set(r.querySelector('.mgnn'),NewGames.label(NewGames.count([{k:r.dataset.k,u:r.dataset.u}])));
+ }
  function playersHTML(L){
   const none=!L.some(p=>p.listed),empty='<div class="mge"><p>No players yet.</p><p>Import a player by username from chess.com or Lichess, or your PGN file. Their opponents are listed under them.</p><button class="go" data-a="imp">Import games</button></div>';
   if(!L.length)return whoseHTML()+empty;
   return(prm?prmBar(L):whoseHTML())+'<input id="mgPQ" type="search"'+NOFIX+' placeholder="Type any player’s name" aria-label="Search players" value="'+esc(pq)+'">'+
-   (prm||none?'':'<div class="mgcl"><span></span><button class="lnk" data-a="prm">Remove players</button></div>')+'<div id="mgPL">'+playerRows(L)+'</div>'+(none?empty:'');
+   (prm?'':checkHTML())+(prm||none?'':'<div class="mgcl"><span></span><button class="lnk" data-a="prm">Remove players</button></div>')+'<div id="mgPL">'+playerRows(L)+'</div>'+(none?empty:'');
  }
  /* a player's opponents, with their results against each. A long list shows the most played, then one section for
     each first letter, filled when it is opened; the search reaches any name. */
@@ -539,7 +563,7 @@ const MG=(()=>{
    (p.listed?'':'<p class="dim">Not one of your players.</p><div class="row mgup"><button data-a="follow">Add to players</button></div>')+
    (p.names.length>1?'<p class="dim">'+tr('Also:')+' '+esc(p.names.slice(1).join(', '))+'</p>':'')+
    '<div class="mgs" id="mgM" role="status">'+esc(msg)+(Online.busy?' <button class="lnk" data-a="stop">Stop</button>':'')+'</div>'+
-   (p.accounts.length?'<div class="row mgup mgnew">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'</button>').join('')+'</div>':'')+
+   (p.accounts.length?'<div class="row mgup mgnew">'+p.accounts.map(a=>'<button data-a="upd" data-k="'+a.k+'" data-u="'+esc(a.u)+'"'+(Online.busy?' disabled':'')+'>'+tr('New games from {site}',{site:SITE[a.k]})+(p.accounts.filter(x=>x.k===a.k).length>1?' ('+esc(a.u)+')':'')+'<em class="mgnn">'+esc(NewGames.label(NewGames.count([a])))+'</em></button>').join('')+'</div>':'')+
    '<details class="mgc mgfold mgman" data-k="names"'+(isOpen('names')?' open':'')+'><summary><span>Names and removal</span></summary><div class="mgfb">'+
    '<p class="dim">Join the usernames of one person, so their games and stats are counted together.</p>'+
    (L.length>1?'<input id="mgJoin" type="search"'+NOFIX+' placeholder="Same person as… type a name" aria-label="Add another name of this player" value="'+esc(jq)+'"><div id="mgJL">'+joinRows(p,L)+'</div>':'')+
@@ -649,6 +673,7 @@ const MG=(()=>{
   drawJobs();
   for(const d of body.querySelectorAll('.mgk'))if(open.includes(d.querySelector('summary span').textContent))d.open=true;
   syncHandle();
+  paintNew();
  }
  function pageHTML(){
   const L=players(),p=cur&&Players.find(L,cur);
@@ -673,7 +698,7 @@ const MG=(()=>{
   if(typeof HOME!=='undefined'&&HOME.on)HOME.hide();
   if(typeof closeMenu==='function')closeMenu();
   if(t){tab=t;if(cur)leave();pick=null;rewind()}ret=false;el.hidden=false;R.classList.add('mg');
-  GDB.ready().then(render);render();
+  GDB.ready().then(()=>{render();NewGames.check()});render();
  }
  function hide(){el.hidden=true;R.classList.remove('mg');if(typeof tk!=='undefined')tk=Date.now()}
 
@@ -692,8 +717,9 @@ const MG=(()=>{
   status();
   if(!over&&g.res!=='*')end(g.res==='1-0'?'White wins':g.res==='0-1'?'Black wins':'Draw',true);
   saveGame();hide();
-  /* the analysis already made: a Stockfish review opens at once */
-  if(an&&an.pos.length===list.length+1){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache={['sfq'+RV.q]:AN.toReview(an.pos)};RV.resume=null}
+  /* the analysis already made, with all that reviews have added to it: the review opens at once */
+  const reviews=an&&AN.reviews(an,list.length+1,RV.q);
+  if(reviews){RV.gid=sans.join(' ')+'|'+mode+'|'+startFen;RV.cache=reviews;RV.resume=null}
   openReview();ret=RV.on;
   if(ply&&RV.on){const go=()=>{if(!RV.on||curDb!==id)return;if(!RV.data)return setTimeout(go,200);rvStage('walk');viewTo(ply)};go()}
   return true;
@@ -788,7 +814,9 @@ const MG=(()=>{
     Heavy.ask(n?tr('Import the latest {n} games?',{n}):tr('Import every game?'),tr('This can use a lot of data: roughly {size} for every 1,000 games. Use Wi-Fi if your mobile data is limited.',{size:tr('{n} MB',{n:3})}),tr('Import')).then(yes=>{if(yes)go()});
    else go();
   }
-  else if(a==='upd'){const p=player();if(p){msg='';finish(Online.site(b.dataset.k,b.dataset.u,500,say,p.me?true:undefined))}}
+  else if(a==='upd'){const p=player();if(p){msg='';finish(Online.site(b.dataset.k,b.dataset.u,'new',say,p.me?true:undefined))}}
+  else if(a==='nc')NewGames.set(!NewGames.on());
+  else if(a==='ncnow')NewGames.check(true);
   else if(a==='plist')goBack();
   else if(a==='omore'){olim.set(b.dataset.k,(olim.get(b.dataset.k)||EACH)+EACH);redrawOpp(b.dataset.k)}
   else if(a==='follow'){const p=player();if(p){Players.follow([p.name]);render()}}
@@ -843,6 +871,9 @@ const MG=(()=>{
  document.addEventListener('keydown',e=>{if(!el.hidden){e.stopImmediatePropagation();if(e.key==='Escape')hide()}},true);
  const lib=document.getElementById('mgOpen');if(lib)lib.onclick=()=>show();
  GDB.onChange(()=>{if(!Online.busy){if(tab!=='imp')render()}});
+ NewGames.onChange(paintNew);
+ /* opening the Players tab looks too */
+ el.querySelector('#mgTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t="players"]');if(b)NewGames.check()});
  AN.onChange(progress);
  migrate().then(()=>{Players.upgrade(GDB.all());AN.start();render()});
  /* press and hold (js/hold.js): what can be done with the player or the game under the finger */
