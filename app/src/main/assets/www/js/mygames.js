@@ -48,9 +48,9 @@ const MG=(()=>{
  /* a game that can still be asked for. One with an older summary is not: it is re-read from its stored analysis after an
     update (analyser.js), and is offered again only if that analysis is gone. */
  const askable=g=>AN.wants(g)&&!g.st&&!g.lev&&!AN.queued(g.id);
- /* what games are being picked for ('an': analysis, 'del': deleting), and the players ticked for removal (names, or null) */
+ /* what games are being picked for ('an': analysis only, 'sel': any game, to analyse or to delete), and the players ticked for removal (names, or null) */
  let pickWhy='an',prm=null;
- const pickable=g=>pickWhy==='del'||askable(g);
+ const pickable=g=>pickWhy!=='an'||askable(g);
  /* One game in a list. With a side to see it from (yours, or the player's whose page it is), that side's accuracy is at
     the far right and the opponent's beside their name; a game with no side shows White's and Black's at the right. */
  function row(g,at){
@@ -195,7 +195,9 @@ const MG=(()=>{
   const can=L.filter(pickable),all=(pick.size>0||can.length>0)&&can.every(g=>pick.has(g.id)),shown=new Set(L.map(g=>g.id)),away=[...pick].filter(id=>!shown.has(id)).length;
   return'<div class="mgpick">'+selHead('pcancel',pick.size,'pall',all,can.length)+
    (away?'<div class="cap">'+I18N.tn(away,'{n} selected game is hidden by the search or filters.','{n} selected games are hidden by the search or filters.')+'</div>':'')+
-   (pickWhy==='del'?'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>':'<button data-a="pgo"'+(pick.size?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pick.size})+'</button>')+'</div>';
+   (()=>{const G=new Map(games().map(g=>[g.id,g])),todo=[...pick].filter(id=>G.has(id)&&askable(G.get(id))).length,
+    go='<button data-a="pgo"'+(todo?'':' disabled')+'>'+tr('Analyse selected ({n})',{n:pickWhy==='an'?pick.size:todo})+'</button>';
+    return pickWhy==='an'?go:go+'<button class="mgred" data-a="pdel"'+(pick.size?'':' disabled')+'>'+tr('Delete selected ({n})',{n:pick.size})+'</button>'})()+'</div>';
  };
  const narrowed=()=>!!(F.q.trim()||F.color||F.speed||F.src||F.days||F.res||F.opening);
  const countLine=(n,a)=>!n?tr('No game matches.'):I18N.tn(n,'{n} game','{n} games')+(a?' \u00b7 '+tr('showing from number {i}',{i:a+1}):'');
@@ -824,7 +826,7 @@ const MG=(()=>{
   else if(a==='own'){const names=[...body.querySelectorAll('[data-own]')].filter(x=>x.checked).map(x=>x.dataset.own);if(!names.length)return;Players.answer(names);fresh();if(names.length===1)return enter(names[0]);tab='players';render()}
   else if(a==='ownnone'){Players.answer([]);render()}
   else if(a==='pall'){const can=matching().filter(pickable);if((pick.size||can.length)&&can.every(g=>pick.has(g.id)))pick.clear();else for(const g of can)pick.add(g.id);redraw()}
-  else if(a==='sel'){pickWhy='del';pick=new Set();render()}
+  else if(a==='sel'){pickWhy='sel';pick=new Set();render()}
   else if(a==='pdel'){if(pick&&pick.size)arm(b,I18N.tn(pick.size,'Delete {n} game?','Delete {n} games?'),()=>{const ids=[...pick];pick=null;GDB.remove(ids).then(()=>{fresh();render()})})}
   else if(a==='prm'){prm=new Set();render()}
   else if(a==='prmcancel'){prm=null;render()}
@@ -832,7 +834,7 @@ const MG=(()=>{
   else if(a==='prmgo'){const L=players(),C=L.filter(p=>prm.has(p.name));if(C.length)arm(b,tr('Tap again to remove'),()=>{prm=null;removePlayers(C,L)})}
   else if(a==='pwipe'){const L=players(),p=player();if(p)arm(b,tr('Tap again to remove'),()=>{leave();removePlayers([p],L)})}
   else if(a==='pcancel'){pick=null;render()}
-  else if(a==='pgo'){const p=player();if(p&&pick.size){ask(p,[...pick]);pick=null;render()}}
+  else if(a==='pgo'){const p=player();if(pick.size){if(p)ask(p,[...pick]);else AN.request('sel',{name:tr('selected games')},[...pick]);pick=null;render()}}
   else if(a==='pmore'){pshown+=100;body.querySelector('#mgPL').innerHTML=playerRows(players())}
   else if(a==='pother'){oshown+=100;body.querySelector('#mgPL').innerHTML=playerRows(players())}
   else if(a==='pme'){const p=player();if(p){Players.claim(p.names);renamed(p.name)}}
@@ -885,7 +887,7 @@ const MG=(()=>{
    const t=b.querySelector('.mgvs'),you=cur?g.you:'';
    return{title:(t?t.textContent:b.textContent).replace(/\s+/g,' ').trim(),items:[
     {label:tr('Review'),icon:'chart',run:()=>open(id,0,you)},
-    {label:tr('Select games'),icon:'check',run:()=>{pickWhy='del';pick=new Set([id]);render()}},
+    {label:tr('Select games'),icon:'check',run:()=>{pickWhy='sel';pick=new Set([id]);render()}},
     {label:tr('Delete this game'),icon:'trash',danger:true,confirm:tr('Tap again to delete'),run:()=>GDB.remove([id]).then(render)}]};
   }
   const opponent=b.dataset.opp!=null,name=opponent?b.dataset.opp:b.dataset.pl,L=players(),q=name!=null&&Players.find(L,name);
