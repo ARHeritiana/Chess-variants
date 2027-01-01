@@ -59,6 +59,7 @@ function rvSync(){
 }
 function openReview(){
  if(!rvAllowed())return;
+ endDlg(false);/* the result card has no place over a review: a tap on Back must not spend itself closing it */
  RV.learn=null;RV.thr=false;
  if(typeof lnClose==='function')lnClose();
  const POS=[...snaps.map(z=>z.s),s];

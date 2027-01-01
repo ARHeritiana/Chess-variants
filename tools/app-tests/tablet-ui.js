@@ -58,6 +58,22 @@ let n=0,bad=0;const ok=(c,m,got)=>{n++;if(!c){bad++;console.error('FAIL: '+m+(go
   await p.evaluate(()=>{NAV.show('lib')});await p.click('#beOpen');await p.waitForTimeout(700);
   const f=await p.evaluate(()=>{const c=getComputedStyle(document.getElementById('beFen'));const rgb=x=>x.match(/\d+/g).map(Number);const [r,g,b]=rgb(c.color);return{color:c.color,pad:parseFloat(c.paddingLeft),lum:(r+g+b)/3}});
   ok(f.lum>150&&f.pad>=8,'phone: the FEN box has light text on the dark page and room before the first letter',f);
+ /* back goes one screen back, and every tap shows it: My games -> a game's review -> back -> My games -> back -> the tab; a finished game -> Review -> back -> the board -> back -> the tab */
+  {const sig=()=>p.evaluate(()=>JSON.stringify({rv:RV.on,mg:!document.getElementById('mg').hidden,nav:document.documentElement.classList.contains('nav')}));
+   await p.goto('http://localhost:'+port+'/index.html');await p.waitForTimeout(800);
+   await p.evaluate(async()=>{await GDB.add([{key:'z1',src:'chesscom',date:Date.now(),added:Date.now(),w:'Me',b:'Opp',we:1500,be:1500,res:'1-0',speed:'blitz',tc:'300',end:'',eco:'',op:'',uci:'e2e4 e7e5 g1f3 b8c6',n:4,you:'w'}]);NAV.show('lib');document.getElementById('mgOpen').click()});
+   await p.waitForTimeout(900);await p.tap('#mg .mgo');await p.waitForTimeout(1800);
+   ok(JSON.parse(await sig()).rv,'phone: a game opened from My games is in review');
+   await p.tap('#bk');await p.waitForTimeout(700);let a=JSON.parse(await sig());
+   ok(!a.rv&&a.mg,'phone: one tap on back leaves the review for My games',a);
+   await p.tap('#mgX');await p.waitForTimeout(700);a=JSON.parse(await sig());
+   ok(!a.mg&&a.nav,'phone: one more tap leaves My games for the tab',a);
+   await p.evaluate(async()=>{vsAI=false;sO='h';newGame();closeMenu();for(const u of['f2f3','e7e5','g2g4','d8h4']){doMove(moves.find(x=>sq(x.fx,x.fy)+sq(x.tx,x.ty)===u));await new Promise(r=>setTimeout(r,60))}});await p.waitForTimeout(500);
+   await p.tap('#rvb');await p.waitForTimeout(1500);ok(JSON.parse(await sig()).rv,'phone: Review game opens the review');
+   await p.tap('#bk');await p.waitForTimeout(700);a=JSON.parse(await sig());
+   ok(!a.rv&&!a.nav,'phone: the first tap lands on the finished board',a);
+   await p.tap('#bk');await p.waitForTimeout(700);a=JSON.parse(await sig());
+   ok(a.nav,'phone: the second tap leaves the board for the tab',a)}
   await ctx.close()}
  await b.close();srv.close();
  console.log(bad?bad+' of '+n+' FAILED':n+' checks passed');process.exit(bad?1:0);
