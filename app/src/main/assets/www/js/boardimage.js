@@ -1,10 +1,9 @@
 /* Read a chess position from a picture (a screenshot of a board) and open it in the board editor.
    How it works, all on the phone: (1) find the board: the two square colours of the picture are the pair of common colours
    that tile an 8x8 grid best; (2) per square, the square's own colour is taken from its corners (a highlighted square is fine),
-   and what differs from it is the piece; (3) the piece's silhouette is matched with the silhouettes of the app's own piece sets
+   and what differs from it is the piece, leaving out what has a colour of its own (arrows, glows, badges); (3) the piece's silhouette is matched with the silhouettes of the app's own piece sets
    (classic = the Lichess default, and Merida), its colour comes from how light the silhouette is; (4) the side with more White
-   pieces on its half is taken to be at the bottom.  Limits: flat square colours (no wood or marble boards), no arrows or
-   dots drawn over the pieces, pieces of an ordinary shape.  Only the pieces are read; the editor is where the user fixes
+   pieces on its half is taken to be at the bottom.  Limits: flat square colours (no wood or marble boards), no dots drawn over the pieces, pieces of an ordinary shape.  Only the pieces are read; the editor is where the user fixes
    what was misread, and where side to move and castling are set.  Pure pieces (no page needed): BoardImage.read(ImageData). */
 const BoardImage=(()=>{
  const G=20;/* silhouettes are compared on a G x G grid */
@@ -38,14 +37,21 @@ const BoardImage=(()=>{
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=((y+j)*W+x+i)*4;r+=d[k];g+=d[k+1];b+=d[k+2];c++}
   return[r/c,g/c,b/c];
  }
- function cellBg(im,R,cx,cy){
+ function cellBg(im,R,cx,cy,want){
   const cw=R.w/8,ch=R.h/8,n=Math.max(2,Math.round(Math.min(cw,ch)*.1)),x0=R.x+cx*cw,y0=R.y+cy*ch,ps=[];
-  for(const[ox,oy]of[[.04,.04],[.96,.04],[.04,.96],[.96,.96]]){
+  for(const[ox,oy]of[[.04,.04],[.96,.04],[.96,.96],[.04,.96]]){
    const x=Math.min(im.width-n,Math.max(0,Math.round(x0+ox*cw-(ox>.5?n:0)))),y=Math.min(im.height-n,Math.max(0,Math.round(y0+oy*ch-(oy>.5?n:0))));
    ps.push(corner(im,x,y,n));
   }
-  /* the middle value of each channel: one corner with a coordinate letter in it does not matter */
-  return[0,1,2].map(c=>{const v=ps.map(p=>p[c]).sort((a,b)=>a-b);return(v[1]+v[2])/2});
+  /* the corners that agree with each other are the square (one with a coordinate letter in it, or two that an arrow
+     crosses, do not matter); when two and two disagree, the pair nearer the colour the square should have wins */
+  let best=null;
+  for(let a=0;a<4;a++){
+   const g=ps.filter(p=>dist(p,ps[a])<24),m=[0,1,2].map(c=>g.reduce((t,p)=>t+p[c],0)/g.length),
+    sc=g.length*1000-(want?Math.min(dist(m,want),500):0);
+   if(!best||sc>best.sc)best={sc,m};
+  }
+  return best.m;
  }
  /* where the grid lies inside a stretch that may also hold a margin of the same colour as one of the squares: the edges between
     a light and a dark square sit at x0 + k*cell (k = 0..8); take the start and the cell size that hit the most of them */
@@ -92,19 +98,23 @@ const BoardImage=(()=>{
     if(dist(bg,want)<30)good++;else if(dist(bg,other)>30)good+=.3;
    }
    const sc=good/64;
-   if(sc>=.8&&(!best||sc>best.sc))best={R,sc};
+   if(sc>=.8&&(!best||sc>best.sc))best={R,sc,A,B};
   }
   return best;
  }
 
  /* ───── 2. silhouettes ───── */
  /* mask (w x h, 1 = piece) -> its largest piece with holes filled, the box of it, and a G x G picture of the box */
- function shape(mask,w,h){
-  /* fill holes: whatever the border cannot reach is inside */
+ /* fill holes: whatever the border cannot reach is inside */
+ function fill(mask,w,h){
   const out=new Uint8Array(w*h).fill(1),st=[];
   const push=(x,y)=>{if(x>=0&&y>=0&&x<w&&y<h&&!mask[y*w+x]&&out[y*w+x]){out[y*w+x]=0;st.push(y*w+x)}};
   for(let x=0;x<w;x++){push(x,0);push(x,h-1)}for(let y=0;y<h;y++){push(0,y);push(w-1,y)}
   while(st.length){const k=st.pop(),x=k%w,y=k/w|0;push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1)}
+  return out;
+ }
+ function shape(mask,w,h){
+  const out=fill(mask,w,h);
   /* the largest connected piece (a crumb of a coordinate letter or a shadow is not the piece) */
   const lab=new Int32Array(w*h);let bestN=0,bestL=0,L=0;
   for(let s=0;s<w*h;s++){if(!out[s]||lab[s])continue;L++;let n=0;const q=[s];lab[s]=L;
@@ -145,13 +155,20 @@ const BoardImage=(()=>{
  }
 
  /* ───── 3. the squares ───── */
- function readCell(im,R,cx,cy){
+ const CHROMA=48;
+ function readCell(im,R,cx,cy,A,B){
   const {data:d,width:W}=im,cw=R.w/8,ch=R.h/8,ix=Math.round(cw*.05),iy=Math.round(ch*.05);
-  const x0=Math.round(R.x+cx*cw)+ix,y0=Math.round(R.y+cy*ch)+iy,w=Math.round(cw)-2*ix,h=Math.round(ch)-2*iy,bg=cellBg(im,R,cx,cy);
-  const mask=new Uint8Array(w*h);let n=0;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y0+y)*W+x0+x)*4;if(dist([d[i],d[i+1],d[i+2]],bg)>60){mask[y*w+x]=1;n++}}
+  const x0=Math.round(R.x+cx*cw)+ix,y0=Math.round(R.y+cy*ch)+iy,w=Math.round(cw)-2*ix,h=Math.round(ch)-2*iy,bg=cellBg(im,R,cx,cy,(cx+cy)%2?B:A);
+  let mask=new Uint8Array(w*h),n=0;
+  /* a piece is black, white or grey: a pixel with a colour of its own (a drawn arrow, a red check glow, a green or yellow
+     highlight badge, a blue coordinate letter) is not part of it, and what it covers of the piece is a hole that gets filled */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y0+y)*W+x0+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+   if(dist([r,g,b],bg)>60&&Math.max(r,g,b)-Math.min(r,g,b)<CHROMA){mask[y*w+x]=1;n++}}
   if(n<w*h*.05)return null;/* empty */
+  mask=fill(mask,w,h);
   const sh=shape(mask,w,h);if(!sh||sh.area<w*h*.08)return null;
+  /* a piece fills most of the height of its square, and is not as wide as a square: a line of text or a badge is neither */
+  if(sh.box[3]<h*.5||sh.box[2]<w*.3)return null;
   /* the piece's own colour: the middle of its silhouette, without the outline (which is dark on both colours) */
   let in_=new Uint8Array(w*h);for(let k=0;k<w*h;k++)in_[k]=sh.lab[k]===sh.label?1:0;
   const r=Math.max(2,Math.round(Math.min(w,h)*.07));
@@ -165,9 +182,10 @@ const BoardImage=(()=>{
   const med=ls[ls.length>>1];
   return{sh,white:med>130,med,hs:sh.box[3]/h};
  }
- function kindOf(c,tpl){
+ function kindOf(c,tpl,only){
   const scores={};
   for(const t of tpl){
+   if(only&&!only.includes(t.k))continue;
    let e=0;for(let i=0;i<G*G;i++)e+=Math.abs(c.sh.g[i]-t.g[i]);e/=G*G;
    let pe=0;for(let i=0;i<12;i++)pe+=Math.abs(c.sh.prof[i]-t.prof[i]);pe/=12;
    e=.4*e+pe+.3*Math.abs(c.sh.box[3]/c.sh.box[2]-t.ar)+1.2*Math.abs(c.hs-t.hs)+.6*Math.abs(c.sh.asym-t.asym);
@@ -182,8 +200,21 @@ const BoardImage=(()=>{
   const f=findBoard(im);if(!f)return null;
   const tpl=await templates(),R=f.R,cells=[];
   for(let cy=0;cy<8;cy++)for(let cx=0;cx<8;cx++){
-   const c=readCell(im,R,cx,cy);
-   cells.push(c?{...kindOf(c,tpl),white:c.white}:null);
+   const c=readCell(im,R,cx,cy,f.A,f.B);
+   cells.push(c?{...kindOf(c,tpl),white:c.white,hs:c.hs,bw:c.sh.box[2]/(R.w/8),fill:c.sh.area/(c.sh.box[2]*c.sh.box[3]),c}:null);
+  }
+  /* the pawns of the picture are its smallest pieces and there are many of them: a piece clearly taller than they are is not
+     a pawn, whatever its silhouette says (another piece set draws a slim bishop that an outline of the app's sets does not fit) */
+  const pawns=cells.filter(c=>c&&c.k==='p'),med=f=>{const a=pawns.map(f).sort((x,y)=>x-y);return a[a.length>>1]};
+  if(pawns.length>=3){
+   const mh=med(c=>c.hs),mw=med(c=>c.bw);
+   /* (a king or a queen is also a lot wider than a pawn: the rest of the pieces are about as wide) */
+   const fixed=cells.filter(c=>c&&!(c.k==='p'&&c.hs>mh*1.12));
+   for(const c of cells)if(c&&c.k==='p'&&c.hs>mh*1.12){
+    /* (and a piece is not the kind that other squares of the picture show, if it looks clearly different from them: a slim
+       bishop is not one of the rooks) */
+    const ok=(c.bw>mw*1.3?['q','k']:['n','b','r']).filter(k=>k!=='n'||Math.abs(c.c.sh.asym)>.12).filter(k=>{const o=fixed.filter(x=>x.k===k);return!o.length||o.some(x=>Math.abs(x.hs-c.hs)<.05&&Math.abs(x.fill-c.fill)<.07)});
+    const r=kindOf(c.c,tpl,ok.length?ok:undefined);c.k=r.k;c.margin=Math.min(c.margin,r.margin)}
   }
   /* White is on the bottom half in an ordinary picture; else the picture is from Black's side */
   let top=0,bot=0;cells.forEach((c,i)=>{if(c&&c.white){if(i<32)top++;else bot++}});
