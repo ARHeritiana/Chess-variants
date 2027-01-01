@@ -1179,6 +1179,8 @@ I18N.add({
 'Review game':'Analyser la partie',
 'Share':'Partager',
 'Copy FEN':'Copier le FEN',
+'Read from a picture':'Lire depuis une image','Board from a picture':'Échiquier depuis une image','That picture could not be opened.':'Cette image n’a pas pu être ouverte.','Reading the picture…':'Lecture de l’image…','I could not find a chessboard in that picture.':'Je n’ai pas trouvé d’échiquier dans cette image.','Read {n} pieces. Check the kings and the rest.':'{n} pièces lues. Vérifiez les rois et le reste.','Read {n} pieces; {u} are uncertain. Please check the board.':'{n} pièces lues ; {u} incertaines. Vérifiez l’échiquier.','Read {n} pieces. Please check the board.':'{n} pièces lues. Vérifiez l’échiquier.',
+'Save as GIF':'Enregistrer en GIF','Play or open a game first.':'Jouez ou ouvrez d’abord une partie.','Making the GIF…':'Création du GIF…','GIF saved ✓':'GIF enregistré ✓','Cancelled.':'Annulé.','The GIF could not be saved.':'Le GIF n’a pas pu être enregistré.','The GIF could not be made.':'Le GIF n’a pas pu être créé.',
 'Mode':'Mode',
 'What to play':'À quoi jouer',
 'Variant':'Variante',

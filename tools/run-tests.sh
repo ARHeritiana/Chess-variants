@@ -50,10 +50,12 @@ node tools/app-tests/puzzles-dom.js
 node tools/app-tests/heavy.js
 node tools/app-tests/language.js
 node tools/app-tests/editor.js
+node tools/app-tests/gif.js
 npm install --no-save --no-package-lock playwright-core@1
 node tools/app-tests/picker-ui.js
 node tools/app-tests/reopen-ui.js
 node tools/app-tests/editor-ui.js
+node tools/app-tests/media-ui.js
 node tools/app-tests/tablet-ui.js
 node tools/app-tests/lan-code.js
 node tools/app-tests/puzzles-e2e.js
