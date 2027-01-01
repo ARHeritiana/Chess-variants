@@ -104,7 +104,6 @@ const NAV=(()=>{
  list.addEventListener('click',e=>{const b=e.target.closest('button[data-w]');if(!b)return;setWorld(b.dataset.w);chip();cont();pop(false)});
 
  bar.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b){from=null;if(b.dataset.t===cur)secClose();show(b.dataset.t)}});
- document.querySelectorAll('[data-mg]').forEach(b=>b.addEventListener('click',()=>{if(typeof MG!=='undefined')MG.show(b.dataset.mg)}));
  $('bk').addEventListener('click',()=>window.__back());
 
  /* a tap on the board's own screen means the player has moved on there */

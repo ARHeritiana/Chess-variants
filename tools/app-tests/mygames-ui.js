@@ -39,7 +39,7 @@ const li={id:'abcd1234',variant:'standard',speed:'blitz',status:'mate',winner:'b
  const $=q=>w.document.querySelector(q),click=q=>$(q).click(),text=()=>$('#mg').textContent;
 
  ev("openMenu('lib')");await wait(100);
- ok(ev('NAV.on')&&!$('#mgBox').hidden,'the Games tab offers My games');
+ ok(ev('NAV.on')&&!$('#mgOpen').hidden,'the Games tab offers My games');
  $('#mgOpen').click();
  ok(ev('MG.on')&&!ev('NAV.on'),'it opens My games');
  ok(/No games yet/.test(text()),'empty list says how to start');

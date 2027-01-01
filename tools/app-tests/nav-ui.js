@@ -41,8 +41,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  click('#bsw');click('#vd [data-w="cyl"]');
  ok(ev('sM')==='cyl'&&/Cylinder/.test($('#bsw').textContent)&&!shown('#vd'),'a variant is picked');
  click('#bsw');ok($('#vd .on').dataset.w==='cyl','and marked');click('#vsc');ok(!shown('#vd'),'a tap beside the menu closes it');
- tab('lib');ok(!shown('#mgBox'),'a variant has no players or stats');
- click('#bsw');click('#vd [data-w="flat"]');ok(ev('sM')==='flat'&&shown('#mgBox'),'Classical has them');
+ tab('lib');ok(!shown('#mgOpen'),'a variant has no players or stats');
+ click('#bsw');click('#vd [data-w="flat"]');ok(ev('sM')==='flat'&&shown('#mgOpen'),'Classical has them');
 
  /* a game: Start, back arrow, Continue */
  tab('new');ev("sO='h';stg()");click('#ng');await wait(50);
@@ -69,15 +69,15 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  ev("window.__ng=1");tab('lib');ev(`importGame('[White "a"]\\n[Black "b"]\\n\\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0')`);await wait(300);
  ev('NAV.show("lib")');
  const row=$('#hl .hr');
- ok(!!row&&row.querySelector('.hm').dataset.a==='r'&&!shown('#hl .hr .hx'),'a saved game is one button, with the rest folded');
- row.querySelector('.hmore').click();ok(shown('#hl .hr .hx')&&!!row.querySelector('.hx [data-a="d"]'),'⋯ shows Open, Copy and Delete');
+ ok(!!row&&row.querySelector('.hm').dataset.a==='r'&&!row.querySelector('.hx'),'a saved game is one button, with the rest in its menu');
+ row.querySelector('.hmore').click();const acts=()=>[...w.document.querySelectorAll('#hold button[data-n]')].map(b=>b.textContent).join(' · ');ok(/Open on the board.*Copy PGN.*Delete/.test(acts()),'⋯ opens the game’s menu: Open, Copy and Delete',acts());ev('Hold.close()');
  row.querySelector('.hm').click();await until('RV.on',20000);
  ok(at()==='board','its review takes the board');
  ev("window.__back()");await wait(50);
  ok(!ev('RV.on')&&at()==='lib','and closes back to Games',at());
 
  /* My games from its tab */
- click('#p_lib [data-mg="stats"]');await wait(50);ok(ev('MG.on'),'My stats opens');
+ click('#mgOpen');await wait(50);ok(ev('MG.on')&&!!$('#mgTabs [data-t="stats"]'),'My games opens, with My stats among its tabs');
  click('#mgX');await wait(20);ok(!ev('MG.on')&&at()==='lib','and closes back to Games',at());
 
  /* a full screen opened from the board comes back to the board */
