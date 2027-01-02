@@ -142,18 +142,44 @@ public final class Phonemes {
             byte[] b = L.get(w.substring(0, w.length() - 2));
             if (b != null) { add(ids, b); suffixS(ids, b); return; }
         }
+        if (inflected(w, L, ids)) return;
         if (w.indexOf('-') >= 0) { boolean first = true; for (String part : w.split("-+")) { if (part.length() == 0) continue; if (!first) space(ids, sp); word(part, L, ids, sp); first = false; } return; }
         String clean = w.replaceAll("[^a-z0-9']", "");
         if (clean.length() > 0 && !clean.equals(w)) { word(clean, L, ids, sp); return; }
         // unknown: say the letters (and digits)
+        // (the letter a is "a" in the lexicon, the article, a weak schwa that is not heard when spelt: say its name)
         boolean first = true;
         for (char c : clean.toCharArray()) {
             if (c == '\'') continue;
             if (!first) space(ids, sp);
             first = false;
             if (Character.isDigit(c)) words(ONES[c - '0'], L, ids, sp);
+            else if (c == 'a' && idOf("A") >= 0) { if (idOf("ˈ") >= 0) ids.add(idOf("ˈ")); ids.add(idOf("A")); }
             else { byte[] b = L.get(String.valueOf(c)); if (b != null) add(ids, b); }
         }
+    }
+
+    /** a word the lexicon lacks only because of its ending (mistakes, moments, defended): its stem plus the ending's sound */
+    private boolean inflected(String w, Map<String, byte[]> L, List<Integer> ids) {
+        int n = w.length();
+        if (n > 3 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("'")) {
+            byte[] b = L.get(w.substring(0, n - 1));
+            if (b == null && n > 4 && w.endsWith("es")) b = L.get(w.substring(0, n - 2));
+            if (b != null) { add(ids, b); suffixS(ids, b); return true; }
+        }
+        if (n > 4 && w.endsWith("ed")) {
+            byte[] b = L.get(w.substring(0, n - 2));
+            if (b == null) b = L.get(w.substring(0, n - 1));
+            if (b != null) {
+                add(ids, b);
+                int l = b[b.length - 1];
+                if (l == idOf("t") || l == idOf("d")) { ids.add(idOf("ɪ")); ids.add(idOf("d")); }
+                else if (l == idOf("p") || l == idOf("k") || l == idOf("f") || l == idOf("s") || l == idOf("θ") || l == idOf("ʃ") || l == idOf("ʧ")) ids.add(idOf("t"));
+                else ids.add(idOf("d"));
+                return true;
+            }
+        }
+        return false;
     }
 
     private int idOf(String t) { Integer v = tok.get(t); return v == null ? -1 : v; }
